@@ -47,7 +47,10 @@ export function useMapPinFraming({
 }: UseMapPinFramingOptions) {
   const screen = useWindowDimensions();
   const initialRegion =
-    (picker.mode !== 'pin' && picker.region) || (isPickup && dropRegion) || DEFAULT_CENTER;
+    (picker.mode !== 'pin' && picker.region) ||
+    (isPickup && dropRegion) ||
+    peekLastKnownPosition() ||
+    DEFAULT_CENTER;
 
   const baseInset = { top: topInset + 80, bottom: sheetHeight + bottomInset + 24 };
   const [pinOffset, setPinOffset] = useState({ x: 0, y: 0 });

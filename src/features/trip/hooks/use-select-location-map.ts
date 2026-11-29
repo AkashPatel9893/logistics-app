@@ -56,13 +56,19 @@ export function useSelectLocationMap() {
   const draft = useTripStore((s) => s.draft);
   const slot = readSlot(draft, isPickup, stopIndex);
 
-  const [step, setStep] = useState<PickerStep>(picker.mode === 'pin' ? 'pin' : 'details');
+  // With nothing to confirm yet (e.g. pickup cleared because location was unavailable),
+  // start on the pin step so the address under the pin is looked up as the map moves.
+  const hasNothingToConfirm = picker.mode === 'confirm' && !picker.region;
+  const [step, setStep] = useState<PickerStep>(
+    picker.mode === 'pin' || hasNothingToConfirm ? 'pin' : 'details',
+  );
   const [sheetHeight, setSheetHeight] = useState(0);
   const [isConfirming, setIsConfirming] = useState(false);
 
-  const committedRegionRef = useRef<GeoPoint | null>(
-    picker.mode !== 'pin' ? (picker.region ?? null) : null,
-  );
+  const initialCommitted = picker.mode !== 'pin' ? (picker.region ?? null) : null;
+  // The ref answers async handlers at once; the state re-renders the screen when it changes.
+  const committedRegionRef = useRef<GeoPoint | null>(initialCommitted);
+  const [committedRegion, setCommittedRegion] = useState<GeoPoint | null>(initialCommitted);
 
   const isRegionCommitted = (region: GeoPoint) =>
     committedRegionRef.current !== null &&
@@ -70,7 +76,12 @@ export function useSelectLocationMap() {
 
   const markRegionCommitted = (region: GeoPoint) => {
     committedRegionRef.current = region;
+    setCommittedRegion(region);
   };
+
+  /** For rendering: whether the pin sits on the spot whose address is saved. */
+  const isAtCommittedRegion = (region: GeoPoint) =>
+    committedRegion !== null && distanceKm(committedRegion, region) < SAME_POINT_TOLERANCE_KM;
 
   const saveLocation = (region: GeoPoint, place: { label: string; address: string }) => {
     const trip = useTripStore.getState();
@@ -81,7 +92,7 @@ export function useSelectLocationMap() {
     } else {
       trip.setDrop(place.label, region, place.address);
     }
-    committedRegionRef.current = region;
+    markRegionCommitted(region);
   };
 
   const confirmPin = async (region: GeoPoint) => {
@@ -113,6 +124,7 @@ export function useSelectLocationMap() {
     setSheetHeight,
     isConfirming,
     isRegionCommitted,
+    isAtCommittedRegion,
     markRegionCommitted,
     saveLocation,
     confirmPin,

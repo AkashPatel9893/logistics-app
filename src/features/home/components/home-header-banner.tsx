@@ -1,3 +1,4 @@
+import { cn } from '@/lib/cn';
 import {
   AnimatedView,
   AppImage,
@@ -23,6 +24,8 @@ export interface HomeHeaderBannerProps {
   pickupLabel?: string;
   pickupAddress?: string;
   isLoadingLocation?: boolean;
+  /** Current location couldn't be found (GPS off, no permission, no fix). */
+  isLocationUnavailable?: boolean;
   onPress: () => void;
   onPressDrop: () => void;
 }
@@ -31,14 +34,16 @@ export function HomeHeaderBanner({
   pickupLabel,
   pickupAddress,
   isLoadingLocation = false,
+  isLocationUnavailable = false,
   onPress,
   onPressDrop,
 }: HomeHeaderBannerProps) {
   const insets = useAppSafeAreaInsets();
 
-  const formattedAddress =
-    placeLine(pickupLabel, pickupAddress) ||
-    (isLoadingLocation ? 'Locating your pickup point...' : 'Tap to set address on map');
+  const formattedAddress = isLocationUnavailable
+    ? 'Location unavailable'
+    : placeLine(pickupLabel, pickupAddress) ||
+      (isLoadingLocation ? 'Locating your pickup point...' : 'Tap to set address on map');
 
   const topInset = Math.max(insets.top, 32) + 14;
 
@@ -80,7 +85,11 @@ export function HomeHeaderBanner({
         <AppView className="w-full rounded-[24px] border border-border/70 bg-surface px-2 py-1.5 shadow-hero-card">
           <AppPressable
             onPress={onPress}
-            accessibilityLabel={`Pick up from: ${formattedAddress}. Tap to change.`}
+            accessibilityLabel={
+              isLocationUnavailable
+                ? 'Pick up from: location unavailable. Tap to set the pickup.'
+                : `Pick up from: ${formattedAddress}. Tap to change.`
+            }
             accessibilityRole="button"
             pressScale={0.98}
             className="flex-row items-center rounded-[18px] px-2 py-2.5"
@@ -94,7 +103,10 @@ export function HomeHeaderBanner({
               </AppText>
               <AppText
                 numberOfLines={1}
-                className="mt-0.5 text-[14.5px] font-semibold tracking-tight text-foreground"
+                className={cn(
+                  'mt-0.5 text-[14.5px] font-semibold tracking-tight',
+                  isLocationUnavailable ? 'text-amber-600 dark:text-amber-500' : 'text-foreground',
+                )}
               >
                 {formattedAddress}
               </AppText>

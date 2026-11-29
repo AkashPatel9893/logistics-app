@@ -9,6 +9,28 @@ import {
 
 type ReverseGeocodeResult = LocationGeocodedAddress;
 
+/**
+ * Android's Geocoder can stall and never answer (seen on the emulator). Without a limit the pin
+ * stays on "Finding address…" and "Use my current location" never saves the spot.
+ */
+const GEOCODER_TIMEOUT_MS = 5_000;
+
+function withGeocoderTimeout<T>(lookup: Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Geocoder timed out')), GEOCODER_TIMEOUT_MS);
+    lookup.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
 const PLUS_CODE = /^[23456789CFGHJMPQRVWX]{2,8}\+[23456789CFGHJMPQRVWX]*$/;
 
 export function formatPlaceLabel(place: ReverseGeocodeResult | undefined): string {
@@ -25,7 +47,7 @@ export function formatPlaceLabel(place: ReverseGeocodeResult | undefined): strin
 
 export async function geocodeAddress(text: string): Promise<GeoPoint | null> {
   try {
-    const [match] = await LegacyLocation.geocodeAsync(text);
+    const [match] = await withGeocoderTimeout(LegacyLocation.geocodeAsync(text));
     return match ? { latitude: match.latitude, longitude: match.longitude } : null;
   } catch {
     return null;
@@ -48,7 +70,7 @@ export async function resolvePlaceCoordinates(place: {
 
 export async function reverseGeocodeLabel(point: GeoPoint, fallback: string): Promise<string> {
   try {
-    const [place] = await LegacyLocation.reverseGeocodeAsync(point);
+    const [place] = await withGeocoderTimeout(LegacyLocation.reverseGeocodeAsync(point));
     return formatPlaceLabel(place) || fallback;
   } catch {
     return fallback;
@@ -76,7 +98,7 @@ export async function reverseGeocodePlace(
   const cached = peekResolvedPlace(point);
   if (cached) return { ...cached, label: cached.label || fallback };
   try {
-    const [place] = await LegacyLocation.reverseGeocodeAsync(point);
+    const [place] = await withGeocoderTimeout(LegacyLocation.reverseGeocodeAsync(point));
     const area = [place?.district, place?.city, place?.region, place?.country].filter(
       (part, index, all): part is string => Boolean(part) && all.indexOf(part) === index,
     );

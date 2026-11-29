@@ -105,7 +105,15 @@ export function SelectLocationMapScreen() {
     onSaveLocation: map.saveLocation,
     onPickupLocated: detailsForm.fillOwnContact,
   });
-  const pinAddress = usePinAddress(map.step === 'pin' ? center : null, isMoving);
+  // The map can still be dragged on the details step, and Save then moves the stop to the pin.
+  // Once the pin is off the saved spot, show the address under it rather than the saved one.
+  const isPinOffSavedSpot =
+    map.step === 'details' && map.picker.mode !== 'edit' && !map.isAtCommittedRegion(center);
+  const showsPinAddress = map.step === 'pin' || isPinOffSavedSpot;
+  const pinAddress = usePinAddress(showsPinAddress ? center : null, isMoving);
+  const pinTitle = pinAddress.isLooking
+    ? 'Finding address…'
+    : pinAddress.place?.label || pinAddress.place?.address || PINNED_FALLBACK_LABEL;
   const {
     isSheetCollapsed,
     setIsSheetCollapsed,
@@ -195,12 +203,7 @@ export function SelectLocationMapScreen() {
         hidden={isSheetCollapsed && keyboardHeight > 0}
         header={{
           collapsed: {
-            title:
-              map.step === 'pin'
-                ? pinAddress.isLooking
-                  ? 'Finding address…'
-                  : pinAddress.place?.label || pinAddress.place?.address || PINNED_FALLBACK_LABEL
-                : map.slot.label || PINNED_FALLBACK_LABEL,
+            title: showsPinAddress ? pinTitle : map.slot.label || PINNED_FALLBACK_LABEL,
             subtitle: map.step === 'pin' ? 'Tap to confirm this spot' : 'Tap to add details',
           },
           expanded: expandedHeader,
@@ -219,8 +222,12 @@ export function SelectLocationMapScreen() {
             isFindingAddress: pinAddress.isLooking,
           }}
           place={{
-            label: map.slot.label,
-            address: map.slot.address,
+            label: isPinOffSavedSpot ? pinTitle : map.slot.label,
+            // Never blank: an empty line shrinks the sheet, which moves the map padding and the
+            // pin, which starts another lookup.
+            address: isPinOffSavedSpot
+              ? pinAddress.place?.address || 'Move the map to adjust the pin'
+              : map.slot.address,
             onChangeLocation: map.goBack,
           }}
           editForm={{

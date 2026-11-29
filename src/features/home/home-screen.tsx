@@ -29,11 +29,12 @@ export function HomeScreen() {
   const scrim = useStatusBarScrim();
   const { data: catalog } = useVehicleCatalog();
   const { data: banners = [] } = useOfferBanners();
-  const { pickupLabel, pickupAddress, isLocating, refreshLocation } = useHomeLocation();
+  const { pickupLabel, pickupAddress, isLocating, isLocationUnavailable, refreshLocation } =
+    useHomeLocation();
   const { locationIssue, fixLocation } = useLocationStatus(isLocating);
   const { recentDrops } = useRecentDrops();
   const { startBooking, selectRecentDrop, selectVehicle, openPickupSelector, selectOfferBanner } =
-    useHomeBooking();
+    useHomeBooking({ isPickupUnavailable: isLocationUnavailable });
 
   return (
     <AppView className="relative flex-1 bg-background">
@@ -47,6 +48,7 @@ export function HomeScreen() {
           pickupLabel={pickupLabel}
           pickupAddress={pickupAddress}
           isLoadingLocation={isLocating}
+          isLocationUnavailable={isLocationUnavailable}
           onPress={openPickupSelector}
           onPressDrop={() => startBooking()}
         />

@@ -3,19 +3,31 @@ import type { OfferBanner, VehicleType } from '@/lib/api/models';
 import { useRouter } from '@/lib/navigation';
 import { useTripStore } from '@/stores';
 
-export function useHomeBooking() {
+export interface UseHomeBookingOptions {
+  /** Current location couldn't be found, so the saved pickup may be stale. */
+  isPickupUnavailable?: boolean;
+}
+
+export function useHomeBooking({ isPickupUnavailable = false }: UseHomeBookingOptions = {}) {
   const router = useRouter();
 
-  const startBooking = (vehicleId?: string) => {
+  // Start a fresh draft. While location is unavailable, drop the stale saved
+  // pickup so the booking flow makes the user choose one.
+  const startDraft = () => {
     const trip = useTripStore.getState();
     trip.resetDraft(false);
+    if (isPickupUnavailable) trip.setPickup('', null);
+    return trip;
+  };
+
+  const startBooking = (vehicleId?: string) => {
+    const trip = startDraft();
     if (vehicleId) trip.setSelectedVehicle(vehicleId);
     router.push('/location-select');
   };
 
   const selectRecentDrop = (drop: DisplayAddress) => {
-    const trip = useTripStore.getState();
-    trip.resetDraft(false);
+    const trip = startDraft();
     trip.setDrop(drop.name, drop.location, drop.address);
     router.push('/location-select');
   };
@@ -33,8 +45,7 @@ export function useHomeBooking() {
 
   const selectOfferBanner = (banner: OfferBanner) => {
     if (banner.couponCode) {
-      const trip = useTripStore.getState();
-      trip.resetDraft(false);
+      const trip = startDraft();
       trip.setCouponCode(banner.couponCode);
       router.push('/location-select');
     } else {

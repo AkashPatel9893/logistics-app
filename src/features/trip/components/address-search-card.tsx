@@ -62,7 +62,9 @@ export function AddressSearchCard({
             {!isPickupMode ? (
               <AppPressable
                 onPress={onPickupPress}
-                accessibilityLabel={`Pickup: ${pickupLabel}. Tap to change.`}
+                accessibilityLabel={
+                  pickupLabel ? `Pickup: ${pickupLabel}. Tap to change.` : 'Select pickup location'
+                }
                 className="flex-row items-center justify-between border border-transparent px-3"
               >
                 <AppView className="flex-row items-center flex-1 pr-2">
