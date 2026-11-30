@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 
+import { clearLastGoodsType } from '@/features/trip/components/goods-type-sheet';
+import { clearLastPaymentMode } from '@/features/trip/components/payment-mode-sheet';
 import { clearLocalRecentAddresses } from '@/features/trip/hooks/use-address-search';
 import { authApi } from '@/lib/api/auth';
 import { setUnauthorizedHandler } from '@/lib/api/client';
@@ -52,6 +54,8 @@ const _useAuthStore = create<AuthState>((set, get) => ({
     queryClient.cancelQueries();
     queryClient.clear();
     clearLocalRecentAddresses();
+    clearLastGoodsType();
+    clearLastPaymentMode();
     useTripStore.getState().reset();
     set({ status: 'signOut', token: null, user: null });
   },

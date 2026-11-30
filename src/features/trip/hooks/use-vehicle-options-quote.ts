@@ -1,7 +1,17 @@
 import { useEffect, useState } from 'react';
 
+import type { RideQuoteOption } from '@/lib/api/models';
 import { useAppRules, useRideQuote } from '@/queries';
 import { useAuthStore, useTripStore } from '@/stores';
+
+const isTataAce = (option: RideQuoteOption) =>
+  option.vehicleCode === 'TATA_ACE' || /tata\s*ace/i.test(option.name);
+
+/** When the CMS recommends no vehicle, Tata Ace is the recommended one. */
+function withRecommendedFallback(options: readonly RideQuoteOption[]): RideQuoteOption[] {
+  if (options.some((option) => option.isRecommended)) return [...options];
+  return options.map((option) => (isTataAce(option) ? { ...option, isRecommended: true } : option));
+}
 
 export function useVehicleOptionsQuote() {
   const draft = useTripStore((s) => s.draft);
@@ -22,8 +32,11 @@ export function useVehicleOptionsQuote() {
   }, []);
 
   const [arrivalVehicleId] = useState(draft.selectedVehicleId);
-  const options = [...(quote.data?.options ?? [])].sort(
-    (a, b) => Number(b.vehicleId === arrivalVehicleId) - Number(a.vehicleId === arrivalVehicleId),
+  // The recommended vehicle leads, then the one picked before this screen.
+  const options = withRecommendedFallback(quote.data?.options ?? []).sort(
+    (a, b) =>
+      Number(b.isRecommended) - Number(a.isRecommended) ||
+      Number(b.vehicleId === arrivalVehicleId) - Number(a.vehicleId === arrivalVehicleId),
   );
   const selected =
     options.find((o) => o.vehicleId === draft.selectedVehicleId) ?? options[0] ?? null;

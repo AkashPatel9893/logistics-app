@@ -195,6 +195,8 @@ export interface AppMapViewProps extends ComponentPropsWithoutRef<typeof View> {
   onRegionDidChange?: (event: { nativeEvent: { center: [number, number]; zoom: number } }) => void;
   contentInset?: { top: number; bottom: number; left?: number; right?: number };
   onMoveStart?: () => void;
+  /** A finger touched the map (so any camera move after it is the user's, not the app's). */
+  onUserGesture?: () => void;
   tether?: MapTether | null;
   onMapClick?: (event: { coordinates: AppMapCoordinate }) => void;
   children?: ReactNode;
@@ -213,6 +215,7 @@ export const AppMapView = forwardRef<AppMapViewRef, AppMapViewProps>(function Ap
     onDidFinishLoadingMap,
     onRegionDidChange,
     onMoveStart,
+    onUserGesture,
     tether,
     contentInset,
     onMapClick,
@@ -308,6 +311,7 @@ export const AppMapView = forwardRef<AppMapViewRef, AppMapViewProps>(function Ap
       className={cn('overflow-hidden', className)}
       style={style}
       onLayout={handleLayout}
+      onTouchStart={onUserGesture}
       {...viewProps}
     >
       <StyledMapView

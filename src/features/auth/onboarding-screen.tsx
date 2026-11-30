@@ -11,6 +11,7 @@ import {
 } from '@/components/ui';
 import { enterFromBelow } from '@/lib/motion';
 
+import { AgeConfirmationCheckbox } from './components/age-confirmation-checkbox';
 import { useOnboardingForm } from './hooks/use-onboarding-form';
 
 function CountryCode() {
@@ -70,6 +71,10 @@ export function OnboardingScreen() {
             error={form.validationErrors.phone}
             hint="This is the number you signed in with. Couriers will call it for pickup & delivery."
             leading={<CountryCode />}
+          />
+          <AgeConfirmationCheckbox
+            checked={form.isAdultConfirmed}
+            onToggle={form.toggleAdultConfirmed}
           />
         </AnimatedView>
 

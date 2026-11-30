@@ -62,6 +62,18 @@ Join our community of developers creating universal apps.
 Moved here from the old root `FRONTEND_TODO.md` on 28 November 2026 (last updated there on 17
 November). Backend needs are in [../BACKEND_TODO.md](../BACKEND_TODO.md).
 
+- **Sign-up (29 November):** Login → OTP → Complete your profile (name, read-only phone, and a
+  required "I confirm I am 18 years or older" checkbox) → Home. "Complete Profile & Continue"
+  stays disabled until the box is ticked; the consent is not sent yet (BACKEND_TODO item 84).
+- **Pull to refresh:** Home, Orders, Account, Payments, Saved addresses, Help & support and Offers
+  refetch their own queries via `usePullToRefresh` (`src/hooks`) and `AppRefreshControl`.
+- **Review Booking (30 November):** a compact "Pay by" button left of Book opens the payment
+  mode sheet: Cash or UPI, both paid to the driver after delivery. It and the goods type are
+  remembered on the phone and preselected next time;
+  sign-out clears both. The payment mode is not sent yet (BACKEND_TODO item 19). With no CMS
+  "recommended" vehicle, Tata Ace is shown as Recommended on Select Vehicle. Vehicle cards show
+  "X min away" (nearest free driver, from `/vehicles/nearby`) and "Y min trip" (the quote's
+  `duration_seconds`, else distance × 3 min/km); no Google call from the app.
 - **Run:** launch iOS against Metro on port 8081. An old dev-client bundler on 8083 once served a
   stale localhost build ("No internet connection").
 - **Booking redesign (11–12 November):** checked on the Android emulator only. Still to do: place

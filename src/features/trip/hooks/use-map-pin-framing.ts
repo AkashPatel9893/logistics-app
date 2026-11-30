@@ -68,7 +68,16 @@ export function useMapPinFraming({
     cameraPadding,
   );
 
-  const location = usePickerLocation({ picker, animateTo, onAddressResolved });
+  // Once the user moves the map, late GPS fixes and address lookups must not move it back.
+  const userMovedRef = useRef(false);
+  const markUserMoved = () => {
+    userMovedRef.current = true;
+  };
+  const autoAnimateTo = (point: GeoPoint, duration?: number) => {
+    if (!userMovedRef.current) animateTo(point, duration);
+  };
+
+  const location = usePickerLocation({ picker, animateTo: autoAnimateTo, onAddressResolved });
   const [userPoint, setUserPoint] = useState<GeoPoint | null>(peekLastKnownPosition);
 
   useEffect(() => {
@@ -142,6 +151,7 @@ export function useMapPinFraming({
       return;
     }
     hasFramedRef.current = true;
+    if (userMovedRef.current) return;
     frameLineRef.current({ latitude: openedAtLat, longitude: openedAtLng }, userPoint, 500);
   }, [openedAtLat, openedAtLng, userPoint, sheetHeight, location.hasPermission]);
 
@@ -184,6 +194,7 @@ export function useMapPinFraming({
     frameLine,
     cameraRef,
     handleMapReady,
+    markUserMoved,
     location,
     handleSearchSelect,
     handleUseCurrentLocation,

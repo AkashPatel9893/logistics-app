@@ -1,5 +1,15 @@
 import type { DriverLocation, GeoPoint, Order, OrderStatus } from '@/lib/api/models';
-import { computeBounds, headingAlongPath, pathDistanceKm, type GeoBounds } from '@/lib/geo';
+import {
+  computeBounds,
+  distanceKm,
+  headingAlongPath,
+  estimateMinutesFromKm,
+  pathDistanceKm,
+  type GeoBounds,
+} from '@/lib/geo';
+
+/** A straight line is shorter than the road; stretch it by this much. */
+const STRAIGHT_TO_ROAD_FACTOR = 1.3;
 
 export interface TrackingMapState {
   route: GeoPoint[];
@@ -105,7 +115,13 @@ export function buildLiveEta(
   const toMinutes = (seconds: number) => Math.max(1, Math.ceil(seconds / 60));
   const isMultiStop = !isToPickup && order.stops.length > 1;
   if (isMultiStop) {
-    if (!eta) return null;
+    if (!eta) {
+      const nextIndex = order.stops.findIndex((stop) => stop.status !== 'completed');
+      const nextStop = nextIndex >= 0 ? order.route[nextIndex + 1] : undefined;
+      if (!nextStop) return null;
+      const km = distanceKm(live.location, nextStop) * STRAIGHT_TO_ROAD_FACTOR;
+      return { minutes: estimateMinutesFromKm(km), distanceKm: km };
+    }
     const elapsedSeconds = eta.computedAt ? Math.max(0, (now - eta.computedAt) / 1000) : 0;
     return {
       minutes: toMinutes(Math.max(0, eta.seconds - elapsedSeconds)),
@@ -113,8 +129,10 @@ export function buildLiveEta(
     };
   }
 
-  const distance = pathDistanceKm(live.path);
-  if (!eta) return { minutes: null, distanceKm: distance };
+  // A two-point path is the straight-line fallback used before the road line loads.
+  const distance =
+    pathDistanceKm(live.path) * (live.path.length <= 2 ? STRAIGHT_TO_ROAD_FACTOR : 1);
+  if (!eta) return { minutes: estimateMinutesFromKm(distance), distanceKm: distance };
   const secondsPerKm = eta.meters > 0 ? eta.seconds / (eta.meters / 1000) : null;
   return {
     minutes: toMinutes(secondsPerKm !== null ? secondsPerKm * distance : eta.seconds),

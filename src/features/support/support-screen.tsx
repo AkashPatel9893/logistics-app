@@ -1,6 +1,7 @@
 import {
   AnimatedView,
   AppPressable,
+  AppRefreshControl,
   AppScrollView,
   AppText,
   AppView,
@@ -11,6 +12,7 @@ import {
   ScreenHeader,
   Skeleton,
 } from '@/components/ui';
+import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { OrderCard, OrderCardSkeleton } from '@/features/orders/components/order-card';
 import { enterFromBelow } from '@/lib/motion';
 import { goBack, useRouter } from '@/lib/navigation';
@@ -43,14 +45,20 @@ export function SupportScreen() {
     handleEmail,
     handleWhatsApp,
     handleOpenFaq,
+    refetchAll,
   } = useSupportScreen();
+  const { refreshing, refresh } = usePullToRefresh();
+  const onRefresh = () => void refresh(refetchAll);
 
   return (
     <AppView className="flex-1 bg-grouped">
       <FocusAwareStatusBar />
       <ScreenHeader title="Help & support" onBack={() => goBack(router)} className="pb-3" />
 
-      <AppScrollView contentContainerClassName="px-4 pb-safe-offset-6">
+      <AppScrollView
+        refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        contentContainerClassName="px-4 pb-safe-offset-6"
+      >
         <AppView className="mb-6 px-1">
           <AppText className="text-[24px] font-extrabold tracking-tight text-foreground">
             How can we help?

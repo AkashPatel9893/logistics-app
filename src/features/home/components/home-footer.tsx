@@ -9,16 +9,17 @@ export function HomeFooter() {
 
   return (
     <AppView className="mt-10">
-      <AppView center className="mb-2 px-5">
-        <AppText className="text-[21px] font-bold leading-[26px] tracking-[-0.4px] text-foreground-secondary">
+      {/* A quiet sign-off: big, tight, muted type that reads as part of the page, not a heading. */}
+      <AppView className="mb-3 px-5">
+        <AppText className="text-[40px] font-bold leading-[42px] tracking-[-1.6px] text-subtle">
           Proudly made
         </AppText>
-        <AppView row center className="mt-0.5">
-          <AppText className="text-[27px] font-extrabold leading-[32px] tracking-[-0.6px] text-foreground">
+        <AppView row className="items-center">
+          <AppText className="text-[40px] font-bold leading-[42px] tracking-[-1.6px] text-subtle">
             in India
           </AppText>
-          <AppView className="-mt-2.5 ml-1.5 rotate-12">
-            <Icon name="heart.fill" size={20} tone="brand" />
+          <AppView className="ml-2 -rotate-12">
+            <Icon name="heart.fill" size={30} tone="brand" />
           </AppView>
         </AppView>
       </AppView>

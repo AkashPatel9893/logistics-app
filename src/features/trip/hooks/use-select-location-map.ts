@@ -95,16 +95,18 @@ export function useSelectLocationMap() {
     markRegionCommitted(region);
   };
 
-  const confirmPin = async (region: GeoPoint) => {
-    if (isConfirming) return;
+  /** Saves the spot under the pin and moves on to the details step. Resolves false if it didn't. */
+  const confirmPin = async (region: GeoPoint): Promise<boolean> => {
+    if (isConfirming) return false;
     setIsConfirming(true);
     try {
       if (!(await isServiceable(region))) {
         alertNotServiceable(stopKind);
-        return;
+        return false;
       }
       saveLocation(region, await reverseGeocodePlace(region, PINNED_FALLBACK_LABEL));
       setStep('details');
+      return true;
     } finally {
       setIsConfirming(false);
     }

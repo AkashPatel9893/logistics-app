@@ -89,6 +89,7 @@ export function SelectLocationMapScreen() {
     userPoint,
     cameraRef,
     handleMapReady,
+    markUserMoved,
     location,
     handleSearchSelect,
     handleUseCurrentLocation,
@@ -127,6 +128,20 @@ export function SelectLocationMapScreen() {
     reopenSheet,
   } = useMapSheetSearchFocus();
 
+  // On the pin step, tapping the pill confirms the spot and opens the details at once, with no
+  // second "Confirm location" tap. The pill is the only way to open the sheet on that step.
+  const handleCollapsedChange = (next: boolean) => {
+    if (next) {
+      setIsSheetCollapsed(true);
+    } else if (map.step === 'pin') {
+      void map.confirmPin(center).then((isConfirmed) => {
+        if (isConfirmed) reopenSheet();
+      });
+    } else {
+      reopenSheet();
+    }
+  };
+
   const { pinLabel, searchPlaceholder, expandedHeader } = resolveSheetCopy(
     map.step,
     map.picker.mode,
@@ -144,6 +159,7 @@ export function SelectLocationMapScreen() {
         onDidFinishLoadingMap={handleMapReady}
         contentInset={cameraPadding}
         onMoveStart={() => setIsMoving(true)}
+        onUserGesture={markUserMoved}
         tether={userPoint ? { from: userPoint, to: center, color: '#1D4ED8' } : null}
         onRegionDidChange={(event) => {
           const [longitude, latitude] = event.nativeEvent.center;
@@ -198,13 +214,18 @@ export function SelectLocationMapScreen() {
         onDismiss={map.goBack}
         onHeightChange={map.setSheetHeight}
         collapsed={isSheetCollapsed}
-        onCollapsedChange={(next) => (next ? setIsSheetCollapsed(true) : reopenSheet())}
+        onCollapsedChange={handleCollapsedChange}
         onCollapseEnd={handleSheetCollapsed}
         hidden={isSheetCollapsed && keyboardHeight > 0}
         header={{
           collapsed: {
             title: showsPinAddress ? pinTitle : map.slot.label || PINNED_FALLBACK_LABEL,
-            subtitle: map.step === 'pin' ? 'Tap to confirm this spot' : 'Tap to add details',
+            subtitle:
+              map.step !== 'pin'
+                ? 'Tap to add details'
+                : map.isConfirming
+                  ? 'Checking this spot…'
+                  : 'Tap to confirm this spot',
           },
           expanded: expandedHeader,
         }}

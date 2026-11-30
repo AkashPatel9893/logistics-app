@@ -17,18 +17,29 @@ import { useAuthStore, useTripStore } from '@/stores';
 
 import { DEFAULT_BOOKING_RULES, DEFAULT_RESTRICTED_ITEMS, pickNotice } from './booking-rules';
 import { AddressDetailsSheet } from './components/address-details-sheet';
-import { GoodsTypeSheet, type GoodsType } from './components/goods-type-sheet';
+import {
+  GoodsTypeSheet,
+  loadLastGoodsType,
+  saveLastGoodsType,
+  type GoodsType,
+} from './components/goods-type-sheet';
+import {
+  loadLastPaymentMode,
+  PaymentModeSheet,
+  saveLastPaymentMode,
+} from './components/payment-mode-sheet';
 import { RestrictedItemsSheet } from './components/restricted-items-sheet';
 import {
   ReviewFareCard,
   ReviewGoodsCard,
   ReviewOffersCard,
+  ReviewPaymentButton,
   ReviewRulesCard,
   ReviewVehicleCard,
 } from './components/review-booking-cards';
 import { useBookOrder } from './hooks/use-book-order';
 
-type Sheet = 'addresses' | 'goods' | 'restricted' | null;
+type Sheet = 'addresses' | 'goods' | 'payment' | 'restricted' | null;
 
 export function ReviewBookingScreen() {
   const router = useRouter();
@@ -44,7 +55,8 @@ export function ReviewBookingScreen() {
   const appRules = useAppRules();
   const bookingRules = pickNotice(appRules.bookingRules, DEFAULT_BOOKING_RULES);
   const restrictedItems = pickNotice(appRules.restrictedItems, DEFAULT_RESTRICTED_ITEMS);
-  const [goods, setGoods] = useState<GoodsType | null>(null);
+  const [goods, setGoods] = useState<GoodsType | null>(loadLastGoodsType);
+  const [paymentMode, setPaymentMode] = useState(loadLastPaymentMode);
   const [sheet, setSheet] = useState<Sheet>(null);
   const closeSheet = () => setSheet(null);
 
@@ -117,13 +129,16 @@ export function ReviewBookingScreen() {
             </AppText>
           </AppView>
         ) : null}
-        <Button
-          label={!goods ? 'Choose goods type' : selected ? `Book ${selected.name}` : 'Book now'}
-          className="h-14"
-          disabled={!selected}
-          loading={isBooking}
-          onPress={bookOrder}
-        />
+        <AppView row className="gap-2.5">
+          <ReviewPaymentButton mode={paymentMode} onPress={() => setSheet('payment')} />
+          <Button
+            label={!goods ? 'Choose goods type' : selected ? `Book ${selected.name}` : 'Book now'}
+            className="h-14 flex-1"
+            disabled={!selected}
+            loading={isBooking}
+            onPress={bookOrder}
+          />
+        </AppView>
       </AppView>
 
       <AddressDetailsSheet
@@ -141,7 +156,19 @@ export function ReviewBookingScreen() {
       <GoodsTypeSheet
         visible={sheet === 'goods'}
         value={goods}
-        onConfirm={setGoods}
+        onConfirm={(picked) => {
+          setGoods(picked);
+          saveLastGoodsType(picked);
+        }}
+        onClose={closeSheet}
+      />
+      <PaymentModeSheet
+        visible={sheet === 'payment'}
+        value={paymentMode}
+        onConfirm={(mode) => {
+          setPaymentMode(mode);
+          saveLastPaymentMode(mode);
+        }}
         onClose={closeSheet}
       />
     </AppView>

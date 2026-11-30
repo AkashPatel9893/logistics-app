@@ -4,6 +4,7 @@ import { useFloatingTabBarInset } from '@/components/floating-tab-bar';
 import {
   AnimatedView,
   AppPressable,
+  AppRefreshControl,
   AppScrollView,
   AppText,
   AppView,
@@ -13,6 +14,7 @@ import {
   IconBadge,
   type IconName,
 } from '@/components/ui';
+import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { useActiveRidesInset } from '@/features/orders/components/active-rides-dock';
 import { cn } from '@/lib/cn';
 import { formatFare } from '@/lib/format';
@@ -111,12 +113,16 @@ export function AccountScreen() {
     version,
     handleBusinessEnquiry,
     handleLogout,
+    refetchAll,
   } = useAccountOverview();
+  const { refreshing, refresh } = usePullToRefresh();
+  const onRefresh = () => void refresh(refetchAll);
 
   return (
     <AppView className="flex-1 bg-grouped pt-safe">
       <FocusAwareStatusBar />
       <AppScrollView
+        refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         contentContainerClassName="gap-4 px-4 pt-4"
         contentContainerStyle={{ paddingBottom: tabBarInset + 16 + activeRidesInset }}
       >

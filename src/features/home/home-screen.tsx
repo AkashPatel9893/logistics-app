@@ -1,14 +1,16 @@
 import { useFloatingTabBarInset } from '@/components/floating-tab-bar';
 import {
+  AppRefreshControl,
   AppScrollView,
   AppView,
   FocusAwareStatusBar,
   StatusBarScrim,
   useStatusBarScrim,
 } from '@/components/ui';
+import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { useActiveRidesInset } from '@/features/orders/components/active-rides-dock';
 import { Animated } from '@/lib/motion';
-import { useOfferBanners, useVehicleCatalog } from '@/queries';
+import { useOfferBanners, useOrders, useVehicleCatalog } from '@/queries';
 
 import { HomeFooter } from './components/home-footer';
 import { HomeHeaderBanner } from './components/home-header-banner';
@@ -27,8 +29,21 @@ export function HomeScreen() {
   const activeRidesInset = useActiveRidesInset();
   const tabBarInset = useFloatingTabBarInset();
   const scrim = useStatusBarScrim();
-  const { data: catalog } = useVehicleCatalog();
-  const { data: banners = [] } = useOfferBanners();
+  const catalogQuery = useVehicleCatalog();
+  const bannersQuery = useOfferBanners();
+  const ordersQuery = useOrders();
+  const catalog = catalogQuery.data;
+  const banners = bannersQuery.data ?? [];
+  // Pull to refresh: the vehicle catalog, the offer banners and the active rides dock.
+  const { refreshing, refresh } = usePullToRefresh();
+  const onRefresh = () =>
+    void refresh(() =>
+      Promise.all([
+        catalogQuery.refetch({ throwOnError: true }),
+        bannersQuery.refetch({ throwOnError: true }),
+        ordersQuery.refetch({ throwOnError: true }),
+      ]),
+    );
   const { pickupLabel, pickupAddress, isLocating, isLocationUnavailable, refreshLocation } =
     useHomeLocation();
   const { locationIssue, fixLocation } = useLocationStatus(isLocating);
@@ -40,6 +55,7 @@ export function HomeScreen() {
     <AppView className="relative flex-1 bg-background">
       <FocusAwareStatusBar style="light" />
       <AnimatedAppScrollView
+        refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         contentContainerStyle={{ paddingBottom: tabBarInset + 16 + activeRidesInset }}
         onScroll={scrim.scrollHandler}
         scrollEventThrottle={16}

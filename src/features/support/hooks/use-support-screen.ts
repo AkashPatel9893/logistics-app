@@ -4,7 +4,7 @@ import type { Order } from '@/lib/api/models';
 import { openInAppBrowser } from '@/lib/browser';
 import { openExternalUrl } from '@/lib/native';
 import { useLocalSearchParams } from '@/lib/navigation';
-import { useOrder, useOrderHistory, useSupportInfo } from '@/queries';
+import { useOrder, useOrderHistory, useSupportInfo, useSupportTickets } from '@/queries';
 
 export function useSupportScreen() {
   const { orderId } = useLocalSearchParams<{ orderId?: string }>();
@@ -12,6 +12,7 @@ export function useSupportScreen() {
   const support = supportQuery.data;
   const linkedOrder = useOrder(orderId);
   const history = useOrderHistory();
+  const tickets = useSupportTickets();
   const latest = history.data?.pages[0]?.items[0];
   const order = orderId ? linkedOrder.data : latest;
   const orderPending = orderId ? linkedOrder.isPending : history.isPending;
@@ -52,7 +53,18 @@ export function useSupportScreen() {
     void openInAppBrowser(support.faqUrl);
   };
 
+  /** The help details, the order shown and the support requests, fetched again (pull to refresh). */
+  const refetchAll = () =>
+    Promise.all([
+      supportQuery.refetch({ throwOnError: true }),
+      tickets.refetch({ throwOnError: true }),
+      orderId
+        ? linkedOrder.refetch({ throwOnError: true })
+        : history.refetch({ throwOnError: true }),
+    ]);
+
   return {
+    refetchAll,
     orderId,
     order,
     orderPending,

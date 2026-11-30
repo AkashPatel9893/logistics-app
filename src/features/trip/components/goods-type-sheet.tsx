@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { BookingSheet, SheetOption } from '@/components/booking-sheet';
 import { AppView, Button, type IconName } from '@/components/ui';
+import { kvStorage } from '@/lib/storage';
 
 export interface GoodsType {
   category: string;
@@ -20,6 +21,23 @@ export const GOODS_TYPES: readonly GoodsType[] = [
   { category: 'PERSONAL', label: 'Gifts & personal items', icon: 'gift.fill' },
   { category: 'OTHER', label: 'Something else', icon: 'shippingbox.fill' },
 ];
+
+const LAST_GOODS_KEY = 'last_goods_category';
+
+/** The goods type picked on this phone last time, so the next booking starts with it. */
+export function loadLastGoodsType(): GoodsType | null {
+  const category = kvStorage.getString(LAST_GOODS_KEY);
+  return GOODS_TYPES.find((goods) => goods.category === category) ?? null;
+}
+
+export function saveLastGoodsType(goods: GoodsType): void {
+  kvStorage.setString(LAST_GOODS_KEY, goods.category);
+}
+
+/** Signing out forgets it, so the next account on this phone starts fresh. */
+export function clearLastGoodsType(): void {
+  kvStorage.delete(LAST_GOODS_KEY);
+}
 
 export interface GoodsTypeSheetProps {
   visible: boolean;

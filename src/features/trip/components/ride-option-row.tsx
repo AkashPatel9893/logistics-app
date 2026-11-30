@@ -16,9 +16,16 @@ function formatDescription(description: string) {
 
 export function RideOptionRow({ option, isSelected, onPress }: RideOptionRowProps) {
   const price = formatFare(option.breakdown.total);
-  const eta = option.etaMinutes !== null ? `${option.etaMinutes} min` : null;
+  // Driver to pickup (only with a free driver nearby), then the trip itself; neither calls Google.
+  const eta = [
+    option.etaMinutes !== null && `${option.etaMinutes} min away`,
+    option.tripMinutes !== null && `${option.tripMinutes} min trip`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const description = formatDescription(option.description);
-  const label = [option.name, price, description, eta && `pickup in ${eta}`]
+  const featured = option.isRecommended;
+  const label = [featured && 'Recommended', option.name, price, description, eta]
     .filter(Boolean)
     .join(', ');
 
@@ -30,20 +37,37 @@ export function RideOptionRow({ option, isSelected, onPress }: RideOptionRowProp
       accessibilityLabel={label}
       accessibilityState={{ checked: isSelected }}
       className={cn(
-        'mb-3 flex-row items-center rounded-[20px] border-[1.5px] bg-surface px-3.5 py-3.5 shadow-card-subtle',
+        'mb-3 flex-row items-center rounded-[20px] border-[1.5px] bg-surface px-3.5 shadow-card-subtle',
+        featured ? 'pt-9 pb-5' : 'py-3.5',
         isSelected ? 'border-brand' : 'border-border',
       )}
     >
-      <AppView center className="mr-3.5 h-[64px] w-[84px]">
+      {featured ? (
+        <AppView
+          row
+          className="absolute top-0 left-0 gap-1 rounded-tl-[18px] rounded-br-[14px] bg-brand px-3 py-1.5"
+        >
+          <Icon name="star" size={12} tone="brand-foreground" />
+          <AppText className="text-[12px] font-bold text-brand-foreground">Recommended</AppText>
+        </AppView>
+      ) : null}
+
+      <AppView
+        center
+        className={cn('mr-3.5', featured ? 'h-[92px] w-[120px]' : 'h-[64px] w-[84px]')}
+      >
         <VehicleImage
           imageUrl={option.imageUrl}
           code={option.vehicleCode}
-          style={{ width: 84, height: 60 }}
+          style={featured ? { width: 120, height: 88 } : { width: 84, height: 60 }}
         />
       </AppView>
 
       <AppView className="flex-1 pr-3">
-        <AppText numberOfLines={1} className="text-[17px] font-bold text-foreground">
+        <AppText
+          numberOfLines={1}
+          className={cn('font-bold text-foreground', featured ? 'text-[20px]' : 'text-[17px]')}
+        >
           {option.name}
         </AppText>
         {description ? (
@@ -61,7 +85,8 @@ export function RideOptionRow({ option, isSelected, onPress }: RideOptionRowProp
 
       <AppText
         className={cn(
-          'text-[24px] font-bold tabular-nums',
+          'font-bold tabular-nums',
+          featured ? 'text-[28px]' : 'text-[24px]',
           isSelected ? 'text-brand' : 'text-foreground',
         )}
       >

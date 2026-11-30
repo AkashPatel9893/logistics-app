@@ -2,6 +2,7 @@ import {
   AnimatedView,
   AppFlatList,
   AppPressable,
+  AppRefreshControl,
   AppText,
   AppView,
   Button,
@@ -14,6 +15,7 @@ import {
   SkeletonCardList,
   type IconName,
 } from '@/components/ui';
+import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import type { AddressLabel, SavedAddress } from '@/lib/api/models';
 import { listItemEnter } from '@/lib/motion';
 import { goBack, useRouter } from '@/lib/navigation';
@@ -97,6 +99,8 @@ export function SavedAddressesScreen() {
   const router = useRouter();
   const { addresses, isPending, isError, errorMessage, refetch, toggleFavorite, confirmDelete } =
     useSavedAddressesList();
+  const { refreshing, refresh } = usePullToRefresh();
+  const onRefresh = () => void refresh(() => refetch({ throwOnError: true }));
 
   return (
     <AppView className="flex-1 bg-grouped">
@@ -121,6 +125,7 @@ export function SavedAddressesScreen() {
         </AppView>
       ) : (
         <AppFlatList
+          refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           data={addresses}
           keyExtractor={(item) => item.id}
           contentContainerClassName="px-4 pb-8"

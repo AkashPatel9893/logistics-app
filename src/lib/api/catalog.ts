@@ -1,3 +1,5 @@
+import { estimateMinutesFromKm } from '@/lib/geo';
+
 import { ApiError } from './api-error';
 import { request } from './client';
 import type {
@@ -41,6 +43,13 @@ function quoteAmounts(res: any, couponCode: string | null, couponRejection: stri
   };
 }
 
+function tripMinutes(res: any): number | null {
+  const seconds = Number(res.duration_seconds);
+  if (seconds > 0) return Math.max(1, Math.ceil(seconds / 60));
+  const meters = Number(res.distance_meters);
+  return meters > 0 ? estimateMinutesFromKm(meters / 1000) : null;
+}
+
 function mapRideQuoteOption(
   vtype: any,
   res: any,
@@ -57,6 +66,8 @@ function mapRideQuoteOption(
       (Number(vtype.max_payload_kg) ? `${Number(vtype.max_payload_kg)} kg capacity` : ''),
     imageUrl: vtype.image_url ?? null,
     etaMinutes: etaByType.get(String(vtype.id)) ?? null,
+    tripMinutes: tripMinutes(res),
+    isRecommended: vtype.is_recommended === true,
     ...quoteAmounts(res, couponCode, res.couponRejection),
     priority: {
       available: Boolean(res.priority_available),

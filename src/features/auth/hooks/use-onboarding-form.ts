@@ -17,6 +17,8 @@ export function useOnboardingForm() {
   const [name, setName] = useState(user?.name ?? '');
   const phone = (user?.phone ?? '').replace(/\D/g, '').slice(-10);
   const [validationErrors, setValidationErrors] = useState<FieldErrors>({});
+  // Required consent: the account holder confirms they are 18 or older.
+  const [isAdultConfirmed, setIsAdultConfirmed] = useState(false);
 
   const updateProfile = useUpdateProfile();
 
@@ -26,7 +28,7 @@ export function useOnboardingForm() {
   };
 
   const handleSubmit = () => {
-    if (updateProfile.isPending) return;
+    if (updateProfile.isPending || !isAdultConfirmed) return;
     const result = profileCreationSchema.safeParse({ name, phone, usageType: 'personal' });
     if (!result.success) {
       const errors: FieldErrors = {};
@@ -61,7 +63,9 @@ export function useOnboardingForm() {
     name,
     phone,
     isLoading: updateProfile.isPending,
-    isFormValid: name.trim().length >= 2 && phone.trim().length >= 10,
+    isAdultConfirmed,
+    toggleAdultConfirmed: () => setIsAdultConfirmed((v) => !v),
+    isFormValid: name.trim().length >= 2 && phone.trim().length >= 10 && isAdultConfirmed,
     validationErrors,
     handleNameChange,
     handleSubmit,

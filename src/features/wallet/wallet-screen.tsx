@@ -1,6 +1,7 @@
 import {
   AnimatedView,
   AppFlatList,
+  AppRefreshControl,
   AppScrollView,
   AppText,
   AppView,
@@ -13,6 +14,7 @@ import {
   SectionLabel,
   SkeletonCardList,
 } from '@/components/ui';
+import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { getErrorMessage } from '@/lib/api/api-error';
 import { formatFare } from '@/lib/format';
 import { enterFromBelow, listItemEnter } from '@/lib/motion';
@@ -52,6 +54,9 @@ export function WalletScreen() {
   const walletQuery = useWallet();
 
   const wallet = walletQuery.data;
+  const { refreshing, refresh } = usePullToRefresh();
+  const onRefresh = () =>
+    void refresh(() => Promise.all([walletQuery.refetch({ throwOnError: true })]));
 
   return (
     <AppView className="flex-1 bg-grouped">
@@ -70,7 +75,10 @@ export function WalletScreen() {
           <Button label="Try again" size="md" onPress={() => walletQuery.refetch()} />
         </AppView>
       ) : wallet.transactions.length === 0 ? (
-        <AppScrollView contentContainerClassName="p-4 pb-safe-offset-6">
+        <AppScrollView
+          refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+          contentContainerClassName="p-4 pb-safe-offset-6"
+        >
           <WalletBalanceHeader balance={wallet.balance} />
           <AppView className="flex-1 justify-center pb-16">
             <EmptyState
@@ -82,6 +90,7 @@ export function WalletScreen() {
         </AppScrollView>
       ) : (
         <AppFlatList
+          refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           data={wallet.transactions}
           keyExtractor={(item) => item.id}
           contentContainerClassName="p-4 pb-safe-offset-6"

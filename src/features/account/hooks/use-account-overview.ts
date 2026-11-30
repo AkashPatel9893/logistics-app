@@ -7,10 +7,23 @@ import { getDisplayName, logOut, useAuthStore, useTripStore } from '@/stores';
 
 export function useAccountOverview() {
   const user = useAuthStore((s) => s.user);
-  const { data: currentUser } = useProfileQuery();
-  const { data: identity } = useIdentity();
-  const credits = useWallet().data?.balance ?? 0;
-  const savedCount = (useSavedAddresses().data ?? []).filter((a) => a.label !== 'recent').length;
+  const profileQuery = useProfileQuery();
+  const identityQuery = useIdentity();
+  const walletQuery = useWallet();
+  const addressesQuery = useSavedAddresses();
+  const currentUser = profileQuery.data;
+  const identity = identityQuery.data;
+  const credits = walletQuery.data?.balance ?? 0;
+  const savedCount = (addressesQuery.data ?? []).filter((a) => a.label !== 'recent').length;
+
+  /** Everything this screen shows from the server, fetched again (pull to refresh). */
+  const refetchAll = () =>
+    Promise.all([
+      profileQuery.refetch({ throwOnError: true }),
+      identityQuery.refetch({ throwOnError: true }),
+      walletQuery.refetch({ throwOnError: true }),
+      addressesQuery.refetch({ throwOnError: true }),
+    ]);
 
   const name = getDisplayName(user);
   const phone = currentUser?.phone || user?.phone;
@@ -38,6 +51,7 @@ export function useAccountOverview() {
   };
 
   return {
+    refetchAll,
     name,
     phone,
     identity,

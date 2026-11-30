@@ -2,6 +2,7 @@ import {
   AnimatedView,
   AppFlatList,
   AppKeyboardAvoidingView,
+  AppRefreshControl,
   AppText,
   AppView,
   Button,
@@ -12,6 +13,7 @@ import {
   SkeletonCardList,
   TextField,
 } from '@/components/ui';
+import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { getErrorMessage } from '@/lib/api/api-error';
 import { listItemEnter } from '@/lib/motion';
 import { goBack, useRouter } from '@/lib/navigation';
@@ -35,6 +37,9 @@ export function OffersScreen() {
   } = useCouponInput();
 
   const list = coupons.data ?? [];
+  const { refreshing, refresh } = usePullToRefresh();
+  const onRefresh = () =>
+    void refresh(() => Promise.all([coupons.refetch({ throwOnError: true })]));
 
   return (
     <AppView className="flex-1 bg-grouped">
@@ -89,6 +94,7 @@ export function OffersScreen() {
           </AppView>
         ) : (
           <AppFlatList
+            refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
             data={list}
             keyExtractor={(item) => item.code}
             contentContainerClassName="px-4 pb-8 pt-4"

@@ -16,6 +16,7 @@ import { formatFare } from '@/lib/format';
 import { type TripDraft } from '@/stores';
 
 import { type GoodsType } from './goods-type-sheet';
+import { type PaymentMode } from './payment-mode-sheet';
 
 function CardTitle({ children }: { children: string }) {
   return (
@@ -272,5 +273,27 @@ export function ReviewRulesCard({ rules }: { rules: readonly string[] }) {
         ))}
       </AppView>
     </Card>
+  );
+}
+
+/** Footer button beside Book: shows the payment mode and opens the picker. */
+export function ReviewPaymentButton({ mode, onPress }: { mode: PaymentMode; onPress: () => void }) {
+  return (
+    <AppPressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Payment mode: ${mode.label}, ${mode.hint}. Change`}
+      pressScale={0.97}
+      className="h-14 flex-row items-center rounded-2xl border border-border bg-surface-muted px-3"
+    >
+      <Icon name={mode.icon} size={18} tone="brand" />
+      <AppView className="ml-2 mr-1.5">
+        <AppText className="text-[10px] font-medium leading-[13px] text-muted">Pay by</AppText>
+        <AppText className="text-[14px] font-bold leading-[18px] text-foreground">
+          {mode.label}
+        </AppText>
+      </AppView>
+      <Icon name="chevron.down" size={14} tone="icon" />
+    </AppPressable>
   );
 }

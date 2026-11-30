@@ -66,7 +66,12 @@ export interface RideQuoteOption {
   vehicleCode: string | null;
   description: string;
   imageUrl: string | null;
+  /** Minutes for the nearest free driver to reach the pickup; null when none is nearby. */
   etaMinutes: number | null;
+  /** Minutes from pickup to drop, from the quote (or distance × 3 min/km). */
+  tripMinutes: number | null;
+  /** Set in the CMS: listed first with a larger card. */
+  isRecommended: boolean;
   fare: number;
   coupon: CouponCheck | null;
 }

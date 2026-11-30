@@ -91,3 +91,11 @@ export function headingAlongPath(path: GeoPoint[], lookAheadKm = 0.03): number |
 
 export const isInServiceArea = ({ latitude, longitude }: GeoPoint) =>
   latitude >= 6 && latitude <= 37.5 && longitude >= 68 && longitude <= 98;
+
+/** Assumed average city speed for goods vehicles when no ETA is sent (about 20 km/h). */
+const ESTIMATE_MINUTES_PER_KM = 3;
+
+/** Minutes for a distance, with no routing call. */
+export function estimateMinutesFromKm(km: number): number {
+  return Math.max(1, Math.ceil(km * ESTIMATE_MINUTES_PER_KM));
+}
