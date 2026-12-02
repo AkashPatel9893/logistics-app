@@ -12,6 +12,8 @@ export interface StopDetails {
   houseNumber: string;
   contactName: string;
   contactPhone: string;
+  /** Note for the driver at this stop (gate code, floor, who to ask for). */
+  instruction?: string;
 }
 
 export interface DraftStop {

@@ -29,3 +29,4 @@ export * from './skeleton';
 export * from './star-rating';
 export * from './status-bar-scrim';
 export * from './text-field';
+export * from './app-alert-host';

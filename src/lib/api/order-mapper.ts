@@ -92,6 +92,7 @@ export function mapFastApiOrder(res: any, input?: any, tripTracking?: any): Orde
       label: pickupStop?.address_line_1 ?? input?.pickup?.label ?? '',
       location: { latitude: pickupLat, longitude: pickupLng },
       houseNumber: '',
+      instruction: pickupStop?.instruction ?? input?.pickup?.instruction ?? null,
       contact:
         pickupStop?.contact_name || pickupStop?.contact_phone
           ? { name: pickupStop.contact_name ?? '', phone: pickupStop.contact_phone ?? '' }
@@ -101,6 +102,7 @@ export function mapFastApiOrder(res: any, input?: any, tripTracking?: any): Orde
       label: dropStop?.address_line_1 ?? input?.drop?.label ?? '',
       location: { latitude: dropLat, longitude: dropLng },
       houseNumber: '',
+      instruction: dropStop?.instruction ?? input?.drop?.instruction ?? null,
       contact:
         dropStop?.contact_name || dropStop?.contact_phone
           ? { name: dropStop.contact_name ?? '', phone: dropStop.contact_phone ?? '' }
@@ -134,6 +136,7 @@ export function mapFastApiOrder(res: any, input?: any, tripTracking?: any): Orde
     payment: {
       methodLabel: res.payment?.method ?? res.payment?.paid_via ?? res.payment_method ?? '—',
       status: res.payment?.status ?? null,
+      chosenMethod: res.chosen_payment_method === 'UPI' ? 'UPI' : 'CASH',
       timing:
         res.payment_timing === 'PRE_DISPATCH'
           ? 'on-pickup'
@@ -176,6 +179,7 @@ export function mapFastApiOrder(res: any, input?: any, tripTracking?: any): Orde
           number: index + 1,
           label: s.address_line_1 ?? '',
           contactName: s.contact_name ?? '',
+          instruction: s.instruction ?? null,
           contactPhone: s.contact_phone ?? '',
           status:
             execution?.status === 'COMPLETED'

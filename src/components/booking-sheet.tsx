@@ -64,7 +64,10 @@ export function BookingSheet({
               hitSlop={8}
               className="size-9 items-center justify-center rounded-full bg-surface-muted"
             >
-              <Icon name="xmark.circle.fill" size={18} tone="icon" />
+              {/* A plain X (the icon font has no bare "x": a plus turned 45°); the button is the circle. */}
+              <AppView style={{ transform: [{ rotate: '45deg' }] }}>
+                <Icon name="plus" size={20} tone="icon" />
+              </AppView>
             </AppPressable>
           </AppView>
           <AppScrollView

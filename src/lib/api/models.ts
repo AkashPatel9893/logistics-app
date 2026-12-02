@@ -143,6 +143,8 @@ export interface OrderStop {
   location: GeoPoint | null;
   houseNumber: string;
   contact: OrderContact | null;
+  /** Customer's note for the driver at this stop. */
+  instruction?: string | null;
 }
 
 export interface Driver {
@@ -159,6 +161,7 @@ export interface OrderStopProgress {
   number: number;
   label: string;
   contactName: string;
+  instruction: string | null;
   contactPhone: string;
   status: 'pending' | 'arrived' | 'completed';
   code: string;
@@ -192,7 +195,13 @@ export interface Order {
     couponCode: string | null;
     distanceKm: number | null;
   };
-  payment: { methodLabel: string; timing: PaymentTiming | null; status: string | null };
+  payment: {
+    methodLabel: string;
+    timing: PaymentTiming | null;
+    status: string | null;
+    /** What the customer picked on Review Booking (CASH for orders that didn't choose). */
+    chosenMethod: 'CASH' | 'UPI';
+  };
   etaMinutes: number | null;
   driverAssignAt: string | null;
   driver: Driver | null;
@@ -249,6 +258,8 @@ export interface CreateOrderInput {
   priority?: boolean;
   couponCode: string | null;
   goods?: { category: string; description: string } | null;
+  /** The "Pay by" choice; the backend defaults to CASH when left out. */
+  paymentMethod?: 'CASH' | 'UPI';
 }
 
 export interface DriverLocation {

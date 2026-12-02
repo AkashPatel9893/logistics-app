@@ -152,15 +152,7 @@ export function DraggableSheet({
         onIndexChange={handleIndexChange}
         onSettle={handleSettle}
         animateContentHeight={!canCollapse}
-        surface={
-          <AppView
-            className={
-              canCollapse && collapsed
-                ? 'flex-1 bg-neutral-900 dark:bg-neutral-800'
-                : 'flex-1 bg-surface'
-            }
-          />
-        }
+        surface={<AppView className="flex-1 bg-surface" />}
         surfaceStyle={surfaceStyle}
       >
         {header ? (
@@ -170,15 +162,15 @@ export function DraggableSheet({
             accessibilityRole="button"
             accessibilityLabel={collapsed ? header.collapsed.title : header.expanded.title}
             accessibilityHint={collapsed ? 'Opens the details' : 'Shrinks to show the map'}
-            className="h-16 flex-row items-center bg-neutral-900 pl-2.5 pr-3 dark:bg-neutral-800"
+            className="h-16 flex-row items-center border-b border-border/60 bg-surface pl-2.5 pr-3"
           >
             <AnimatedView
               style={handleStyle}
-              className="pointer-events-none absolute left-1/2 top-1.5 -ml-4 h-1 w-8 rounded-full bg-white/30"
+              className="pointer-events-none absolute left-1/2 top-1.5 -ml-4 h-1 w-8 rounded-full bg-border-strong"
             />
             <AppView className="flex-1 flex-row items-center">
-              <AppView center className="mr-3 size-11 rounded-full bg-brand">
-                <Icon name="mappin" size={20} tone="brand-foreground" />
+              <AppView center className="mr-3 size-11 rounded-full bg-brand-tint">
+                <Icon name="mappin" size={20} tone="brand" />
               </AppView>
               <AppView className="h-full flex-1 justify-center pr-6">
                 <AnimatedView style={collapsedTextStyle} className="absolute inset-x-0">
@@ -191,9 +183,9 @@ export function DraggableSheet({
             </AppView>
             <AnimatedView
               style={chevronStyle}
-              className="size-9 items-center justify-center rounded-full bg-white/15"
+              className="size-9 items-center justify-center rounded-full bg-surface-muted"
             >
-              <Icon name="chevron.up" size={17} color="#FFFFFF" />
+              <Icon name="chevron.up" size={17} tone="foreground" />
             </AnimatedView>
           </AppPressable>
         ) : (
@@ -221,10 +213,10 @@ export function DraggableSheet({
 function HeaderText({ title, subtitle }: SheetHeaderText) {
   return (
     <>
-      <AppText numberOfLines={1} className="text-[15px] font-bold text-white">
+      <AppText numberOfLines={1} className="text-[15px] font-bold text-foreground">
         {title}
       </AppText>
-      <AppText numberOfLines={1} className="text-[12px] font-medium text-white/70">
+      <AppText numberOfLines={1} className="text-[12px] font-medium text-muted">
         {subtitle}
       </AppText>
     </>

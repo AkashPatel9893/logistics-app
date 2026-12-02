@@ -72,6 +72,7 @@ export function useMapLocationDetailsForm({
   const [houseNumber, setHouseNumber] = useState(
     slot.details?.houseNumber ?? savedAddress?.contact?.houseNumber ?? '',
   );
+  const [instruction, setInstruction] = useState(slot.details?.instruction ?? '');
   const contactForm = useContactDetailsForm(kind, {
     contactName: slot.details?.contactName ?? savedAddress?.contact?.name ?? ownContact?.name,
     contactPhone: toLocalPhone(
@@ -156,7 +157,11 @@ export function useMapLocationDetailsForm({
       }
 
       const trip = useTripStore.getState();
-      const stopDetails = { houseNumber: houseNumber.trim(), ...details };
+      const stopDetails = {
+        houseNumber: houseNumber.trim(),
+        ...details,
+        instruction: instruction.trim(),
+      };
       if (stopIndex !== undefined) trip.setStopDetails(stopIndex, stopDetails);
       else if (isPickup) trip.setPickupDetails(stopDetails);
       else trip.setDropDetails(stopDetails);
@@ -193,6 +198,8 @@ export function useMapLocationDetailsForm({
   return {
     houseNumber,
     setHouseNumber,
+    instruction,
+    setInstruction,
     contactForm,
     savedAddress,
     ownPhone: user?.phone,

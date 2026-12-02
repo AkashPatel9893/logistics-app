@@ -21,6 +21,7 @@ import { listItemEnter } from '@/lib/motion';
 import { goBack, useRouter } from '@/lib/navigation';
 
 import { useSavedAddressesList } from './hooks/use-saved-addresses-list';
+import { TripStatusStrip } from '@/features/orders/components/trip-status-strip';
 
 const LABEL_ICON: Record<AddressLabel, IconName> = {
   home: 'house.fill',
@@ -106,6 +107,7 @@ export function SavedAddressesScreen() {
     <AppView className="flex-1 bg-grouped">
       <FocusAwareStatusBar />
       <ScreenHeader title="Saved addresses" onBack={() => goBack(router)} className="pb-3" />
+      <TripStatusStrip />
       {isPending ? (
         <AppView className="px-4 pt-1">
           <SkeletonCardList count={2} withBody />

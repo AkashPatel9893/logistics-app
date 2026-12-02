@@ -6,7 +6,7 @@ import {
   AppText,
   AppView,
   Button,
-  IconBadge,
+  Icon,
   TextField,
   type AppTextInputInstance,
   type IconName,
@@ -218,13 +218,11 @@ export function BookingCancelledSheet({
       footer={<Button label="Okay" className="h-14" onPress={onClose} />}
     >
       <AppView className="items-center pb-2">
-        <AppView center className="size-20 rounded-full bg-danger/10">
-          <IconBadge
-            name="xmark.circle.fill"
-            tone="danger"
-            iconSize={26}
-            className="size-12 rounded-full bg-surface"
-          />
+        {/* One circle with a plain X (a plus turned 45°), not an X-in-a-circle inside circles. */}
+        <AppView center className="size-16 rounded-full bg-danger/10">
+          <AppView style={{ transform: [{ rotate: '45deg' }] }}>
+            <Icon name="plus" size={30} tone="danger" />
+          </AppView>
         </AppView>
         <AppText className="mt-3 text-center text-[14px] leading-[20px] text-muted">
           Your booking #{orderNumber} has been cancelled.

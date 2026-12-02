@@ -38,6 +38,7 @@ import {
   ReviewVehicleCard,
 } from './components/review-booking-cards';
 import { useBookOrder } from './hooks/use-book-order';
+import { TripStatusStrip } from '@/features/orders/components/trip-status-strip';
 
 type Sheet = 'addresses' | 'goods' | 'payment' | 'restricted' | null;
 
@@ -68,6 +69,7 @@ export function ReviewBookingScreen() {
   const { bookOrder, isBooking } = useBookOrder({
     selected,
     goods,
+    paymentMethod: paymentMode.id,
     onRequireGoods: () => setSheet('goods'),
   });
 
@@ -76,7 +78,8 @@ export function ReviewBookingScreen() {
   return (
     <AppView className="flex-1 bg-grouped">
       <FocusAwareStatusBar />
-      <ScreenHeader title="Review Booking" onBack={() => goBack(router)} className="pb-3" />
+      <ScreenHeader title="Review booking" onBack={() => goBack(router)} className="pb-3" />
+      <TripStatusStrip />
 
       <AppScrollView contentContainerClassName="gap-3.5 px-4 pb-6 pt-1">
         <AnimatedView entering={enterFromBelow(0)}>
@@ -133,7 +136,8 @@ export function ReviewBookingScreen() {
           <ReviewPaymentButton mode={paymentMode} onPress={() => setSheet('payment')} />
           <Button
             label={!goods ? 'Choose goods type' : selected ? `Book ${selected.name}` : 'Book now'}
-            className="h-14 flex-1"
+            variant="brand"
+            className="h-14 flex-1 rounded-2xl"
             disabled={!selected}
             loading={isBooking}
             onPress={bookOrder}

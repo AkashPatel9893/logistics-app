@@ -52,12 +52,14 @@ export function DriverInfo({ driver, onCall, onChat, searching = false }: Driver
           </AppText>
         ) : null}
         {driver.vehiclePlate ? (
-          <AppText
-            accessibilityLabel={`Vehicle registration ${driver.vehiclePlate}`}
-            className="mt-1 text-[14px] font-bold text-foreground"
-          >
-            {driver.vehiclePlate}
-          </AppText>
+          <AppView className="mt-1.5 self-start rounded-md border border-foreground/70 bg-surface px-2 py-0.5">
+            <AppText
+              accessibilityLabel={`Vehicle registration ${driver.vehiclePlate}`}
+              className="text-[13px] font-extrabold tracking-[1px] text-foreground"
+            >
+              {driver.vehiclePlate}
+            </AppText>
+          </AppView>
         ) : null}
       </AppView>
       {onChat ? (

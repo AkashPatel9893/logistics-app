@@ -1,10 +1,9 @@
 import { AppPressable, AppText, AppView, Card } from '@/components/ui';
 import { getErrorMessage } from '@/lib/api/api-error';
 import type { Order } from '@/lib/api/models';
+import { formatFare } from '@/lib/format';
 import { Alert } from '@/lib/native';
 import { useOpenInvoicePdf, useOrderInvoice } from '@/queries';
-
-const rupees = (value: number) => `₹${value.toFixed(2)}`;
 
 function FareLine({ label, value }: { label: string; value: string }) {
   return (
@@ -16,8 +15,21 @@ function FareLine({ label, value }: { label: string; value: string }) {
 }
 
 function getPaymentLabel(order: Order): string {
+  const method =
+    order.payment.methodLabel !== '—'
+      ? order.payment.methodLabel
+      : order.payment.chosenMethod === 'UPI'
+        ? 'UPI'
+        : 'Cash';
+  // A delivered order has been paid (the driver can't finish before collecting), so say so
+  // instead of repeating "Pay at drop" on the receipt.
+  const isPaid =
+    order.status === 'delivered' ||
+    /paid|success|complete|captured|collected/i.test(order.payment.status ?? '');
+  if (isPaid)
+    return `Paid ${/^upi$/i.test(method) ? 'by UPI' : /^cash$/i.test(method) ? 'in cash' : `· ${method}`}`;
   return [
-    order.payment.methodLabel !== '—' ? order.payment.methodLabel : null,
+    method,
     order.payment.timing === 'on-pickup'
       ? 'Pay at pickup'
       : order.payment.timing === 'on-delivery'
@@ -49,7 +61,7 @@ export function OrderFareCard({ order }: { order: Order }) {
           {isCancelled ? 'Cancellation charge' : 'Total'}
         </AppText>
         <AppText className="text-[20px] font-black tabular-nums text-foreground">
-          {total != null ? rupees(total) : 'N/A'}
+          {total != null ? formatFare(total) : 'N/A'}
         </AppText>
       </AppView>
       {paymentLabel && !isCancelled ? <FareLine label="Payment" value={paymentLabel} /> : null}

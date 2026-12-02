@@ -127,6 +127,7 @@ export function useSelectLocationMap() {
     isConfirming,
     isRegionCommitted,
     isAtCommittedRegion,
+    committedRegion,
     markRegionCommitted,
     saveLocation,
     confirmPin,

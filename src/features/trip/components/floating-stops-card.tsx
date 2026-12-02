@@ -65,7 +65,7 @@ export function FloatingStopsCard({
           </AppPressable>
           <AppView className="ml-3 flex-1">
             <AppText accessibilityRole="header" className="text-[18px] font-bold text-foreground">
-              {mode === 'edit' ? 'Edit Locations' : 'Add Stops'}
+              {mode === 'edit' ? 'Edit locations' : 'Add stops'}
             </AppText>
             <AppText className="text-[12px] text-muted">
               {stops.length > 1 ? 'Hold ≡ and drag to change the order' : 'Pickup and drop'}
@@ -95,14 +95,14 @@ export function FloatingStopsCard({
               accessibilityLabel={`Pickup: ${draft.pickupLabel || 'not set'}. Tap to change.`}
               className="h-[60px] flex-1 justify-center rounded-2xl bg-surface-muted px-3.5"
             >
+              <AppText numberOfLines={1} className="text-[14px] font-bold text-foreground">
+                {placeLine(draft.pickupLabel, draft.pickupAddress) || 'Pickup location'}
+              </AppText>
               {pickupContact ? (
-                <AppText numberOfLines={1} className="text-[14px] font-bold text-foreground">
+                <AppText numberOfLines={1} className="text-[13px] text-muted">
                   {pickupContact}
                 </AppText>
               ) : null}
-              <AppText numberOfLines={1} className="text-[13px] text-muted">
-                {placeLine(draft.pickupLabel, draft.pickupAddress) || 'Pickup location'}
-              </AppText>
             </AppPressable>
             {stops.length > 1 ? <AppView className="w-9" /> : null}
           </AppView>
@@ -146,17 +146,21 @@ export function FloatingStopsCard({
                             numberOfLines={1}
                             className="text-[14px] font-bold text-foreground"
                           >
-                            {contact || 'Add receiver details'}
-                          </AppText>
-                          <AppText numberOfLines={1} className="text-[13px] text-muted">
                             {placeLine(stop.label, stop.address)}
+                          </AppText>
+                          <AppText
+                            numberOfLines={1}
+                            className={cn(
+                              'text-[13px]',
+                              contact ? 'text-muted' : 'font-semibold text-amber-600',
+                            )}
+                          >
+                            {contact || 'Add receiver details'}
                           </AppText>
                         </>
                       ) : (
                         <AppText className="text-[14px] font-medium text-subtle">
-                          {isFinal
-                            ? 'Where is your Final Destination?'
-                            : `Where is your Stop ${index + 1}?`}
+                          {isFinal ? 'Where to drop?' : `Add stop ${index + 1}`}
                         </AppText>
                       )}
                     </AppView>
@@ -186,7 +190,7 @@ export function FloatingStopsCard({
             className="flex-row items-center justify-center gap-2 py-3.5"
           >
             <Icon name="plus.circle.fill" size={18} tone="brand" />
-            <AppText className="text-[14px] font-bold text-brand">Add Stop</AppText>
+            <AppText className="text-[14px] font-bold text-brand">Add stop</AppText>
           </AppPressable>
         ) : (
           <AppText className="py-3.5 text-center text-[12px] text-subtle">

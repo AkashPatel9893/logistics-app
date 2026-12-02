@@ -39,10 +39,13 @@ export function useOnboardingForm() {
       setValidationErrors(errors);
       return;
     }
-    updateProfile.mutate(result.data, {
-      onSuccess: () => router.replace('/home'),
-      onError: (error) => Alert.alert('Could not save profile', getErrorMessage(error)),
-    });
+    updateProfile.mutate(
+      { ...result.data, ageConfirmed: true },
+      {
+        onSuccess: () => router.replace('/home'),
+        onError: (error) => Alert.alert('Could not save profile', getErrorMessage(error)),
+      },
+    );
   };
 
   const handleSignOut = () => {

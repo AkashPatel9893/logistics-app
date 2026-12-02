@@ -70,8 +70,10 @@ export function useMapPinFraming({
 
   // Once the user moves the map, late GPS fixes and address lookups must not move it back.
   const userMovedRef = useRef(false);
+  const [hasUserMoved, setHasUserMoved] = useState(false);
   const markUserMoved = () => {
     userMovedRef.current = true;
+    setHasUserMoved(true);
   };
   const autoAnimateTo = (point: GeoPoint, duration?: number) => {
     if (!userMovedRef.current) animateTo(point, duration);
@@ -195,6 +197,7 @@ export function useMapPinFraming({
     cameraRef,
     handleMapReady,
     markUserMoved,
+    hasUserMoved,
     location,
     handleSearchSelect,
     handleUseCurrentLocation,

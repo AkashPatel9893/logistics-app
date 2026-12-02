@@ -40,6 +40,8 @@ export interface MapPickerDetailsFormProps {
   showHouseNumber: boolean;
   houseNumber: string;
   onChangeHouseNumber: (value: string) => void;
+  instruction: string;
+  onChangeInstruction: (value: string) => void;
   contactForm: ReturnType<typeof useContactDetailsForm>;
   ownPhone?: string | null;
   ownName?: string | null;
@@ -119,8 +121,7 @@ export function MapPickerSheetBody({
       title={place.label || PINNED_FALLBACK_LABEL}
       subtitle={place.address}
       stop={kind}
-      submitLabel={detailsForm.contactForm.isValid ? 'Confirm & Proceed' : 'Enter Contact Details'}
-      submitVariant="primary"
+      submitLabel={detailsForm.contactForm.isValid ? 'Confirm and continue' : 'Add contact details'}
       loading={detailsForm.isSaving}
       onSubmit={detailsForm.onSave}
       onChangeLocation={place.onChangeLocation}
@@ -140,6 +141,15 @@ export function MapPickerSheetBody({
         form={detailsForm.contactForm}
         ownPhone={toLocalPhone(detailsForm.ownPhone)}
         ownName={detailsForm.ownName ?? undefined}
+      />
+      <TextField
+        variant="outlined"
+        value={detailsForm.instruction}
+        onChangeText={detailsForm.onChangeInstruction}
+        placeholder="Instructions for the driver (optional)"
+        accessibilityLabel="Instructions for the driver (optional)"
+        maxLength={1000}
+        className="mt-3"
       />
       {detailsForm.hasSavedAddress ? null : (
         <SaveAsChips

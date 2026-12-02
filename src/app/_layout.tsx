@@ -1,14 +1,20 @@
 import '@/global.css';
 
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 
-import { AppBottomSheetProvider, AppKeyboardProvider, AppSafeAreaProvider } from '@/components/ui';
+import {
+  AppAlertHost,
+  AppBottomSheetProvider,
+  AppKeyboardProvider,
+  AppSafeAreaProvider,
+} from '@/components/ui';
 import { useThemeConfig } from '@/config';
 import { PushNotificationHost } from '@/features/notifications/push-notification-host';
 import { LocationPromptHost } from '@/features/trip/location-prompt';
 import { useScreenTransitions } from '@/hooks/use-stack-animation';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { GestureHandlerRootView } from '@/lib/gesture';
+import { hideSplashUnlessHeld } from '@/lib/splash';
 import { Stack, ThemeProvider } from '@/lib/navigation';
 import { APIProvider } from '@/queries';
 import { hydrateAuth } from '@/stores';
@@ -32,6 +38,7 @@ function Providers({ children }: { children: ReactNode }) {
                 {children}
                 <LocationPromptHost />
                 <PushNotificationHost />
+                <AppAlertHost />
               </APIProvider>
             </ThemeProvider>
           </AppBottomSheetProvider>
@@ -75,6 +82,11 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
+  // Runs after the first screen's own effects, once it has been committed; the next frame is drawn.
+  useEffect(() => {
+    requestAnimationFrame(hideSplashUnlessHeld);
+  }, []);
+
   return (
     <Providers>
       <RootNavigator />

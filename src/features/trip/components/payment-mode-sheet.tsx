@@ -13,8 +13,8 @@ export interface PaymentMode {
   icon: IconName;
 }
 
-// Orders are paid after delivery, to the driver. Online and wallet payment at booking need the
-// backend first (BACKEND_TODO item 19).
+// Orders are paid after delivery, to the driver. The choice is sent with the order as
+// payment_method and shown to the driver; online and wallet payment at booking wait on B1.
 export const PAYMENT_MODES: readonly PaymentMode[] = [
   { id: 'CASH', label: 'Cash', hint: 'Pay the driver after delivery', icon: 'banknote' },
   { id: 'UPI', label: 'UPI', hint: "Scan the driver's QR after delivery", icon: 'iphone' },

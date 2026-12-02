@@ -22,6 +22,7 @@ import { goBack, useRouter } from '@/lib/navigation';
 import { useWallet } from '@/queries';
 
 import { TransactionRow } from './components/transaction-row';
+import { TripStatusStrip } from '@/features/orders/components/trip-status-strip';
 
 function WalletBalanceHeader({ balance }: { balance: number }) {
   return (
@@ -62,6 +63,7 @@ export function WalletScreen() {
     <AppView className="flex-1 bg-grouped">
       <FocusAwareStatusBar />
       <ScreenHeader title="Payments" onBack={() => goBack(router)} />
+      <TripStatusStrip />
 
       {walletQuery.isPending ? (
         <AppView className="p-4">

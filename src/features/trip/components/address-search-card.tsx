@@ -45,7 +45,7 @@ export function AddressSearchCard({
   onChangeQuery,
   onSubmit,
   isSearching,
-  dropPlaceholder = 'Where is your Drop ?',
+  dropPlaceholder = 'Where to drop?',
   stopNumber,
   onAddStop,
   onSwap,
@@ -72,11 +72,11 @@ export function AddressSearchCard({
 
                   <AppView className="flex-1">
                     <AppText numberOfLines={1} className="text-[14px] font-bold text-foreground">
-                      {[pickupContactName, pickupContactPhone].filter(Boolean).join(' · ') ||
-                        'Add sender details'}
+                      {pickupLabel || 'Select pickup location'}
                     </AppText>
                     <AppText numberOfLines={1} className="mt-0.5 text-[12px] text-subtle">
-                      {pickupLabel || 'Select pickup location'}
+                      {[pickupContactName, pickupContactPhone].filter(Boolean).join(' · ') ||
+                        'Add sender details'}
                     </AppText>
                   </AppView>
                 </AppView>
@@ -98,7 +98,7 @@ export function AddressSearchCard({
                   onChangeText={onChangeQuery}
                   onFocus={() => setIsFocused(true)}
                   onBlur={() => setIsFocused(false)}
-                  placeholder="Where is your Pickup ?"
+                  placeholder="Where to pick up?"
                   returnKeyType="search"
                   onSubmitEditing={onSubmit}
                   autoCorrect={false}
@@ -188,7 +188,7 @@ export function AddressSearchCard({
             <AppView className="flex-row items-center flex-1 pr-2">
               <StopBadge kind="drop" className="mr-2.5" />
               <AppText numberOfLines={1} className="flex-1 text-[14px] font-medium text-foreground">
-                {dropLabel || 'Where is your Drop ?'}
+                {dropLabel || 'Where to drop?'}
               </AppText>
             </AppView>
             <Icon name="chevron.right" size={16} tone="icon-subtle" />

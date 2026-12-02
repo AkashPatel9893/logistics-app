@@ -85,7 +85,14 @@ export function toApiError(error: unknown, signal?: AbortSignal): ApiError {
     if (/abort|cancel/i.test(error.message)) {
       return new ApiError('Request canceled', 'canceled');
     }
-    return new ApiError('No internet connection.', 'network');
+    // fetch rejects with TypeError("Network request failed") when the device is offline.
+    if (/network|failed to fetch|internet/i.test(error.message)) {
+      return new ApiError('No internet connection.', 'network');
+    }
+    // A plain Error is a message the app wrote for people; keep it. Anything else (TypeError,
+    // ReferenceError…) is a bug, and its text means nothing to a customer.
+    if (error.name === 'Error' && error.message) return new ApiError(error.message, 'unknown');
+    return new ApiError(FALLBACK_MESSAGE, 'unknown');
   }
   return new ApiError(FALLBACK_MESSAGE, 'unknown');
 }

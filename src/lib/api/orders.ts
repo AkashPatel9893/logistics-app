@@ -112,7 +112,12 @@ function withoutHouseNumber(label: string): string {
 
 function areaLabel(label: string, address: LocationGeocodedAddress): string | undefined {
   const cleaned = withoutHouseNumber(label);
-  const isGeneric = /^(pinned|pin|current) location$/i.test(cleaned);
+  // "67/1, Bengaluru" leaves just the city once the house number goes, and the backend adds the
+  // city itself, so the driver's offer would read only "Bengaluru". Use the neighbourhood then.
+  const isCityOnly = [address.city, address.subregion, address.region].some(
+    (place) => place && place.trim().toLowerCase() === cleaned.trim().toLowerCase(),
+  );
+  const isGeneric = isCityOnly || /^(pinned|pin|current) location$/i.test(cleaned);
   const area =
     (isGeneric ? null : cleaned) || address.district || address.street || address.subregion;
   return area?.trim().slice(0, 120) || undefined;
@@ -141,9 +146,13 @@ export const ordersApi = {
       const toStop = async (stopType: 'PICKUP' | 'DROP', stop: CreateOrderInput['pickup']) => {
         const who = stopType === 'PICKUP' ? 'sender' : 'receiver';
         if (!stop.contact?.name || !stop.contact.phone) {
-          throw new Error(`Add the ${who}'s name and mobile number for "${stop.label}".`);
+          throw new ApiError(
+            `Add the ${who}'s name and mobile number for "${stop.label}".`,
+            'unknown',
+          );
         }
-        if (!stop.location) throw new Error(`Choose the location for "${stop.label}" again.`);
+        if (!stop.location)
+          throw new ApiError(`Choose the location for "${stop.label}" again.`, 'unknown');
         const [address] = await LegacyLocation.reverseGeocodeAsync(stop.location);
         if (!address?.city || !address.region || !address.postalCode) {
           throw new ApiError(
@@ -170,6 +179,7 @@ export const ordersApi = {
         postal_code: address.postalCode,
         latitude: location.latitude,
         longitude: location.longitude,
+        instruction: stop.instruction?.trim() || null,
       });
       const stops = await Promise.all([
         toStop('PICKUP', input.pickup),
@@ -197,6 +207,7 @@ export const ordersApi = {
           data: {
             price_quote_id: priceQuoteId,
             stops,
+            payment_method: input.paymentMethod ?? 'CASH',
             items: [
               input.goods
                 ? {

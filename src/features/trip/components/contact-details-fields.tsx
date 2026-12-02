@@ -19,7 +19,7 @@ export function ContactDetailsFields({ form, ownPhone, ownName }: ContactDetails
         accessibilityLabel={`${form.role} name`}
         value={form.contactName}
         onChangeText={form.setContactName}
-        placeholder={`${form.role} Name`}
+        placeholder={`${form.role} name`}
         autoComplete="name"
         error={form.nameError}
         className="mb-3"
@@ -29,7 +29,7 @@ export function ContactDetailsFields({ form, ownPhone, ownName }: ContactDetails
         accessibilityLabel={`${form.role} mobile number`}
         value={form.contactPhone}
         onChangeText={form.setContactPhone}
-        placeholder={`${form.role} Mobile Number`}
+        placeholder={`${form.role} mobile number`}
         keyboardType="phone-pad"
         autoComplete="tel"
         maxLength={10}
@@ -55,7 +55,7 @@ export function ContactDetailsFields({ form, ownPhone, ownName }: ContactDetails
             {usesOwnPhone ? <Icon name="checkmark" size={12} tone="brand-foreground" /> : null}
           </AppView>
           <AppText className="text-[14px] font-medium text-foreground">
-            Use my mobile number : {ownPhone}
+            Use my number ({ownPhone})
           </AppText>
         </AppPressable>
       ) : null}

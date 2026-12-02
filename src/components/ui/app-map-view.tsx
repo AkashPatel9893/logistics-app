@@ -78,8 +78,48 @@ export interface AppMapMarkerProps {
   children?: ReactNode;
 }
 
-export function AppMapMarker(_props: AppMapMarkerProps): ReactElement | null {
-  return null;
+function renderMarker(key: string, marker: AppMapMarkerProps): ReactElement {
+  return (
+    <Marker
+      key={key}
+      coordinate={marker.coordinate}
+      title={marker.title}
+      description={marker.snippet}
+      pinColor={marker.tintColor}
+      anchor={ANCHORS[marker.anchor ?? 'center']}
+      rotation={marker.rotation}
+      flat={marker.flat}
+      zIndex={marker.zIndex}
+      tracksViewChanges={marker.tracksViewChanges ?? false}
+    >
+      {marker.children}
+    </Marker>
+  );
+}
+
+/**
+ * A map marker. Placed straight inside AppMapView, or rendered by a component marked with
+ * `asMapLayer` (so it can update on its own without re-rendering the whole map).
+ */
+export function AppMapMarker(props: AppMapMarkerProps): ReactElement | null {
+  return renderMarker('marker', props);
+}
+
+const MAP_LAYER = Symbol('appMapLayer');
+
+/**
+ * Marks a component that renders map items (AppMapMarker) as a child of AppMapView. Without it,
+ * AppMapView treats an unknown child as a screen overlay drawn outside the map, where a marker
+ * shows nothing.
+ */
+export function asMapLayer<P>(component: (props: P) => ReactElement | null) {
+  return Object.assign(component, { [MAP_LAYER]: true });
+}
+
+function isMapLayer(type: unknown): boolean {
+  return (
+    typeof type === 'function' && (type as unknown as Record<symbol, unknown>)[MAP_LAYER] === true
+  );
 }
 
 export interface AppMapPolylineProps {
@@ -151,6 +191,7 @@ function parseMapChildren(children: ReactNode) {
   let cameraRef: Ref<AppMapCameraRef> | undefined;
   let cameraKey = '';
   let userLocation = false;
+  const layers: ReactNode[] = [];
   const overlay: ReactNode[] = [];
 
   React.Children.forEach(children, (child, idx) => {
@@ -174,12 +215,14 @@ function parseMapChildren(children: ReactNode) {
       cameraKey = child.key != null ? String(child.key) : '';
     } else if (child.type === AppMapUserLocation) {
       userLocation = true;
+    } else if (isMapLayer(child.type)) {
+      layers.push(child);
     } else {
       overlay.push(child);
     }
   });
 
-  return { markers, polylines, camera, cameraRef, cameraKey, userLocation, overlay };
+  return { markers, polylines, camera, cameraRef, cameraKey, userLocation, layers, overlay };
 }
 
 export interface AppMapViewProps extends ComponentPropsWithoutRef<typeof View> {
@@ -362,22 +405,8 @@ export const AppMapView = forwardRef<AppMapViewRef, AppMapViewProps>(function Ap
             lineDashPattern={line.dashed ? [8, 8] : undefined}
           />
         ))}
-        {parsed.markers.map(({ key, props: marker }) => (
-          <Marker
-            key={key}
-            coordinate={marker.coordinate}
-            title={marker.title}
-            description={marker.snippet}
-            pinColor={marker.tintColor}
-            anchor={ANCHORS[marker.anchor ?? 'center']}
-            rotation={marker.rotation}
-            flat={marker.flat}
-            zIndex={marker.zIndex}
-            tracksViewChanges={marker.tracksViewChanges ?? false}
-          >
-            {marker.children}
-          </Marker>
-        ))}
+        {parsed.markers.map(({ key, props: marker }) => renderMarker(key, marker))}
+        {parsed.layers}
       </StyledMapView>
 
       {parsed.overlay.length > 0 ? (

@@ -94,7 +94,7 @@ export function LocationDetailsPanel({
           loading={loading}
           disabled={disabled || loading}
           onPress={onSubmit}
-          className="h-auto py-3.5"
+          className="h-auto rounded-2xl py-3.5"
           textClassName="text-[15px]"
         />
       </AppView>

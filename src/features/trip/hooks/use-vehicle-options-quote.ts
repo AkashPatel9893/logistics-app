@@ -7,10 +7,18 @@ import { useAuthStore, useTripStore } from '@/stores';
 const isTataAce = (option: RideQuoteOption) =>
   option.vehicleCode === 'TATA_ACE' || /tata\s*ace/i.test(option.name);
 
-/** When the CMS recommends no vehicle, Tata Ace is the recommended one. */
-function withRecommendedFallback(options: readonly RideQuoteOption[]): RideQuoteOption[] {
-  if (options.some((option) => option.isRecommended)) return [...options];
-  return options.map((option) => (isTataAce(option) ? { ...option, isRecommended: true } : option));
+const hasDriversNearby = (option: RideQuoteOption) => option.etaMinutes != null;
+
+/**
+ * The CMS pick (Tata Ace when it names none) is recommended only while a driver is near enough to
+ * take it. Otherwise the badge moves to the first vehicle that can be booked now, so the booking
+ * doesn't open on a vehicle that says "No drivers nearby". With no drivers at all, keep the CMS pick.
+ */
+function withRecommendation(options: readonly RideQuoteOption[]): RideQuoteOption[] {
+  const cmsPick = options.find((o) => o.isRecommended) ?? options.find(isTataAce);
+  const pick =
+    cmsPick && hasDriversNearby(cmsPick) ? cmsPick : (options.find(hasDriversNearby) ?? cmsPick);
+  return options.map((option) => ({ ...option, isRecommended: option === pick }));
 }
 
 export function useVehicleOptionsQuote() {
@@ -32,11 +40,13 @@ export function useVehicleOptionsQuote() {
   }, []);
 
   const [arrivalVehicleId] = useState(draft.selectedVehicleId);
-  // The recommended vehicle leads, then the one picked before this screen.
-  const options = withRecommendedFallback(quote.data?.options ?? []).sort(
+  // The recommended vehicle leads, then the one picked before this screen, then the ones a driver
+  // can take now ahead of "No drivers nearby".
+  const options = withRecommendation(quote.data?.options ?? []).sort(
     (a, b) =>
       Number(b.isRecommended) - Number(a.isRecommended) ||
-      Number(b.vehicleId === arrivalVehicleId) - Number(a.vehicleId === arrivalVehicleId),
+      Number(b.vehicleId === arrivalVehicleId) - Number(a.vehicleId === arrivalVehicleId) ||
+      Number(hasDriversNearby(b)) - Number(hasDriversNearby(a)),
   );
   const selected =
     options.find((o) => o.vehicleId === draft.selectedVehicleId) ?? options[0] ?? null;
@@ -67,9 +77,7 @@ export function useVehicleOptionsQuote() {
   const setPriority = (priority: boolean) => useTripStore.getState().setPriority(priority);
 
   const availabilityLabel =
-    quote.data?.distanceKm != null
-      ? `${quote.data.distanceKm.toFixed(1)} km · ${options.length} available`
-      : `${options.length} available`;
+    quote.data?.distanceKm != null ? `${quote.data.distanceKm.toFixed(1)} km trip` : '';
 
   return {
     draft,

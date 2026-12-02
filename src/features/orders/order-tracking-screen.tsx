@@ -27,7 +27,12 @@ import {
 } from './components/trip-sheets';
 import { useOrderTracking } from './hooks/use-order-tracking';
 import { useOrderTrackingActions } from './hooks/use-order-tracking-actions';
-import { isCancellableOrder, isFinishedOrder, isOnTheRoadOrder } from './order-stage-labels';
+import {
+  isCancellableOrder,
+  isFinishedOrder,
+  isOnTheRoadOrder,
+  ORDER_STAGE_LABEL,
+} from './order-stage-labels';
 
 export function OrderTrackingScreen() {
   const router = useRouter();
@@ -97,7 +102,7 @@ export function OrderTrackingScreen() {
       <FocusAwareStatusBar />
       <AppView className="z-10 rounded-b-[24px] bg-canvas shadow-header-bar">
         <ScreenHeader
-          title={`Trip #${order.number}`}
+          title={order.noDriverFound ? 'No driver found' : ORDER_STAGE_LABEL[order.status]}
           onBack={() => goBack(router)}
           className="pb-3"
           right={
@@ -132,7 +137,7 @@ export function OrderTrackingScreen() {
           isRefetchError={orderQuery.isRefetchError}
           isSharing={actions.isSharing}
           isCancelling={actions.isCancelling}
-          isCancellable={isCancellableOrder(order.status)}
+          isCancellable={isCancellableOrder(order.status) && !order.noDriverFound}
           isOnTheRoad={isOnTheRoadOrder(order.status)}
           onRetryRefresh={() => void orderQuery.refetch()}
           onContactDriver={actions.handleContactDriver}

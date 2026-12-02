@@ -60,6 +60,7 @@ function mapSavedAddress(res: any, overrides?: Partial<SavedAddress>): SavedAddr
 const GOOGLE_API_KEY = env.GOOGLE_MAPS_API_KEY;
 const PLACES_AUTOCOMPLETE_URL = 'https://places.googleapis.com/v1/places:autocomplete';
 const PLACES_DETAILS_URL = 'https://places.googleapis.com/v1/places';
+const SERVICE_CITY_CENTER = { latitude: 12.9716, longitude: 77.5946 };
 
 let sessionToken = `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 const newSessionToken = () => {
@@ -82,16 +83,15 @@ export const placesApi = {
             input: q,
             sessionToken,
             includedRegionCodes: ['in'],
-            ...(near
-              ? {
-                  locationBias: {
-                    circle: {
-                      center: { latitude: near.latitude, longitude: near.longitude },
-                      radius: 50_000,
-                    },
-                  },
-                }
-              : {}),
+            // Bengaluru is the only city served, so without the phone's location bias there.
+            locationBias: {
+              circle: {
+                center: near
+                  ? { latitude: near.latitude, longitude: near.longitude }
+                  : SERVICE_CITY_CENTER,
+                radius: 50_000,
+              },
+            },
           }),
         });
         if (res.ok) {

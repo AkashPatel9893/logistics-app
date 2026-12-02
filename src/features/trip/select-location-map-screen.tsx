@@ -90,6 +90,7 @@ export function SelectLocationMapScreen() {
     cameraRef,
     handleMapReady,
     markUserMoved,
+    hasUserMoved,
     location,
     handleSearchSelect,
     handleUseCurrentLocation,
@@ -108,8 +109,15 @@ export function SelectLocationMapScreen() {
   });
   // The map can still be dragged on the details step, and Save then moves the stop to the pin.
   // Once the pin is off the saved spot, show the address under it rather than the saved one.
+  // Framing the pin above the sheet can leave the map centre a few metres off the saved spot, so
+  // the pin only counts as moved once the user has dragged the map: until then the chosen place
+  // (its name and coordinates) stays as picked, instead of the street the centre happens to land on.
   const isPinOffSavedSpot =
-    map.step === 'details' && map.picker.mode !== 'edit' && !map.isAtCommittedRegion(center);
+    hasUserMoved &&
+    map.step === 'details' &&
+    map.picker.mode !== 'edit' &&
+    !map.isAtCommittedRegion(center);
+  const pinPoint = hasUserMoved ? center : (map.committedRegion ?? center);
   const showsPinAddress = map.step === 'pin' || isPinOffSavedSpot;
   const pinAddress = usePinAddress(showsPinAddress ? center : null, isMoving);
   const pinTitle = pinAddress.isLooking
@@ -263,6 +271,8 @@ export function SelectLocationMapScreen() {
             showHouseNumber: map.isPickup && map.stopIndex === undefined,
             houseNumber: detailsForm.houseNumber,
             onChangeHouseNumber: detailsForm.setHouseNumber,
+            instruction: detailsForm.instruction,
+            onChangeInstruction: detailsForm.setInstruction,
             contactForm: detailsForm.contactForm,
             ownPhone: detailsForm.ownPhone,
             ownName: detailsForm.ownName,
@@ -273,7 +283,7 @@ export function SelectLocationMapScreen() {
             customName: detailsForm.customName,
             onChangeCustomName: detailsForm.setCustomName,
             isSaving: detailsForm.isSaving,
-            onSave: () => detailsForm.handleSaveDetails(center),
+            onSave: () => detailsForm.handleSaveDetails(pinPoint),
           }}
         />
       </DraggableSheet>

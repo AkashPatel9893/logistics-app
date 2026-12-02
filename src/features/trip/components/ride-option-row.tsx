@@ -18,7 +18,7 @@ export function RideOptionRow({ option, isSelected, onPress }: RideOptionRowProp
   const price = formatFare(option.breakdown.total);
   // Driver to pickup (only with a free driver nearby), then the trip itself; neither calls Google.
   const eta = [
-    option.etaMinutes !== null && `${option.etaMinutes} min away`,
+    option.etaMinutes !== null ? `${option.etaMinutes} min away` : 'No drivers nearby',
     option.tripMinutes !== null && `${option.tripMinutes} min trip`,
   ]
     .filter(Boolean)

@@ -9,6 +9,7 @@ interface RouteStop {
   number?: number;
   who: string;
   place: string;
+  note: string | null;
 }
 
 function contactLine(contact: { name: string; phone: string } | null | undefined): string {
@@ -18,14 +19,25 @@ function contactLine(contact: { name: string; phone: string } | null | undefined
 function routeStops(order: Order): RouteStop[] {
   const middle = order.stops.length > 1 ? order.stops.slice(0, -1) : [];
   return [
-    { kind: 'pickup', who: contactLine(order.pickup.contact), place: order.pickup.label },
+    {
+      kind: 'pickup',
+      who: contactLine(order.pickup.contact),
+      place: order.pickup.label,
+      note: order.pickup.instruction ?? null,
+    },
     ...middle.map((stop) => ({
       kind: 'stop' as const,
       number: stop.number,
       who: contactLine({ name: stop.contactName, phone: stop.contactPhone }),
       place: stop.label,
+      note: stop.instruction,
     })),
-    { kind: 'drop', who: contactLine(order.drop.contact), place: order.drop.label },
+    {
+      kind: 'drop',
+      who: contactLine(order.drop.contact),
+      place: order.drop.label,
+      note: order.drop.instruction ?? null,
+    },
   ];
 }
 
@@ -68,20 +80,22 @@ export function OrderRoute({ order, compact = false, collapseStops = false }: Or
               {isLast ? null : <AppView className="my-1 w-0.5 flex-1 rounded-full bg-border" />}
             </AppView>
             <AppView className={cn('flex-1', isLast ? '' : 'pb-3')}>
-              {stop.who ? (
-                <AppText numberOfLines={1} className="text-[14px] font-bold text-foreground">
-                  {stop.who}
-                </AppText>
-              ) : null}
               <AppText
-                numberOfLines={compact ? 1 : undefined}
-                className={cn(
-                  'text-[13px] leading-[18px]',
-                  stop.who ? 'mt-0.5 text-muted' : 'font-semibold text-foreground',
-                )}
+                numberOfLines={compact ? 1 : 2}
+                className="text-[14px] font-bold leading-[19px] text-foreground"
               >
                 {stop.place || (stop.kind === 'pickup' ? 'Pickup' : 'Drop')}
               </AppText>
+              {stop.who ? (
+                <AppText numberOfLines={1} className="mt-0.5 text-[12.5px] text-muted">
+                  {stop.who}
+                </AppText>
+              ) : null}
+              {stop.note && !compact ? (
+                <AppText className="mt-0.5 text-[12.5px] italic leading-[17px] text-muted">
+                  “{stop.note}”
+                </AppText>
+              ) : null}
               {collapseStops && index === 0 && middleCount > 0 ? (
                 <AppView className="mt-2 self-start rounded-full bg-brand-soft px-2 py-0.5">
                   <AppText className="text-[10.5px] font-bold uppercase tracking-wide text-brand-strong">

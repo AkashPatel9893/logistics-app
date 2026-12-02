@@ -1,8 +1,17 @@
-import { AnimatedView, AppPressable, AppText, AppView, Icon, IconBadge } from '@/components/ui';
+import {
+  AnimatedView,
+  AppPressable,
+  AppText,
+  AppView,
+  Button,
+  Icon,
+  IconBadge,
+} from '@/components/ui';
 import { type Order } from '@/lib/api/models';
 import { formatFare } from '@/lib/format';
 import { DURATION, FadeIn } from '@/lib/motion';
 
+import { useRebook } from '../hooks/use-rebook';
 import { type LiveEta } from '../tracking-geometry';
 import { liveEtaCopy, ORDER_STAGE_HEADLINE } from '../order-stage-labels';
 import { DriverInfo } from './driver-info';
@@ -59,19 +68,27 @@ export function TrackingSheetContent({
 }: TrackingSheetContentProps) {
   const { status } = order;
   const isSearching = status === 'searching';
+  const { rebook, rebookingId } = useRebook();
+  // NO_DRIVER_FOUND is final on the backend: offer a new search instead of more waiting.
+  const canSearchAgain = order.noDriverFound && order.stops.length <= 1;
   const canChat = Boolean(order.driver) && CHAT_STATUSES.has(status);
   const etaCopy = liveEta ? liveEtaCopy(status, liveEta, order.stops.length > 1) : null;
-  const paymentLabel = order.payment.methodLabel !== '—' ? order.payment.methodLabel : 'Cash';
+  const paymentLabel =
+    order.payment.methodLabel !== '—'
+      ? order.payment.methodLabel
+      : order.payment.chosenMethod === 'UPI'
+        ? 'UPI'
+        : 'Cash';
   const baseNote =
     order.payment.timing === 'on-pickup'
       ? 'Pay at pickup'
       : order.payment.timing === 'on-delivery'
         ? 'Pay at drop'
         : 'Payment method';
-  // The quoted fare does not include tips; the driver collects fare plus tip, so show that total.
+  // The quoted fare does not include tips; the driver collects fare plus tip, so show one total.
   const tipDue = order.status === 'delivered' ? 0 : order.tipTotal;
   const amountDue = order.pricing.payable != null ? order.pricing.payable + tipDue : null;
-  const paymentNote = tipDue > 0 ? `${baseNote} · incl. ${formatFare(tipDue)} tip` : baseNote;
+  const paymentNote = baseNote;
 
   return (
     <>
@@ -99,14 +116,14 @@ export function TrackingSheetContent({
           <AppView className="flex-1">
             <AppText className="text-[19px] font-extrabold text-foreground">
               {order.noDriverFound
-                ? 'No driver available yet'
+                ? 'No driver found'
                 : isSearching
                   ? 'Searching for drivers nearby…'
                   : (etaCopy?.headline ?? ORDER_STAGE_HEADLINE[status])}
             </AppText>
             <AppText className="mt-0.5 text-[13px] text-muted">
               {order.noDriverFound
-                ? 'No driver has accepted so far. You can keep waiting or cancel — no charge.'
+                ? 'All nearby drivers are busy. You have not been charged.'
                 : isSearching
                   ? 'Finding a partner near you'
                   : (etaCopy?.detail ??
@@ -116,7 +133,17 @@ export function TrackingSheetContent({
         </AppView>
       </AnimatedView>
 
-      <TrackingProgressBar stage={status} />
+      {canSearchAgain ? (
+        <Button
+          label="Search again"
+          variant="brand"
+          className="mt-4 h-12 rounded-2xl"
+          loading={rebookingId === order.id}
+          onPress={() => void rebook(order)}
+        />
+      ) : (
+        <TrackingProgressBar stage={status} />
+      )}
 
       {(status === 'arrived_at_pickup' || status === 'arrived_at_drop') &&
       order.activeWaiting &&
@@ -130,7 +157,7 @@ export function TrackingSheetContent({
         />
       ) : null}
 
-      {isSearching ? <TipCard order={order} /> : null}
+      {isSearching && !order.noDriverFound ? <TipCard order={order} /> : null}
 
       {locationStale ? (
         <AppText className="mt-2 text-[12px] text-muted">
@@ -165,8 +192,8 @@ export function TrackingSheetContent({
           accessibilityRole="button"
           className="mt-3 flex-row items-center justify-center gap-1.5 border-t border-border py-3"
         >
-          <Icon name="line.3.horizontal" size={15} tone="brand" />
           <AppText className="text-[13px] font-bold text-brand-strong">View details</AppText>
+          <Icon name="chevron.right" size={14} tone="brand" />
         </AppPressable>
       </AppView>
 

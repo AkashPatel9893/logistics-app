@@ -21,6 +21,7 @@ import { ContactButton } from './components/contact-button';
 import { MyTickets } from './components/my-tickets';
 import { ReportIssueSheet } from './components/report-issue-sheet';
 import { useSupportScreen } from './hooks/use-support-screen';
+import { TripStatusStrip } from '@/features/orders/components/trip-status-strip';
 
 function SectionTitle({ children }: { children: string }) {
   return (
@@ -54,6 +55,7 @@ export function SupportScreen() {
     <AppView className="flex-1 bg-grouped">
       <FocusAwareStatusBar />
       <ScreenHeader title="Help & support" onBack={() => goBack(router)} className="pb-3" />
+      <TripStatusStrip />
 
       <AppScrollView
         refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}

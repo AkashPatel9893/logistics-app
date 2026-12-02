@@ -1,5 +1,4 @@
 import {
-  Alert,
   AppState,
   Easing as NativeEasing,
   Keyboard,
@@ -19,6 +18,8 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+
+import { Alert } from './app-alert';
 
 export {
   Alert,

@@ -19,6 +19,7 @@ import { goBack, useRouter } from '@/lib/navigation';
 import { RideOptionRow, RideOptionsSkeleton } from './components/ride-option-row';
 import { TripLocationsCard } from './components/trip-locations-card';
 import { useVehicleOptionsQuote } from './hooks/use-vehicle-options-quote';
+import { TripStatusStrip } from '@/features/orders/components/trip-status-strip';
 
 const ADDRESS_ERROR_CODES = new Set(['LOCATION_NOT_SERVICEABLE', 'CROSS_MARKET_ROUTE']);
 
@@ -47,7 +48,8 @@ export function TripConfirmationScreen() {
   return (
     <AppView className="flex-1 bg-grouped">
       <FocusAwareStatusBar />
-      <ScreenHeader title="Select Vehicle" onBack={() => goBack(router)} className="pb-3" />
+      <ScreenHeader title="Select vehicle" onBack={() => goBack(router)} className="pb-3" />
+      <TripStatusStrip />
       <TripLocationsCard
         draft={draft}
         fallbackSender={fallbackSender}
@@ -131,11 +133,7 @@ export function TripConfirmationScreen() {
             pressScale={0.99}
             accessibilityRole="switch"
             accessibilityState={{ checked: Boolean(draft.priority && selected.priority.active) }}
-            accessibilityLabel={`Priority booking${
-              selected.priority.amount != null
-                ? `, plus ${formatFare(selected.priority.amount)}`
-                : ''
-            }`}
+            accessibilityLabel="Priority booking"
             className={cn(
               'mb-3 flex-row items-center rounded-2xl border-[1.5px] px-3.5 py-3',
               draft.priority && selected.priority.active
@@ -149,12 +147,7 @@ export function TripConfirmationScreen() {
               tone={draft.priority && selected.priority.active ? 'brand' : 'muted'}
             />
             <AppView className="ml-3 flex-1">
-              <AppText className="text-[15px] font-bold text-foreground">
-                Priority
-                {selected.priority.amount != null
-                  ? ` +${formatFare(selected.priority.amount)}`
-                  : ''}
-              </AppText>
+              <AppText className="text-[15px] font-bold text-foreground">Priority</AppText>
               <AppText className="text-[12px] text-muted">
                 Drivers see your request first and it is matched sooner.
               </AppText>

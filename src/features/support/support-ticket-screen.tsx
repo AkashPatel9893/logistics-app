@@ -6,6 +6,7 @@ import { goBack, useLocalSearchParams, useRouter } from '@/lib/navigation';
 import { useReplyToTicket, useSupportTickets, useTicketMessages } from '@/queries';
 
 import { ticketStatusLabel } from './ticket-status';
+import { TripStatusStrip } from '@/features/orders/components/trip-status-strip';
 
 const AUTHORS: Record<string, string> = {
   AGENT: 'RYNO Support',
@@ -41,6 +42,7 @@ export function SupportTicketScreen() {
         title={ticket ? `Request ${ticket.number}` : 'Support request'}
         onBack={() => goBack(router)}
       />
+      <TripStatusStrip />
       <ChatThread
         header={
           ticket ? (

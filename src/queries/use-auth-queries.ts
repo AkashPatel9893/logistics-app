@@ -28,8 +28,12 @@ export function useVerifyOtp() {
 export function useUpdateProfile() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { name?: string; phone?: string; usageType?: UsageType }) =>
-      authApi.updateProfile(input),
+    mutationFn: (input: {
+      name?: string;
+      phone?: string;
+      usageType?: UsageType;
+      ageConfirmed?: boolean;
+    }) => authApi.updateProfile(input),
     onSuccess: (updated) => {
       useAuthStore.getState().setUser(updated);
       queryClient.setQueryData(queryKeys.me, updated);

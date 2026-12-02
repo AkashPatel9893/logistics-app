@@ -153,11 +153,11 @@ export function AddStopsScreen() {
           </AppView>
         </AppView>
         <Button
-          label={canConfirm ? 'Select Vehicle' : 'Add details for every stop'}
-          variant="primary"
+          label={canConfirm ? 'Select vehicle' : 'Add details for every stop'}
+          variant="brand"
           disabled={!canConfirm}
           onPress={() => (mode ? goBack(router) : router.push('/trip-confirmation'))}
-          className="h-auto py-3.5"
+          className="h-auto rounded-2xl py-3.5"
           textClassName="text-[15px]"
         />
       </AppView>

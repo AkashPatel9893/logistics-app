@@ -114,11 +114,16 @@ export const authApi = {
     name?: string;
     phone?: string;
     usageType?: UsageType;
+    ageConfirmed?: boolean;
   }): Promise<User> => {
     const res = await request<any>({
       method: 'PUT',
       url: '/customers/me',
-      data: { display_name: input.name, preferred_language: 'en' },
+      data: {
+        display_name: input.name,
+        preferred_language: 'en',
+        ...(input.ageConfirmed ? { age_confirmed: true } : {}),
+      },
     });
     return {
       id: res.id,

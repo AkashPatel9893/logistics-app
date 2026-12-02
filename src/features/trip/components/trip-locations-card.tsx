@@ -91,21 +91,21 @@ export function TripLocationsCard({
           <AppPressable
             onPress={onAddStop}
             accessibilityRole="button"
-            accessibilityLabel="Add Stop"
+            accessibilityLabel="Add stop"
             className="flex-1 flex-row items-center justify-center gap-1.5 rounded-2xl bg-brand-soft py-2.5"
           >
             <Icon name="plus.circle.fill" size={16} tone="brand" />
-            <AppText className="text-[13px] font-bold text-brand-strong">Add Stop</AppText>
+            <AppText className="text-[13px] font-bold text-brand-strong">Add stop</AppText>
           </AppPressable>
         ) : null}
         <AppPressable
           onPress={onEditLocations}
           accessibilityRole="button"
-          accessibilityLabel="Edit Locations"
+          accessibilityLabel="Edit locations"
           className="flex-1 flex-row items-center justify-center gap-1.5 rounded-2xl bg-surface-muted py-2.5"
         >
           <Icon name="pencil" size={14} tone="foreground" />
-          <AppText className="text-[13px] font-bold text-foreground">Edit Locations</AppText>
+          <AppText className="text-[13px] font-bold text-foreground">Edit locations</AppText>
         </AppPressable>
       </AppView>
     </AppView>
@@ -134,14 +134,19 @@ function LocationRow({
     >
       <StopBadge kind={kind} className="mr-3" />
       <AppView className="flex-1">
+        <AppText
+          numberOfLines={1}
+          className={
+            place ? 'text-[14px] font-bold text-foreground' : 'text-[14px] font-semibold text-muted'
+          }
+        >
+          {place || (kind === 'pickup' ? 'Select pickup location' : 'Where to drop?')}
+        </AppText>
         {who ? (
-          <AppText numberOfLines={1} className="text-[14px] font-bold text-foreground">
+          <AppText numberOfLines={1} className="mt-0.5 text-[12.5px] text-muted">
             {who}
           </AppText>
         ) : null}
-        <AppText numberOfLines={1} className="mt-0.5 text-[12.5px] text-muted">
-          {place || (kind === 'pickup' ? 'Select pickup location' : 'Where is your Drop ?')}
-        </AppText>
       </AppView>
     </AppPressable>
   );

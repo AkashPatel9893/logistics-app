@@ -6,6 +6,7 @@ import {
   AppMapMarker,
   AppMapPolyline,
   AppMapView,
+  asMapLayer,
   AppPressable,
   AppText,
   AppView,
@@ -21,7 +22,8 @@ import { DropMarker, PickupMarker, VehicleMarker } from './map-markers';
 const MAP_PADDING = { top: 36, left: 40, right: 40, bottom: 36 };
 
 // Isolates 10Hz gliding updates from the map camera, route polyline, and static markers.
-function GlidingDriverMarker({
+// asMapLayer: AppMapView draws it inside the map (an unmarked child is an overlay outside it).
+const GlidingDriverMarker = asMapLayer(function GlidingDriverMarker({
   position,
   heading,
   vehicleName,
@@ -45,7 +47,7 @@ function GlidingDriverMarker({
       <VehicleMarker vehicleName={vehicleName} />
     </AppMapMarker>
   );
-}
+});
 
 function useStableMapBounds(map: TrackingMapState | null): GeoBounds | undefined {
   // Bucket remaining distance by 1.5x so the camera tightens in steps rather than on every GPS update.

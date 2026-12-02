@@ -3,6 +3,8 @@ import { cn } from '@/lib/cn';
 
 import type { DisplayAddress } from '../recent-addresses';
 
+import { placeLine } from '../place-line';
+
 const LEADING_ICON: Record<DisplayAddress['iconType'], IconName> = {
   recent: 'clock',
   home: 'house',
@@ -57,7 +59,7 @@ export function LocationListItem({
         </AppView>
 
         <AppText numberOfLines={1} className="mt-1 text-[13px] text-subtle">
-          {item.address}
+          {placeLine(undefined, item.address)}
         </AppText>
       </AppView>
 

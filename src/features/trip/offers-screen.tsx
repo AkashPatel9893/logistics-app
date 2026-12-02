@@ -21,6 +21,7 @@ import { useCoupons } from '@/queries';
 
 import { CouponCard } from './components/coupon-card';
 import { useCouponInput } from './hooks/use-coupon-input';
+import { TripStatusStrip } from '@/features/orders/components/trip-status-strip';
 
 export function OffersScreen() {
   const router = useRouter();
@@ -44,7 +45,8 @@ export function OffersScreen() {
   return (
     <AppView className="flex-1 bg-grouped">
       <FocusAwareStatusBar />
-      <ScreenHeader title="Coupons & Offers" onBack={() => goBack(router)} className="pb-3" />
+      <ScreenHeader title="Coupons & offers" onBack={() => goBack(router)} className="pb-3" />
+      <TripStatusStrip />
       <AppKeyboardAvoidingView>
         <AppView className="bg-surface px-4 pb-4 pt-1">
           <AppView row className="items-center gap-2.5">

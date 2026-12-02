@@ -10,7 +10,8 @@ interface VehicleRowProps {
 
 function formatCapacity(kg: number): string | null {
   if (!kg) return null;
-  return kg >= 1000 ? `${Number((kg / 1000).toFixed(1))} t` : `${kg} kg`;
+  // Same unit as Select vehicle (the quote says "1250 kg capacity"), never tonnes.
+  return `${kg} kg`;
 }
 
 const BEST_FOR: Record<string, string> = {
@@ -56,10 +57,7 @@ function VehicleRow({ vehicle, onPress }: VehicleRowProps) {
       pressScale={0.98}
       className="mb-3 flex-row items-center rounded-3xl border border-border bg-surface py-3 pl-3 pr-4"
     >
-      <AppView
-        center
-        className="mr-4 h-[76px] w-[92px] overflow-hidden rounded-2xl bg-surface-muted"
-      >
+      <AppView center className="mr-4 h-[76px] w-[92px]">
         <VehicleImage
           imageUrl={vehicle.imageUrl}
           code={vehicle.code}

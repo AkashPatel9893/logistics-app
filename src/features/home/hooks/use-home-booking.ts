@@ -29,6 +29,18 @@ export function useHomeBooking({ isPickupUnavailable = false }: UseHomeBookingOp
   const selectRecentDrop = (drop: DisplayAddress) => {
     const trip = startDraft();
     trip.setDrop(drop.name, drop.location, drop.address);
+    // Booked here before: reuse the receiver and go straight to choosing a vehicle (they can
+    // still change it there). Without a known pickup or receiver, fill them in first.
+    const { draft } = useTripStore.getState();
+    if (drop.contactName && drop.contactPhone && draft.pickupRegion) {
+      trip.setDropDetails({
+        contactName: drop.contactName,
+        contactPhone: drop.contactPhone,
+        houseNumber: '',
+      });
+      router.push('/trip-confirmation');
+      return;
+    }
     router.push('/location-select');
   };
 
