@@ -1,6 +1,6 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
-import { useAppSafeAreaInsets } from '@/components/layout';
+import { AnimatedView, useAppSafeAreaInsets } from '@/components/layout';
 import {
   AnimatedRoutePolyline,
   AppMapCamera,
@@ -19,6 +19,8 @@ import {
   Svg,
 } from '@/components/media';
 import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { useWindowDimensions } from '@/services/native/native';
+import { Extrapolation, interpolate, useAnimatedStyle, type SharedValue } from '@/theme/motion';
 import { useThemeColor } from '@/theme/use-theme-color';
 import { computeBounds, type GeoBounds, type GeoPoint } from '@/utils/geo';
 
@@ -66,6 +68,7 @@ export interface TripRouteMapProps {
   dropLabel: string;
   stopCount: number;
   bottomInset?: number;
+  sheetPosition?: SharedValue<number>;
   onBack: () => void;
   onEditLocations: () => void;
   onAddStop?: () => void;
@@ -80,11 +83,13 @@ export function TripRouteMap({
   dropLabel,
   stopCount,
   bottomInset = 0,
+  sheetPosition,
   onBack,
   onEditLocations,
   onAddStop,
 }: TripRouteMapProps) {
   const insets = useAppSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
   const brandColor = useThemeColor('brand');
   const surfaceColor = useThemeColor('surface');
   const cameraRef = useRef<AppMapCameraRef>(null);
@@ -99,10 +104,40 @@ export function TripRouteMap({
   const bounds = boundsPoints.length >= 2 ? computeBounds(boundsPoints, 0.0022) : undefined;
   const padding = { top: topOffset + 76, bottom: bottomInset + 28, left: 64, right: 64 };
 
+  const fitRef = useRef({ bounds, padding });
+  useEffect(() => {
+    fitRef.current = { bounds, padding };
+  });
+
   const handleFitRoute = () => {
-    if (!bounds) return;
-    cameraRef.current?.setStop({ bounds, padding, duration: 300 }).catch(() => {});
+    const latest = fitRef.current;
+    if (!latest.bounds) return;
+    cameraRef.current
+      ?.setStop({ bounds: latest.bounds, padding: latest.padding, duration: 280 })
+      .catch(() => {});
   };
+
+  useEffect(() => {
+    if (!bounds || bottomInset >= windowHeight * 0.72) return;
+    const timer = setTimeout(() => {
+      const latest = fitRef.current;
+      if (!latest.bounds) return;
+      cameraRef.current
+        ?.setStop({ bounds: latest.bounds, padding: latest.padding, duration: 280 })
+        .catch(() => {});
+    }, 80);
+    return () => clearTimeout(timer);
+  }, [bottomInset, bounds, windowHeight]);
+
+  const fadeStart = windowHeight * 0.68;
+  const fadeEnd = windowHeight * 0.78;
+  const recenterStyle = useAnimatedStyle(() => {
+    const pos = sheetPosition ? sheetPosition.get() : bottomInset;
+    return {
+      bottom: Math.min(pos, fadeEnd) + 14,
+      opacity: interpolate(pos, [fadeStart, fadeEnd], [1, 0], Extrapolation.CLAMP),
+    };
+  });
 
   return (
     <AppView className="min-h-[220px] w-full flex-1 overflow-hidden bg-surface-muted">
@@ -244,17 +279,18 @@ export function TripRouteMap({
       </AppView>
 
       {bounds ? (
-        <AppPressable
-          onPress={handleFitRoute}
-          pressScale={0.92}
-          hitSlop={6}
-          accessibilityRole="button"
-          accessibilityLabel="Recenter route"
-          style={{ bottom: bottomInset + 14 }}
-          className="absolute right-4 z-10 size-11 items-center justify-center rounded-full border border-black/5 bg-surface shadow-search"
-        >
-          <Icon name="scope" size={20} tone="foreground" />
-        </AppPressable>
+        <AnimatedView style={recenterStyle} className="absolute right-4 z-10">
+          <AppPressable
+            onPress={handleFitRoute}
+            pressScale={0.92}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel="Recenter route"
+            className="size-11 items-center justify-center rounded-full border border-black/5 bg-surface shadow-search"
+          >
+            <Icon name="scope" size={20} tone="foreground" />
+          </AppPressable>
+        </AnimatedView>
       ) : null}
     </AppView>
   );

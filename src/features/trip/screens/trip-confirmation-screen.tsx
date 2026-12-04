@@ -8,7 +8,7 @@ import { useLayoutTransition } from '@/hooks/use-layout-transition';
 import { useNow } from '@/hooks/use-now';
 import { useWindowDimensions } from '@/services/native/native';
 import { goBack, useRouter } from '@/services/navigation';
-import { DURATION, FadeIn, staggerDelay } from '@/theme/motion';
+import { DURATION, FadeIn, staggerDelay, useSharedValue } from '@/theme/motion';
 import { cn } from '@/utils/cn';
 import { ApiError, getErrorMessage } from '@/utils/error';
 import { formatFare } from '@/utils/format';
@@ -68,6 +68,13 @@ export function TripConfirmationScreen() {
   const defaultIndex = canPeek ? 1 : 0;
   const [sheetIndex, setSheetIndex] = useState(defaultIndex);
   const activeIndex = Math.min(sheetIndex, detents.length - 1);
+  const activeSheetHeight =
+    typeof detents[activeIndex] === 'number' ? detents[activeIndex] : restingSheetHeight;
+  const sheetPosition = useSharedValue(activeSheetHeight);
+
+  useEffect(() => {
+    sheetPosition.set(activeSheetHeight);
+  }, [activeSheetHeight, sheetPosition]);
 
   const scrollRef = useRef<ComponentRef<typeof AppScrollView>>(null);
   const rowLayoutsRef = useRef<Record<string, { y: number; height: number }>>({});
@@ -104,7 +111,8 @@ export function TripConfirmationScreen() {
         pickupLabel={draft.pickupLabel}
         dropLabel={draft.dropLabel}
         stopCount={draft.midStops.length}
-        bottomInset={restingSheetHeight}
+        bottomInset={activeSheetHeight}
+        sheetPosition={sheetPosition}
         onBack={() => goBack(router)}
         onEditLocations={() => router.push({ pathname: '/add-stops', params: { mode: 'edit' } })}
         onAddStop={
@@ -119,6 +127,9 @@ export function TripConfirmationScreen() {
         detents={detents}
         settleDuration={380}
         onIndexChange={(next) => setSheetIndex(next)}
+        onPositionChange={(event) => {
+          sheetPosition.set(event.nativeEvent.position);
+        }}
         scrollCoordination={{ expand: 'handoff', collapse: 'handoff' }}
       >
         <AppView className="flex-1">
