@@ -10,9 +10,11 @@ import {
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { useActiveRidesInset } from '@/features/orders/components/active-rides-dock';
 import { Animated } from '@/lib/motion';
-import { useOfferBanners, useOrders, useVehicleCatalog } from '@/queries';
+import { useNearbyEtas, useOfferBanners, useOrders, useVehicleCatalog } from '@/queries';
+import { useTripStore } from '@/stores';
 
 import { HomeFooter } from './components/home-footer';
+import { HowItWorksSheet } from './components/how-it-works-sheet';
 import { HomeHeaderBanner } from './components/home-header-banner';
 import { LocationOffBanner } from './components/location-off-banner';
 import { OfferBannerCarousel } from './components/offer-banner-carousel';
@@ -33,6 +35,8 @@ export function HomeScreen() {
   const bannersQuery = useOfferBanners();
   const ordersQuery = useOrders();
   const catalog = catalogQuery.data;
+  const pickupRegion = useTripStore((s) => s.draft.pickupRegion);
+  const etasQuery = useNearbyEtas(pickupRegion);
   const banners = bannersQuery.data ?? [];
   // Pull to refresh: the vehicle catalog, the offer banners and the active rides dock.
   const { refreshing, refresh } = usePullToRefresh();
@@ -72,15 +76,16 @@ export function HomeScreen() {
           <LocationOffBanner reason={locationIssue} onPress={() => fixLocation(refreshLocation)} />
         ) : null}
         <OfferBannerCarousel banners={banners} onSelectBanner={selectOfferBanner} />
-        <VehicleSelectionGrid catalog={catalog} onSelectVehicle={selectVehicle} />
-        <RecentActivity
-          recentDrops={recentDrops}
-          onSelectDrop={selectRecentDrop}
-          scrollY={scrim.scrollY}
+        <VehicleSelectionGrid
+          catalog={catalog}
+          etas={etasQuery.data}
+          onSelectVehicle={selectVehicle}
         />
+        <RecentActivity recentDrops={recentDrops} onSelectDrop={selectRecentDrop} />
         <HomeFooter />
       </AnimatedAppScrollView>
       <StatusBarScrim scrollY={scrim.scrollY} fadeDistance={scrim.fadeDistance} />
+      <HowItWorksSheet />
     </AppView>
   );
 }

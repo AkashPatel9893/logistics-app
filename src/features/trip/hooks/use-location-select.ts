@@ -14,12 +14,24 @@ const SAME_PLACE_AS_PICKUP_KM = 0.1;
 
 function resolveHeading(isPickupMode: boolean, stopIndex?: number) {
   if (stopIndex !== undefined) {
-    return { title: `Stop ${stopIndex + 1}`, subtitle: 'Where should this delivery go?' };
+    return {
+      title: `Stop ${stopIndex + 1}`,
+      subtitle: 'Where should this delivery go?',
+      hint: 'Type the stop address below, or pick it on the map. Then add who receives it there.',
+    };
   }
   if (isPickupMode) {
-    return { title: 'Pickup location', subtitle: 'Where should the driver collect from?' };
+    return {
+      title: 'Pickup location',
+      subtitle: 'Where should the driver collect from?',
+      hint: 'Use your current location, type an address, or pick it on the map.',
+    };
   }
-  return { title: 'Drop location', subtitle: 'Where should it be delivered?' };
+  return {
+    title: 'Drop location',
+    subtitle: 'Where should it be delivered?',
+    hint: "Type the drop address below and pick it from the list. Then add the receiver's name and number.",
+  };
 }
 
 export function useLocationSelect() {
@@ -65,9 +77,10 @@ export function useLocationSelect() {
             key: 'current',
             icon: 'location.north.fill' as const,
             title: 'Use current location',
-            subtitle: 'Using your phone’s GPS',
+            subtitle: 'Set pickup to where you are now (GPS)',
             onPress: selection.useCurrentLocation,
             isBusy: selection.isLocating,
+            highlight: true,
           },
         ]
       : []),

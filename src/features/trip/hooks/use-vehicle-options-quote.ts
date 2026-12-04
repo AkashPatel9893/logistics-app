@@ -40,12 +40,12 @@ export function useVehicleOptionsQuote() {
   }, []);
 
   const [arrivalVehicleId] = useState(draft.selectedVehicleId);
-  // The recommended vehicle leads, then the one picked before this screen, then the ones a driver
-  // can take now ahead of "No drivers nearby".
+  // The vehicle picked on Home leads (it stays selected), then the recommended one, then the ones a
+  // driver can take now ahead of "No drivers nearby".
   const options = withRecommendation(quote.data?.options ?? []).sort(
     (a, b) =>
-      Number(b.isRecommended) - Number(a.isRecommended) ||
       Number(b.vehicleId === arrivalVehicleId) - Number(a.vehicleId === arrivalVehicleId) ||
+      Number(b.isRecommended) - Number(a.isRecommended) ||
       Number(hasDriversNearby(b)) - Number(hasDriversNearby(a)),
   );
   const selected =
@@ -81,6 +81,7 @@ export function useVehicleOptionsQuote() {
 
   return {
     draft,
+    arrivalVehicleId,
     maxDrops,
     quote,
     options,

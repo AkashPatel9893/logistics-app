@@ -12,7 +12,7 @@ import {
 import { formatFare } from '@/lib/format';
 import { enterFromBelow } from '@/lib/motion';
 import { goBack, useRouter } from '@/lib/navigation';
-import { useAppRules, useRideQuote } from '@/queries';
+import { useAppRules, useOrders, useRideQuote } from '@/queries';
 import { useAuthStore, useTripStore } from '@/stores';
 
 import { DEFAULT_BOOKING_RULES, DEFAULT_RESTRICTED_ITEMS, pickNotice } from './booking-rules';
@@ -66,10 +66,15 @@ export function ReviewBookingScreen() {
   const options = quote.data?.options ?? [];
   const selected = options.find((o) => o.vehicleId === draft.selectedVehicleId) ?? null;
   const fallbackSender = user ? { name: user.name ?? '', phone: user.phone ?? '' } : null;
+  // The goods type is asked only on the first booking; a customer with past orders can skip it
+  // (the order then goes as general cargo). While the list loads, don't block booking on it.
+  const { data: pastOrders } = useOrders();
+  const goodsRequired = pastOrders !== undefined && pastOrders.length === 0;
   const { bookOrder, isBooking } = useBookOrder({
     selected,
     goods,
     paymentMethod: paymentMode.id,
+    goodsRequired,
     onRequireGoods: () => setSheet('goods'),
   });
 
@@ -113,6 +118,8 @@ export function ReviewBookingScreen() {
         <AnimatedView entering={enterFromBelow(4)}>
           <ReviewGoodsCard
             goods={goods}
+            required={goodsRequired}
+            restrictedItems={restrictedItems}
             onPressGoods={() => setSheet('goods')}
             onPressRestricted={() => setSheet('restricted')}
           />
@@ -135,7 +142,13 @@ export function ReviewBookingScreen() {
         <AppView row className="gap-2.5">
           <ReviewPaymentButton mode={paymentMode} onPress={() => setSheet('payment')} />
           <Button
-            label={!goods ? 'Choose goods type' : selected ? `Book ${selected.name}` : 'Book now'}
+            label={
+              !goods && goodsRequired
+                ? 'Choose goods type'
+                : selected
+                  ? `Book ${selected.name}`
+                  : 'Book now'
+            }
             variant="brand"
             className="h-14 flex-1 rounded-2xl"
             disabled={!selected}

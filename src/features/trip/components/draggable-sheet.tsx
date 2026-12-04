@@ -161,7 +161,9 @@ export function DraggableSheet({
             pressScale={1}
             accessibilityRole="button"
             accessibilityLabel={collapsed ? header.collapsed.title : header.expanded.title}
-            accessibilityHint={collapsed ? 'Opens the details' : 'Shrinks to show the map'}
+            accessibilityHint={
+              !canCollapse ? undefined : collapsed ? 'Opens the details' : 'Shrinks to show the map'
+            }
             className="h-16 flex-row items-center border-b border-border/60 bg-surface pl-2.5 pr-3"
           >
             <AnimatedView
@@ -181,12 +183,14 @@ export function DraggableSheet({
                 </AnimatedView>
               </AppView>
             </AppView>
-            <AnimatedView
-              style={chevronStyle}
-              className="size-9 items-center justify-center rounded-full bg-surface-muted"
-            >
-              <Icon name="chevron.up" size={17} tone="foreground" />
-            </AnimatedView>
+            {canCollapse ? (
+              <AnimatedView
+                style={chevronStyle}
+                className="size-9 items-center justify-center rounded-full bg-surface-muted"
+              >
+                <Icon name="chevron.up" size={17} tone="foreground" />
+              </AnimatedView>
+            ) : null}
           </AppPressable>
         ) : (
           <AppView

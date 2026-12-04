@@ -28,6 +28,7 @@ export function TripConfirmationScreen() {
   const layoutTransition = useLayoutTransition();
   const {
     draft,
+    arrivalVehicleId,
     maxDrops,
     quote,
     options,
@@ -118,6 +119,7 @@ export function TripConfirmationScreen() {
                   <RideOptionRow
                     option={option}
                     isSelected={selected?.vehicleId === option.vehicleId}
+                    isPrevious={option.vehicleId === arrivalVehicleId}
                     onPress={() => selectVehicle(option.vehicleId)}
                   />
                 </AnimatedView>

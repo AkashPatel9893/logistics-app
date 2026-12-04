@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 
 import { catalogApi, type QuoteInput } from '@/lib/api/catalog';
+import type { GeoPoint } from '@/lib/geo';
 
 import { queryKeys } from './keys';
 
@@ -38,6 +39,22 @@ export function useRideQuote(input: QuoteInput) {
     queryFn: ({ signal }) => catalogApi.getQuote(input, signal),
     placeholderData: keepPreviousData,
     staleTime: QUOTE_STALE_MS,
+  });
+}
+
+/**
+ * How soon each vehicle type could reach the pickup, for Home's vehicle list. Rounded to about
+ * 100 m so small GPS drift doesn't refetch; refreshed every 30 s while Home is open.
+ */
+export function useNearbyEtas(pickup: GeoPoint | null) {
+  const lat = pickup ? Math.round(pickup.latitude * 1000) / 1000 : null;
+  const lng = pickup ? Math.round(pickup.longitude * 1000) / 1000 : null;
+  return useQuery({
+    queryKey: queryKeys.nearbyEtas(lat, lng),
+    queryFn: ({ signal }) => catalogApi.getNearbyEtas({ latitude: lat!, longitude: lng! }, signal),
+    enabled: lat !== null && lng !== null,
+    staleTime: 30_000,
+    refetchInterval: 30_000,
   });
 }
 

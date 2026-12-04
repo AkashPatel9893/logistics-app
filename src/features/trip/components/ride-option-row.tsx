@@ -7,6 +7,8 @@ import { formatFare } from '@/lib/format';
 export interface RideOptionRowProps {
   option: RideQuoteOption;
   isSelected: boolean;
+  /** The vehicle picked on Home before this screen: marked so the customer sees their choice. */
+  isPrevious?: boolean;
   onPress: () => void;
 }
 
@@ -14,7 +16,7 @@ function formatDescription(description: string) {
   return description.replace(/^([\d.,]+\s?(?:kg|t))\s+capacity\b/i, 'Up to $1');
 }
 
-export function RideOptionRow({ option, isSelected, onPress }: RideOptionRowProps) {
+export function RideOptionRow({ option, isSelected, isPrevious, onPress }: RideOptionRowProps) {
   const price = formatFare(option.breakdown.total);
   // Driver to pickup (only with a free driver nearby), then the trip itself; neither calls Google.
   const eta = [
@@ -25,7 +27,14 @@ export function RideOptionRow({ option, isSelected, onPress }: RideOptionRowProp
     .join(' · ');
   const description = formatDescription(option.description);
   const featured = option.isRecommended;
-  const label = [featured && 'Recommended', option.name, price, description, eta]
+  const label = [
+    featured && 'Recommended',
+    isPrevious && 'Your pick',
+    option.name,
+    price,
+    description,
+    eta,
+  ]
     .filter(Boolean)
     .join(', ');
 
@@ -39,7 +48,7 @@ export function RideOptionRow({ option, isSelected, onPress }: RideOptionRowProp
       className={cn(
         'mb-3 flex-row items-center rounded-[20px] border-[1.5px] bg-surface px-3.5 shadow-card-subtle',
         featured ? 'pt-9 pb-5' : 'py-3.5',
-        isSelected ? 'border-brand' : 'border-border',
+        isSelected ? 'border-[2px] border-brand bg-brand-soft' : 'border-border',
       )}
     >
       {featured ? (
@@ -64,12 +73,22 @@ export function RideOptionRow({ option, isSelected, onPress }: RideOptionRowProp
       </AppView>
 
       <AppView className="flex-1 pr-3">
-        <AppText
-          numberOfLines={1}
-          className={cn('font-bold text-foreground', featured ? 'text-[20px]' : 'text-[17px]')}
-        >
-          {option.name}
-        </AppText>
+        <AppView row className="items-center gap-2">
+          <AppText
+            numberOfLines={1}
+            className={cn(
+              'shrink font-bold text-foreground',
+              featured ? 'text-[20px]' : 'text-[17px]',
+            )}
+          >
+            {option.name}
+          </AppText>
+          {isPrevious ? (
+            <AppView className="rounded-full bg-brand px-2 py-0.5">
+              <AppText className="text-[10.5px] font-bold text-brand-foreground">Your pick</AppText>
+            </AppView>
+          ) : null}
+        </AppView>
         {description ? (
           <AppText numberOfLines={1} className="mt-0.5 text-[13px] text-muted">
             {description}
@@ -83,15 +102,23 @@ export function RideOptionRow({ option, isSelected, onPress }: RideOptionRowProp
         ) : null}
       </AppView>
 
-      <AppText
-        className={cn(
-          'font-bold tabular-nums',
-          featured ? 'text-[28px]' : 'text-[24px]',
-          isSelected ? 'text-brand' : 'text-foreground',
-        )}
-      >
-        {price}
-      </AppText>
+      <AppView className="items-end">
+        <AppText
+          className={cn(
+            'font-bold tabular-nums',
+            featured ? 'text-[28px]' : 'text-[24px]',
+            isSelected ? 'text-brand' : 'text-foreground',
+          )}
+        >
+          {price}
+        </AppText>
+        {isSelected ? (
+          <AppView row className="mt-1 items-center gap-1">
+            <Icon name="checkmark.circle.fill" size={14} tone="brand" />
+            <AppText className="text-[11.5px] font-bold text-brand">Selected</AppText>
+          </AppView>
+        ) : null}
+      </AppView>
     </AppPressable>
   );
 }

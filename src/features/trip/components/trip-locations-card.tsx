@@ -36,79 +36,85 @@ export function TripLocationsCard({
     .join(' → ');
 
   return (
-    <AppView className="mx-4 rounded-[26px] bg-surface shadow-card">
-      <AppView row className="items-center py-2.5 pl-3.5 pr-2">
-        <AppView className="flex-1">
-          <LocationRow
-            kind="pickup"
-            contact={sender}
-            place={placeLine(draft.pickupLabel, draft.pickupAddress)}
-            onPress={onPickupPress}
-          />
-          <AppView row className="items-center">
-            <AppView className="ml-[13px] h-5 w-0.5 rounded-full bg-border" />
-            {stopCount > 0 ? (
-              <AppPressable
-                onPress={onEditLocations}
-                accessibilityRole="button"
-                accessibilityLabel={`${stopCount} ${stopCount === 1 ? 'stop' : 'stops'} on the way: ${stopNames}. Tap to edit.`}
-                className="ml-[25px] flex-1 flex-row items-center pr-2"
-              >
-                <AppView className="rounded-full bg-brand-soft px-2 py-0.5">
-                  <AppText className="text-[10.5px] font-bold uppercase tracking-wide text-brand-strong">
-                    {stopCount} {stopCount === 1 ? 'stop' : 'stops'}
-                  </AppText>
-                </AppView>
-                <AppText
-                  numberOfLines={1}
-                  className="ml-2 flex-1 text-[12px] font-medium text-muted"
-                >
-                  {stopNames}
-                </AppText>
-              </AppPressable>
-            ) : null}
-          </AppView>
-          <LocationRow
-            kind="drop"
-            contact={receiver}
-            place={placeLine(draft.dropLabel, draft.dropAddress)}
-            onPress={onDropPress}
-          />
-        </AppView>
+    <AppView className="mx-4 gap-2">
+      {/* From and To are separate sections, so each address and its contact reads on its own. */}
+      <AppView className="rounded-[22px] bg-surface px-3.5 pb-2 pt-3 shadow-card">
+        <SectionLabel text="From" />
+        <LocationRow
+          kind="pickup"
+          contact={sender}
+          place={placeLine(draft.pickupLabel, draft.pickupAddress)}
+          onPress={onPickupPress}
+        />
+      </AppView>
+
+      <AppView row className="items-center justify-center">
+        {stopCount > 0 ? (
+          <AppPressable
+            onPress={onEditLocations}
+            accessibilityRole="button"
+            accessibilityLabel={`${stopCount} ${stopCount === 1 ? 'stop' : 'stops'} on the way: ${stopNames}. Tap to edit.`}
+            className="mr-2 flex-1 flex-row items-center rounded-full bg-brand-soft px-3 py-1.5"
+          >
+            <AppText className="text-[10.5px] font-bold uppercase tracking-wide text-brand-strong">
+              {stopCount} {stopCount === 1 ? 'stop' : 'stops'}
+            </AppText>
+            <AppText numberOfLines={1} className="ml-2 flex-1 text-[12px] font-medium text-muted">
+              {stopNames}
+            </AppText>
+          </AppPressable>
+        ) : null}
         <AppPressable
           onPress={onSwap}
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel="Swap pickup and drop"
-          className="ml-1 size-10 items-center justify-center rounded-full bg-surface-muted"
+          className="size-9 items-center justify-center rounded-full border border-border bg-surface"
         >
-          <Icon name="arrow.up.arrow.down" size={16} tone="foreground" />
+          <Icon name="arrow.up.arrow.down" size={15} tone="foreground" />
         </AppPressable>
       </AppView>
 
-      <AppView row className="mx-3 mb-3 gap-2">
-        {onAddStop ? (
+      <AppView className="rounded-[22px] bg-surface px-3.5 pb-2 pt-3 shadow-card">
+        <SectionLabel text="To" />
+        <LocationRow
+          kind="drop"
+          contact={receiver}
+          place={placeLine(draft.dropLabel, draft.dropAddress)}
+          onPress={onDropPress}
+        />
+        <AppView row className="mb-1 mt-2 gap-2">
+          {onAddStop ? (
+            <AppPressable
+              onPress={onAddStop}
+              accessibilityRole="button"
+              accessibilityLabel="Add stop"
+              className="flex-1 flex-row items-center justify-center gap-1.5 rounded-2xl bg-brand-soft py-2"
+            >
+              <Icon name="plus.circle.fill" size={15} tone="brand" />
+              <AppText className="text-[12.5px] font-bold text-brand-strong">Add stop</AppText>
+            </AppPressable>
+          ) : null}
           <AppPressable
-            onPress={onAddStop}
+            onPress={onEditLocations}
             accessibilityRole="button"
-            accessibilityLabel="Add stop"
-            className="flex-1 flex-row items-center justify-center gap-1.5 rounded-2xl bg-brand-soft py-2.5"
+            accessibilityLabel="Edit locations"
+            className="flex-1 flex-row items-center justify-center gap-1.5 rounded-2xl bg-surface-muted py-2"
           >
-            <Icon name="plus.circle.fill" size={16} tone="brand" />
-            <AppText className="text-[13px] font-bold text-brand-strong">Add stop</AppText>
+            <Icon name="pencil" size={13} tone="foreground" />
+            <AppText className="text-[12.5px] font-bold text-foreground">Edit locations</AppText>
           </AppPressable>
-        ) : null}
-        <AppPressable
-          onPress={onEditLocations}
-          accessibilityRole="button"
-          accessibilityLabel="Edit locations"
-          className="flex-1 flex-row items-center justify-center gap-1.5 rounded-2xl bg-surface-muted py-2.5"
-        >
-          <Icon name="pencil" size={14} tone="foreground" />
-          <AppText className="text-[13px] font-bold text-foreground">Edit locations</AppText>
-        </AppPressable>
+        </AppView>
       </AppView>
     </AppView>
+  );
+}
+
+function SectionLabel({ text }: { text: string }) {
+  return (
+    <AppText className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted">
+      {text}
+    </AppText>
   );
 }
 

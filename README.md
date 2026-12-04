@@ -127,11 +127,9 @@ What was built and tested in this app. The open task list for all three apps is
     shows its status and agreed amount. Photos are not sent yet: the app has no photo picker, and
     adding `expo-image-picker` needs a native rebuild. Refund status shows when the order has one.
   - Offer banners count views (once per banner per app run) and taps for the CMS.
-  - Fares show one total only everywhere (vehicle list, booking review, tracking, trip details),
-    never the fare lines. The only part ever named is the coupon saving ("You save ₹X"). Tips
-    and priority are counted into the total, not shown as "+₹X". The invoice PDF still has the
-    full breakdown. Booking review shows the total once, in the bottom bar; the Fare card only
-    appears while loading or when the fare can't be shown.
+  - Fares show one total on the vehicle list, tracking and trip details. Booking review shows
+    the fare lines too (see "Video feedback, 3 December"). Tips and priority are counted into
+    the total, not shown as "+₹X". The invoice PDF has the full breakdown.
   - Chat tried on a live order: messages reach the driver app.
   - Map pin screen shows the address under the pin once the map stops (phone geocoder, no
     Google cost; one lookup per spot, reused by Confirm).
@@ -160,3 +158,30 @@ What was built and tested in this app. The open task list for all three apps is
   The area sent with each stop (all a driver sees before accepting) falls back to the
   neighbourhood when the place name is only the city, so "67/1, Bengaluru" shows as "Ashok Nagar,
   Bengaluru" on the request instead of just "Bengaluru".
+- **Video feedback (3 December):**
+  - Picking an address from the search list no longer opens the map: only the pickup or drop
+    details sheet shows, over a dim backdrop (`noMap` on `/select-location-map`). Tapping the
+    backdrop or "Change" goes back to search. "Select on map" still opens the map.
+  - Select vehicle shows From and To as separate sections. The vehicle picked on Home is listed
+    first with a "Your pick" tag. The selected vehicle has a filled outline and a "Selected" mark.
+  - Booking review has a "Fare summary" card. It lists the quote's fare lines as the backend
+    sends them (base fare, extra distance, stops, fees, discount in green, tax), then the total.
+    This replaces the 28 November "one total only" rule for this screen.
+  - Restricted items are listed on the goods card (the first four, then "See all"), not only
+    behind a link. The list is still the app's fallback until `/config` sends `restricted_items`
+    (B55).
+- **Audio feedback (4 December):**
+  - Goods type is required only on a customer's first booking (no past orders). After that the
+    goods card says "Optional"; booking without one sends general cargo (`BOX`). The last pick is
+    still remembered on the phone.
+  - Home's vehicle list shows "Arrives in N min" (or "No drivers nearby") for each vehicle, from
+    `/vehicles/nearby` at the pickup, refreshed every 30 s (`useNearbyEtas`).
+  - Pickup and drop search screens open with a one-line hint of what to do. "Use current
+    location" is highlighted on the pickup list, and the pickup map has a labelled "Use current
+    location" button instead of a bare icon.
+  - The details sheet without a map has no collapse chevron.
+- **How it works, once (3 December):** the three steps (set pickup and drop, choose a vehicle,
+  track and share the code) open as a bottom sheet over Home the first time Home is shown on the
+  phone, after the location prompt if that is up. "Got it" or closing it sets `how_it_works_seen`
+  in MMKV (per phone, not per account), so it never shows again; clearing app data brings it
+  back. The section is no longer on Home itself (`how-it-works-sheet.tsx`).

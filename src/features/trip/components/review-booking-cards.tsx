@@ -175,8 +175,7 @@ export function ReviewFareCard({
   onChooseAnother: () => void;
   onRetry: () => void;
 }) {
-  // The total sits in the bottom bar once the fare is known; this card only covers loading and problems.
-  if (selected) return null;
+  if (selected) return <FareSummary breakdown={selected.breakdown} />;
   return (
     <Card variant="elevated" className="rounded-3xl pt-3.5">
       <CardTitle>Fare</CardTitle>
@@ -202,15 +201,69 @@ export function ReviewFareCard({
   );
 }
 
+/**
+ * Every fare line the quote priced (base fare, extra distance, stops, fees, discount, tax), in the
+ * backend's order, then the total. The lines are the server's: nothing is recomputed here.
+ */
+function FareSummary({ breakdown }: { breakdown: RideQuoteOption['breakdown'] }) {
+  const lines = breakdown.lines.filter((line) => line.amount !== 0);
+  return (
+    <Card variant="elevated" className="rounded-3xl">
+      <CardTitle>Fare summary</CardTitle>
+      <AppView className="mt-2 gap-2.5">
+        {lines.map((line, index) => {
+          const isDiscount = line.type === 'DISCOUNT' || line.amount < 0;
+          return (
+            <AppView key={`${line.type}-${index}`} row className="items-center justify-between">
+              <AppText
+                numberOfLines={1}
+                className={cn(
+                  'flex-1 pr-3 text-[14px]',
+                  isDiscount ? 'font-semibold text-success' : 'text-muted',
+                )}
+              >
+                {line.label}
+              </AppText>
+              <AppText
+                className={cn(
+                  'text-[14px] tabular-nums',
+                  isDiscount ? 'font-semibold text-success' : 'font-medium text-foreground',
+                )}
+              >
+                {isDiscount ? `− ${formatFare(Math.abs(line.amount))}` : formatFare(line.amount)}
+              </AppText>
+            </AppView>
+          );
+        })}
+      </AppView>
+      <AppView className="my-3 h-px bg-divider" />
+      <AppView row className="items-center justify-between">
+        <AppText className="text-[15px] font-bold text-foreground">Total (incl. taxes)</AppText>
+        <AppText className="text-[17px] font-black tabular-nums text-foreground">
+          {formatFare(breakdown.total)}
+        </AppText>
+      </AppView>
+    </Card>
+  );
+}
+
 export function ReviewGoodsCard({
   goods,
+  required,
+  restrictedItems,
   onPressGoods,
   onPressRestricted,
 }: {
   goods: GoodsType | null;
+  /** First booking only: the goods type must be chosen. */
+  required: boolean;
+  restrictedItems: readonly string[];
   onPressGoods: () => void;
   onPressRestricted: () => void;
 }) {
+  // The first few are named right here; the full list opens in a sheet.
+  const shown = restrictedItems.slice(0, 4);
+  const more = restrictedItems.length - shown.length;
   return (
     <Card variant="elevated" className="overflow-hidden rounded-3xl p-0">
       <AppView className="p-4 pb-3.5">
@@ -222,7 +275,9 @@ export function ReviewGoodsCard({
           pressScale={0.98}
           className={cn(
             'mt-2 flex-row items-center rounded-2xl p-3',
-            goods ? 'bg-surface-muted' : 'border-2 border-dashed border-brand/40 bg-brand-soft',
+            goods || !required
+              ? 'bg-surface-muted'
+              : 'border-2 border-dashed border-brand/40 bg-brand-soft',
           )}
         >
           <IconBadge
@@ -235,7 +290,7 @@ export function ReviewGoodsCard({
               {goods?.label ?? 'Choose goods type'}
             </AppText>
             <AppText className="mt-0.5 text-[12px] text-muted">
-              {goods ? '1 package' : 'Needed before you book'}
+              {goods ? '1 package' : required ? 'Needed for your first booking' : 'Optional'}
             </AppText>
           </AppView>
           <AppText className="text-[13px] font-bold text-brand-strong">
@@ -243,19 +298,44 @@ export function ReviewGoodsCard({
           </AppText>
         </AppPressable>
       </AppView>
-      <AppPressable
-        onPress={onPressRestricted}
-        accessibilityRole="button"
-        accessibilityLabel="Do not send restricted items. View list"
-        className="flex-row items-center bg-amber-50 px-4 py-3 dark:bg-amber-500/10"
-      >
-        <Icon name="exclamationmark.bubble.fill" size={18} color="#D97706" />
-        <AppText className="ml-2.5 flex-1 text-[14px] font-medium text-foreground">
-          Do not send restricted items
+      <AppView className="bg-amber-50 px-4 pb-3.5 pt-3 dark:bg-amber-500/10">
+        <AppView row className="items-center">
+          <Icon name="exclamationmark.bubble.fill" size={18} color="#D97706" />
+          <AppText
+            accessibilityRole="header"
+            className="ml-2.5 flex-1 text-[14px] font-bold text-foreground"
+          >
+            Restricted items
+          </AppText>
+        </AppView>
+        <AppText className="mt-1 text-[12.5px] leading-[18px] text-muted">
+          {"These can't be sent with Ryno."}
         </AppText>
-        <AppText className="mr-1 text-[13px] font-bold text-brand-strong">View list</AppText>
-        <Icon name="chevron.right" size={13} tone="brand" />
-      </AppPressable>
+        <AppView row className="mt-2.5 flex-wrap gap-1.5">
+          {shown.map((item) => (
+            <AppView
+              key={item}
+              className="rounded-full border border-amber-300/70 bg-surface px-2.5 py-1 dark:border-amber-500/30"
+            >
+              <AppText className="text-[12px] font-medium text-foreground">{item}</AppText>
+            </AppView>
+          ))}
+        </AppView>
+        {more > 0 ? (
+          <AppPressable
+            onPress={onPressRestricted}
+            accessibilityRole="button"
+            accessibilityLabel={`See all ${restrictedItems.length} restricted items`}
+            hitSlop={6}
+            className="mt-2.5 flex-row items-center self-start"
+          >
+            <AppText className="mr-1 text-[13px] font-bold text-brand-strong">
+              See all {restrictedItems.length}
+            </AppText>
+            <Icon name="chevron.right" size={13} tone="brand" />
+          </AppPressable>
+        ) : null}
+      </AppView>
     </Card>
   );
 }

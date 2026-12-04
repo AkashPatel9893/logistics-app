@@ -10,6 +10,8 @@ export type MapPickerMode =
       region?: GeoPoint | null;
       stopIndex?: number;
       returnTo?: 'home' | 'add-stops';
+      /** Picked from the search list: show only the details sheet, with no map behind it. */
+      noMap?: boolean;
     }
   | { mode: 'edit'; addressId: string; name: string; address: string; region?: GeoPoint | null };
 
@@ -20,6 +22,7 @@ export interface MapPickerParams {
   stopIndex?: string;
   returnHome?: '1';
   returnTo?: 'home' | 'add-stops';
+  noMap?: '1';
   editName?: string;
   editAddress?: string;
   lat?: string;
@@ -45,6 +48,7 @@ export function mapPickerHref(options: MapPickerMode): Href {
           ...(options.kind === 'pickup' ? { addressKind: 'pickup' } : {}),
           ...(options.addressId ? { addressId: options.addressId } : {}),
           ...(options.returnTo ? { returnTo: options.returnTo } : {}),
+          ...(options.noMap ? { noMap: '1' as const } : {}),
           ...stopParams,
           ...regionParams(options.region),
         }
@@ -99,6 +103,7 @@ export function parseMapPickerParams(raw: RawSearchParams): MapPickerMode {
       region,
       stopIndex,
       returnTo,
+      noMap: params.noMap === '1',
     };
   }
   return { mode: 'pin', stopIndex };

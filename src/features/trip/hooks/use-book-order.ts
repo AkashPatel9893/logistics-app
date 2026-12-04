@@ -63,7 +63,7 @@ function buildOrderPayload(
   draft: TripDraft,
   fallbackSender: { name: string; phone: string } | null,
   selected: RideQuoteOption,
-  goods: GoodsType,
+  goods: GoodsType | null,
   paymentMethod: PaymentModeId,
 ) {
   return {
@@ -87,7 +87,8 @@ function buildOrderPayload(
     quoteId: selected.quoteId,
     priority: selected.priority.active,
     couponCode: selected.coupon?.valid ? draft.couponCode : null,
-    goods: { category: goods.category, description: goods.label },
+    // Left out, the order goes as general cargo (see ordersApi.create).
+    goods: goods ? { category: goods.category, description: goods.label } : null,
     paymentMethod,
   };
 }
@@ -96,11 +97,14 @@ export function useBookOrder({
   selected,
   goods,
   paymentMethod,
+  goodsRequired,
   onRequireGoods,
 }: {
   selected: RideQuoteOption | null;
   goods: GoodsType | null;
   paymentMethod: PaymentModeId;
+  /** Only a customer's first booking must name the goods; after that it is optional. */
+  goodsRequired: boolean;
   onRequireGoods: () => void;
 }) {
   const router = useRouter();
@@ -112,7 +116,7 @@ export function useBookOrder({
 
   const bookOrder = () => {
     if (!selected || createOrder.isPending) return;
-    if (!goods) {
+    if (!goods && goodsRequired) {
       onRequireGoods();
       return;
     }

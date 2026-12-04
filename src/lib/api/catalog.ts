@@ -179,22 +179,27 @@ export const catalogApi = {
     return [];
   },
 
-  getQuote: async (input: QuoteInput, signal?: AbortSignal): Promise<RideQuote> => {
-    if (!input.pickup) throw new Error('Choose your pickup location to see prices.');
-    if (!input.drop) throw new Error('Choose your drop location to see prices.');
-    const [types, nearby] = await Promise.all([
-      request<any[]>({ url: '/vehicle-types', signal }),
-      request<any>({
-        url: '/vehicles/nearby',
-        params: { lat: input.pickup.latitude, lng: input.pickup.longitude },
-        signal,
-      }).catch(() => null),
-    ]);
-    const etaByType = new Map<string, number>(
+  /** Minutes for the nearest free driver of each vehicle type to reach `point`, by type id. */
+  getNearbyEtas: async (point: GeoPoint, signal?: AbortSignal): Promise<Map<string, number>> => {
+    const nearby = await request<any>({
+      url: '/vehicles/nearby',
+      params: { lat: point.latitude, lng: point.longitude },
+      signal,
+    });
+    return new Map<string, number>(
       (nearby?.vehicles ?? [])
         .filter((v: any) => typeof v.nearest_eta_minutes === 'number')
         .map((v: any) => [String(v.vehicle_type_id), v.nearest_eta_minutes]),
     );
+  },
+
+  getQuote: async (input: QuoteInput, signal?: AbortSignal): Promise<RideQuote> => {
+    if (!input.pickup) throw new Error('Choose your pickup location to see prices.');
+    if (!input.drop) throw new Error('Choose your drop location to see prices.');
+    const [types, etaByType] = await Promise.all([
+      request<any[]>({ url: '/vehicle-types', signal }),
+      catalogApi.getNearbyEtas(input.pickup, signal).catch(() => new Map<string, number>()),
+    ]);
     const stops = [input.pickup, ...(input.via ?? []), input.drop].map((point) => ({
       latitude: point.latitude,
       longitude: point.longitude,

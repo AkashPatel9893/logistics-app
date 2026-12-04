@@ -5,6 +5,8 @@ import { enterFromBelow } from '@/lib/motion';
 
 interface VehicleRowProps {
   vehicle: VehicleType;
+  /** Minutes for the nearest driver to reach the pickup; null with none nearby, undefined while unknown. */
+  etaMinutes: number | null | undefined;
   onPress: () => void;
 }
 
@@ -43,17 +45,25 @@ function vehicleLabel(vehicle: VehicleType, capacity: string | null, bestFor: st
     .join(', ');
 }
 
-function VehicleRow({ vehicle, onPress }: VehicleRowProps) {
+function VehicleRow({ vehicle, etaMinutes, onPress }: VehicleRowProps) {
   const capacity = formatCapacity(vehicle.capacityKg);
   const bestFor =
     extraDescription(vehicle) ?? (vehicle.category ? BEST_FOR[vehicle.category] : null);
   const subtitle = [capacity && `Up to ${capacity}`, bestFor].filter(Boolean).join(' • ');
+  const eta =
+    etaMinutes === undefined
+      ? null
+      : etaMinutes === null
+        ? 'No drivers nearby'
+        : `Arrives in ${Math.max(1, etaMinutes)} min`;
 
   return (
     <AppPressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={vehicleLabel(vehicle, capacity, bestFor)}
+      accessibilityLabel={[vehicleLabel(vehicle, capacity, bestFor), eta]
+        .filter(Boolean)
+        .join(', ')}
       pressScale={0.98}
       className="mb-3 flex-row items-center rounded-3xl border border-border bg-surface py-3 pl-3 pr-4"
     >
@@ -73,6 +83,20 @@ function VehicleRow({ vehicle, onPress }: VehicleRowProps) {
           <AppText numberOfLines={1} className="mt-1 text-[13.5px] font-medium text-muted">
             {subtitle}
           </AppText>
+        ) : null}
+        {eta ? (
+          <AppView row className="mt-1.5 items-center gap-1.5">
+            <Icon name="clock" size={13} tone={etaMinutes === null ? 'muted' : 'success'} />
+            <AppText
+              className={
+                etaMinutes === null
+                  ? 'text-[12.5px] font-medium text-muted'
+                  : 'text-[12.5px] font-bold text-success'
+              }
+            >
+              {eta}
+            </AppText>
+          </AppView>
         ) : null}
       </AppView>
 
@@ -95,10 +119,16 @@ function VehicleListSkeleton() {
 
 export interface VehicleSelectionGridProps {
   catalog: VehicleCatalog | undefined;
+  /** Nearest-driver minutes by vehicle type id; undefined until known (no pickup yet). */
+  etas: Map<string, number> | undefined;
   onSelectVehicle: (vehicle: VehicleType) => void;
 }
 
-export function VehicleSelectionGrid({ catalog, onSelectVehicle }: VehicleSelectionGridProps) {
+export function VehicleSelectionGrid({
+  catalog,
+  etas,
+  onSelectVehicle,
+}: VehicleSelectionGridProps) {
   return (
     <AppView className="mt-7 w-full">
       <AppView className="mb-3.5 px-5">
@@ -114,7 +144,11 @@ export function VehicleSelectionGrid({ catalog, onSelectVehicle }: VehicleSelect
         <AppView className="mx-5">
           {[...catalog.featured, ...catalog.standard].map((vehicle, index) => (
             <AnimatedView key={vehicle.id} entering={enterFromBelow(index)}>
-              <VehicleRow vehicle={vehicle} onPress={() => onSelectVehicle(vehicle)} />
+              <VehicleRow
+                vehicle={vehicle}
+                etaMinutes={etas ? (etas.get(String(vehicle.id)) ?? null) : undefined}
+                onPress={() => onSelectVehicle(vehicle)}
+              />
             </AnimatedView>
           ))}
         </AppView>

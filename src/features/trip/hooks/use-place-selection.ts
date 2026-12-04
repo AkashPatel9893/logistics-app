@@ -106,6 +106,9 @@ export function usePlaceSelection({
           region,
           stopIndex,
           returnTo,
+          // The address is already chosen from the list, so ask only who to contact: no map.
+          // "Select on map" still opens the map for anyone who wants to place the pin.
+          noMap: true,
         }),
       );
     } catch (error) {

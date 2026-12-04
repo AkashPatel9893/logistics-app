@@ -1,145 +1,15 @@
-import {
-  AnimatedView,
-  AppPressable,
-  AppScrollView,
-  AppText,
-  AppView,
-  Icon,
-  type IconName,
-} from '@/components/ui';
+import { AnimatedView, AppPressable, AppScrollView, AppText, AppView, Icon } from '@/components/ui';
 import type { DisplayAddress } from '@/features/trip/hooks/use-address-search';
-import {
-  Easing,
-  enterFromBelow,
-  interpolate,
-  useAnimatedReaction,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withTiming,
-  type SharedValue,
-} from '@/lib/motion';
-import { useWindowDimensions } from '@/lib/native';
+import { enterFromBelow } from '@/lib/motion';
 
 export interface RecentActivityProps {
   recentDrops: DisplayAddress[];
   onSelectDrop: (drop: DisplayAddress) => void;
-  scrollY: SharedValue<number>;
 }
 
-const STEPS: readonly { icon: IconName; title: string; body: string }[] = [
-  {
-    icon: 'mappin',
-    title: 'Set pickup and drop',
-    body: 'Search an address or pin it on the map, and add who to contact.',
-  },
-  {
-    icon: 'box.truck.fill',
-    title: 'Choose a vehicle',
-    body: 'See the price for each vehicle before you book.',
-  },
-  {
-    icon: 'checkmark.circle.fill',
-    title: 'Track and share the code',
-    body: 'Follow your driver live. Give the pickup and delivery codes only at handover.',
-  },
-];
-
-const STEP_COUNT = STEPS.length;
-const TRAVEL_MS = 2400;
-
-interface StepRowProps {
-  index: number;
-  icon: IconName;
-  title: string;
-  body: string;
-  progress: SharedValue<number>;
-}
-
-function StepRow({ index, icon, title, body, progress }: StepRowProps) {
-  const isLast = index === STEP_COUNT - 1;
-  const from = index / (STEP_COUNT - 1);
-  const to = (index + 1) / (STEP_COUNT - 1);
-
-  const dotStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.get(), [from - 0.08, from], [0, 1], 'clamp'),
-  }));
-  const textStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.get(), [from - 0.08, from], [0.45, 1], 'clamp'),
-  }));
-  const lineStyle = useAnimatedStyle(() => ({
-    transform: [{ scaleY: interpolate(progress.get(), [from, to], [0, 1], 'clamp') }],
-  }));
-
-  return (
-    <AppView className="flex-row">
-      <AppView className="mr-4 items-center">
-        <AppView center className="size-11 rounded-full bg-surface-muted">
-          <Icon name={icon} size={20} tone="icon-subtle" />
-          <AnimatedView
-            center
-            className="absolute inset-0 rounded-full bg-inverse"
-            style={dotStyle}
-          >
-            <Icon name={icon} size={20} tone="inverse-foreground" />
-          </AnimatedView>
-        </AppView>
-        {isLast ? null : (
-          <AppView className="my-1.5 w-0.5 flex-1 overflow-hidden rounded-full bg-border">
-            <AnimatedView
-              className="h-full w-full bg-inverse"
-              style={[{ transformOrigin: 'top' }, lineStyle]}
-            />
-          </AppView>
-        )}
-      </AppView>
-      <AnimatedView className={isLast ? 'flex-1' : 'flex-1 pb-6'} style={textStyle}>
-        <AppText className="mt-0.5 text-[15.5px] font-bold text-foreground">{title}</AppText>
-        <AppText className="mt-0.5 text-[13px] leading-[19px] text-muted">{body}</AppText>
-      </AnimatedView>
-    </AppView>
-  );
-}
-
-function HowItWorks({ scrollY }: { scrollY: SharedValue<number> }) {
-  const reducedMotion = useReducedMotion();
-  const { height: windowHeight } = useWindowDimensions();
-  const progress = useSharedValue(reducedMotion ? 1 : 0);
-  const sectionTop = useSharedValue(Number.POSITIVE_INFINITY);
-  const played = useSharedValue(reducedMotion);
-
-  useAnimatedReaction(
-    () => scrollY.get() + windowHeight * 0.8 - sectionTop.get(),
-    (visibleDepth) => {
-      if (played.get() || visibleDepth < 0) return;
-      played.set(true);
-      progress.set(withTiming(1, { duration: TRAVEL_MS, easing: Easing.inOut(Easing.quad) }));
-    },
-  );
-
-  return (
-    <AppView className="mt-7 px-5" onLayout={(e) => sectionTop.set(e.nativeEvent.layout.y)}>
-      <AppText accessibilityRole="header" className="mb-3.5 text-[20px] font-bold text-foreground">
-        How it works
-      </AppText>
-      <AppView className="rounded-[24px] border border-border/70 bg-surface p-5">
-        {STEPS.map((step, index) => (
-          <StepRow
-            key={step.title}
-            index={index}
-            icon={step.icon}
-            title={step.title}
-            body={step.body}
-            progress={progress}
-          />
-        ))}
-      </AppView>
-    </AppView>
-  );
-}
-
-export function RecentActivity({ recentDrops, onSelectDrop, scrollY }: RecentActivityProps) {
-  if (recentDrops.length === 0) return <HowItWorks scrollY={scrollY} />;
+/** Recent drops to send to again. "How it works" is a one-time sheet now (HowItWorksSheet). */
+export function RecentActivity({ recentDrops, onSelectDrop }: RecentActivityProps) {
+  if (recentDrops.length === 0) return null;
 
   return (
     <AppView className="mt-7">

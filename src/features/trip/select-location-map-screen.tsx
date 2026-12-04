@@ -1,5 +1,6 @@
 import {
   AppMapCamera,
+  AppPressable,
   AppMapUserLocation,
   AppMapView,
   AppView,
@@ -150,6 +151,11 @@ export function SelectLocationMapScreen() {
     }
   };
 
+  // Picked from the search list: the spot is known, so only the details sheet shows, over a dim
+  // backdrop instead of the map. Tapping the backdrop or dragging the sheet down goes back.
+  const isDetailsOnly =
+    map.picker.mode === 'confirm' && Boolean(map.picker.noMap) && map.step === 'details';
+
   const { pinLabel, searchPlaceholder, expandedHeader } = resolveSheetCopy(
     map.step,
     map.picker.mode,
@@ -161,59 +167,72 @@ export function SelectLocationMapScreen() {
     <AppView className="flex-1 bg-grouped">
       <FocusAwareStatusBar />
 
-      <AppMapView
-        className="absolute inset-0"
-        compass={false}
-        onDidFinishLoadingMap={handleMapReady}
-        contentInset={cameraPadding}
-        onMoveStart={() => setIsMoving(true)}
-        onUserGesture={markUserMoved}
-        tether={userPoint ? { from: userPoint, to: center, color: '#1D4ED8' } : null}
-        onRegionDidChange={(event) => {
-          const [longitude, latitude] = event.nativeEvent.center;
-          setIsMoving(false);
-          setCenter({ latitude, longitude });
-        }}
-      >
-        <AppMapCamera
-          ref={cameraRef}
-          initialViewState={{
-            center: [initialRegion.longitude, initialRegion.latitude],
-            zoom,
-            padding: cameraPadding,
-          }}
+      {isDetailsOnly ? (
+        <AppPressable
+          onPress={map.goBack}
+          pressScale={1}
+          accessibilityRole="button"
+          accessibilityLabel="Go back to search"
+          className="absolute inset-0 bg-black/40"
         />
-        {location.hasPermission ? <AppMapUserLocation /> : null}
-      </AppMapView>
-
-      <DeliveryPin
-        isMoving={isMoving}
-        paddingTop={cameraPadding.top}
-        paddingBottom={cameraPadding.bottom}
-        paddingLeft={cameraPadding.left}
-        paddingRight={cameraPadding.right}
-        calloutSide={pinOffset.x > 110 ? 'right' : pinOffset.x < -110 ? 'left' : 'center'}
-        label={pinLabel}
-      />
-
-      {isTypingInSheet ? null : (
+      ) : (
         <>
-          <MapSearchBar
-            onBack={map.goBack}
-            placeholder={searchPlaceholder}
-            inputRef={searchInputRef}
-            onRequestFocus={isSheetCollapsed ? undefined : requestSearchFocus}
-            topInset={map.insets.top}
-            near={center}
-            onSelect={handleSearchSelect}
-            onFocusChange={setIsSearchFocused}
-          />
-          {isSearchFocused ? null : (
-            <LocateMeButton
-              onPress={handleUseCurrentLocation}
-              isLocating={location.isLocating}
-              bottomOffset={isSheetCollapsed ? map.insets.bottom + 64 + 24 : map.sheetHeight}
+          <AppMapView
+            className="absolute inset-0"
+            compass={false}
+            onDidFinishLoadingMap={handleMapReady}
+            contentInset={cameraPadding}
+            onMoveStart={() => setIsMoving(true)}
+            onUserGesture={markUserMoved}
+            tether={userPoint ? { from: userPoint, to: center, color: '#1D4ED8' } : null}
+            onRegionDidChange={(event) => {
+              const [longitude, latitude] = event.nativeEvent.center;
+              setIsMoving(false);
+              setCenter({ latitude, longitude });
+            }}
+          >
+            <AppMapCamera
+              ref={cameraRef}
+              initialViewState={{
+                center: [initialRegion.longitude, initialRegion.latitude],
+                zoom,
+                padding: cameraPadding,
+              }}
             />
+            {location.hasPermission ? <AppMapUserLocation /> : null}
+          </AppMapView>
+
+          <DeliveryPin
+            isMoving={isMoving}
+            paddingTop={cameraPadding.top}
+            paddingBottom={cameraPadding.bottom}
+            paddingLeft={cameraPadding.left}
+            paddingRight={cameraPadding.right}
+            calloutSide={pinOffset.x > 110 ? 'right' : pinOffset.x < -110 ? 'left' : 'center'}
+            label={pinLabel}
+          />
+
+          {isTypingInSheet ? null : (
+            <>
+              <MapSearchBar
+                onBack={map.goBack}
+                placeholder={searchPlaceholder}
+                inputRef={searchInputRef}
+                onRequestFocus={isSheetCollapsed ? undefined : requestSearchFocus}
+                topInset={map.insets.top}
+                near={center}
+                onSelect={handleSearchSelect}
+                onFocusChange={setIsSearchFocused}
+              />
+              {isSearchFocused ? null : (
+                <LocateMeButton
+                  onPress={handleUseCurrentLocation}
+                  isLocating={location.isLocating}
+                  labelled={map.isPickup && map.stopIndex === undefined}
+                  bottomOffset={isSheetCollapsed ? map.insets.bottom + 64 + 24 : map.sheetHeight}
+                />
+              )}
+            </>
           )}
         </>
       )}
@@ -221,10 +240,10 @@ export function SelectLocationMapScreen() {
       <DraggableSheet
         onDismiss={map.goBack}
         onHeightChange={map.setSheetHeight}
-        collapsed={isSheetCollapsed}
-        onCollapsedChange={handleCollapsedChange}
+        collapsed={isDetailsOnly ? false : isSheetCollapsed}
+        onCollapsedChange={isDetailsOnly ? undefined : handleCollapsedChange}
         onCollapseEnd={handleSheetCollapsed}
-        hidden={isSheetCollapsed && keyboardHeight > 0}
+        hidden={!isDetailsOnly && isSheetCollapsed && keyboardHeight > 0}
         header={{
           collapsed: {
             title: showsPinAddress ? pinTitle : map.slot.label || PINNED_FALLBACK_LABEL,

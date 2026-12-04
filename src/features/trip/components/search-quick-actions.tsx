@@ -17,6 +17,8 @@ export interface QuickAction {
   onPress: () => void;
   isActive?: boolean;
   isBusy?: boolean;
+  /** Drawn in the brand colour so it stands out from the other actions. */
+  highlight?: boolean;
 }
 
 export function SearchQuickActions({ actions }: { actions: QuickAction[] }) {
@@ -31,13 +33,16 @@ export function SearchQuickActions({ actions }: { actions: QuickAction[] }) {
           accessibilityRole="button"
           accessibilityLabel={`${action.title}. ${action.subtitle}`}
           accessibilityState={{ selected: action.isActive, busy: action.isBusy }}
-          className="flex-row items-center px-4 py-3 active:bg-surface-muted"
+          className={cn(
+            'flex-row items-center px-4 py-3',
+            action.highlight ? 'bg-brand-soft active:bg-brand-tint' : 'active:bg-surface-muted',
+          )}
         >
           <AppView
             center
             className={cn(
               'mr-3 size-10 rounded-full',
-              action.isActive ? 'bg-brand' : 'bg-brand-tint',
+              action.isActive || action.highlight ? 'bg-brand' : 'bg-brand-tint',
             )}
           >
             {action.isBusy ? (
@@ -46,13 +51,18 @@ export function SearchQuickActions({ actions }: { actions: QuickAction[] }) {
               <Icon
                 name={action.icon}
                 size={18}
-                tone={action.isActive ? 'brand-foreground' : 'brand'}
+                tone={action.isActive || action.highlight ? 'brand-foreground' : 'brand'}
               />
             )}
           </AppView>
           <AppView className="flex-1 flex-row items-center py-0.5">
             <AppView className="flex-1">
-              <AppText className="text-[15px] font-semibold text-foreground">
+              <AppText
+                className={cn(
+                  'text-[15px] text-foreground',
+                  action.highlight ? 'font-bold text-brand-strong' : 'font-semibold',
+                )}
+              >
                 {action.title}
               </AppText>
               <AppText numberOfLines={1} className="mt-0.5 text-[12px] text-muted">
