@@ -50,12 +50,7 @@ function VehicleRow({ vehicle, etaMinutes, onPress }: VehicleRowProps) {
   const bestFor =
     extraDescription(vehicle) ?? (vehicle.category ? BEST_FOR[vehicle.category] : null);
   const subtitle = [capacity && `Up to ${capacity}`, bestFor].filter(Boolean).join(' • ');
-  const eta =
-    etaMinutes === undefined
-      ? null
-      : etaMinutes === null
-        ? 'No drivers nearby'
-        : `Arrives in ${Math.max(1, etaMinutes)} min`;
+  const eta = etaMinutes != null ? `Arrives in ${Math.max(1, etaMinutes)} min` : null;
 
   return (
     <AppPressable
@@ -86,16 +81,8 @@ function VehicleRow({ vehicle, etaMinutes, onPress }: VehicleRowProps) {
         ) : null}
         {eta ? (
           <AppView row className="mt-1.5 items-center gap-1.5">
-            <Icon name="clock" size={13} tone={etaMinutes === null ? 'muted' : 'success'} />
-            <AppText
-              className={
-                etaMinutes === null
-                  ? 'text-[12.5px] font-medium text-muted'
-                  : 'text-[12.5px] font-bold text-success'
-              }
-            >
-              {eta}
-            </AppText>
+            <Icon name="clock" size={13} tone="success" />
+            <AppText className="text-[12.5px] font-bold text-success">{eta}</AppText>
           </AppView>
         ) : null}
       </AppView>

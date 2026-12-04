@@ -19,7 +19,7 @@ function formatDescription(description: string) {
 export function RideOptionRow({ option, isSelected, isPrevious, onPress }: RideOptionRowProps) {
   const price = formatFare(option.breakdown.total);
   const eta = [
-    option.etaMinutes !== null ? `${option.etaMinutes} min away` : 'No drivers nearby',
+    option.etaMinutes !== null && `${option.etaMinutes} min away`,
     option.tripMinutes !== null && `${option.tripMinutes} min trip`,
   ]
     .filter(Boolean)

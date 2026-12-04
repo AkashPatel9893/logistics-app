@@ -56,17 +56,6 @@ export function LocationSelectScreen() {
         </AppView>
       </AppView>
 
-      {/* What to do on this screen, in one line, before the search box. */}
-      <AppView
-        row
-        className="mx-4 mb-2.5 items-start gap-2 rounded-2xl bg-brand-soft px-3.5 py-2.5"
-      >
-        <Icon name="questionmark.circle" size={15} tone="brand" />
-        <AppText className="flex-1 text-[12.5px] font-medium leading-[18px] text-foreground">
-          {state.heading.hint}
-        </AppText>
-      </AppView>
-
       <AddressSearchCard
         isPickupMode={isPickupMode}
         showDrop={!isPickupMode}

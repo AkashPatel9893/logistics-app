@@ -106,7 +106,6 @@ export function usePlaceSelection({
           region,
           stopIndex,
           returnTo,
-          noMap: true,
         }),
       );
     } catch (error) {
