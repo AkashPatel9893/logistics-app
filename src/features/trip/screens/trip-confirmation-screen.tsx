@@ -1,3 +1,6 @@
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+
+import { AppBottomSheet, type Detent } from '@/components/feedback';
 import { AnimatedView, AppScrollView, FocusAwareStatusBar } from '@/components/layout';
 import { AppPressable, AppText, AppView, Button, Icon } from '@/components/ui';
 import { TripStatusStrip } from '@/features/orders';
@@ -16,6 +19,8 @@ import { TripRouteMap } from '../components/trip-route-map';
 import { useVehicleOptionsQuote } from '../hooks/use-vehicle-options-quote';
 
 const ADDRESS_ERROR_CODES = new Set(['LOCATION_NOT_SERVICEABLE', 'CROSS_MARKET_ROUTE']);
+const SHEET_CHROME_ESTIMATE = 74;
+const ROW_HEIGHT_ESTIMATE = 88;
 
 export function TripConfirmationScreen() {
   const router = useRouter();
@@ -37,7 +42,49 @@ export function TripConfirmationScreen() {
     midStopPoints,
   );
   const canAddStop = draft.midStops.length + 1 < maxDrops;
-  const maxListHeight = Math.max(180, Math.round(windowHeight * 0.55) - 150);
+
+  const [headerHeight, setHeaderHeight] = useState(SHEET_CHROME_ESTIMATE);
+  const [rowsHeight, setRowsHeight] = useState<number | null>(null);
+  const [footerHeight, setFooterHeight] = useState(88);
+  const [selectedRowHeight, setSelectedRowHeight] = useState(ROW_HEIGHT_ESTIMATE);
+
+  const restCap = Math.round(windowHeight * 0.55);
+  const expandCap = Math.round(windowHeight * 0.9);
+  const fallbackRowsHeight = Math.max(1, options.length) * ROW_HEIGHT_ESTIMATE + 12;
+  const totalNeededHeight = headerHeight + (rowsHeight ?? fallbackRowsHeight) + footerHeight + 8;
+
+  const canPeek = !quote.isError && !quote.isPending && options.length > 1;
+  const peekHeight = Math.min(restCap - 40, headerHeight + selectedRowHeight + footerHeight + 16);
+  const canExpand = !quote.isError && !quote.isPending && totalNeededHeight > restCap + 16;
+  const expandedHeight = Math.min(expandCap, totalNeededHeight);
+  const restingSheetHeight = canExpand ? restCap : Math.min(restCap, totalNeededHeight);
+
+  const detents: Detent[] = (() => {
+    if (!canPeek) return [restingSheetHeight];
+    if (canExpand) return [peekHeight, restCap, expandedHeight];
+    return [peekHeight, restingSheetHeight];
+  })();
+
+  const defaultIndex = canPeek ? 1 : 0;
+  const [sheetIndex, setSheetIndex] = useState(defaultIndex);
+  const activeIndex = Math.min(sheetIndex, detents.length - 1);
+
+  const scrollRef = useRef<ComponentRef<typeof AppScrollView>>(null);
+  const rowLayoutsRef = useRef<Record<string, { y: number; height: number }>>({});
+
+  const selectedId = selected?.vehicleId ?? null;
+  useEffect(() => {
+    if (!selectedId) return;
+    const layout = rowLayoutsRef.current[selectedId];
+    if (!layout) return;
+    const timer = setTimeout(() => {
+      scrollRef.current?.scrollTo({
+        y: Math.max(0, activeIndex === 0 ? layout.y : layout.y - 8),
+        animated: true,
+      });
+    }, 60);
+    return () => clearTimeout(timer);
+  }, [selectedId, activeIndex, options.length]);
 
   const handleContinue = () => {
     if (!selected) return;
@@ -57,6 +104,7 @@ export function TripConfirmationScreen() {
         pickupLabel={draft.pickupLabel}
         dropLabel={draft.dropLabel}
         stopCount={draft.midStops.length}
+        bottomInset={restingSheetHeight}
         onBack={() => goBack(router)}
         onEditLocations={() => router.push({ pathname: '/add-stops', params: { mode: 'edit' } })}
         onAddStop={
@@ -66,132 +114,150 @@ export function TripConfirmationScreen() {
         }
       />
 
-      <AppView className="-mt-5 rounded-t-[20px] bg-surface shadow-card">
-        <AppView className="items-center pt-2.5 pb-2">
-          <AppView className="h-1 w-10 rounded-full bg-border-strong/60" />
-        </AppView>
-
-        <TripStatusStrip />
-
-        <AppView className="items-center border-b-[2px] border-gray-200 px-5 pb-4">
-          <AppText
-            accessibilityRole="header"
-            className="text-[20px] font-bold tracking-[-0.2px] text-foreground"
+      <AppBottomSheet
+        index={activeIndex}
+        detents={detents}
+        settleDuration={380}
+        onIndexChange={(next) => setSheetIndex(next)}
+        scrollCoordination={{ expand: 'handoff', collapse: 'handoff' }}
+      >
+        <AppView className="flex-1">
+          <AppView
+            onLayout={(event) => {
+              const h = Math.round(event.nativeEvent.layout.height);
+              if (h > 0) setHeaderHeight(h);
+            }}
           >
-            Choose a vehicle
-          </AppText>
-        </AppView>
+            <AppView className="items-center pt-2.5 pb-2">
+              <AppView className="h-1 w-10 rounded-full bg-border-strong/60" />
+            </AppView>
 
-        <AppScrollView
-          flex={false}
-          style={{ maxHeight: maxListHeight }}
-          contentContainerClassName="py-2"
-        >
-          {quote.isPending ? (
-            <RideOptionsSkeleton />
-          ) : quote.isError ? (
-            <AppView className="items-center px-5 py-8">
-              <AppText className="text-center text-[13px] text-muted">
-                {getErrorMessage(quote.error)}
+            <TripStatusStrip />
+
+            <AppView className="items-center border-b border-divider/60 px-5 pb-3">
+              <AppText
+                accessibilityRole="header"
+                className="text-[17px] font-bold tracking-[-0.2px] text-foreground"
+              >
+                Choose a vehicle
               </AppText>
-              {quote.error instanceof ApiError &&
-              ADDRESS_ERROR_CODES.has(quote.error.code ?? '') ? (
-                <Button
-                  label="Change address"
-                  variant="ghost"
-                  size="sm"
-                  onPress={() => goBack(router)}
-                />
+            </AppView>
+          </AppView>
+
+          <AppScrollView
+            ref={scrollRef}
+            flex
+            contentContainerStyle={{ paddingBottom: footerHeight + 8 }}
+            contentContainerClassName="pt-1.5"
+          >
+            <AppView
+              onLayout={(event) => {
+                const h = Math.round(event.nativeEvent.layout.height);
+                if (h > 0) setRowsHeight(h);
+              }}
+            >
+              {quote.isPending ? (
+                <RideOptionsSkeleton />
+              ) : quote.isError ? (
+                <AppView className="items-center px-5 py-8">
+                  <AppText className="text-center text-[13px] text-muted">
+                    {getErrorMessage(quote.error)}
+                  </AppText>
+                  {quote.error instanceof ApiError &&
+                  ADDRESS_ERROR_CODES.has(quote.error.code ?? '') ? (
+                    <Button
+                      label="Change address"
+                      variant="ghost"
+                      size="sm"
+                      onPress={() => goBack(router)}
+                    />
+                  ) : (
+                    <Button
+                      label="Try again"
+                      variant="ghost"
+                      size="sm"
+                      onPress={() => quote.refetch()}
+                    />
+                  )}
+                </AppView>
               ) : (
-                <Button
-                  label="Try again"
-                  variant="ghost"
-                  size="sm"
-                  onPress={() => quote.refetch()}
-                />
+                options.map((option, index) => (
+                  <AnimatedView
+                    key={option.vehicleId}
+                    entering={FadeIn.duration(DURATION.enter).delay(staggerDelay(index))}
+                    layout={layoutTransition}
+                    onLayout={(event) => {
+                      const { y, height } = event.nativeEvent.layout;
+                      rowLayoutsRef.current[option.vehicleId] = { y, height };
+                      if (option.vehicleId === selectedId && height > 0) {
+                        setSelectedRowHeight(Math.round(height));
+                      }
+                    }}
+                  >
+                    <RideOptionRow
+                      option={option}
+                      isSelected={selected?.vehicleId === option.vehicleId}
+                      now={now}
+                      onPress={() => selectVehicle(option.vehicleId)}
+                    />
+                  </AnimatedView>
+                ))
               )}
             </AppView>
-          ) : (
-            options.map((option, index) => (
-              <AnimatedView
-                key={option.vehicleId}
-                entering={FadeIn.duration(DURATION.enter).delay(staggerDelay(index))}
-                layout={layoutTransition}
-              >
-                <RideOptionRow
-                  option={option}
-                  isSelected={selected?.vehicleId === option.vehicleId}
-                  now={now}
-                  onPress={() => selectVehicle(option.vehicleId)}
-                />
-              </AnimatedView>
-            ))
-          )}
-        </AppScrollView>
+          </AppScrollView>
+        </AppView>
+      </AppBottomSheet>
 
-        <AppView className="border-t border-divider bg-surface px-5 pb-safe-offset-3 pt-3">
-          {selected && (selected.priority.available || selected.priority.active) ? (
-            <AppPressable
-              onPress={() => setPriority(!selected.priority.active)}
-              pressScale={0.99}
-              accessibilityRole="switch"
-              accessibilityState={{ checked: Boolean(draft.priority && selected.priority.active) }}
-              accessibilityLabel="Priority booking"
-              className="mb-3 flex-row items-center justify-between py-1"
-            >
-              <AppView row className="flex-1 items-center gap-2.5 pr-3">
-                <Icon
-                  name="star.fill"
-                  size={16}
-                  tone={draft.priority && selected.priority.active ? 'brand' : 'muted'}
-                />
-                <AppText className="text-[14px] font-semibold text-foreground">
-                  Priority matching
-                </AppText>
-              </AppView>
-              <AppView
-                center
-                className={cn(
-                  'size-5 rounded-md border-[1.5px]',
-                  draft.priority && selected.priority.active
-                    ? 'border-brand bg-brand'
-                    : 'border-border-strong',
-                )}
-              >
-                {draft.priority && selected.priority.active ? (
-                  <Icon name="checkmark" size={12} tone="brand-foreground" weight="bold" />
-                ) : null}
-              </AppView>
-            </AppPressable>
-          ) : null}
-
+      <AppView
+        onLayout={(event) => setFooterHeight(Math.round(event.nativeEvent.layout.height))}
+        className="absolute inset-x-0 bottom-0 z-20 border-t border-divider bg-surface px-5 pb-safe-offset-3 pt-3"
+      >
+        {selected && (selected.priority.available || selected.priority.active) ? (
           <AppPressable
-            onPress={handleContinue}
-            disabled={!selected}
-            pressScale={0.985}
-            accessibilityRole="button"
-            accessibilityLabel={
-              selected
-                ? `Confirm ${selected.name} for ${formatFare(selected.breakdown.total)}`
-                : 'Choose a vehicle'
-            }
-            accessibilityState={{ disabled: !selected }}
-            className={cn(
-              'mb-1 h-[54px] flex-row items-center justify-center rounded-md px-5',
-              selected ? 'bg-brand' : 'bg-surface-muted',
-            )}
+            onPress={() => setPriority(!selected.priority.active)}
+            pressScale={0.99}
+            accessibilityRole="switch"
+            accessibilityState={{
+              checked: Boolean(draft.priority && selected.priority.active),
+            }}
+            accessibilityLabel="Priority booking"
+            className="mb-3 flex-row items-center justify-between py-1"
           >
-            <AppText
-              numberOfLines={1}
+            <AppView row className="flex-1 items-center gap-2.5 pr-3">
+              <Icon
+                name="star.fill"
+                size={16}
+                tone={draft.priority && selected.priority.active ? 'brand' : 'muted'}
+              />
+              <AppText className="text-[14px] font-semibold text-foreground">
+                Priority matching
+              </AppText>
+            </AppView>
+            <AppView
+              center
               className={cn(
-                'text-[18px] font-bold',
-                selected ? 'text-brand-foreground' : 'text-muted',
+                'size-5 rounded-md border-[1.5px]',
+                draft.priority && selected.priority.active
+                  ? 'border-brand bg-brand'
+                  : 'border-border-strong',
               )}
             >
-              {selected ? `Next` : 'Choose a vehicle'}
-            </AppText>
+              {draft.priority && selected.priority.active ? (
+                <Icon name="checkmark" size={12} tone="brand-foreground" weight="bold" />
+              ) : null}
+            </AppView>
           </AppPressable>
-        </AppView>
+        ) : null}
+
+        <Button
+          label={
+            selected ? `Choose ${selected.name} · ${formatFare(selected.breakdown.total)}` : 'Next'
+          }
+          variant="brand"
+          size="lg"
+          disabled={!selected || quote.isPending}
+          onPress={handleContinue}
+        />
       </AppView>
     </AppView>
   );

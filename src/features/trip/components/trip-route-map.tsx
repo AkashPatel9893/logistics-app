@@ -65,6 +65,7 @@ export interface TripRouteMapProps {
   pickupLabel: string;
   dropLabel: string;
   stopCount: number;
+  bottomInset?: number;
   onBack: () => void;
   onEditLocations: () => void;
   onAddStop?: () => void;
@@ -78,6 +79,7 @@ export function TripRouteMap({
   pickupLabel,
   dropLabel,
   stopCount,
+  bottomInset = 0,
   onBack,
   onEditLocations,
   onAddStop,
@@ -85,7 +87,6 @@ export function TripRouteMap({
   const insets = useAppSafeAreaInsets();
   const brandColor = useThemeColor('brand');
   const surfaceColor = useThemeColor('surface');
-  const shadowColor = useThemeColor('inverse');
   const cameraRef = useRef<AppMapCameraRef>(null);
   const topOffset = Math.max(insets.top, 12) + 8;
   const topScrimHeight = topOffset + 76;
@@ -96,7 +97,7 @@ export function TripRouteMap({
     roadRoute && roadRoute.length >= 2 ? roadRoute : anchorPoints.length >= 2 ? anchorPoints : null;
   const boundsPoints = linePoints ? [...anchorPoints, ...linePoints] : anchorPoints;
   const bounds = boundsPoints.length >= 2 ? computeBounds(boundsPoints, 0.0022) : undefined;
-  const padding = { top: topOffset + 76, bottom: 56, left: 64, right: 64 };
+  const padding = { top: topOffset + 76, bottom: bottomInset + 28, left: 64, right: 64 };
 
   const handleFitRoute = () => {
     if (!bounds) return;
@@ -242,20 +243,6 @@ export function TripRouteMap({
         <AppView className="size-11" pointerEvents="none" />
       </AppView>
 
-      <AppView pointerEvents="none" className="absolute inset-x-0 bottom-0 z-[5] h-11">
-        <Svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
-          <Defs>
-            <LinearGradient id="mapBottomShadow" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0%" stopColor={shadowColor} stopOpacity={0} />
-              <Stop offset="45%" stopColor={shadowColor} stopOpacity={0.04} />
-              <Stop offset="78%" stopColor={shadowColor} stopOpacity={0.11} />
-              <Stop offset="100%" stopColor={shadowColor} stopOpacity={0.18} />
-            </LinearGradient>
-          </Defs>
-          <Rect x={0} y={0} width={100} height={100} fill="url(#mapBottomShadow)" />
-        </Svg>
-      </AppView>
-
       {bounds ? (
         <AppPressable
           onPress={handleFitRoute}
@@ -263,7 +250,8 @@ export function TripRouteMap({
           hitSlop={6}
           accessibilityRole="button"
           accessibilityLabel="Recenter route"
-          className="absolute right-4 bottom-8 z-10 size-11 items-center justify-center rounded-full border border-black/5 bg-surface shadow-search"
+          style={{ bottom: bottomInset + 14 }}
+          className="absolute right-4 z-10 size-11 items-center justify-center rounded-full border border-black/5 bg-surface shadow-search"
         >
           <Icon name="scope" size={20} tone="foreground" />
         </AppPressable>
