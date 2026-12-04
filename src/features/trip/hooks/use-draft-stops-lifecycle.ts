@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-import { draftStops, useTripStore } from '@/stores';
+import { draftStops, useTripStore } from '@/store';
 
 export function useDraftStopsLifecycle(mode: 'add' | 'edit' | undefined, maxDrops: number) {
   const hasPrepared = useRef(false);

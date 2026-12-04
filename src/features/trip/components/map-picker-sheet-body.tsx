@@ -6,7 +6,7 @@ import {
   toLocalPhone,
   type PickerStep,
 } from '../hooks/use-select-location-map';
-import type { MapPickerMode } from '../map-picker-route';
+import type { MapPickerMode } from '@/services/navigation/map-picker-route';
 import { ContactDetailsFields } from './contact-details-fields';
 import { LocationDetailsPanel } from './location-details-panel';
 import { PinStepPanel } from './pin-step-panel';
@@ -16,7 +16,6 @@ export interface MapPickerPinProps {
   hasPermission: boolean | null;
   isConfirming: boolean;
   onConfirm: () => void;
-  /** Address under the pin; null until it is known. */
   address: { label: string; address: string } | null;
   isFindingAddress: boolean;
 }

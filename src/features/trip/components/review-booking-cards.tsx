@@ -1,19 +1,12 @@
-import {
-  AppPressable,
-  AppText,
-  AppView,
-  Button,
-  Card,
-  Icon,
-  IconBadge,
-  Skeleton,
-} from '@/components/ui';
-import { VehicleImage } from '@/components/vehicle-image';
-import { getErrorMessage } from '@/lib/api/api-error';
-import { type CouponCheck, type RideQuote, type RideQuoteOption } from '@/lib/api/models';
-import { cn } from '@/lib/cn';
-import { formatFare } from '@/lib/format';
-import { type TripDraft } from '@/stores';
+import { THEME_PALETTE } from '@/theme';
+import { Skeleton } from '@/components/feedback';
+import { AppPressable, AppText, AppView, Button, Card, Icon, IconBadge } from '@/components/ui';
+import { VehicleImage } from '@/components/media/vehicle-image';
+import { getErrorMessage } from '@/utils/error';
+import { type CouponCheck, type RideQuote, type RideQuoteOption } from '@/types/api-models';
+import { cn } from '@/utils/cn';
+import { formatFare } from '@/utils/format';
+import { type TripDraft } from '@/store';
 
 import { type GoodsType } from './goods-type-sheet';
 import { type PaymentMode } from './payment-mode-sheet';
@@ -201,10 +194,6 @@ export function ReviewFareCard({
   );
 }
 
-/**
- * Every fare line the quote priced (base fare, extra distance, stops, fees, discount, tax), in the
- * backend's order, then the total. The lines are the server's: nothing is recomputed here.
- */
 function FareSummary({ breakdown }: { breakdown: RideQuoteOption['breakdown'] }) {
   const lines = breakdown.lines.filter((line) => line.amount !== 0);
   return (
@@ -255,13 +244,11 @@ export function ReviewGoodsCard({
   onPressRestricted,
 }: {
   goods: GoodsType | null;
-  /** First booking only: the goods type must be chosen. */
   required: boolean;
   restrictedItems: readonly string[];
   onPressGoods: () => void;
   onPressRestricted: () => void;
 }) {
-  // The first few are named right here; the full list opens in a sheet.
   const shown = restrictedItems.slice(0, 4);
   const more = restrictedItems.length - shown.length;
   return (
@@ -300,7 +287,7 @@ export function ReviewGoodsCard({
       </AppView>
       <AppView className="bg-amber-50 px-4 pb-3.5 pt-3 dark:bg-amber-500/10">
         <AppView row className="items-center">
-          <Icon name="exclamationmark.bubble.fill" size={18} color="#D97706" />
+          <Icon name="exclamationmark.bubble.fill" size={18} color={THEME_PALETTE.warningAmber} />
           <AppText
             accessibilityRole="header"
             className="ml-2.5 flex-1 text-[14px] font-bold text-foreground"
@@ -356,7 +343,6 @@ export function ReviewRulesCard({ rules }: { rules: readonly string[] }) {
   );
 }
 
-/** Footer button beside Book: shows the payment mode and opens the picker. */
 export function ReviewPaymentButton({ mode, onPress }: { mode: PaymentMode; onPress: () => void }) {
   return (
     <AppPressable

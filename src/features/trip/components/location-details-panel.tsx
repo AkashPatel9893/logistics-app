@@ -1,14 +1,8 @@
 import type { ReactNode } from 'react';
 
-import {
-  AppPressable,
-  AppScrollView,
-  AppText,
-  AppView,
-  Button,
-  type ButtonVariant,
-} from '@/components/ui';
-import { useWindowDimensions } from '@/lib/native';
+import { AppScrollView } from '@/components/layout';
+import { AppPressable, AppText, AppView, Button, type ButtonVariant } from '@/components/ui';
+import { useWindowDimensions } from '@/services/native/native';
 
 import { StopBadge } from './stop-badge';
 

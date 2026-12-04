@@ -1,9 +1,13 @@
 import { useState } from 'react';
 
-import { getErrorMessage } from '@/lib/api/api-error';
-import type { Order } from '@/lib/api/models';
-import { Alert, openExternalUrl, shareText } from '@/lib/native';
-import { useCancelOrder, useRateOrder, useShareTracking } from '@/queries';
+import { getErrorMessage } from '@/utils/error';
+import type { Order } from '@/types/api-models';
+import { Alert, openExternalUrl, shareText } from '@/services/native/native';
+import {
+  useCancelOrder,
+  useRateOrder,
+  useShareTracking,
+} from '@/features/orders/api/use-order-queries';
 
 import { shareTrackingLink } from '../share-tracking';
 
@@ -55,7 +59,7 @@ export function useOrderTrackingActions(
     if (!order) return;
     try {
       const link = await shareTracking.mutateAsync({ id: order.id, stopId });
-      await shareTrackingLink(link, order.pickup.contact?.name || 'Someone', code ?? '');
+      await shareTrackingLink(link, order.pickup.contact?.name ?? null, code ?? '');
     } catch {
       await shareText(
         code

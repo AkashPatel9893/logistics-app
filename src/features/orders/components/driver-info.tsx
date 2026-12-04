@@ -1,5 +1,6 @@
-import { AppPressable, AppText, AppView, Avatar, Icon } from '@/components/ui';
-import type { Driver } from '@/lib/api/models';
+import { Avatar } from '@/components/media';
+import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import type { Driver } from '@/types/api-models';
 
 export interface DriverInfoProps {
   driver: Pick<Driver, 'name' | 'rating' | 'vehicleLabel' | 'vehiclePlate'> | null;

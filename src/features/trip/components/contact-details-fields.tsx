@@ -1,5 +1,5 @@
 import { AppPressable, AppText, AppView, Icon, TextField } from '@/components/ui';
-import { cn } from '@/lib/cn';
+import { cn } from '@/utils/cn';
 
 import type { useContactDetailsForm } from '../hooks/use-contact-details-form';
 

@@ -1,5 +1,7 @@
-import type { AddressLabel, GeoPoint } from '@/lib/api/models';
-import { kvStorage, useStorageString } from '@/lib/storage';
+import type { AddressLabel, GeoPoint } from '@/types/api-models';
+import { STORAGE_KEYS } from '@/constants/storage-keys';
+import { kvStorage, useStorageString } from '@/services/storage';
+import { registerSessionCleanup } from '@/utils/session-cleanup';
 
 export interface DisplayAddress {
   id: string;
@@ -15,7 +17,7 @@ export interface DisplayAddress {
   usedAsDrop?: boolean;
 }
 
-const RECENT_ADDRESSES_STORAGE_KEY = 'ryno_recent_addresses_v3';
+const RECENT_ADDRESSES_STORAGE_KEY = STORAGE_KEYS.RECENT_ADDRESSES;
 
 export const INITIAL_RECENT_ADDRESSES: DisplayAddress[] = [];
 
@@ -66,3 +68,5 @@ export function updateLocalRecentFavorite(id: string, isFavorite: boolean): void
   cachedRecentAddresses = updated;
   kvStorage.setString(RECENT_ADDRESSES_STORAGE_KEY, JSON.stringify(updated));
 }
+
+registerSessionCleanup(clearLocalRecentAddresses);

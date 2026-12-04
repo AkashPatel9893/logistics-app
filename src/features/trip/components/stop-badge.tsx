@@ -1,5 +1,6 @@
+import { THEME_PALETTE } from '@/theme';
 import { AppText, AppView, Icon } from '@/components/ui';
-import { cn } from '@/lib/cn';
+import { cn } from '@/utils/cn';
 
 export type StopBadgeKind = 'pickup' | 'stop' | 'drop' | 'final';
 
@@ -24,7 +25,7 @@ export function StopBadge({ kind, number, className }: StopBadgeProps) {
       center
       className={cn('size-7 rounded-full', isPickup ? 'bg-emerald-500' : 'bg-rose-500', className)}
     >
-      <Icon name={isPickup ? 'arrow.up' : 'arrow.down'} size={14} color="#FFFFFF" />
+      <Icon name={isPickup ? 'arrow.up' : 'arrow.down'} size={14} color={THEME_PALETTE.white} />
     </AppView>
   );
 }

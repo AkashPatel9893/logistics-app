@@ -1,6 +1,7 @@
+import { THEME_PALETTE } from '@/theme';
 import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
-import type { OrderStopProgress } from '@/lib/api/models';
-import { cn } from '@/lib/cn';
+import type { OrderStopProgress } from '@/types/api-models';
+import { cn } from '@/utils/cn';
 
 const STATUS_TEXT: Record<OrderStopProgress['status'], string> = {
   pending: 'On the way',
@@ -26,7 +27,7 @@ export function StopProgressList({
               className={cn('mr-3 size-7 rounded-full', done ? 'bg-emerald-500' : 'bg-slate-600')}
             >
               {done ? (
-                <Icon name="checkmark" size={13} color="#FFFFFF" />
+                <Icon name="checkmark" size={13} color={THEME_PALETTE.white} />
               ) : (
                 <AppText className="text-[12px] font-bold text-white">{stop.number}</AppText>
               )}

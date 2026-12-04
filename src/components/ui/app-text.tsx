@@ -1,7 +1,7 @@
 import type { ComponentPropsWithRef } from 'react';
 import { Text } from 'react-native';
 
-import { cn } from '@/lib/cn';
+import { cn } from '@/utils/cn';
 
 export type TextVariant =
   'display' | 'title' | 'heading' | 'subtitle' | 'body' | 'caption' | 'muted' | 'code';

@@ -1,21 +1,13 @@
 import { useState } from 'react';
 
-import { BookingSheet, SheetOption } from '@/components/booking-sheet';
-import {
-  AppPressable,
-  AppText,
-  AppView,
-  Button,
-  Card,
-  Icon,
-  Skeleton,
-  TextField,
-} from '@/components/ui';
-import { getErrorMessage } from '@/lib/api/api-error';
-import type { GoodsClaim, Order } from '@/lib/api/models';
-import { formatFare, formatShortDate } from '@/lib/format';
-import { Alert } from '@/lib/native';
-import { useFileGoodsClaim, useGoodsClaim } from '@/queries';
+import { BookingSheet, SheetOption } from '@/components/feedback/booking-sheet';
+import { Skeleton } from '@/components/feedback';
+import { AppPressable, AppText, AppView, Button, Card, Icon, TextField } from '@/components/ui';
+import { getErrorMessage } from '@/utils/error';
+import type { GoodsClaim, Order } from '@/types/api-models';
+import { formatFare, formatShortDate } from '@/utils/format';
+import { Alert } from '@/services/native/native';
+import { useFileGoodsClaim, useGoodsClaim } from '../hooks/use-order-actions';
 
 const CLAIM_STATUS: Record<string, string> = {
   SUBMITTED: 'We are checking your claim.',
@@ -30,7 +22,6 @@ const REFUND_STATUS: Record<string, string> = {
   CANCELLED: 'Refund cancelled',
 };
 
-/** Refund status and the damaged/lost goods claim on a finished order. */
 export function GoodsClaimCard({ order }: { order: Order }) {
   const claimable = order.status === 'delivered' || order.status === 'delivery_failed';
   const claim = useGoodsClaim(order.id, claimable);

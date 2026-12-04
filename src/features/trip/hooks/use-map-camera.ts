@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 
-import type { AppMapCameraRef } from '@/components/ui';
-import type { GeoPoint } from '@/lib/geo';
+import type { AppMapCameraRef } from '@/components/media';
+import type { GeoPoint } from '@/utils/geo';
 
 const FOCUS_ZOOM = 16;
 const MIN_FIT_ZOOM = 10;

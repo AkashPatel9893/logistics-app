@@ -1,3 +1,3 @@
-import { SharedTrackingScreen } from '@/features/shared-tracking/shared-tracking-screen';
+import { SharedTrackingScreen } from '@/features/shared-tracking/screens/shared-tracking-screen';
 
 export default SharedTrackingScreen;

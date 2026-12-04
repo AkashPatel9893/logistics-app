@@ -1,28 +1,22 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 
+import { AppSpinner, EmptyState } from '@/components/feedback';
+import { AnimatedView } from '@/components/layout';
 import {
-  AnimatedView,
   AppPressable,
-  AppSpinner,
   AppText,
   AppTextInput,
   AppView,
-  EmptyState,
   Icon,
   type AppTextInputInstance,
 } from '@/components/ui';
-import { useDebouncedValue } from '@/hooks/use-debounced-value';
-import { cn } from '@/lib/cn';
-import type { GeoPoint } from '@/lib/geo';
-import { DURATION, FadeIn, FadeOut } from '@/lib/motion';
-import { Alert, Keyboard } from '@/lib/native';
-import { usePlaceSearch } from '@/queries';
+import { cn } from '@/utils/cn';
+import type { GeoPoint } from '@/utils/geo';
+import { DURATION, FadeIn, FadeOut } from '@/theme/motion';
+import { Keyboard } from '@/services/native/native';
 
-import { resolvePlaceCoordinates } from '../geocoding';
+import { useMapPlaceSearch } from '../hooks/use-map-place-search';
 
-const MIN_QUERY_LENGTH = 3;
-const SEARCH_DEBOUNCE_MS = 650;
-const MAX_RESULTS = 5;
 const BAR_HEIGHT = 48;
 const SIDE = 16;
 const GAP = 10;
@@ -68,9 +62,7 @@ export function MapSearchBar({
   inputRef,
   onRequestFocus,
 }: MapSearchBarProps) {
-  const [query, setQuery] = useState('');
   const [isFocused, setIsFocused] = useState(false);
-  const [isResolving, setIsResolving] = useState(false);
   const ownInputRef = useRef<AppTextInputInstance>(null);
   const fieldRef = inputRef ?? ownInputRef;
 
@@ -79,33 +71,17 @@ export function MapSearchBar({
     return () => sub.remove();
   }, [fieldRef]);
 
-  const trimmed = query.trim();
-  const debouncedQuery = useDebouncedValue(trimmed, SEARCH_DEBOUNCE_MS);
-  const places = usePlaceSearch(debouncedQuery, near);
-  const results = (places.data ?? []).slice(0, MAX_RESULTS);
-  const isOpen = trimmed.length >= MIN_QUERY_LENGTH;
-  const isSearching = isOpen && (trimmed !== debouncedQuery || places.isFetching);
-  const showEmpty = isOpen && !isSearching && results.length === 0;
-
-  const handlePick = async (place: NonNullable<typeof places.data>[number]) => {
-    if (isResolving) return;
-    setIsResolving(true);
-    try {
-      const point = await resolvePlaceCoordinates(place);
-      if (!point) {
-        Alert.alert(
-          'Location not found',
-          `We couldn't find "${place.name}" on the map. Try a nearby landmark.`,
-        );
-        return;
-      }
-      Keyboard.dismiss();
-      setQuery('');
-      onSelect(point, { label: place.name, address: place.address });
-    } finally {
-      setIsResolving(false);
-    }
-  };
+  const {
+    query,
+    setQuery,
+    trimmed,
+    results,
+    isOpen,
+    isSearching,
+    isResolving,
+    showEmpty,
+    handlePick,
+  } = useMapPlaceSearch(near, onSelect);
 
   const top = topInset + 8;
   const barLeft = onBack ? SIDE + BAR_HEIGHT + GAP : SIDE;

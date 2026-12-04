@@ -1,18 +1,18 @@
-import { AnimatedView, AppPressable, AppText, AppView, Icon, Skeleton } from '@/components/ui';
-import { VehicleImage } from '@/components/vehicle-image';
-import type { VehicleCatalog, VehicleType } from '@/lib/api/models';
-import { enterFromBelow } from '@/lib/motion';
+import { Skeleton } from '@/components/feedback';
+import { AnimatedView } from '@/components/layout';
+import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { VehicleImage } from '@/components/media/vehicle-image';
+import type { VehicleCatalog, VehicleType } from '@/types/api-models';
+import { enterFromBelow } from '@/theme/motion';
 
 interface VehicleRowProps {
   vehicle: VehicleType;
-  /** Minutes for the nearest driver to reach the pickup; null with none nearby, undefined while unknown. */
   etaMinutes: number | null | undefined;
   onPress: () => void;
 }
 
 function formatCapacity(kg: number): string | null {
   if (!kg) return null;
-  // Same unit as Select vehicle (the quote says "1250 kg capacity"), never tonnes.
   return `${kg} kg`;
 }
 
@@ -119,7 +119,6 @@ function VehicleListSkeleton() {
 
 export interface VehicleSelectionGridProps {
   catalog: VehicleCatalog | undefined;
-  /** Nearest-driver minutes by vehicle type id; undefined until known (no pickup yet). */
   etas: Map<string, number> | undefined;
   onSelectVehicle: (vehicle: VehicleType) => void;
 }

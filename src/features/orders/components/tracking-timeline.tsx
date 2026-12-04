@@ -1,10 +1,9 @@
 import { AppText, AppView } from '@/components/ui';
-import type { OrderStatus } from '@/lib/api/models';
-import { cn } from '@/lib/cn';
+import type { OrderStatus } from '@/types/api-models';
+import { cn } from '@/utils/cn';
 
 import { TRACKING_STEPS } from '../order-stage-labels';
 
-// Arrival states sit between the visible steps without completing the next milestone.
 const STAGE_ORDER: OrderStatus[] = [
   'searching',
   'heading_to_pickup',

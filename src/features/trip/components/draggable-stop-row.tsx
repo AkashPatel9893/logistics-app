@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react';
 
-import { AnimatedView, AppView, Icon } from '@/components/ui';
-import { Gesture, GestureDetector } from '@/lib/gesture';
+import { AnimatedView } from '@/components/layout';
+import { AppView, Icon } from '@/components/ui';
+import { Gesture, GestureDetector } from '@/services/native/gesture';
 import {
   DURATION,
   scheduleOnRN,
   useAnimatedStyle,
   withTiming,
   type SharedValue,
-} from '@/lib/motion';
+} from '@/theme/motion';
 
 export const STOP_ROW_HEIGHT = 84;
 

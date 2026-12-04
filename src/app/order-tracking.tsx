@@ -1,3 +1,3 @@
-import { OrderTrackingScreen } from '@/features/orders/order-tracking-screen';
+import { OrderTrackingScreen } from '@/features/orders/screens/order-tracking-screen';
 
 export default OrderTrackingScreen;

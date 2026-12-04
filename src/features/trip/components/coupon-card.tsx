@@ -1,6 +1,6 @@
 import { AppPressable, AppText, AppView, Icon, IconBadge } from '@/components/ui';
-import type { Coupon } from '@/lib/api/models';
-import { cn } from '@/lib/cn';
+import type { Coupon } from '@/types/api-models';
+import { cn } from '@/utils/cn';
 
 function discountHeadline(coupon: Coupon): string {
   if (coupon.discountType === 'PERCENT' || coupon.discountType === 'PERCENTAGE') {

@@ -70,6 +70,8 @@
     "lint": "expo lint",
     "lint:strict": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
+    "arch:check": "node scripts/check-architecture.mjs",
+    "arch:check:strict": "node scripts/check-architecture.mjs --strict",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky"

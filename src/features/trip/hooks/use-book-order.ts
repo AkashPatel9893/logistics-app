@@ -1,11 +1,11 @@
-import { ApiError, getErrorMessage } from '@/lib/api/api-error';
-import type { RideQuoteOption } from '@/lib/api/models';
-import type { GeoPoint } from '@/lib/geo';
-import { Alert } from '@/lib/native';
-import { useRouter } from '@/lib/navigation';
-import { requestPushPermission } from '@/lib/push';
-import { useCreateOrder } from '@/queries';
-import { draftStops, useAuthStore, useTripStore, type StopDetails, type TripDraft } from '@/stores';
+import { ApiError, getErrorMessage } from '@/utils/error';
+import type { RideQuoteOption } from '@/types/api-models';
+import type { GeoPoint } from '@/utils/geo';
+import { Alert } from '@/services/native/native';
+import { useRouter } from '@/services/navigation';
+import { requestPushPermission } from '@/services/notifications/push';
+import { useCreateOrder } from '@/features/orders';
+import { draftStops, useAuthStore, useTripStore, type StopDetails, type TripDraft } from '@/store';
 
 import type { GoodsType } from '../components/goods-type-sheet';
 import type { PaymentModeId } from '../components/payment-mode-sheet';
@@ -35,7 +35,6 @@ function rememberTripPlaces(draft: TripDraft): void {
         isSaved: false,
         location: place.region,
         usedAsDrop: place.usedAsDrop,
-        // Kept on this device so "Send again" doesn't ask who receives it a second time.
         contactName: place.details?.contactName || null,
         contactPhone: place.details?.contactPhone || null,
       }),
@@ -87,7 +86,6 @@ function buildOrderPayload(
     quoteId: selected.quoteId,
     priority: selected.priority.active,
     couponCode: selected.coupon?.valid ? draft.couponCode : null,
-    // Left out, the order goes as general cargo (see ordersApi.create).
     goods: goods ? { category: goods.category, description: goods.label } : null,
     paymentMethod,
   };
@@ -103,7 +101,6 @@ export function useBookOrder({
   selected: RideQuoteOption | null;
   goods: GoodsType | null;
   paymentMethod: PaymentModeId;
-  /** Only a customer's first booking must name the goods; after that it is optional. */
   goodsRequired: boolean;
   onRequireGoods: () => void;
 }) {
@@ -121,7 +118,6 @@ export function useBookOrder({
       return;
     }
     const payload = buildOrderPayload(draft, fallbackContact, selected, goods, paymentMethod);
-    // Catch a stop without a contact here, with a way to fix it, rather than failing the request.
     const missing = [payload.pickup, ...payload.stops, payload.drop].find(
       (stop) => !stop.contact?.name || !stop.contact.phone,
     );

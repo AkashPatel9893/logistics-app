@@ -1,6 +1,6 @@
 import { createNanoIconSet } from 'react-native-nano-icons';
 
-import { useThemeColor, type ThemeColor } from '@/hooks/use-theme-color';
+import { useThemeColor, type ThemeColor } from '@/theme/use-theme-color';
 
 import lucideGlyphMap from '../../../assets/icons/nanoicons/lucide.glyphmap.json';
 

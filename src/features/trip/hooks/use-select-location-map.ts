@@ -1,13 +1,13 @@
 import { useRef, useState } from 'react';
 
-import { useAppSafeAreaInsets } from '@/components/ui';
-import { distanceKm, type GeoPoint } from '@/lib/geo';
-import { goBack, useLocalSearchParams, useRouter } from '@/lib/navigation';
-import { draftStops, useTripStore, type StopDetails, type TripDraft } from '@/stores';
+import { useAppSafeAreaInsets } from '@/components/layout';
+import { distanceKm, type GeoPoint } from '@/utils/geo';
+import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
+import { draftStops, useTripStore, type StopDetails, type TripDraft } from '@/store';
 
-import { reverseGeocodePlace } from '../geocoding';
-import { parseMapPickerParams } from '../map-picker-route';
-import { alertNotServiceable, isServiceable } from '../serviceability';
+import { reverseGeocodePlace } from '@/services/location/geocoding';
+import { parseMapPickerParams } from '@/services/navigation/map-picker-route';
+import { alertNotServiceable, isServiceable } from '@/services/location/serviceability';
 
 export const PINNED_FALLBACK_LABEL = 'Pinned location';
 
@@ -56,8 +56,6 @@ export function useSelectLocationMap() {
   const draft = useTripStore((s) => s.draft);
   const slot = readSlot(draft, isPickup, stopIndex);
 
-  // With nothing to confirm yet (e.g. pickup cleared because location was unavailable),
-  // start on the pin step so the address under the pin is looked up as the map moves.
   const hasNothingToConfirm = picker.mode === 'confirm' && !picker.region;
   const [step, setStep] = useState<PickerStep>(
     picker.mode === 'pin' || hasNothingToConfirm ? 'pin' : 'details',
@@ -66,7 +64,6 @@ export function useSelectLocationMap() {
   const [isConfirming, setIsConfirming] = useState(false);
 
   const initialCommitted = picker.mode !== 'pin' ? (picker.region ?? null) : null;
-  // The ref answers async handlers at once; the state re-renders the screen when it changes.
   const committedRegionRef = useRef<GeoPoint | null>(initialCommitted);
   const [committedRegion, setCommittedRegion] = useState<GeoPoint | null>(initialCommitted);
 
@@ -79,7 +76,6 @@ export function useSelectLocationMap() {
     setCommittedRegion(region);
   };
 
-  /** For rendering: whether the pin sits on the spot whose address is saved. */
   const isAtCommittedRegion = (region: GeoPoint) =>
     committedRegion !== null && distanceKm(committedRegion, region) < SAME_POINT_TOLERANCE_KM;
 
@@ -95,7 +91,6 @@ export function useSelectLocationMap() {
     markRegionCommitted(region);
   };
 
-  /** Saves the spot under the pin and moves on to the details step. Resolves false if it didn't. */
   const confirmPin = async (region: GeoPoint): Promise<boolean> => {
     if (isConfirming) return false;
     setIsConfirming(true);

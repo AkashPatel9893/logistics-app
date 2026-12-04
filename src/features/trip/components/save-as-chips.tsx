@@ -1,5 +1,5 @@
 import { AppPressable, AppText, AppTextInput, AppView, Icon, type IconName } from '@/components/ui';
-import { cn } from '@/lib/cn';
+import { cn } from '@/utils/cn';
 
 export type SaveAsLabel = 'home' | 'shop' | 'other';
 

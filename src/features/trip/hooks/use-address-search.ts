@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
-import type { GeoPoint, SavedAddress } from '@/lib/api/models';
-import { usePlaceSearch, useSavedAddresses } from '@/queries/use-address-queries';
+import type { GeoPoint, SavedAddress } from '@/types/api-models';
+import { usePlaceSearch, useSavedAddresses } from '@/features/trip/api/use-address-queries';
 
-import { searchAddress, type GeocodedSearchResult } from '../geocoding';
+import { searchAddress, type GeocodedSearchResult } from '@/services/location/geocoding';
 import { loadLocalRecentAddresses, type DisplayAddress } from '../recent-addresses';
 
 export {

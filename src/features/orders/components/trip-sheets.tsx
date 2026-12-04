@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 
-import { BookingSheet, SheetOption } from '@/components/booking-sheet';
+import { BookingSheet, SheetOption } from '@/components/feedback/booking-sheet';
+import { AnimatedView } from '@/components/layout';
 import {
-  AnimatedView,
   AppText,
   AppView,
   Button,
@@ -11,10 +11,10 @@ import {
   type AppTextInputInstance,
   type IconName,
 } from '@/components/ui';
-import { VehicleImage } from '@/components/vehicle-image';
-import type { Order, OrderStopProgress } from '@/lib/api/models';
-import { haptics } from '@/lib/haptics';
-import { DURATION, ENTER_EASE_OUT, FadeInDown, FadeOut } from '@/lib/motion';
+import { VehicleImage } from '@/components/media/vehicle-image';
+import type { Order, OrderStopProgress } from '@/types/api-models';
+import { haptics } from '@/services/native/haptics';
+import { DURATION, ENTER_EASE_OUT, FadeInDown, FadeOut } from '@/theme/motion';
 
 import { useOrderVehicle } from '../hooks/use-order-vehicle';
 import { OrderRoute } from './order-route';

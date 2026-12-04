@@ -1,5 +1,5 @@
 import { AppView } from '@/components/ui';
-import { cn } from '@/lib/cn';
+import { cn } from '@/utils/cn';
 
 export function StopConnector({ className }: { className?: string }) {
   return (

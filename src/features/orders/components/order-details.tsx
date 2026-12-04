@@ -1,19 +1,14 @@
 import {
   AnimatedView,
-  AppPressable,
   AppScrollView,
-  AppText,
-  AppView,
-  Card,
   FocusAwareStatusBar,
-  Icon,
-  IconBadge,
   ScreenHeader,
-} from '@/components/ui';
-import { VehicleImage } from '@/components/vehicle-image';
-import type { Order } from '@/lib/api/models';
-import { formatOrderTime } from '@/lib/format';
-import { enterFromBelow } from '@/lib/motion';
+} from '@/components/layout';
+import { AppPressable, AppText, AppView, Card, Icon, IconBadge } from '@/components/ui';
+import { VehicleImage } from '@/components/media/vehicle-image';
+import type { Order } from '@/types/api-models';
+import { formatOrderTime } from '@/utils/format';
+import { enterFromBelow } from '@/theme/motion';
 
 import { useOrderVehicle } from '../hooks/use-order-vehicle';
 import { DeliveryRating } from './delivery-rating';

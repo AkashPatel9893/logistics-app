@@ -1,5 +1,5 @@
-import type { Order } from '@/lib/api/models';
-import { isActiveOrder, useOrderHistory } from '@/queries';
+import type { Order } from '@/types/api-models';
+import { isActiveOrder, useOrderHistory } from '@/features/orders/api/use-order-queries';
 
 export type OrderListRow =
   | { kind: 'section'; id: string; title: string; isPast?: boolean }

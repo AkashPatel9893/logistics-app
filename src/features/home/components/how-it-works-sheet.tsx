@@ -1,14 +1,8 @@
 import { useEffect, useState } from 'react';
 
-import {
-  AnimatedView,
-  AppModalBottomSheet,
-  AppText,
-  AppView,
-  Button,
-  Icon,
-  type IconName,
-} from '@/components/ui';
+import { AppModalBottomSheet } from '@/components/feedback';
+import { AnimatedView } from '@/components/layout';
+import { AppText, AppView, Button, Icon, type IconName } from '@/components/ui';
 import {
   Easing,
   interpolate,
@@ -18,11 +12,10 @@ import {
   withDelay,
   withTiming,
   type SharedValue,
-} from '@/lib/motion';
-import { useStorageBoolean } from '@/lib/storage';
-import { usePromptStore } from '@/stores/prompt-store';
+} from '@/theme/motion';
+import { useStorageBoolean } from '@/services/storage';
+import { usePromptStore } from '@/store/prompt-store';
 
-/** Set once the customer has closed the sheet; kept on the phone (MMKV), not per account. */
 const SEEN_KEY = 'how_it_works_seen';
 
 const STEPS: readonly { icon: IconName; title: string; body: string }[] = [
@@ -54,7 +47,6 @@ interface StepRowProps {
   progress: SharedValue<number>;
 }
 
-/** One step of the timeline: its dot fills and the line to the next one draws as progress runs. */
 function StepRow({ index, icon, title, body, progress }: StepRowProps) {
   const isLast = index === STEP_COUNT - 1;
   const from = index / (STEP_COUNT - 1);
@@ -96,16 +88,11 @@ function StepRow({ index, icon, title, body, progress }: StepRowProps) {
   );
 }
 
-/**
- * "How it works", once: opens over Home the first time it is shown on this phone and never again
- * after it is closed. Waits for the location prompt so two sheets never stack.
- */
 export function HowItWorksSheet() {
   const [seen, setSeen] = useStorageBoolean(SEEN_KEY);
   const locationPromptOpen = usePromptStore((s) => s.kind !== null);
   const reducedMotion = useReducedMotion();
   const progress = useSharedValue(reducedMotion ? 1 : 0);
-  // A short pause after Home appears, so the sheet doesn't land before the screen has drawn.
   const [ready, setReady] = useState(false);
   useEffect(() => {
     if (seen) return;

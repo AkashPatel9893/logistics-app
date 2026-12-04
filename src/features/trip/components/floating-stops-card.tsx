@@ -1,12 +1,12 @@
 import { useState } from 'react';
 
 import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
-import { cn } from '@/lib/cn';
-import { GestureScrollView } from '@/lib/gesture';
-import { useSharedValue } from '@/lib/motion';
-import { type DraftStop, type TripDraft } from '@/stores';
+import { cn } from '@/utils/cn';
+import { GestureScrollView } from '@/services/native/gesture';
+import { useSharedValue } from '@/theme/motion';
+import { type DraftStop, type TripDraft } from '@/store';
 
-import { placeLine } from '../place-line';
+import { placeLine } from '@/utils/place-line';
 import { DraggableStopRow } from './draggable-stop-row';
 import { StopBadge } from './stop-badge';
 import { StopConnector } from './stop-connector';

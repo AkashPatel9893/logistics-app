@@ -1,10 +1,10 @@
 import { useState } from 'react';
 
-import { getErrorMessage } from '@/lib/api/api-error';
-import { Alert } from '@/lib/native';
-import { useDeleteAddress, useSaveAddress } from '@/queries';
+import { getErrorMessage } from '@/utils/error';
+import { Alert } from '@/services/native/native';
+import { useDeleteAddress, useSaveAddress } from '@/features/trip/api/use-address-queries';
 
-import { resolvePlaceCoordinates } from '../geocoding';
+import { resolvePlaceCoordinates } from '@/services/location/geocoding';
 import { updateLocalRecentFavorite, type DisplayAddress } from '../recent-addresses';
 
 export function useFavoriteAddressToggle() {

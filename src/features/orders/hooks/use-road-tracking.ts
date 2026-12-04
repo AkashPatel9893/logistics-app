@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 
-import type { DriverLocation, GeoPoint, Order } from '@/lib/api/models';
-import { remainingPath } from '@/lib/geo';
-import { useRoadRoute } from '@/queries';
+import type { DriverLocation, GeoPoint, Order } from '@/types/api-models';
+import { remainingPath } from '@/utils/geo';
+import { useRoadRoute } from '@/features/trip';
 
 const REROUTE_AFTER_KM = 0.8;
 const SNAP_TO_ROAD_KM = 0.06;

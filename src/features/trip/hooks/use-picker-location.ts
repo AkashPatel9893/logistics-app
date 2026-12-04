@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 
-import type { GeoPoint } from '@/lib/geo';
-import { Alert } from '@/lib/native';
+import type { GeoPoint } from '@/utils/geo';
+import { Alert } from '@/services/native/native';
 
-import { geocodeAddress, getCurrentPosition } from '../geocoding';
-import { hasLocationAccess, requestLocationAccess } from '../location-access';
-import type { MapPickerMode } from '../map-picker-route';
+import { geocodeAddress, getCurrentPosition } from '@/services/location/geocoding';
+import { hasLocationAccess, requestLocationAccess } from '@/services/location/location-access';
+import type { MapPickerMode } from '@/services/navigation/map-picker-route';
 
 interface UsePickerLocationOptions {
   picker: MapPickerMode;

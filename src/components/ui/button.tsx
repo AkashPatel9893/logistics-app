@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 
-import type { ThemeColor } from '@/hooks/use-theme-color';
-import { cn } from '@/lib/cn';
+import type { ThemeColor } from '@/theme/use-theme-color';
+import { cn } from '@/utils/cn';
 
 import { AppPressable, type AppPressableProps } from './app-pressable';
-import { AppSpinner } from './app-spinner';
+import { AppSpinner } from '@/components/feedback/app-spinner';
 import { AppText } from './app-text';
 
 export type ButtonVariant = 'primary' | 'brand' | 'secondary' | 'outline' | 'ghost' | 'destructive';

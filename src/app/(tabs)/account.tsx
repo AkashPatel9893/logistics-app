@@ -1,3 +1,3 @@
-import { AccountScreen } from '@/features/account/account-screen';
+import { AccountScreen } from '@/features/account/screens/account-screen';
 
 export default AccountScreen;

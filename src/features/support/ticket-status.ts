@@ -1,4 +1,3 @@
-/** Plain words for a support ticket's status. */
 export function ticketStatusLabel(status: string): string {
   switch (status) {
     case 'OPEN':

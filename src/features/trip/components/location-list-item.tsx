@@ -1,9 +1,9 @@
 import { AppPressable, AppText, AppView, Icon, type IconName } from '@/components/ui';
-import { cn } from '@/lib/cn';
+import { cn } from '@/utils/cn';
 
 import type { DisplayAddress } from '../recent-addresses';
 
-import { placeLine } from '../place-line';
+import { placeLine } from '@/utils/place-line';
 
 const LEADING_ICON: Record<DisplayAddress['iconType'], IconName> = {
   recent: 'clock',

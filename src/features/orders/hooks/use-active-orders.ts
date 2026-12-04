@@ -1,12 +1,12 @@
 import { ORDER_STAGE_LABEL } from '@/features/orders/order-stage-labels';
-import type { OrderStatus } from '@/lib/api/models';
-import { isActiveOrder, useOrders } from '@/queries';
+import type { OrderStatus } from '@/types/api-models';
+import { isActiveOrder, useOrders } from '@/features/orders/api/use-order-queries';
+import { useRouter } from '@/services/navigation';
 
 export interface ActiveOrderSummary {
   id: string;
   orderNumber: string;
   status: string;
-  /** Raw stage, for styling (the strip stands out once the driver has arrived). */
   stage: OrderStatus;
   destination: string;
   estimatedTime: string;
@@ -23,4 +23,13 @@ export function useActiveOrders(): ActiveOrderSummary[] {
     destination: order.drop.label,
     estimatedTime: order.etaMinutes !== null ? `${order.etaMinutes} min` : '',
   }));
+}
+
+export function useActiveOrderNavigation() {
+  const router = useRouter();
+  return {
+    openOrder: (orderId: string) =>
+      router.push({ pathname: '/order-tracking', params: { orderId } }),
+    openOrders: () => router.push('/orders'),
+  };
 }

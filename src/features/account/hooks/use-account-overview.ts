@@ -1,9 +1,11 @@
 import Constants from 'expo-constants';
 
-import { env } from '@/config';
-import { Alert, openExternalUrl } from '@/lib/native';
-import { useIdentity, useProfileQuery, useSavedAddresses, useWallet } from '@/queries';
-import { getDisplayName, logOut, useAuthStore, useTripStore } from '@/stores';
+import { env } from '@/constants/env';
+import { Alert, openExternalUrl } from '@/services/native/native';
+import { useIdentity, useProfileQuery } from '@/features/auth';
+import { useSavedAddresses } from '@/features/trip';
+import { useWallet } from '@/features/wallet';
+import { getDisplayName, logOut, useAuthStore, useTripStore } from '@/store';
 
 export function useAccountOverview() {
   const user = useAuthStore((s) => s.user);
@@ -16,7 +18,6 @@ export function useAccountOverview() {
   const credits = walletQuery.data?.balance ?? 0;
   const savedCount = (addressesQuery.data ?? []).filter((a) => a.label !== 'recent').length;
 
-  /** Everything this screen shows from the server, fetched again (pull to refresh). */
   const refetchAll = () =>
     Promise.all([
       profileQuery.refetch({ throwOnError: true }),
@@ -30,6 +31,13 @@ export function useAccountOverview() {
   const version = Constants.expoConfig?.version;
 
   const handleBusinessEnquiry = () => {
+    if (!env.BUSINESS_ENQUIRY_URL) {
+      Alert.alert(
+        'Unavailable',
+        'Business enquiry is currently unavailable. Please try again later.',
+      );
+      return;
+    }
     openExternalUrl(
       env.BUSINESS_ENQUIRY_URL,
       'Could not open the business enquiry page in your browser.',

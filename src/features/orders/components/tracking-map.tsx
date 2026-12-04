@@ -7,21 +7,18 @@ import {
   AppMapPolyline,
   AppMapView,
   asMapLayer,
-  AppPressable,
-  AppText,
-  AppView,
-  Icon,
-} from '@/components/ui';
+} from '@/components/media';
+import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
 import { useGlidingPosition } from '@/hooks/use-gliding-position';
-import { useThemeColor } from '@/hooks/use-theme-color';
-import { pathDistanceKm, type GeoBounds, type GeoPoint } from '@/lib/geo';
+import { THEME_PALETTE } from '@/theme';
+import { useThemeColor } from '@/theme/use-theme-color';
+import { pathDistanceKm, type GeoBounds, type GeoPoint } from '@/utils/geo';
 
 import type { TrackingMapState } from '../tracking-geometry';
 import { DropMarker, PickupMarker, VehicleMarker } from './map-markers';
 
 const MAP_PADDING = { top: 36, left: 40, right: 40, bottom: 36 };
 
-// Isolates 10Hz gliding updates from the map camera, route polyline, and static markers.
 // asMapLayer: AppMapView draws it inside the map (an unmarked child is an overlay outside it).
 const GlidingDriverMarker = asMapLayer(function GlidingDriverMarker({
   position,
@@ -50,7 +47,6 @@ const GlidingDriverMarker = asMapLayer(function GlidingDriverMarker({
 });
 
 function useStableMapBounds(map: TrackingMapState | null): GeoBounds | undefined {
-  // Bucket remaining distance by 1.5x so the camera tightens in steps rather than on every GPS update.
   const remainingBucket = map
     ? Math.floor(Math.log(Math.max(pathDistanceKm(map.route), 0.1)) / Math.log(1.5))
     : 0;
@@ -124,7 +120,7 @@ export function TrackingMap({
                 className={`size-7 rounded-full border-2 border-white ${stop.done ? 'bg-emerald-500' : 'bg-neutral-700'}`}
               >
                 {stop.done ? (
-                  <Icon name="checkmark" size={12} color="#FFFFFF" />
+                  <Icon name="checkmark" size={12} color={THEME_PALETTE.white} />
                 ) : (
                   <AppText className="text-[12px] font-bold text-white">{i + 1}</AppText>
                 )}

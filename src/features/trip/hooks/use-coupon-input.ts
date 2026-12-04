@@ -1,9 +1,9 @@
 import { useState } from 'react';
 
-import { getErrorMessage } from '@/lib/api/api-error';
-import { goBack, useRouter } from '@/lib/navigation';
-import { useValidateCoupon } from '@/queries';
-import { useTripStore } from '@/stores';
+import { getErrorMessage } from '@/utils/error';
+import { goBack, useRouter } from '@/services/navigation';
+import { useValidateCoupon } from '@/features/trip/api/use-catalog-queries';
+import { useTripStore } from '@/store';
 
 export function useCouponInput() {
   const router = useRouter();

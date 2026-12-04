@@ -1,4 +1,4 @@
-import { useRecentDrops as useTripRecentDrops } from '@/features/trip/hooks/use-address-search';
+import { useRecentDrops as useTripRecentDrops } from '@/features/trip';
 
 const RECENT_DROPS_SHOWN = 2;
 

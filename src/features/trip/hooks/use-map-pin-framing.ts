@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { distanceKm, type GeoPoint } from '@/lib/geo';
-import { useWindowDimensions } from '@/lib/native';
+import { distanceKm, type GeoPoint } from '@/utils/geo';
+import { useWindowDimensions } from '@/services/native/native';
 
 import {
   getCurrentPosition,
   getLastKnownPosition,
   peekLastKnownPosition,
   reverseGeocodePlace,
-} from '../geocoding';
-import type { MapPickerMode } from '../map-picker-route';
-import { alertNotServiceable, isServiceable } from '../serviceability';
+} from '@/services/location/geocoding';
+import type { MapPickerMode } from '@/services/navigation/map-picker-route';
+import { alertNotServiceable, isServiceable } from '@/services/location/serviceability';
 import { framePath, useMapCamera } from './use-map-camera';
 import { usePickerLocation } from './use-picker-location';
 import type { PickerStep } from './use-select-location-map';
@@ -68,7 +68,6 @@ export function useMapPinFraming({
     cameraPadding,
   );
 
-  // Once the user moves the map, late GPS fixes and address lookups must not move it back.
   const userMovedRef = useRef(false);
   const [hasUserMoved, setHasUserMoved] = useState(false);
   const markUserMoved = () => {

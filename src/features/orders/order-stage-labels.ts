@@ -1,4 +1,4 @@
-import type { OrderStatus } from '@/lib/api/models';
+import type { OrderStatus } from '@/types/api-models';
 
 export const ORDER_STAGE_LABEL: Record<OrderStatus, string> = {
   searching: 'Finding driver',

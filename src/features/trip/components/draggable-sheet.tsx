@@ -1,17 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import {
-  AnimatedView,
-  AppBottomSheet,
-  AppKeyboardAvoidingView,
-  AppPressable,
-  AppText,
-  AppView,
-  Icon,
-  useAppSafeAreaInsets,
-  type Detent,
-  type SurfaceStyle,
-} from '@/components/ui';
+import { AppBottomSheet, type Detent, type SurfaceStyle } from '@/components/feedback';
+import { AnimatedView, AppKeyboardAvoidingView, useAppSafeAreaInsets } from '@/components/layout';
+import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
 import {
   DURATION,
   interpolate,
@@ -19,8 +10,8 @@ import {
   useReducedMotion,
   useSharedValue,
   withTiming,
-} from '@/lib/motion';
-import type { LayoutChangeEvent } from '@/lib/native';
+} from '@/theme/motion';
+import type { LayoutChangeEvent } from '@/services/native/native';
 
 const HEADER_HEIGHT = 64;
 const PILL_SIDE = 16;

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { MapSheet, useMapSheetHeight } from '@/components/map-sheet';
+import { MapSheet, useMapSheetHeight } from '@/components/layout/map-sheet';
 import { AppView } from '@/components/ui';
 
 const RESTING_CONTENT_HEIGHT = 250;

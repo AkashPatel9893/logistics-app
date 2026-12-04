@@ -1,6 +1,6 @@
 import { useUniwind } from 'uniwind';
 
-import { cn } from '@/lib/cn';
+import { cn } from '@/utils/cn';
 
 import { AppPressable } from './app-pressable';
 import { AppView } from './app-view';

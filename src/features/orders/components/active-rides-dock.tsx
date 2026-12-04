@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 
-import { useFloatingTabBarInset } from '@/components/floating-tab-bar';
-import { AnimatedView, AppPressable, AppText, AppView, Icon } from '@/components/ui';
-import { Gesture, GestureDetector } from '@/lib/gesture';
-import { haptics } from '@/lib/haptics';
+import { useFloatingTabBarInset } from '@/components/layout/floating-tab-bar';
+import { AnimatedView } from '@/components/layout';
+import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { Gesture, GestureDetector } from '@/services/native/gesture';
+import { haptics } from '@/services/native/haptics';
 import {
   DURATION,
   ENTER_EASE_OUT,
@@ -16,10 +17,12 @@ import {
   useAnimatedStyle,
   useSharedValue,
   withTiming,
-} from '@/lib/motion';
-import { useRouter } from '@/lib/navigation';
-
-import { useActiveOrders, type ActiveOrderSummary } from '../hooks/use-active-orders';
+} from '@/theme/motion';
+import {
+  useActiveOrderNavigation,
+  useActiveOrders,
+  type ActiveOrderSummary,
+} from '../hooks/use-active-orders';
 
 const CARD_HEIGHT = 54;
 const CARD_HEIGHT_WITH_DOTS = 62;
@@ -123,7 +126,7 @@ function useRideCarousel(count: number) {
 }
 
 export function ActiveRidesDock() {
-  const router = useRouter();
+  const { openOrder: navigateToOrder } = useActiveOrderNavigation();
   const tabBarInset = useFloatingTabBarInset();
   const orders = useActiveOrders();
   const count = orders.length;
@@ -132,8 +135,7 @@ export function ActiveRidesDock() {
 
   if (!order) return null;
 
-  const openOrder = () =>
-    router.push({ pathname: '/order-tracking', params: { orderId: order.id } });
+  const openOrder = () => navigateToOrder(order.id);
 
   return (
     <AnimatedView

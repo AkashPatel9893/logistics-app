@@ -1,11 +1,11 @@
-import { BookingSheet } from '@/components/booking-sheet';
+import { BookingSheet } from '@/components/feedback/booking-sheet';
 import { AppText, AppView, Button } from '@/components/ui';
-import { VehicleImage } from '@/components/vehicle-image';
-import type { RideQuoteOption } from '@/lib/api/models';
-import { cn } from '@/lib/cn';
-import type { StopDetails, TripDraft } from '@/stores';
+import { VehicleImage } from '@/components/media/vehicle-image';
+import type { RideQuoteOption } from '@/types/api-models';
+import { cn } from '@/utils/cn';
+import type { StopDetails, TripDraft } from '@/store';
 
-import { placeLine } from '../place-line';
+import { placeLine } from '@/utils/place-line';
 import { StopBadge } from './stop-badge';
 
 type StopKind = 'pickup' | 'stop' | 'drop';

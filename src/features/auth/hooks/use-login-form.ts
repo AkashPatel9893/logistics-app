@@ -1,9 +1,9 @@
 import { useState } from 'react';
 
-import { getErrorMessage } from '@/lib/api/api-error';
-import { useRouter } from '@/lib/navigation';
-import { STORAGE_KEYS, useStorageString } from '@/lib/storage';
-import { useSendOtp } from '@/queries';
+import { getErrorMessage } from '@/utils/error';
+import { useRouter } from '@/services/navigation';
+import { STORAGE_KEYS, useStorageString } from '@/services/storage';
+import { useSendOtp } from '@/features/auth/api/use-auth-queries';
 
 import { phoneLoginSchema } from '../schema';
 

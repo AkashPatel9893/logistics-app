@@ -1,7 +1,7 @@
 import { type ComponentPropsWithRef } from 'react';
 import { Pressable } from 'react-native';
 
-import { cn } from '@/lib/cn';
+import { cn } from '@/utils/cn';
 import {
   Animated,
   DURATION,
@@ -10,8 +10,8 @@ import {
   useReducedMotion,
   useSharedValue,
   withTiming,
-} from '@/lib/motion';
-import type { GestureResponderEvent } from '@/lib/native';
+} from '@/theme/motion';
+import type { GestureResponderEvent } from '@/services/native/native';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -49,7 +49,7 @@ function ScaledPressable({
 
   return (
     <AnimatedPressable
-      ref={ref as any}
+      ref={ref as ComponentPropsWithRef<typeof AnimatedPressable>['ref']}
       disabled={disabled}
       accessibilityRole={accessibilityRole}
       accessibilityState={accessibilityState}

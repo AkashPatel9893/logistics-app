@@ -1,9 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
 
-import { useLiveTracking } from '@/hooks/use-live-tracking';
+import { useLiveTracking } from '@/features/orders/hooks/use-live-tracking';
 import { useNow } from '@/hooks/use-now';
-import type { Order } from '@/lib/api/models';
-import { queryKeys, useOrder } from '@/queries';
+import type { Order } from '@/types/api-models';
+import { queryKeys } from '@/constants/query-keys';
+import { useOrder } from '@/features/orders/api/use-order-queries';
 
 import { buildLiveEta, buildTrackingMap } from '../tracking-geometry';
 import { useRoadTracking } from './use-road-tracking';

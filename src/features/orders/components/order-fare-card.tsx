@@ -1,9 +1,9 @@
 import { AppPressable, AppText, AppView, Card } from '@/components/ui';
-import { getErrorMessage } from '@/lib/api/api-error';
-import type { Order } from '@/lib/api/models';
-import { formatFare } from '@/lib/format';
-import { Alert } from '@/lib/native';
-import { useOpenInvoicePdf, useOrderInvoice } from '@/queries';
+import { getErrorMessage } from '@/utils/error';
+import type { Order } from '@/types/api-models';
+import { formatFare } from '@/utils/format';
+import { Alert } from '@/services/native/native';
+import { useOpenInvoicePdf, useOrderInvoice } from '../hooks/use-order-actions';
 
 function FareLine({ label, value }: { label: string; value: string }) {
   return (
@@ -21,8 +21,6 @@ function getPaymentLabel(order: Order): string {
       : order.payment.chosenMethod === 'UPI'
         ? 'UPI'
         : 'Cash';
-  // A delivered order has been paid (the driver can't finish before collecting), so say so
-  // instead of repeating "Pay at drop" on the receipt.
   const isPaid =
     order.status === 'delivered' ||
     /paid|success|complete|captured|collected/i.test(order.payment.status ?? '');
@@ -40,7 +38,6 @@ function getPaymentLabel(order: Order): string {
     .join(' · ');
 }
 
-/** One total for the trip (never the fare lines), how it is paid, and the invoice. */
 export function OrderFareCard({ order }: { order: Order }) {
   const isDelivered = order.status === 'delivered';
   const isCancelled = order.status === 'cancelled';
@@ -48,7 +45,6 @@ export function OrderFareCard({ order }: { order: Order }) {
   const openPdf = useOpenInvoicePdf();
   const paymentLabel = getPaymentLabel(order);
   const invoiceTotal = invoiceQuery.data ? Number(invoiceQuery.data.total_amount) : null;
-  // Tips are billed on top of the fare until the invoice adds them up.
   const total = isCancelled
     ? (order.cancellationFee ?? 0)
     : (invoiceTotal ??

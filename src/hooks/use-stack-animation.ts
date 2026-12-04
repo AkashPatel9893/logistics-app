@@ -1,5 +1,5 @@
-import { useReducedMotion } from '@/lib/motion';
-import { Platform } from '@/lib/native';
+import { useReducedMotion } from '@/theme/motion';
+import { Platform } from '@/services/native/native';
 
 export function useScreenTransitions() {
   const reducedMotion = useReducedMotion();

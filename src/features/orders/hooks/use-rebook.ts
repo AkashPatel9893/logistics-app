@@ -1,15 +1,15 @@
 import { useState } from 'react';
 
-import { mapPickerHref } from '@/features/trip/map-picker-route';
-import { alertNotServiceable, isServiceable } from '@/features/trip/serviceability';
-import { getErrorMessage } from '@/lib/api/api-error';
-import type { Order } from '@/lib/api/models';
-import { ordersApi } from '@/lib/api/orders';
-import { haptics } from '@/lib/haptics';
-import { Alert } from '@/lib/native';
-import { useRouter } from '@/lib/navigation';
-import { useVehicleCatalog } from '@/queries';
-import { useTripStore } from '@/stores';
+import { mapPickerHref } from '@/services/navigation/map-picker-route';
+import { alertNotServiceable, isServiceable } from '@/services/location/serviceability';
+import { getErrorMessage } from '@/utils/error';
+import type { Order } from '@/types/api-models';
+import { ordersApi } from '@/features/orders/api/orders-api';
+import { haptics } from '@/services/native/haptics';
+import { Alert } from '@/services/native/native';
+import { useRouter } from '@/services/navigation';
+import { useVehicleCatalog } from '@/features/trip';
+import { useTripStore } from '@/store';
 
 import { isFinishedOrder } from '../order-stage-labels';
 

@@ -12,9 +12,10 @@ import {
   withTiming,
 } from 'react-native-reanimated';
 
-import { AnimatedView, AppText, AppView } from '@/components/ui';
+import { AnimatedView } from '@/components/layout';
+import { AppText, AppView } from '@/components/ui';
 import { useNow } from '@/hooks/use-now';
-import { formatFare } from '@/lib/format';
+import { formatFare } from '@/utils/format';
 
 const FALLBACK_FREE_WAIT_SECONDS = 10 * 60;
 const LOW_TIME_SECONDS = 60;
@@ -25,10 +26,6 @@ function mmss(totalSeconds: number): string {
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
 
-/**
- * Live stop waiting/loading timer: shows a single decreasing countdown with a smoothly emptying
- * bar during the free window, then switches to paid overtime duration, rate, and accrued cost.
- */
 export function WaitingBar({
   arrivedAt,
   freeWaitingUntil,

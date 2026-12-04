@@ -1,5 +1,5 @@
 import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
-import { cn } from '@/lib/cn';
+import { cn } from '@/utils/cn';
 
 interface AgeConfirmationCheckboxProps {
   checked: boolean;
@@ -7,7 +7,6 @@ interface AgeConfirmationCheckboxProps {
   className?: string;
 }
 
-/** Required sign-up consent: the account holder confirms they are 18 or older. */
 export function AgeConfirmationCheckbox({
   checked,
   onToggle,

@@ -1,6 +1,6 @@
-import { BookingSheet, SheetOption } from '@/components/booking-sheet';
+import { BookingSheet, SheetOption } from '@/components/feedback/booking-sheet';
 import { AppView, Button, TextField } from '@/components/ui';
-import type { Order } from '@/lib/api/models';
+import type { Order } from '@/types/api-models';
 
 import { REPORT_ISSUES, useReportIssueForm } from '../hooks/use-report-issue-form';
 

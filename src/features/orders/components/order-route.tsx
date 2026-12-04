@@ -1,6 +1,7 @@
+import { THEME_PALETTE } from '@/theme';
 import { AppText, AppView, Icon } from '@/components/ui';
-import type { Order } from '@/lib/api/models';
-import { cn } from '@/lib/cn';
+import type { Order } from '@/types/api-models';
+import { cn } from '@/utils/cn';
 
 type StopKind = 'pickup' | 'stop' | 'drop';
 
@@ -54,7 +55,11 @@ function StopBadge({ kind, number }: { kind: StopKind; number?: number }) {
       center
       className={cn('size-6 rounded-full', kind === 'pickup' ? 'bg-emerald-500' : 'bg-rose-500')}
     >
-      <Icon name={kind === 'pickup' ? 'arrow.up' : 'arrow.down'} size={12} color="#FFFFFF" />
+      <Icon
+        name={kind === 'pickup' ? 'arrow.up' : 'arrow.down'}
+        size={12}
+        color={THEME_PALETTE.white}
+      />
     </AppView>
   );
 }

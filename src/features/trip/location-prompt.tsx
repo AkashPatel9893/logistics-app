@@ -1,16 +1,10 @@
-import {
-  AppModalBottomSheet,
-  AppText,
-  AppView,
-  Button,
-  Icon,
-  type IconName,
-} from '@/components/ui';
+import { AppModalBottomSheet } from '@/components/feedback';
+import { AppText, AppView, Button, Icon, type IconName } from '@/components/ui';
 import {
   answerLocationPrompt,
   usePromptStore,
   type LocationPromptKind,
-} from '@/stores/prompt-store';
+} from '@/store/prompt-store';
 
 interface PromptContent {
   icon: IconName;

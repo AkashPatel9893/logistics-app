@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { cn } from '@/lib/cn';
+import { cn } from '@/utils/cn';
 
 import { AppText } from './app-text';
 import { AppTextInput, type AppTextInputProps } from './app-text-input';

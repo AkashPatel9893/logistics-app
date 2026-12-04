@@ -1,13 +1,13 @@
-import { AnimatedView, AppPressable, AppScrollView, AppText, AppView, Icon } from '@/components/ui';
-import type { DisplayAddress } from '@/features/trip/hooks/use-address-search';
-import { enterFromBelow } from '@/lib/motion';
+import { AnimatedView, AppScrollView } from '@/components/layout';
+import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import type { DisplayAddress } from '@/features/trip';
+import { enterFromBelow } from '@/theme/motion';
 
 export interface RecentActivityProps {
   recentDrops: DisplayAddress[];
   onSelectDrop: (drop: DisplayAddress) => void;
 }
 
-/** Recent drops to send to again. "How it works" is a one-time sheet now (HowItWorksSheet). */
 export function RecentActivity({ recentDrops, onSelectDrop }: RecentActivityProps) {
   if (recentDrops.length === 0) return null;
 

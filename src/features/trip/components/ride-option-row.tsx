@@ -1,13 +1,13 @@
-import { AppPressable, AppText, AppView, Icon, Skeleton } from '@/components/ui';
-import { VehicleImage } from '@/components/vehicle-image';
-import type { RideQuoteOption } from '@/lib/api/models';
-import { cn } from '@/lib/cn';
-import { formatFare } from '@/lib/format';
+import { Skeleton } from '@/components/feedback';
+import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { VehicleImage } from '@/components/media/vehicle-image';
+import type { RideQuoteOption } from '@/types/api-models';
+import { cn } from '@/utils/cn';
+import { formatFare } from '@/utils/format';
 
 export interface RideOptionRowProps {
   option: RideQuoteOption;
   isSelected: boolean;
-  /** The vehicle picked on Home before this screen: marked so the customer sees their choice. */
   isPrevious?: boolean;
   onPress: () => void;
 }
@@ -18,7 +18,6 @@ function formatDescription(description: string) {
 
 export function RideOptionRow({ option, isSelected, isPrevious, onPress }: RideOptionRowProps) {
   const price = formatFare(option.breakdown.total);
-  // Driver to pickup (only with a free driver nearby), then the trip itself; neither calls Google.
   const eta = [
     option.etaMinutes !== null ? `${option.etaMinutes} min away` : 'No drivers nearby',
     option.tripMinutes !== null && `${option.tripMinutes} min trip`,

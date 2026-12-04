@@ -1,28 +1,38 @@
-import { AppPressable, AppText, AppView, Icon, Skeleton } from '@/components/ui';
-import { formatShortDate } from '@/lib/format';
-import { useRouter } from '@/lib/navigation';
-import { useSupportTickets } from '@/queries';
+import { Skeleton } from '@/components/feedback';
+import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import type { SupportTicketSummary } from '@/types/api-models';
+import { formatShortDate } from '@/utils/format';
 
 import { isTicketDone, ticketStatusLabel } from '../ticket-status';
 
 const SHOWN = 5;
 
-/** The customer's support requests, newest first; each opens its replies. */
-export function MyTickets() {
-  const router = useRouter();
-  const tickets = useSupportTickets();
+export interface MyTicketsProps {
+  tickets: SupportTicketSummary[];
+  isPending: boolean;
+  isError: boolean;
+  onRetry: () => void;
+  onSelectTicket: (ticketId: string) => void;
+}
 
-  if (tickets.isPending) return <Skeleton className="h-[68px] rounded-2xl" />;
-  if (tickets.isError) {
+export function MyTickets({
+  tickets,
+  isPending,
+  isError,
+  onRetry,
+  onSelectTicket,
+}: MyTicketsProps) {
+  if (isPending) return <Skeleton className="h-[68px] rounded-2xl" />;
+  if (isError) {
     return (
-      <AppPressable onPress={() => tickets.refetch()} className="rounded-2xl bg-surface p-4">
+      <AppPressable onPress={onRetry} className="rounded-2xl bg-surface p-4">
         <AppText className="text-[13px] text-muted">
           Your requests could not be loaded. Tap to retry.
         </AppText>
       </AppPressable>
     );
   }
-  if (!tickets.data.length) {
+  if (!tickets.length) {
     return (
       <AppView className="rounded-2xl bg-surface p-4">
         <AppText className="text-[13px] text-muted">
@@ -34,10 +44,10 @@ export function MyTickets() {
 
   return (
     <AppView className="overflow-hidden rounded-2xl bg-surface">
-      {tickets.data.slice(0, SHOWN).map((t, i) => (
+      {tickets.slice(0, SHOWN).map((t, i) => (
         <AppPressable
           key={t.id}
-          onPress={() => router.push({ pathname: '/support-ticket', params: { ticketId: t.id } })}
+          onPress={() => onSelectTicket(t.id)}
           accessibilityRole="button"
           accessibilityLabel={`Request ${t.number}, ${t.subject}, ${ticketStatusLabel(t.status)}`}
           className={`flex-row items-center px-4 py-3.5 ${i > 0 ? 'border-t border-divider' : ''}`}

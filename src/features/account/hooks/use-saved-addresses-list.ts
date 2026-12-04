@@ -1,7 +1,7 @@
-import { getErrorMessage } from '@/lib/api/api-error';
-import type { SavedAddress } from '@/lib/api/models';
-import { Alert } from '@/lib/native';
-import { useDeleteAddress, useSavedAddresses, useToggleFavoriteAddress } from '@/queries';
+import { getErrorMessage } from '@/utils/error';
+import type { SavedAddress } from '@/types/api-models';
+import { Alert } from '@/services/native/native';
+import { useDeleteAddress, useSavedAddresses, useToggleFavoriteAddress } from '@/features/trip';
 
 export function useSavedAddressesList() {
   const addressesQuery = useSavedAddresses();

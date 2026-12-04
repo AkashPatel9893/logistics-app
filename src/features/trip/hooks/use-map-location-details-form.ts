@@ -1,21 +1,21 @@
 import { useState } from 'react';
 
-import { getErrorMessage } from '@/lib/api/api-error';
-import { distanceKm, type GeoPoint } from '@/lib/geo';
-import { Alert } from '@/lib/native';
-import { goBack, useRouter } from '@/lib/navigation';
+import { getErrorMessage } from '@/utils/error';
+import { distanceKm, type GeoPoint } from '@/utils/geo';
+import { Alert } from '@/services/native/native';
+import { goBack, useRouter } from '@/services/navigation';
 import {
   useSaveAddress,
   useSaveAddressContact,
   useSavedAddresses,
   useUpdateAddress,
-} from '@/queries';
-import { useAuthStore, useTripStore, type TripDraft } from '@/stores';
+} from '@/features/trip/api/use-address-queries';
+import { useAuthStore, useTripStore, type TripDraft } from '@/store';
 
 import type { SaveAsLabel } from '../components/save-as-chips';
-import { reverseGeocodePlace } from '../geocoding';
-import { mapPickerHref, type MapPickerMode } from '../map-picker-route';
-import { alertNotServiceable, isServiceable } from '../serviceability';
+import { reverseGeocodePlace } from '@/services/location/geocoding';
+import { mapPickerHref, type MapPickerMode } from '@/services/navigation/map-picker-route';
+import { alertNotServiceable, isServiceable } from '@/services/location/serviceability';
 import { useContactDetailsForm } from './use-contact-details-form';
 import {
   PINNED_FALLBACK_LABEL,

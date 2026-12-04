@@ -1,19 +1,14 @@
 import { useEffect, useState } from 'react';
 
-import type { RideQuoteOption } from '@/lib/api/models';
-import { useAppRules, useRideQuote } from '@/queries';
-import { useAuthStore, useTripStore } from '@/stores';
+import type { RideQuoteOption } from '@/types/api-models';
+import { useAppRules, useRideQuote } from '@/features/trip/api/use-catalog-queries';
+import { useAuthStore, useTripStore } from '@/store';
 
 const isTataAce = (option: RideQuoteOption) =>
   option.vehicleCode === 'TATA_ACE' || /tata\s*ace/i.test(option.name);
 
 const hasDriversNearby = (option: RideQuoteOption) => option.etaMinutes != null;
 
-/**
- * The CMS pick (Tata Ace when it names none) is recommended only while a driver is near enough to
- * take it. Otherwise the badge moves to the first vehicle that can be booked now, so the booking
- * doesn't open on a vehicle that says "No drivers nearby". With no drivers at all, keep the CMS pick.
- */
 function withRecommendation(options: readonly RideQuoteOption[]): RideQuoteOption[] {
   const cmsPick = options.find((o) => o.isRecommended) ?? options.find(isTataAce);
   const pick =
@@ -35,13 +30,10 @@ export function useVehicleOptionsQuote() {
   });
 
   useEffect(() => {
-    // Priority is chosen fresh for every booking.
     if (useTripStore.getState().draft.priority) useTripStore.getState().setPriority(false);
   }, []);
 
   const [arrivalVehicleId] = useState(draft.selectedVehicleId);
-  // The vehicle picked on Home leads (it stays selected), then the recommended one, then the ones a
-  // driver can take now ahead of "No drivers nearby".
   const options = withRecommendation(quote.data?.options ?? []).sort(
     (a, b) =>
       Number(b.vehicleId === arrivalVehicleId) - Number(a.vehicleId === arrivalVehicleId) ||

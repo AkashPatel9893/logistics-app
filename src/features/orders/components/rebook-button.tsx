@@ -1,4 +1,5 @@
-import { AppPressable, AppSpinner, AppText, Icon } from '@/components/ui';
+import { AppSpinner } from '@/components/feedback';
+import { AppPressable, AppText, Icon } from '@/components/ui';
 
 export interface RebookButtonProps {
   onPress: () => void;

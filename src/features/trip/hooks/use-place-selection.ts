@@ -1,21 +1,21 @@
 import { useState } from 'react';
 
-import { getErrorMessage } from '@/lib/api/api-error';
-import { Alert } from '@/lib/native';
-import { useRouter } from '@/lib/navigation';
-import { useSavedAddresses } from '@/queries';
-import { useTripStore } from '@/stores';
+import { getErrorMessage } from '@/utils/error';
+import { Alert } from '@/services/native/native';
+import { useRouter } from '@/services/navigation';
+import { useSavedAddresses } from '@/features/trip/api/use-address-queries';
+import { useTripStore } from '@/store';
 
 import {
   getCurrentPosition,
   getLastKnownPosition,
   resolvePlaceCoordinates,
   reverseGeocodePlace,
-} from '../geocoding';
-import { requestLocationAccess } from '../location-access';
-import { mapPickerHref } from '../map-picker-route';
+} from '@/services/location/geocoding';
+import { requestLocationAccess } from '@/services/location/location-access';
+import { mapPickerHref } from '@/services/navigation/map-picker-route';
 import type { DisplayAddress } from '../recent-addresses';
-import { alertNotServiceable, isServiceable } from '../serviceability';
+import { alertNotServiceable, isServiceable } from '@/services/location/serviceability';
 
 interface UsePlaceSelectionOptions {
   isPickupMode: boolean;
@@ -106,8 +106,6 @@ export function usePlaceSelection({
           region,
           stopIndex,
           returnTo,
-          // The address is already chosen from the list, so ask only who to contact: no map.
-          // "Select on map" still opens the map for anyone who wants to place the pin.
           noMap: true,
         }),
       );

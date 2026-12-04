@@ -1,7 +1,8 @@
-import { AppImage, AppText, AppView, Icon } from '@/components/ui';
-import { useThemeColor } from '@/hooks/use-theme-color';
+import { AppImage } from '@/components/media';
+import { AppText, AppView, Icon } from '@/components/ui';
+import { useThemeColor } from '@/theme/use-theme-color';
 
-const ACCOUNT_FOOTER_DELIVERY = require('@/assets/images/account-footer-delivery.png');
+const ACCOUNT_FOOTER_DELIVERY = require('@/assets/images/account-footer-delivery.webp');
 const DELIVERY_ASPECT_RATIO = 1200 / 488;
 
 export function AccountFooter({ version }: { version?: string }) {

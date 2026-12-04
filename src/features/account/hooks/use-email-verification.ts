@@ -1,9 +1,8 @@
 import { useState } from 'react';
 
-import { ApiError, getErrorMessage } from '@/lib/api/api-error';
-import { useIdentity, useRequestEmailCode, useVerifyEmail } from '@/queries';
+import { ApiError, getErrorMessage } from '@/utils/error';
+import { useIdentity, useRequestEmailCode, useVerifyEmail } from '@/features/auth';
 
-/** The server's text for a bad code is technical ("Invalid OTP"). */
 const CODE_ERRORS: Record<string, string> = {
   OTP_INVALID: 'Wrong code. Check the email and try again.',
   OTP_EXPIRED: 'The code has expired. Send a new one.',

@@ -1,0 +1,201 @@
+import { deviceInfo } from '@/services/native/device';
+import { getDevicePushToken } from '@/services/notifications/push';
+
+import { ApiError } from '@/utils/error';
+import { API_BASE_URL } from '@/constants/env';
+
+import { request } from './client';
+import { removeToken, setToken } from '@/services/auth/token-storage';
+import type {
+  AccountIdentity,
+  AuthSession,
+  OtpChallenge,
+  UsageType,
+  User,
+} from '@/types/api-models';
+
+interface RawOtpRequestResponse {
+  expires_in_seconds?: number;
+}
+
+interface RawOtpVerifyResponse {
+  access_token: string;
+  refresh_token: string;
+  user?: { id?: string };
+}
+
+interface RawCustomerProfile {
+  id: string;
+  email?: string | null;
+  display_name?: string | null;
+  phone?: string | null;
+  phone_masked?: string | null;
+  preferred_language?: string | null;
+}
+
+interface RawAuthIdentity {
+  email?: string | null;
+  email_verified?: boolean;
+}
+
+function toPhone(mobile: string): string {
+  return `+91${mobile.replace(/\D/g, '').slice(-10)}`;
+}
+
+export const authApi = {
+  endSession: async (accessToken: string): Promise<void> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5_000);
+    try {
+      await fetch(`${API_BASE_URL.replace(/\/+$/, '')}/auth/logout`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ all_sessions: false }),
+        signal: controller.signal,
+      });
+    } catch {
+    } finally {
+      clearTimeout(timer);
+    }
+  },
+
+  sendOtp: async (identifier: string): Promise<OtpChallenge> => {
+    const phone = toPhone(identifier);
+    const res = await request<RawOtpRequestResponse>({
+      method: 'POST',
+      url: '/auth/otp/request',
+      data: { phone, app_type: 'CUSTOMER' },
+    });
+    return {
+      otpLength: 6,
+      resendInSeconds: 30,
+      expiresInSeconds: res?.expires_in_seconds ?? 300,
+    };
+  },
+
+  verifyOtp: async (identifier: string, otp: string): Promise<AuthSession> => {
+    const phone = toPhone(identifier);
+    const pushToken = await getDevicePushToken();
+    const res = await request<RawOtpVerifyResponse>({
+      method: 'POST',
+      url: '/auth/otp/verify',
+      data: {
+        phone,
+        app_type: 'CUSTOMER',
+        code: otp,
+        device: { ...deviceInfo(), ...(pushToken ? { push_token: pushToken } : {}) },
+      },
+    });
+    setToken({ accessToken: res.access_token, refreshToken: res.refresh_token });
+    let profile: RawCustomerProfile | null = null;
+    try {
+      profile = await request<RawCustomerProfile>({ url: '/customers/me' });
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.code !== 'CUSTOMER_PROFILE_NOT_FOUND') {
+        removeToken();
+        throw error;
+      }
+    }
+    return {
+      accessToken: res.access_token,
+      refreshToken: res.refresh_token,
+      user: {
+        id: profile?.id ?? res.user?.id ?? '',
+        email: '',
+        name: profile?.display_name ?? '',
+        phone,
+        usageType: 'personal',
+        isOnboarded: profile !== null,
+      },
+    };
+  },
+
+  getMe: async (signal?: AbortSignal): Promise<User> => {
+    try {
+      const res = await request<RawCustomerProfile>({ url: '/customers/me', signal });
+      return {
+        id: res.id,
+        email: res.email ?? '',
+        name: res.display_name ?? '',
+        phone: res.phone ?? res.phone_masked ?? null,
+        usageType: 'personal',
+        isOnboarded: true,
+      };
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.code !== 'CUSTOMER_PROFILE_NOT_FOUND') throw error;
+      return {
+        id: '',
+        email: '',
+        name: '',
+        phone: null,
+        usageType: 'personal',
+        isOnboarded: false,
+      };
+    }
+  },
+
+  updateProfile: async (input: {
+    name?: string;
+    phone?: string;
+    usageType?: UsageType;
+    ageConfirmed?: boolean;
+  }): Promise<User> => {
+    const res = await request<RawCustomerProfile>({
+      method: 'PUT',
+      url: '/customers/me',
+      data: {
+        display_name: input.name,
+        preferred_language: 'en',
+        ...(input.ageConfirmed ? { age_confirmed: true } : {}),
+      },
+    });
+    return {
+      id: res.id,
+      email: res.email ?? '',
+      name: res.display_name ?? input.name ?? '',
+      phone: res.phone ?? input.phone ?? null,
+      usageType: 'personal',
+      isOnboarded: true,
+    };
+  },
+
+  updateName: async (name: string): Promise<User> => {
+    const current = await request<RawCustomerProfile>({ url: '/customers/me' });
+    const res = await request<RawCustomerProfile>({
+      method: 'PUT',
+      url: '/customers/me',
+      data: { display_name: name, preferred_language: current.preferred_language },
+    });
+    return {
+      id: res.id,
+      email: res.email ?? '',
+      name: res.display_name ?? name,
+      phone: res.phone ?? null,
+      usageType: 'personal',
+      isOnboarded: true,
+    };
+  },
+
+  getIdentity: async (signal?: AbortSignal): Promise<AccountIdentity> => {
+    const res = await request<RawAuthIdentity>({ url: '/auth/me', signal });
+    return { email: res.email ?? null, emailVerified: Boolean(res.email_verified) };
+  },
+
+  requestEmailCode: async (email: string): Promise<number> => {
+    const res = await request<RawOtpRequestResponse>({
+      method: 'POST',
+      url: '/auth/email/otp/request',
+      data: { email },
+    });
+    return Number(res.expires_in_seconds ?? 600);
+  },
+
+  verifyEmail: async (input: { email: string; code: string }): Promise<AccountIdentity> => {
+    const res = await request<RawAuthIdentity>({
+      method: 'POST',
+      url: '/auth/email/verify',
+      data: input,
+    });
+    return { email: res.email ?? null, emailVerified: Boolean(res.email_verified) };
+  },
+};

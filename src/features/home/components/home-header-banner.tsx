@@ -1,14 +1,8 @@
-import { cn } from '@/lib/cn';
-import {
-  AnimatedView,
-  AppImage,
-  AppPressable,
-  AppText,
-  AppView,
-  Icon,
-  useAppSafeAreaInsets,
-} from '@/components/ui';
-import { placeLine } from '@/features/trip/place-line';
+import { cn } from '@/utils/cn';
+import { AnimatedView, useAppSafeAreaInsets } from '@/components/layout';
+import { AppImage } from '@/components/media';
+import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { placeLine } from '@/utils/place-line';
 import {
   DURATION,
   ENTER_EASE_OUT,
@@ -16,7 +10,7 @@ import {
   fadeEnter,
   FadeInRight,
   ReduceMotion,
-} from '@/lib/motion';
+} from '@/theme/motion';
 
 const HERO_TRUCK_IMAGE = require('@/assets/images/HeroTruck.webp');
 
@@ -24,7 +18,6 @@ export interface HomeHeaderBannerProps {
   pickupLabel?: string;
   pickupAddress?: string;
   isLoadingLocation?: boolean;
-  /** Current location couldn't be found (GPS off, no permission, no fix). */
   isLocationUnavailable?: boolean;
   onPress: () => void;
   onPressDrop: () => void;

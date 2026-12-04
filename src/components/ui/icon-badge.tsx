@@ -1,5 +1,5 @@
-import type { ThemeColor } from '@/hooks/use-theme-color';
-import { cn } from '@/lib/cn';
+import type { ThemeColor } from '@/theme/use-theme-color';
+import { cn } from '@/utils/cn';
 
 import { AppView } from './app-view';
 import { Icon, type IconName } from './icon';

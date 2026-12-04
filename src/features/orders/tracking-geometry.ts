@@ -1,4 +1,4 @@
-import type { DriverLocation, GeoPoint, Order, OrderStatus } from '@/lib/api/models';
+import type { DriverLocation, GeoPoint, Order, OrderStatus } from '@/types/api-models';
 import {
   computeBounds,
   distanceKm,
@@ -6,9 +6,8 @@ import {
   estimateMinutesFromKm,
   pathDistanceKm,
   type GeoBounds,
-} from '@/lib/geo';
+} from '@/utils/geo';
 
-/** A straight line is shorter than the road; stretch it by this much. */
 const STRAIGHT_TO_ROAD_FACTOR = 1.3;
 
 export interface TrackingMapState {
@@ -129,7 +128,6 @@ export function buildLiveEta(
     };
   }
 
-  // A two-point path is the straight-line fallback used before the road line loads.
   const distance =
     pathDistanceKm(live.path) * (live.path.length <= 2 ? STRAIGHT_TO_ROAD_FACTOR : 1);
   if (!eta) return { minutes: estimateMinutesFromKm(distance), distanceKm: distance };

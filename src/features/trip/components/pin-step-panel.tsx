@@ -4,7 +4,6 @@ export interface PinStepPanelProps {
   isPermissionDenied: boolean;
   isConfirming: boolean;
   onConfirm: () => void;
-  /** Address under the pin; null until it is known. */
   address: { label: string; address: string } | null;
   isFindingAddress: boolean;
   bottomInset: number;

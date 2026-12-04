@@ -1,15 +1,15 @@
 import { useRef, useState } from 'react';
 
+import { AppSpinner } from '@/components/feedback';
 import {
   AppPressable,
-  AppSpinner,
   AppText,
   AppTextInput,
   AppView,
   Icon,
   type AppTextInputInstance,
 } from '@/components/ui';
-import { cn } from '@/lib/cn';
+import { cn } from '@/utils/cn';
 
 import { StopBadge } from './stop-badge';
 import { StopConnector } from './stop-connector';

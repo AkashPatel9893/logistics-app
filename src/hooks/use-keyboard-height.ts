@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { Keyboard, Platform } from '@/lib/native';
+import { Keyboard, Platform } from '@/services/native/native';
 
 export function useKeyboardHeight(): number {
   const [height, setHeight] = useState(0);

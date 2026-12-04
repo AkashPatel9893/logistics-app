@@ -1,32 +1,40 @@
 import { useEffect, useState } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 
-import { AnimatedView, AppImage, AppPressable, AppScrollView } from '@/components/ui';
-import { catalogApi } from '@/lib/api/catalog';
-import type { OfferBanner } from '@/lib/api/models';
-import { ENTER_EASE_OUT, FadeInRight } from '@/lib/motion';
-import { useWindowDimensions } from '@/lib/native';
+import { AnimatedView, AppScrollView } from '@/components/layout';
+import { AppImage } from '@/components/media';
+import { AppPressable } from '@/components/ui';
+import type { OfferBanner } from '@/types/api-models';
+import { ENTER_EASE_OUT, FadeInRight } from '@/theme/motion';
+import { useWindowDimensions } from '@/services/native/native';
 
 const SIDE_PADDING = 20;
 const CARD_GAP = 12;
 const CARD_WIDTH_RATIO = 0.86;
 const OFFER_BANNER_ASPECT_RATIO = 1200 / 440;
 
-/** Banners already counted as seen while the app is open: one view per banner per run. */
 const seen = new Set<string>();
 
-function markSeen(banner: OfferBanner | undefined) {
+function markSeen(
+  banner: OfferBanner | undefined,
+  onTrackBanner?: (bannerId: string, event: 'IMPRESSION' | 'CLICK') => void,
+) {
   if (!banner || seen.has(banner.id)) return;
   seen.add(banner.id);
-  catalogApi.trackBanner(banner.id, 'IMPRESSION');
+  onTrackBanner?.(banner.id, 'IMPRESSION');
 }
 
 export interface OfferBannerCarouselProps {
   banners: OfferBanner[];
   onSelectBanner?: (banner: OfferBanner) => void;
+  onTrackBanner?: (bannerId: string, event: 'IMPRESSION' | 'CLICK') => void;
 }
 
-export function OfferBannerCarousel({ banners, onSelectBanner }: OfferBannerCarouselProps) {
+export function OfferBannerCarousel({
+  banners,
+  onSelectBanner,
+  onTrackBanner,
+}: OfferBannerCarouselProps) {
   const { width } = useWindowDimensions();
   const cardWidth = Math.round((width - SIDE_PADDING * 2) * CARD_WIDTH_RATIO);
   const cardHeight = Math.round(cardWidth / OFFER_BANNER_ASPECT_RATIO);
@@ -34,15 +42,17 @@ export function OfferBannerCarousel({ banners, onSelectBanner }: OfferBannerCaro
   const visible = banners.filter((banner) => !failedIds.has(banner.id));
   const firstId = visible[0]?.id;
 
-  // The first card is on screen as soon as the carousel shows.
   useEffect(() => {
-    markSeen(visible.find((b) => b.id === firstId));
+    markSeen(
+      visible.find((b) => b.id === firstId),
+      onTrackBanner,
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the first banner changes
   }, [firstId]);
 
   const handleScrollEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const index = Math.round(event.nativeEvent.contentOffset.x / (cardWidth + CARD_GAP));
-    markSeen(visible[index]);
+    markSeen(visible[index], onTrackBanner);
   };
 
   if (visible.length === 0) return null;
@@ -64,7 +74,7 @@ export function OfferBannerCarousel({ banners, onSelectBanner }: OfferBannerCaro
             <AppPressable
               key={banner.id}
               onPress={() => {
-                catalogApi.trackBanner(banner.id, 'CLICK');
+                onTrackBanner?.(banner.id, 'CLICK');
                 onSelectBanner?.(banner);
               }}
               disabled={!onSelectBanner}

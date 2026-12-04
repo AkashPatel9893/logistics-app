@@ -1,10 +1,10 @@
-import { AppPressable, AppSpinner, AppText, Icon } from '@/components/ui';
+import { AppSpinner } from '@/components/feedback';
+import { AppPressable, AppText, Icon } from '@/components/ui';
 
 export interface LocateMeButtonProps {
   onPress: () => void;
   isLocating: boolean;
   bottomOffset: number;
-  /** Show the words next to the icon, so the action is easy to spot (the pickup map). */
   labelled?: boolean;
 }
 

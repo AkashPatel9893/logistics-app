@@ -1,5 +1,5 @@
-import type { Order } from '@/lib/api/models';
-import { useVehicleCatalog } from '@/queries';
+import type { Order } from '@/types/api-models';
+import { useVehicleCatalog } from '@/features/trip';
 
 export function useOrderVehicle(order: Order) {
   const catalog = useVehicleCatalog().data;

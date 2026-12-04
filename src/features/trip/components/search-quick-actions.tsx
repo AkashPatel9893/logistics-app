@@ -1,13 +1,6 @@
-import {
-  AppPressable,
-  AppSpinner,
-  AppText,
-  AppView,
-  EmptyState,
-  Icon,
-  type IconName,
-} from '@/components/ui';
-import { cn } from '@/lib/cn';
+import { AppSpinner, EmptyState } from '@/components/feedback';
+import { AppPressable, AppText, AppView, Icon, type IconName } from '@/components/ui';
+import { cn } from '@/utils/cn';
 
 export interface QuickAction {
   key: string;
@@ -17,7 +10,6 @@ export interface QuickAction {
   onPress: () => void;
   isActive?: boolean;
   isBusy?: boolean;
-  /** Drawn in the brand colour so it stands out from the other actions. */
   highlight?: boolean;
 }
 

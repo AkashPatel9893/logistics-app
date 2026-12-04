@@ -1,15 +1,11 @@
 import { AppPressable, AppText, AppView } from '@/components/ui';
-import { getErrorMessage } from '@/lib/api/api-error';
-import type { Order } from '@/lib/api/models';
-import { cn } from '@/lib/cn';
-import { formatFare } from '@/lib/format';
-import { Alert } from '@/lib/native';
-import { useAddTip } from '@/queries';
+import { getErrorMessage } from '@/utils/error';
+import type { Order } from '@/types/api-models';
+import { cn } from '@/utils/cn';
+import { formatFare } from '@/utils/format';
+import { Alert } from '@/services/native/native';
+import { useAddTip } from '../hooks/use-order-actions';
 
-/**
- * Add a tip while we look for a driver. The backend sends `tipOptions` only while that is allowed
- * (searching, not prepaid), so the card disappears on its own once a driver accepts. Taps add up.
- */
 export function TipCard({ order }: { order: Order }) {
   const addTip = useAddTip();
   const options = order.tipOptions;

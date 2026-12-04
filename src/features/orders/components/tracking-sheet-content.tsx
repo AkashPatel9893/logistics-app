@@ -1,15 +1,9 @@
-import {
-  AnimatedView,
-  AppPressable,
-  AppText,
-  AppView,
-  Button,
-  Icon,
-  IconBadge,
-} from '@/components/ui';
-import { type Order } from '@/lib/api/models';
-import { formatFare } from '@/lib/format';
-import { DURATION, FadeIn } from '@/lib/motion';
+import { AnimatedView } from '@/components/layout';
+import { AppPressable, AppText, AppView, Button, Icon, IconBadge } from '@/components/ui';
+import { useNow } from '@/hooks/use-now';
+import { type Order } from '@/types/api-models';
+import { formatFare } from '@/utils/format';
+import { DURATION, FadeIn } from '@/theme/motion';
 
 import { useRebook } from '../hooks/use-rebook';
 import { type LiveEta } from '../tracking-geometry';
@@ -22,7 +16,6 @@ import { TipCard } from './tip-card';
 import { TrackingProgressBar } from './tracking-timeline';
 import { WaitingBar } from './waiting-bar';
 
-/** The backend keeps the driver chat open from driver assigned until payment. */
 const CHAT_STATUSES = new Set<Order['status']>([
   'heading_to_pickup',
   'arrived_at_pickup',
@@ -69,7 +62,6 @@ export function TrackingSheetContent({
   const { status } = order;
   const isSearching = status === 'searching';
   const { rebook, rebookingId } = useRebook();
-  // NO_DRIVER_FOUND is final on the backend: offer a new search instead of more waiting.
   const canSearchAgain = order.noDriverFound && order.stops.length <= 1;
   const canChat = Boolean(order.driver) && CHAT_STATUSES.has(status);
   const etaCopy = liveEta ? liveEtaCopy(status, liveEta, order.stops.length > 1) : null;
@@ -85,10 +77,8 @@ export function TrackingSheetContent({
       : order.payment.timing === 'on-delivery'
         ? 'Pay at drop'
         : 'Payment method';
-  // The quoted fare does not include tips; the driver collects fare plus tip, so show one total.
   const tipDue = order.status === 'delivered' ? 0 : order.tipTotal;
   const amountDue = order.pricing.payable != null ? order.pricing.payable + tipDue : null;
-  const paymentNote = baseNote;
 
   return (
     <>
@@ -159,11 +149,7 @@ export function TrackingSheetContent({
 
       {isSearching && !order.noDriverFound ? <TipCard order={order} /> : null}
 
-      {locationStale ? (
-        <AppText className="mt-2 text-[12px] text-muted">
-          Driver location temporarily unavailable or out of date.
-        </AppText>
-      ) : null}
+      {locationStale ? <StaleLocationBanner recordedAt={order.driverLocationRecordedAt} /> : null}
 
       {order.pickupOtp && (status === 'heading_to_pickup' || status === 'arrived_at_pickup') ? (
         <AppView row className="mt-4 justify-between rounded-2xl bg-brand-tint px-4 py-3">
@@ -217,7 +203,7 @@ export function TrackingSheetContent({
         />
         <AppView className="flex-1">
           <AppText className="text-[15px] font-bold text-foreground">{paymentLabel}</AppText>
-          <AppText className="mt-0.5 text-[12px] text-muted">{paymentNote}</AppText>
+          <AppText className="mt-0.5 text-[12px] text-muted">{baseNote}</AppText>
         </AppView>
         <AppText className="text-[17px] font-black tabular-nums text-foreground">
           {amountDue != null ? formatFare(amountDue) : '—'}
@@ -246,5 +232,22 @@ export function TrackingSheetContent({
         </AppPressable>
       ) : null}
     </>
+  );
+}
+
+function StaleLocationBanner({ recordedAt }: { recordedAt: string | null }) {
+  const now = useNow(30_000);
+  const parsed = recordedAt ? Date.parse(recordedAt) : Number.NaN;
+  const minutes = Number.isFinite(parsed) ? Math.max(1, Math.floor((now - parsed) / 60_000)) : null;
+  const message =
+    minutes != null
+      ? `Driver location last updated ${minutes} min ago.`
+      : 'Driver location is temporarily out of date.';
+
+  return (
+    <AppView row className="mt-3 items-center gap-2 rounded-xl bg-surface-muted px-3 py-2">
+      <Icon name="clock" size={14} tone="icon-subtle" />
+      <AppText className="flex-1 text-[12px] text-muted">{message}</AppText>
+    </AppView>
   );
 }

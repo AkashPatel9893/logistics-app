@@ -1,4 +1,5 @@
-import { AppPressable, AppSpinner, AppText, AppView, Icon } from '@/components/ui';
+import { AppSpinner } from '@/components/feedback';
+import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
 
 export interface ShareTrackingCardProps {
   deliveryOtp: string;

@@ -1,10 +1,10 @@
 import { useState } from 'react';
 
-import { getErrorMessage } from '@/lib/api/api-error';
-import { Alert } from '@/lib/native';
-import { useRouter } from '@/lib/navigation';
-import { useUpdateProfile } from '@/queries';
-import { logOut, useAuthStore } from '@/stores';
+import { getErrorMessage } from '@/utils/error';
+import { Alert } from '@/services/native/native';
+import { useRouter } from '@/services/navigation';
+import { useUpdateProfile } from '@/features/auth/api/use-auth-queries';
+import { logOut, useAuthStore } from '@/store';
 
 import { profileCreationSchema } from '../schema';
 
@@ -17,7 +17,6 @@ export function useOnboardingForm() {
   const [name, setName] = useState(user?.name ?? '');
   const phone = (user?.phone ?? '').replace(/\D/g, '').slice(-10);
   const [validationErrors, setValidationErrors] = useState<FieldErrors>({});
-  // Required consent: the account holder confirms they are 18 or older.
   const [isAdultConfirmed, setIsAdultConfirmed] = useState(false);
 
   const updateProfile = useUpdateProfile();

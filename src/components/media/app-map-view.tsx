@@ -1,0 +1,316 @@
+import React, {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ComponentPropsWithoutRef,
+  type ReactNode,
+  type Ref,
+} from 'react';
+import type { View } from 'react-native';
+import MapView, { Polyline, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
+import { useUniwind, withUniwind } from 'uniwind';
+
+import { DARK_MAP_STYLE } from '@/theme';
+import { cn } from '@/utils/cn';
+import type { GeoBounds } from '@/utils/geo';
+import type { StyleProp, ViewStyle } from '@/services/native/native';
+
+import { AppView } from '@/components/ui/app-view';
+import { PinTether, usePinTether, type MapTether } from './map-pin-tether';
+import {
+  AppMapCamera,
+  AppMapMarker,
+  AppMapPolyline,
+  AppMapUserLocation,
+  DEFAULT_PADDING,
+  isMapLayer,
+  renderMarker,
+  type AppMapCameraProps,
+  type AppMapCameraRef,
+  type AppMapCoordinate,
+  type AppMapMarkerProps,
+  type AppMapPolylineProps,
+  type AppMapViewRef,
+  type CameraPadding,
+} from './app-map-primitives';
+
+export {
+  AppMapCamera,
+  AppMapMarker,
+  AppMapPolyline,
+  AppMapUserLocation,
+  asMapLayer,
+  type AppMapCameraProps,
+  type AppMapCameraRef,
+  type AppMapCoordinate,
+  type AppMapMarkerProps,
+  type AppMapPolylineProps,
+  type AppMapViewRef,
+  type CameraPadding,
+  type MapTether,
+} from './app-map-primitives';
+
+const StyledMapView = withUniwind(MapView, { style: { fromClassName: 'className' } });
+
+const zoomFromDelta = (lngDelta: number) => Math.log2(360 / Math.max(lngDelta, 1e-6));
+const deltaFromZoom = (zoom: number) => 360 / 2 ** zoom;
+
+function boundsCorners([west, south, east, north]: GeoBounds): AppMapCoordinate[] {
+  return [
+    { latitude: south, longitude: west },
+    { latitude: north, longitude: east },
+  ];
+}
+
+function boundsRegion([west, south, east, north]: GeoBounds): Region {
+  return {
+    latitude: (south + north) / 2,
+    longitude: (west + east) / 2,
+    latitudeDelta: Math.max((north - south) * 1.4, 0.004),
+    longitudeDelta: Math.max((east - west) * 1.4, 0.004),
+  };
+}
+
+function toEdgePadding(padding?: CameraPadding) {
+  return {
+    top: padding?.top ?? DEFAULT_PADDING,
+    right: padding?.right ?? DEFAULT_PADDING,
+    bottom: padding?.bottom ?? DEFAULT_PADDING,
+    left: padding?.left ?? DEFAULT_PADDING,
+  };
+}
+
+function parseMapChildren(children: ReactNode) {
+  const markers: { key: string; props: AppMapMarkerProps }[] = [];
+  const polylines: { key: string; props: AppMapPolylineProps }[] = [];
+  let camera: AppMapCameraProps | undefined;
+  let cameraRef: Ref<AppMapCameraRef> | undefined;
+  let cameraKey = '';
+  let userLocation = false;
+  const layers: ReactNode[] = [];
+  const overlay: ReactNode[] = [];
+
+  React.Children.forEach(children, (child, idx) => {
+    if (!React.isValidElement(child)) {
+      if (child) overlay.push(child);
+      return;
+    }
+    if (child.type === AppMapMarker) {
+      markers.push({
+        key: child.key != null ? String(child.key) : `marker-${idx}`,
+        props: child.props as AppMapMarkerProps,
+      });
+    } else if (child.type === AppMapPolyline) {
+      polylines.push({
+        key: child.key != null ? String(child.key) : `polyline-${idx}`,
+        props: child.props as AppMapPolylineProps,
+      });
+    } else if (child.type === AppMapCamera) {
+      camera = child.props as AppMapCameraProps;
+      cameraRef = (child.props as { ref?: Ref<AppMapCameraRef> }).ref;
+      cameraKey = child.key != null ? String(child.key) : '';
+    } else if (child.type === AppMapUserLocation) {
+      userLocation = true;
+    } else if (isMapLayer(child.type)) {
+      layers.push(child);
+    } else {
+      overlay.push(child);
+    }
+  });
+
+  return { markers, polylines, camera, cameraRef, cameraKey, userLocation, layers, overlay };
+}
+
+export interface AppMapViewProps extends ComponentPropsWithoutRef<typeof View> {
+  className?: string;
+  style?: StyleProp<ViewStyle>;
+  compass?: boolean;
+  dragPan?: boolean;
+  touchZoom?: boolean;
+  touchRotate?: boolean;
+  touchPitch?: boolean;
+  onMapLoaded?: () => void;
+  onDidFinishLoadingMap?: () => void;
+  onRegionDidChange?: (event: { nativeEvent: { center: [number, number]; zoom: number } }) => void;
+  contentInset?: { top: number; bottom: number; left?: number; right?: number };
+  onMoveStart?: () => void;
+  onUserGesture?: () => void;
+  tether?: MapTether | null;
+  onMapClick?: (event: { coordinates: AppMapCoordinate }) => void;
+  children?: ReactNode;
+}
+
+export const AppMapView = forwardRef<AppMapViewRef, AppMapViewProps>(function AppMapView(
+  {
+    className,
+    style,
+    compass = true,
+    dragPan = true,
+    touchZoom = true,
+    touchRotate = true,
+    touchPitch = true,
+    onMapLoaded,
+    onDidFinishLoadingMap,
+    onRegionDidChange,
+    onMoveStart,
+    onUserGesture,
+    tether,
+    contentInset,
+    onMapClick,
+    children,
+    ...viewProps
+  },
+  ref,
+) {
+  const { theme } = useUniwind();
+  const mapRef = useRef<MapView>(null);
+  const readyRef = useRef(false);
+  const parsed = parseMapChildren(children);
+
+  const bounds = parsed.camera?.bounds ?? parsed.camera?.initialViewState?.bounds;
+  const padding = parsed.camera?.padding ?? parsed.camera?.initialViewState?.padding;
+  const boundsKey = bounds ? bounds.map((n) => n.toFixed(3)).join(',') : '';
+
+  const fit = (target: GeoBounds, pad?: CameraPadding, animated = true) => {
+    mapRef.current?.fitToCoordinates(boundsCorners(target), {
+      edgePadding: toEdgePadding(pad),
+      animated,
+    });
+  };
+
+  const paddingKey = JSON.stringify(padding ?? null);
+  useEffect(() => {
+    if (!bounds || !readyRef.current) return;
+    fit(bounds, padding, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boundsKey, paddingKey, parsed.cameraKey]);
+
+  const handleReady = () => {
+    readyRef.current = true;
+    if (bounds) fit(bounds, padding, false);
+    onMapLoaded?.();
+    onDidFinishLoadingMap?.();
+  };
+
+  const handleLayout = () => {
+    if (readyRef.current && bounds) fit(bounds, padding, false);
+  };
+
+  const initialCamera = parsed.camera;
+  const [initialRegion] = useState<Region | undefined>(() => {
+    if (bounds) return boundsRegion(bounds);
+    const center = initialCamera?.centerCoordinate
+      ? [initialCamera.centerCoordinate.longitude, initialCamera.centerCoordinate.latitude]
+      : initialCamera?.initialViewState?.center;
+    if (!center) return undefined;
+    const zoom = initialCamera?.zoomLevel ?? initialCamera?.initialViewState?.zoom ?? 14;
+    const delta = deltaFromZoom(zoom);
+    return {
+      latitude: center[1],
+      longitude: center[0],
+      latitudeDelta: delta,
+      longitudeDelta: delta,
+    };
+  });
+
+  const createCameraController = (): AppMapCameraRef => ({
+    setCameraPosition: async (config) => {
+      if (!config?.coordinates) return;
+      mapRef.current?.animateCamera(
+        { center: config.coordinates, zoom: config.zoom },
+        { duration: config.duration ?? 300 },
+      );
+    },
+    setStop: async ({ bounds: target, padding: pad }) => fit(target, pad, true),
+    easeTo: async ({ center, zoom, duration }) => {
+      mapRef.current?.animateCamera(
+        { center: { latitude: center[1], longitude: center[0] }, zoom: zoom ?? 15 },
+        { duration: duration ?? 500 },
+      );
+    },
+  });
+  useImperativeHandle(ref, createCameraController);
+  useImperativeHandle(parsed.cameraRef, createCameraController);
+
+  const { tetherRef, trackPan, finishPan } = usePinTether(Boolean(tether), onMoveStart);
+
+  const handleRegionComplete = (region: Region) => {
+    finishPan(region);
+    onRegionDidChange?.({
+      nativeEvent: {
+        center: [region.longitude, region.latitude],
+        zoom: zoomFromDelta(region.longitudeDelta),
+      },
+    });
+  };
+
+  return (
+    <AppView
+      className={cn('overflow-hidden', className)}
+      style={style}
+      onLayout={handleLayout}
+      onTouchStart={onUserGesture}
+      {...viewProps}
+    >
+      <StyledMapView
+        ref={mapRef}
+        provider={PROVIDER_GOOGLE}
+        customMapStyle={theme === 'dark' ? DARK_MAP_STYLE : undefined}
+        userInterfaceStyle={theme === 'dark' ? 'dark' : 'light'}
+        className="absolute inset-0"
+        initialRegion={initialRegion}
+        mapPadding={
+          contentInset
+            ? {
+                top: contentInset.top,
+                bottom: contentInset.bottom,
+                left: contentInset.left ?? 0,
+                right: contentInset.right ?? 0,
+              }
+            : undefined
+        }
+        showsUserLocation={parsed.userLocation}
+        showsMyLocationButton={false}
+        showsCompass={compass}
+        showsScale={false}
+        showsTraffic={false}
+        toolbarEnabled={false}
+        scrollEnabled={dragPan}
+        zoomEnabled={touchZoom}
+        rotateEnabled={touchRotate}
+        pitchEnabled={touchPitch}
+        onMapReady={handleReady}
+        onRegionChange={trackPan}
+        onRegionChangeComplete={handleRegionComplete}
+        onPress={
+          onMapClick
+            ? (event) => onMapClick({ coordinates: event.nativeEvent.coordinate })
+            : undefined
+        }
+      >
+        {tether ? <PinTether ref={tetherRef} tether={tether} /> : null}
+        {parsed.polylines.map(({ key, props: line }) => (
+          <Polyline
+            key={key}
+            coordinates={line.coordinates}
+            strokeColor={line.strokeColor}
+            strokeWidth={line.strokeWidth}
+            lineCap="round"
+            lineJoin="round"
+            lineDashPattern={line.dashed ? [8, 8] : undefined}
+          />
+        ))}
+        {parsed.markers.map(({ key, props: marker }) => renderMarker(key, marker))}
+        {parsed.layers}
+      </StyledMapView>
+
+      {parsed.overlay.length > 0 ? (
+        <AppView pointerEvents="box-none" className="absolute inset-0">
+          {parsed.overlay}
+        </AppView>
+      ) : null}
+    </AppView>
+  );
+});

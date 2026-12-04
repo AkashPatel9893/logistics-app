@@ -1,9 +1,9 @@
 import { useState } from 'react';
 
-import { getErrorMessage } from '@/lib/api/api-error';
-import { goBack, useRouter } from '@/lib/navigation';
-import { useProfileQuery, useUpdateProfileName } from '@/queries';
-import { useAuthStore } from '@/stores';
+import { getErrorMessage } from '@/utils/error';
+import { goBack, useRouter } from '@/services/navigation';
+import { useProfileQuery, useUpdateProfileName } from '@/features/auth';
+import { useAuthStore } from '@/store';
 
 export function useEditProfileForm() {
   const router = useRouter();

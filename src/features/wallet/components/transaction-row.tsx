@@ -1,7 +1,7 @@
 import { AppText, AppView } from '@/components/ui';
-import { cn } from '@/lib/cn';
-import { formatShortDate } from '@/lib/format';
-import type { WalletTransaction } from '@/lib/api/models';
+import { cn } from '@/utils/cn';
+import { formatShortDate } from '@/utils/format';
+import type { WalletTransaction } from '@/types/api-models';
 
 export function TransactionRow({ transaction }: { transaction: WalletTransaction }) {
   const isCredit = transaction.kind === 'credit';

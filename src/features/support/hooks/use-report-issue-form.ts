@@ -1,10 +1,10 @@
 import { useState } from 'react';
 
 import type { IconName } from '@/components/ui';
-import { getErrorMessage } from '@/lib/api/api-error';
-import type { Order, SupportCategory } from '@/lib/api/models';
-import { Alert } from '@/lib/native';
-import { useCreateSupportTicket } from '@/queries';
+import { getErrorMessage } from '@/utils/error';
+import type { Order, SupportCategory } from '@/types/api-models';
+import { Alert } from '@/services/native/native';
+import { useCreateSupportTicket } from '@/features/support/api/use-support-queries';
 
 export interface IssueOption {
   category: SupportCategory;

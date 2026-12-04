@@ -1,5 +1,7 @@
-import { AnimatedView, AppPressable, AppText, AppView, Icon } from '@/components/ui';
-import { DURATION, FadeIn, FadeOut } from '@/lib/motion';
+import { THEME_PALETTE } from '@/theme';
+import { AnimatedView } from '@/components/layout';
+import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { DURATION, FadeIn, FadeOut } from '@/theme/motion';
 
 export interface LocationOffBannerProps {
   reason: 'services-off' | 'permission';
@@ -36,7 +38,7 @@ export function LocationOffBanner({ reason, onPress }: LocationOffBannerProps) {
         className="flex-row items-center rounded-2xl border border-amber-500/30 bg-amber-50 px-3.5 py-3 dark:bg-amber-500/10"
       >
         <AppView center className="mr-3 size-9 rounded-full bg-amber-500/15">
-          <Icon name="location" size={18} color="#D97706" />
+          <Icon name="location" size={18} color={THEME_PALETTE.warningAmber} />
         </AppView>
         <AppView className="flex-1 pr-2">
           <AppText className="text-[14px] font-bold text-foreground">{copy.title}</AppText>

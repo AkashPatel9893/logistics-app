@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 
-import { getErrorMessage } from '@/lib/api/api-error';
-import { haptics } from '@/lib/haptics';
-import { goBack, useLocalSearchParams, useRouter } from '@/lib/navigation';
-import { useSendOtp, useVerifyOtp } from '@/queries';
-import { useAuthStore } from '@/stores';
+import { getErrorMessage } from '@/utils/error';
+import { haptics } from '@/services/native/haptics';
+import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
+import { useSendOtp, useVerifyOtp } from '@/features/auth/api/use-auth-queries';
+import { useAuthStore } from '@/store';
 
 const DEFAULT_OTP_LENGTH = 6;
 const DEFAULT_RESEND_SECONDS = 30;

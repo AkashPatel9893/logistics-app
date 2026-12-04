@@ -1,5 +1,6 @@
-import { AppImage, AppView } from '@/components/ui';
-import { useWindowDimensions } from '@/lib/native';
+import { AppImage } from '@/components/media';
+import { AppView } from '@/components/ui';
+import { useWindowDimensions } from '@/services/native/native';
 
 const HERO_TRUCK_IMAGE = require('@/assets/images/HeroTruck.webp');
 const HERO_BACKGROUND_IMAGE = require('@/assets/images/HeroBg.webp');
@@ -14,9 +15,6 @@ export function HeroBanner() {
     <AppView
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      // Cached as a GPU texture so it is not re-drawn every frame while the keyboard scrolls the
-      // screen. A cached layer clips to its bounds, so it is TRUCK_OVERHANG taller than the card
-      // and the truck overhangs the card's bottom edge inside that extra space.
       renderToHardwareTextureAndroid
       className="mx-4 mt-2"
       style={{ height: bannerHeight + TRUCK_OVERHANG }}

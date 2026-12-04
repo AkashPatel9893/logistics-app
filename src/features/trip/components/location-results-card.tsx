@@ -1,6 +1,8 @@
-import { AnimatedView, AppSpinner, AppView, Divider, EmptyState } from '@/components/ui';
+import { AppSpinner, EmptyState } from '@/components/feedback';
+import { AnimatedView } from '@/components/layout';
+import { AppView, Divider } from '@/components/ui';
 import { useLayoutTransition } from '@/hooks/use-layout-transition';
-import { fadeEnter, staggerDelay } from '@/lib/motion';
+import { fadeEnter, staggerDelay } from '@/theme/motion';
 
 import { type DisplayAddress } from '../hooks/use-address-search';
 import { LocationListItem } from './location-list-item';

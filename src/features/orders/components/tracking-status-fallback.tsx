@@ -1,14 +1,9 @@
 import type { ReactNode } from 'react';
 
-import {
-  AppText,
-  AppView,
-  Button,
-  FocusAwareStatusBar,
-  ScreenHeader,
-  Skeleton,
-} from '@/components/ui';
-import { getErrorMessage } from '@/lib/api/api-error';
+import { Skeleton } from '@/components/feedback';
+import { FocusAwareStatusBar, ScreenHeader } from '@/components/layout';
+import { AppText, AppView, Button } from '@/components/ui';
+import { getErrorMessage } from '@/utils/error';
 
 export function CenteredMessage({ children }: { children: ReactNode }) {
   return (

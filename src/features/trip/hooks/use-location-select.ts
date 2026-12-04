@@ -1,8 +1,8 @@
 import { useState } from 'react';
 
-import { distanceKm } from '@/lib/geo';
-import { useLocalSearchParams, useRouter } from '@/lib/navigation';
-import { draftStops, useAuthStore, useTripStore } from '@/stores';
+import { distanceKm } from '@/utils/geo';
+import { useLocalSearchParams, useRouter } from '@/services/navigation';
+import { draftStops, useAuthStore, useTripStore } from '@/store';
 
 import { type QuickAction } from '../components/search-quick-actions';
 import { useAddressSearch } from './use-address-search';

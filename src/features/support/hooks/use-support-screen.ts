@@ -1,10 +1,11 @@
 import { useState } from 'react';
 
-import type { Order } from '@/lib/api/models';
-import { openInAppBrowser } from '@/lib/browser';
-import { openExternalUrl } from '@/lib/native';
-import { useLocalSearchParams } from '@/lib/navigation';
-import { useOrder, useOrderHistory, useSupportInfo, useSupportTickets } from '@/queries';
+import type { Order } from '@/types/api-models';
+import { openInAppBrowser } from '@/services/navigation/browser';
+import { openExternalUrl } from '@/services/native/native';
+import { useLocalSearchParams } from '@/services/navigation';
+import { useOrder, useOrderHistory } from '@/features/orders';
+import { useSupportInfo, useSupportTickets } from '@/features/support/api/use-support-queries';
 
 export function useSupportScreen() {
   const { orderId } = useLocalSearchParams<{ orderId?: string }>();
@@ -53,7 +54,6 @@ export function useSupportScreen() {
     void openInAppBrowser(support.faqUrl);
   };
 
-  /** The help details, the order shown and the support requests, fetched again (pull to refresh). */
   const refetchAll = () =>
     Promise.all([
       supportQuery.refetch({ throwOnError: true }),

@@ -1,7 +1,8 @@
-import { AppImage, AppText, AppView, Icon } from '@/components/ui';
-import { useThemeColor } from '@/hooks/use-theme-color';
+import { AppImage } from '@/components/media';
+import { AppText, AppView, Icon } from '@/components/ui';
+import { useThemeColor } from '@/theme/use-theme-color';
 
-const HOME_FOOTER_SKYLINE = require('@/assets/images/home-footer-skyline.png');
+const HOME_FOOTER_SKYLINE = require('@/assets/images/home-footer-skyline.webp');
 const SKYLINE_ASPECT_RATIO = 1200 / 487;
 
 export function HomeFooter() {

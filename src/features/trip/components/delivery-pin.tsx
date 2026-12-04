@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
-import { AnimatedView, AppText, AppView, Icon } from '@/components/ui';
+import { AnimatedView } from '@/components/layout';
+import { AppText, AppView, Icon } from '@/components/ui';
 import {
   cancelAnimation,
   Easing,
@@ -12,7 +13,7 @@ import {
   withSequence,
   withSpring,
   withTiming,
-} from '@/lib/motion';
+} from '@/theme/motion';
 
 const LIFT = 14;
 const PULSE_MS = 1400;

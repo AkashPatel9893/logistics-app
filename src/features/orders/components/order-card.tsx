@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 
-import { AppPressable, AppText, AppView, Card, Icon, Skeleton } from '@/components/ui';
-import { VehicleImage } from '@/components/vehicle-image';
-import type { Order, OrderStatus } from '@/lib/api/models';
-import { cn } from '@/lib/cn';
-import { formatFare, formatOrderTime } from '@/lib/format';
+import { Skeleton } from '@/components/feedback';
+import { AppPressable, AppText, AppView, Card, Icon } from '@/components/ui';
+import { VehicleImage } from '@/components/media/vehicle-image';
+import type { Order, OrderStatus } from '@/types/api-models';
+import { cn } from '@/utils/cn';
+import { formatFare, formatOrderTime } from '@/utils/format';
 
 import { useOrderVehicle } from '../hooks/use-order-vehicle';
 import { ORDER_STAGE_LABEL } from '../order-stage-labels';

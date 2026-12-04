@@ -1,18 +1,15 @@
-import type { DisplayAddress } from '@/features/trip/hooks/use-address-search';
-import type { OfferBanner, VehicleType } from '@/lib/api/models';
-import { useRouter } from '@/lib/navigation';
-import { useTripStore } from '@/stores';
+import type { DisplayAddress } from '@/features/trip';
+import type { OfferBanner, VehicleType } from '@/types/api-models';
+import { useRouter } from '@/services/navigation';
+import { useTripStore } from '@/store';
 
 export interface UseHomeBookingOptions {
-  /** Current location couldn't be found, so the saved pickup may be stale. */
   isPickupUnavailable?: boolean;
 }
 
 export function useHomeBooking({ isPickupUnavailable = false }: UseHomeBookingOptions = {}) {
   const router = useRouter();
 
-  // Start a fresh draft. While location is unavailable, drop the stale saved
-  // pickup so the booking flow makes the user choose one.
   const startDraft = () => {
     const trip = useTripStore.getState();
     trip.resetDraft(false);
@@ -29,8 +26,6 @@ export function useHomeBooking({ isPickupUnavailable = false }: UseHomeBookingOp
   const selectRecentDrop = (drop: DisplayAddress) => {
     const trip = startDraft();
     trip.setDrop(drop.name, drop.location, drop.address);
-    // Booked here before: reuse the receiver and go straight to choosing a vehicle (they can
-    // still change it there). Without a known pickup or receiver, fill them in first.
     const { draft } = useTripStore.getState();
     if (drop.contactName && drop.contactPhone && draft.pickupRegion) {
       trip.setDropDetails({

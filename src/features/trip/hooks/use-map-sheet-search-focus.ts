@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 
 import type { AppTextInputInstance } from '@/components/ui';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
-import { Keyboard } from '@/lib/native';
+import { Keyboard } from '@/services/native/native';
 
 export function useMapSheetSearchFocus() {
   const keyboardHeight = useKeyboardHeight();

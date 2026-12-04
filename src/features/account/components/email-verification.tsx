@@ -1,5 +1,6 @@
-import { AnimatedView, AppText, AppView, Button, Icon, TextField } from '@/components/ui';
-import { DURATION, ENTER_EASE_OUT, FadeInDown } from '@/lib/motion';
+import { AnimatedView } from '@/components/layout';
+import { AppText, AppView, Button, Icon, TextField } from '@/components/ui';
+import { DURATION, ENTER_EASE_OUT, FadeInDown } from '@/theme/motion';
 
 import { useEmailVerification } from '../hooks/use-email-verification';
 

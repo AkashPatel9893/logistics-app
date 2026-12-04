@@ -1,7 +1,7 @@
 import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
-import type { TripDraft } from '@/stores';
+import type { TripDraft } from '@/store';
 
-import { placeLine } from '../place-line';
+import { placeLine } from '@/utils/place-line';
 import { StopBadge } from './stop-badge';
 
 export interface TripLocationsCardProps {

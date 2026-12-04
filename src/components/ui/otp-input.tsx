@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { cn } from '@/lib/cn';
-import { haptics } from '@/lib/haptics';
+import { cn } from '@/utils/cn';
+import { haptics } from '@/services/native/haptics';
 import {
   useAnimatedStyle,
   useReducedMotion,
@@ -9,9 +9,9 @@ import {
   withSequence,
   withSpring,
   withTiming,
-} from '@/lib/motion';
+} from '@/theme/motion';
 
-import { AnimatedView } from './animated-view';
+import { AnimatedView } from '@/components/layout/animated-view';
 import { AppPressable } from './app-pressable';
 import { AppText } from './app-text';
 import { AppTextInput, type AppTextInputInstance } from './app-text-input';

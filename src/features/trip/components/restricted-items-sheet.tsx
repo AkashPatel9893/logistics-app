@@ -1,5 +1,5 @@
 import { AppText, AppView } from '@/components/ui';
-import { BookingSheet } from '@/components/booking-sheet';
+import { BookingSheet } from '@/components/feedback/booking-sheet';
 
 export interface RestrictedItemsSheetProps {
   visible: boolean;

@@ -1,5 +1,7 @@
-import { DROP_PIN_COLOR, MapPin, PICKUP_PIN_COLOR } from '@/components/map-pin';
-import { AppView, Circle, Rect, Svg } from '@/components/ui';
+import { MAP_MARKER_PALETTE } from '@/theme';
+import { DROP_PIN_COLOR, MapPin, PICKUP_PIN_COLOR } from '@/components/media/map-pin';
+import { Circle, Rect, Svg } from '@/components/media';
+import { AppView } from '@/components/ui';
 
 export function PickupMarker() {
   return <MapPin color={PICKUP_PIN_COLOR} arrow="up" />;
@@ -9,17 +11,17 @@ export function DropMarker() {
   return <MapPin color={DROP_PIN_COLOR} arrow="down" />;
 }
 
-const BODY = '#FF5A1F';
-const DARK = '#23272F';
-const GLASS = '#9CC9F0';
+const BODY = MAP_MARKER_PALETTE.body;
+const DARK = MAP_MARKER_PALETTE.dark;
+const GLASS = MAP_MARKER_PALETTE.glass;
 
 function TruckTopDown() {
   return (
     <Svg width={22} height={38} viewBox="0 0 34 60">
-      <Rect x={0} y={8} width={5} height={12} rx={2.5} fill="#111111" />
-      <Rect x={29} y={8} width={5} height={12} rx={2.5} fill="#111111" />
-      <Rect x={0} y={40} width={5} height={12} rx={2.5} fill="#111111" />
-      <Rect x={29} y={40} width={5} height={12} rx={2.5} fill="#111111" />
+      <Rect x={0} y={8} width={5} height={12} rx={2.5} fill={MAP_MARKER_PALETTE.tire} />
+      <Rect x={29} y={8} width={5} height={12} rx={2.5} fill={MAP_MARKER_PALETTE.tire} />
+      <Rect x={0} y={40} width={5} height={12} rx={2.5} fill={MAP_MARKER_PALETTE.tire} />
+      <Rect x={29} y={40} width={5} height={12} rx={2.5} fill={MAP_MARKER_PALETTE.tire} />
 
       <Rect
         x={3}
@@ -28,10 +30,10 @@ function TruckTopDown() {
         height={36}
         rx={6}
         fill={DARK}
-        stroke="#FFFFFF"
+        stroke={MAP_MARKER_PALETTE.white}
         strokeWidth={2}
       />
-      <Rect x={8} y={29} width={18} height={26} rx={3} fill="#3A404B" />
+      <Rect x={8} y={29} width={18} height={26} rx={3} fill={MAP_MARKER_PALETTE.cargo} />
 
       <Rect
         x={3}
@@ -40,14 +42,14 @@ function TruckTopDown() {
         height={26}
         rx={8}
         fill={BODY}
-        stroke="#FFFFFF"
+        stroke={MAP_MARKER_PALETTE.white}
         strokeWidth={2}
       />
       <Rect x={7} y={8} width={20} height={8} rx={3} fill={GLASS} />
       <Rect x={9} y={21} width={16} height={4} rx={2} fill="rgba(255,255,255,0.35)" />
 
-      <Rect x={7} y={1} width={5} height={3} rx={1.5} fill="#FFE08A" />
-      <Rect x={22} y={1} width={5} height={3} rx={1.5} fill="#FFE08A" />
+      <Rect x={7} y={1} width={5} height={3} rx={1.5} fill={MAP_MARKER_PALETTE.headlight} />
+      <Rect x={22} y={1} width={5} height={3} rx={1.5} fill={MAP_MARKER_PALETTE.headlight} />
     </Svg>
   );
 }
@@ -62,7 +64,7 @@ function ScooterTopDown() {
         height={24}
         rx={6}
         fill={BODY}
-        stroke="#FFFFFF"
+        stroke={MAP_MARKER_PALETTE.white}
         strokeWidth={2}
       />
       <Rect
@@ -72,7 +74,7 @@ function ScooterTopDown() {
         height={40}
         rx={6}
         fill={DARK}
-        stroke="#FFFFFF"
+        stroke={MAP_MARKER_PALETTE.white}
         strokeWidth={1.5}
       />
       <Rect
@@ -81,14 +83,21 @@ function ScooterTopDown() {
         width={32}
         height={4}
         rx={2}
-        fill="#111111"
-        stroke="#FFFFFF"
+        fill={MAP_MARKER_PALETTE.tire}
+        stroke={MAP_MARKER_PALETTE.white}
         strokeWidth={1}
       />
-      <Rect x={5} y={18} width={24} height={14} rx={7} fill="#FFFFFF" />
-      <Rect x={7} y={18} width={20} height={12} rx={6} fill="#3B82F6" />
-      <Circle cx={17} cy={28} r={6} fill={BODY} stroke="#FFFFFF" strokeWidth={1.5} />
-      <Rect x={14.5} y={1} width={5} height={3} rx={1.5} fill="#FFE08A" />
+      <Rect x={5} y={18} width={24} height={14} rx={7} fill={MAP_MARKER_PALETTE.white} />
+      <Rect x={7} y={18} width={20} height={12} rx={6} fill={MAP_MARKER_PALETTE.riderJacket} />
+      <Circle
+        cx={17}
+        cy={28}
+        r={6}
+        fill={BODY}
+        stroke={MAP_MARKER_PALETTE.white}
+        strokeWidth={1.5}
+      />
+      <Rect x={14.5} y={1} width={5} height={3} rx={1.5} fill={MAP_MARKER_PALETTE.headlight} />
     </Svg>
   );
 }
@@ -96,9 +105,9 @@ function ScooterTopDown() {
 function AutoTopDown() {
   return (
     <Svg width={22} height={38} viewBox="0 0 34 60">
-      <Rect x={14.5} y={1} width={5} height={12} rx={2.5} fill="#111111" />
-      <Rect x={0} y={40} width={5} height={12} rx={2.5} fill="#111111" />
-      <Rect x={29} y={40} width={5} height={12} rx={2.5} fill="#111111" />
+      <Rect x={14.5} y={1} width={5} height={12} rx={2.5} fill={MAP_MARKER_PALETTE.tire} />
+      <Rect x={0} y={40} width={5} height={12} rx={2.5} fill={MAP_MARKER_PALETTE.tire} />
+      <Rect x={29} y={40} width={5} height={12} rx={2.5} fill={MAP_MARKER_PALETTE.tire} />
       <Rect
         x={6}
         y={8}
@@ -106,7 +115,7 @@ function AutoTopDown() {
         height={14}
         rx={6}
         fill={BODY}
-        stroke="#FFFFFF"
+        stroke={MAP_MARKER_PALETTE.white}
         strokeWidth={2}
       />
       <Rect x={10} y={12} width={14} height={5} rx={2} fill={GLASS} />
@@ -117,10 +126,10 @@ function AutoTopDown() {
         height={34}
         rx={6}
         fill={DARK}
-        stroke="#FFFFFF"
+        stroke={MAP_MARKER_PALETTE.white}
         strokeWidth={2}
       />
-      <Rect x={7} y={29} width={20} height={24} rx={3} fill="#3A404B" />
+      <Rect x={7} y={29} width={20} height={24} rx={3} fill={MAP_MARKER_PALETTE.cargo} />
     </Svg>
   );
 }
