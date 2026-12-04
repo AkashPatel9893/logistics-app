@@ -1,6 +1,6 @@
 import { Skeleton } from '@/components/feedback';
-import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
 import { VehicleImage } from '@/components/media/vehicle-image';
+import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
 import type { RideQuoteOption } from '@/types/api-models';
 import { cn } from '@/utils/cn';
 import { formatFare } from '@/utils/format';
@@ -8,30 +8,32 @@ import { formatFare } from '@/utils/format';
 export interface RideOptionRowProps {
   option: RideQuoteOption;
   isSelected: boolean;
-  isPrevious?: boolean;
   onPress: () => void;
 }
 
-function formatDescription(description: string) {
-  return description.replace(/^([\d.,]+\s?(?:kg|t))\s+capacity\b/i, 'Up to $1');
+function extractCapacity(description: string): string | null {
+  const match = description.match(/([\d.,]+\s?(?:kg|t))/i);
+  return match ? match[1] : null;
 }
 
-export function RideOptionRow({ option, isSelected, isPrevious, onPress }: RideOptionRowProps) {
-  const price = formatFare(option.breakdown.total);
+export function RideOptionRow({ option, isSelected, onPress }: RideOptionRowProps) {
+  const total = option.breakdown.total;
+  const price = formatFare(total);
+  const hasDiscount = Boolean(option.coupon?.valid && option.fare > total);
+  const originalPrice = hasDiscount ? formatFare(option.fare) : null;
+  const capacity = extractCapacity(option.description);
   const eta = [
     option.etaMinutes !== null && `${option.etaMinutes} min away`,
     option.tripMinutes !== null && `${option.tripMinutes} min trip`,
   ]
     .filter(Boolean)
     .join(' · ');
-  const description = formatDescription(option.description);
-  const featured = option.isRecommended;
+
   const label = [
-    featured && 'Recommended',
-    isPrevious && 'Your pick',
+    option.isRecommended && 'Best fit',
     option.name,
+    capacity && `up to ${capacity}`,
     price,
-    description,
     eta,
   ]
     .filter(Boolean)
@@ -40,82 +42,68 @@ export function RideOptionRow({ option, isSelected, isPrevious, onPress }: RideO
   return (
     <AppPressable
       onPress={onPress}
-      pressScale={0.985}
+      pressScale={0.99}
       accessibilityRole="radio"
       accessibilityLabel={label}
       accessibilityState={{ checked: isSelected }}
       className={cn(
-        'mb-3 flex-row items-center rounded-[20px] border-[1.5px] bg-surface px-3.5 shadow-card-subtle',
-        featured ? 'pt-9 pb-5' : 'py-3.5',
-        isSelected ? 'border-[2px] border-brand bg-brand-soft' : 'border-border',
+        'mx-4 flex-row items-center rounded-2xl border-[3px] bg-surface p-4',
+        isSelected ? 'border-brand' : 'border-transparent',
       )}
     >
-      {featured ? (
-        <AppView
-          row
-          className="absolute top-0 left-0 gap-1 rounded-tl-[18px] rounded-br-[14px] bg-brand px-3 py-1.5"
-        >
-          <Icon name="star" size={12} tone="brand-foreground" />
-          <AppText className="text-[12px] font-bold text-brand-foreground">Recommended</AppText>
-        </AppView>
-      ) : null}
-
-      <AppView
-        center
-        className={cn('mr-3.5', featured ? 'h-[92px] w-[120px]' : 'h-[64px] w-[84px]')}
-      >
+      <AppView center className="mr-3.5 h-[56px] w-[74px]">
         <VehicleImage
           imageUrl={option.imageUrl}
           code={option.vehicleCode}
-          style={featured ? { width: 120, height: 88 } : { width: 84, height: 60 }}
+          style={{ width: 72, height: 54 }}
         />
       </AppView>
 
-      <AppView className="flex-1 pr-3">
-        <AppView row className="items-center gap-2">
+      <AppView className="flex-1 pr-2">
+        <AppView row className="items-center gap-1.5">
           <AppText
             numberOfLines={1}
-            className={cn(
-              'shrink font-bold text-foreground',
-              featured ? 'text-[20px]' : 'text-[17px]',
-            )}
+            className="text-[17px] font-semibold tracking-[-0.2px] text-foreground"
           >
             {option.name}
           </AppText>
-          {isPrevious ? (
-            <AppView className="rounded-full bg-brand px-2 py-0.5">
-              <AppText className="text-[10.5px] font-bold text-brand-foreground">Your pick</AppText>
+          {capacity ? (
+            <AppView row className="items-center gap-0.5">
+              <Icon name="shippingbox.fill" size={11} tone="muted" />
+              <AppText className="text-[12px] font-normal text-muted">{capacity}</AppText>
             </AppView>
           ) : null}
         </AppView>
-        {description ? (
-          <AppText numberOfLines={1} className="mt-0.5 text-[13px] text-muted">
-            {description}
+
+        {eta ? (
+          <AppText numberOfLines={1} className="mt-0.5 text-[16px] font-normal text-muted">
+            {eta}
           </AppText>
         ) : null}
-        {eta ? (
-          <AppView row className="mt-1.5 gap-1.5">
-            <Icon name="clock" size={14} tone="muted" />
-            <AppText className="text-[13px] font-medium text-muted">{eta}</AppText>
+
+        {option.isRecommended ? (
+          <AppView row className="mt-1.5 items-center">
+            <AppView row className="items-center gap-1 rounded-[6px] bg-brand px-2 py-0.5">
+              <Icon name="star.fill" size={9.5} tone="brand-foreground" />
+              <AppText className="text-[11px] font-semibold text-brand-foreground">
+                Best fit
+              </AppText>
+            </AppView>
           </AppView>
         ) : null}
       </AppView>
 
-      <AppView className="items-end">
-        <AppText
-          className={cn(
-            'font-bold tabular-nums',
-            featured ? 'text-[28px]' : 'text-[24px]',
-            isSelected ? 'text-brand' : 'text-foreground',
-          )}
-        >
-          {price}
-        </AppText>
-        {isSelected ? (
-          <AppView row className="mt-1 items-center gap-1">
-            <Icon name="checkmark.circle.fill" size={14} tone="brand" />
-            <AppText className="text-[11.5px] font-bold text-brand">Selected</AppText>
-          </AppView>
+      <AppView className="items-end self-start pt-0.5">
+        <AppView row className="items-center gap-1">
+          {hasDiscount ? <Icon name="tag.fill" size={13} tone="brand" /> : null}
+          <AppText className="text-[18px] font-medium tracking-[-0.2px] tabular-nums text-foreground">
+            {price}
+          </AppText>
+        </AppView>
+        {originalPrice ? (
+          <AppText className="mt-0.5 text-[12.5px] font-normal tabular-nums text-muted line-through">
+            {originalPrice}
+          </AppText>
         ) : null}
       </AppView>
     </AppPressable>
@@ -124,20 +112,15 @@ export function RideOptionRow({ option, isSelected, isPrevious, onPress }: RideO
 
 export function RideOptionsSkeleton() {
   return (
-    <AppView>
+    <AppView className="px-4">
       {[0, 1, 2, 3].map((key) => (
-        <AppView
-          key={key}
-          row
-          className="mb-3 rounded-[20px] border-[1.5px] border-border px-3.5 py-3.5"
-        >
-          <Skeleton className="mr-3.5 h-[60px] w-[84px] rounded-2xl" />
-          <AppView className="flex-1 gap-2 pr-3">
+        <AppView key={key} row className="my-1 items-center rounded-2xl px-3 py-3">
+          <Skeleton className="mr-3.5 h-[52px] w-[74px] rounded-xl" />
+          <AppView className="flex-1 gap-2 pr-2">
             <Skeleton className="h-4 w-28 rounded-md" />
-            <Skeleton className="h-3 w-40 rounded-md" />
-            <Skeleton className="h-3 w-16 rounded-md" />
+            <Skeleton className="h-3 w-24 rounded-md" />
           </AppView>
-          <Skeleton className="h-6 w-14 rounded-md" />
+          <Skeleton className="h-5 w-14 rounded-md" />
         </AppView>
       ))}
     </AppView>

@@ -1,4 +1,12 @@
 import { useEffect, type ReactNode } from 'react';
+import {
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+  PlusJakartaSans_800ExtraBold,
+  useFonts,
+} from '@expo-google-fonts/plus-jakarta-sans';
 
 import { AppAlertHost, AppBottomSheetProvider, OfflineBanner } from '@/components/feedback';
 import { AppKeyboardProvider, AppSafeAreaProvider } from '@/components/layout';
@@ -77,9 +85,21 @@ function RootNavigator() {
 }
 
 export function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+    PlusJakartaSans_800ExtraBold,
+  });
+
   useEffect(() => {
-    requestAnimationFrame(hideSplashUnlessHeld);
-  }, []);
+    if (fontsLoaded || fontError) {
+      requestAnimationFrame(hideSplashUnlessHeld);
+    }
+  }, [fontsLoaded, fontError]);
+
+  if (!fontsLoaded && !fontError) return null;
 
   return (
     <Providers>

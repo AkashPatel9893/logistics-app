@@ -1,4 +1,9 @@
-import { DROP_PIN_COLOR, MapPin as PinShape, PICKUP_PIN_COLOR } from '@/components/media/map-pin';
+import {
+  DROP_PIN_COLOR,
+  MapPin as PinShape,
+  PICKUP_PIN_COLOR,
+  StopPin,
+} from '@/components/media/map-pin';
 import { FocusAwareStatusBar } from '@/components/layout';
 import { AppMapCamera, AppMapMarker, AppMapPolyline, AppMapView } from '@/components/media';
 import { AppPressable, AppText, AppView, Button, Icon } from '@/components/ui';
@@ -9,18 +14,21 @@ import { useAppRules } from '@/features/trip/api/use-catalog-queries';
 import { draftStops, useAuthStore, useTripStore } from '@/store';
 
 import { FloatingStopsCard } from '../components/floating-stops-card';
-import { StopBadge } from '../components/stop-badge';
 import { useDraftStopsLifecycle } from '../hooks/use-draft-stops-lifecycle';
 import { useStopsRouteMap } from '../hooks/use-stops-route-map';
 
-function MapPin({ kind, number }: { kind: 'pickup' | 'stop' | 'final'; number?: number }) {
+function MapPin({
+  kind,
+  number,
+  color,
+}: {
+  kind: 'pickup' | 'stop' | 'final';
+  number?: number;
+  color: string;
+}) {
   if (kind === 'pickup') return <PinShape color={PICKUP_PIN_COLOR} arrow="up" />;
   if (kind === 'final') return <PinShape color={DROP_PIN_COLOR} arrow="down" />;
-  return (
-    <AppView className="rounded-full border-2 border-white">
-      <StopBadge kind={kind} number={number} />
-    </AppView>
-  );
+  return <StopPin number={number ?? 1} color={color} />;
 }
 
 export function AddStopsScreen() {
@@ -82,7 +90,7 @@ export function AddStopsScreen() {
             coordinate={p.point}
             tracksViewChanges={trackMarkers}
           >
-            <MapPin kind={p.kind} number={p.number} />
+            <MapPin kind={p.kind} number={p.number} color={routeColor} />
           </AppMapMarker>
         ))}
       </AppMapView>

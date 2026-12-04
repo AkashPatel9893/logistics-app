@@ -1,3 +1,4 @@
+export * from './animated-route-polyline';
 export * from './app-image';
 export * from './app-map-view';
 export * from './app-svg';

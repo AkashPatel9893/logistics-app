@@ -22,6 +22,34 @@ const VARIANT_CLASSES: Record<TextVariant, string> = {
   code: 'rounded bg-surface-muted p-1 font-mono text-xs text-foreground-secondary',
 };
 
-export function AppText({ variant = 'body', className, ...props }: AppTextProps) {
-  return <Text className={cn(VARIANT_CLASSES[variant], className)} {...props} />;
+const WEIGHT_FONT_MAP: Record<string, string> = {
+  'font-black': 'PlusJakartaSans_800ExtraBold',
+  'font-extrabold': 'PlusJakartaSans_800ExtraBold',
+  'font-bold': 'PlusJakartaSans_700Bold',
+  'font-semibold': 'PlusJakartaSans_600SemiBold',
+  'font-medium': 'PlusJakartaSans_500Medium',
+  'font-normal': 'PlusJakartaSans_400Regular',
+};
+
+export function resolveSansFontFamily(classes: string): string | undefined {
+  if (/\bfont-mono\b/.test(classes)) return undefined;
+  let fontFamily = 'PlusJakartaSans_400Regular';
+  for (const token of classes.split(/\s+/)) {
+    const mapped = WEIGHT_FONT_MAP[token];
+    if (mapped) fontFamily = mapped;
+  }
+  return fontFamily;
+}
+
+export function AppText({ variant = 'body', className, style, ...props }: AppTextProps) {
+  const mergedClasses = cn(VARIANT_CLASSES[variant], className);
+  const fontFamily = variant === 'code' ? undefined : resolveSansFontFamily(mergedClasses);
+
+  return (
+    <Text
+      className={mergedClasses}
+      style={fontFamily ? [{ fontFamily, fontWeight: 'normal' }, style] : style}
+      {...props}
+    />
+  );
 }
