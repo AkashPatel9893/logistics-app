@@ -2,6 +2,7 @@ import { AnimatedView, AppScrollView, FocusAwareStatusBar } from '@/components/l
 import { AppPressable, AppText, AppView, Button, Icon } from '@/components/ui';
 import { TripStatusStrip } from '@/features/orders';
 import { useLayoutTransition } from '@/hooks/use-layout-transition';
+import { useNow } from '@/hooks/use-now';
 import { useWindowDimensions } from '@/services/native/native';
 import { goBack, useRouter } from '@/services/navigation';
 import { DURATION, FadeIn, staggerDelay } from '@/theme/motion';
@@ -20,6 +21,7 @@ export function TripConfirmationScreen() {
   const router = useRouter();
   const { height: windowHeight } = useWindowDimensions();
   const layoutTransition = useLayoutTransition();
+  const now = useNow(60_000);
   const { draft, maxDrops, quote, options, selected, selectVehicle, setPriority } =
     useVehicleOptionsQuote();
 
@@ -119,6 +121,7 @@ export function TripConfirmationScreen() {
                 <RideOptionRow
                   option={option}
                   isSelected={selected?.vehicleId === option.vehicleId}
+                  now={now}
                   onPress={() => selectVehicle(option.vehicleId)}
                 />
               </AnimatedView>

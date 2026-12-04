@@ -8,6 +8,7 @@ import { formatFare } from '@/utils/format';
 export interface RideOptionRowProps {
   option: RideQuoteOption;
   isSelected: boolean;
+  now: number;
   onPress: () => void;
 }
 
@@ -16,18 +17,33 @@ function extractCapacity(description: string): string | null {
   return match ? match[1] : null;
 }
 
-export function RideOptionRow({ option, isSelected, onPress }: RideOptionRowProps) {
+function formatClockTime(timestampMs: number): string {
+  const date = new Date(timestampMs);
+  const hours24 = date.getHours();
+  const period = hours24 >= 12 ? 'PM' : 'AM';
+  const hours12 = hours24 % 12 || 12;
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${hours12}:${minutes} ${period}`;
+}
+
+export function RideOptionRow({ option, isSelected, now, onPress }: RideOptionRowProps) {
   const total = option.breakdown.total;
   const price = formatFare(total);
   const hasDiscount = Boolean(option.coupon?.valid && option.fare > total);
   const originalPrice = hasDiscount ? formatFare(option.fare) : null;
   const capacity = extractCapacity(option.description);
-  const eta = [
-    option.etaMinutes !== null && `${option.etaMinutes} min away`,
-    option.tripMinutes !== null && `${option.tripMinutes} min trip`,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+
+  const eta = (() => {
+    if (option.tripMinutes !== null) {
+      const dropClock = formatClockTime(
+        now + ((option.etaMinutes ?? 0) + option.tripMinutes) * 60_000,
+      );
+      if (option.etaMinutes !== null) return `${dropClock} · ${option.etaMinutes} min away`;
+      return `${dropClock} · ${option.tripMinutes} min`;
+    }
+    if (option.etaMinutes !== null) return `${option.etaMinutes} min`;
+    return '';
+  })();
 
   const label = [
     option.isRecommended && 'Best fit',
@@ -76,7 +92,7 @@ export function RideOptionRow({ option, isSelected, onPress }: RideOptionRowProp
         </AppView>
 
         {eta ? (
-          <AppText numberOfLines={1} className="mt-0.5 text-[16px] font-normal text-muted">
+          <AppText numberOfLines={1} className="mt-0.5 text-[14px] font-normal">
             {eta}
           </AppText>
         ) : null}
