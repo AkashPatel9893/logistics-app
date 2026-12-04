@@ -3,6 +3,9 @@ import { useEffect, type ReactNode } from 'react';
 
 import { ApiError } from '@/utils/error';
 import { AppState, Platform, type AppStateStatus } from '@/services/native/native';
+import { setupQueryOnlineManager } from '@/services/network';
+
+setupQueryOnlineManager();
 
 const MAX_RETRIES = 2;
 

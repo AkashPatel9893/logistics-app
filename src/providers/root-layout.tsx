@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 
-import { AppAlertHost, AppBottomSheetProvider } from '@/components/feedback';
+import { AppAlertHost, AppBottomSheetProvider, OfflineBanner } from '@/components/feedback';
 import { AppKeyboardProvider, AppSafeAreaProvider } from '@/components/layout';
 import { useThemeConfig } from '@/theme';
 import { PushNotificationHost } from '@/providers/push-notification-host';
@@ -33,6 +33,7 @@ function Providers({ children }: { children: ReactNode }) {
                 <LocationPromptHost />
                 <PushNotificationHost />
                 <AppAlertHost />
+                <OfflineBanner />
               </APIProvider>
             </ThemeProvider>
           </AppBottomSheetProvider>

@@ -1,8 +1,15 @@
 # AGENTS.md — Contributor & LLM Rulebook (`logistics-app`)
 
-Read `ARCHITECTURE.md` before creating or moving files.
+## Context Routing (Read On Demand)
 
-## Quick Rules
+- **Full architecture & placement tree:** [ARCHITECTURE.md](./ARCHITECTURE.md)
+- **Shared UI & theme catalog (check before creating UI):** [src/components/CATALOG.md](./src/components/CATALOG.md)
+- **Architecture Decision Records (do not undo without a new ADR):** `docs/adr/`
+- **Local module manuals:**
+  - Before changing `src/features/trip/`, read [src/features/trip/AGENTS.md](./src/features/trip/AGENTS.md).
+  - Before changing `src/features/orders/`, read [src/features/orders/AGENTS.md](./src/features/orders/AGENTS.md).
+
+## Non-Negotiable Rules
 
 - **Routes (`src/app/`):** Thin ~3-5 line re-exports ONLY. No hooks, state, styling, or API calls.
 - **Unidirectional imports:** `app -> providers/features -> components/theme/hooks/store/services -> constants/utils/types`.
@@ -12,7 +19,17 @@ Read `ARCHITECTURE.md` before creating or moving files.
 - **Real data only:** Never fabricate or show misleading fallback data. Use real backend responses and handle loading, empty, and error states honestly.
 - **Typing & hygiene:** Strict TypeScript (zero `any`, zero `@ts-ignore`), semantic theme tokens from `@/theme` (zero hex literals in `features/`), `__DEV__`-gated `logger` from `@/utils/logger` (zero bare `console.*`), `kebab-case` filenames, max 400 LOC per `.tsx` file.
 
-## Mandatory Verification Gate (Exit Code 0 Required)
+## Dependencies & Release Classification
+
+- **Human approval required** before adding or upgrading any package in `package.json`.
+- **Classify every dependency/config change:**
+  - **JS-only:** Compatible with existing native binary (OTA-safe).
+  - **Native-runtime-affecting:** Touches `android/`, `ios/`, `app.config.ts` plugins, or native modules → requires a new dev/production binary before verification or release.
+
+## Verification & Evidence Policy
+
+- **Never hide skipped checks:** Report explicitly what passed, what failed, and what was not run (e.g., device/emulator QA). "Not run" is never "passed."
+- **Mandatory static gate (enforced by `.husky/pre-commit` & `.husky/pre-push`):**
 
 ```bash
 pnpm run arch:check:strict
