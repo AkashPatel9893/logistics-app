@@ -1,6 +1,7 @@
 import { BookingSheet, SheetOption } from '@/components/feedback/booking-sheet';
-import { AppText, AppView, Button, XMarkIcon } from '@/components/ui';
+import { AppText, AppView, Button } from '@/components/ui';
 import type { OrderStopProgress } from '@/types/api-models';
+import { formatFare } from '@/utils/format';
 
 export interface BookingCancelledSheetProps {
   visible: boolean;
@@ -9,27 +10,45 @@ export interface BookingCancelledSheetProps {
   fee: number | null;
 }
 
+function DetailRow({ label, value }: { label: string; value: string }) {
+  return (
+    <AppView row className="items-center justify-between gap-4 py-3">
+      <AppText className="text-[14px] text-muted">{label}</AppText>
+      <AppText
+        numberOfLines={1}
+        ellipsizeMode="middle"
+        selectable
+        className="shrink text-right text-[14px] font-semibold text-foreground"
+      >
+        {value}
+      </AppText>
+    </AppView>
+  );
+}
+
+/**
+ * After a cancellation: the title says what happened, the subtitle says whether it cost anything,
+ * and a grey card lists the booking number and the charge. One "Done" button closes it.
+ */
 export function BookingCancelledSheet({
   visible,
   onClose,
   orderNumber,
   fee,
 }: BookingCancelledSheetProps) {
+  const charge = fee ? formatFare(fee) : null;
   return (
     <BookingSheet
       visible={visible}
       onClose={onClose}
       title="Booking cancelled"
-      footer={<Button label="Okay" className="h-14" onPress={onClose} />}
+      subtitle={charge ? `A ${charge} cancellation charge applies` : 'No charge applies'}
+      footer={<Button label="Done" className="h-14" onPress={onClose} />}
     >
-      <AppView className="items-center pb-2">
-        <AppView center className="size-16 rounded-full bg-danger/10">
-          <XMarkIcon size={30} tone="danger" />
-        </AppView>
-        <AppText className="mt-3 text-center text-[14px] leading-[20px] text-muted">
-          Your booking #{orderNumber} has been cancelled.
-          {fee ? ` A cancellation charge of ₹${fee} applies.` : ' No charge applies.'}
-        </AppText>
+      <AppView className="mb-1 rounded-2xl bg-grouped px-4">
+        <DetailRow label="Booking" value={`#${orderNumber}`} />
+        <AppView className="h-px bg-divider" />
+        <DetailRow label="Cancellation charge" value={charge ?? 'None'} />
       </AppView>
     </BookingSheet>
   );
