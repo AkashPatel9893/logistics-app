@@ -57,7 +57,7 @@ const LOWER_LAYERS = new Set([
 ]);
 
 const IMPORT_RE =
-  /(?:import|export)\s+(?:type\s+)?(?:[\s\S]*?\s+from\s+)?['"]([^'"]+)['"]|require\(\s*['"]([^'"]+)['"]\s*\)/gm;
+  /(?:import|export)\s+(?:type\s+)?(?:[^'";]*?\s+from\s+)?['"]([^'"]+)['"]|require\(\s*['"]([^'"]+)['"]\s*\)/gm;
 const RN_NAMED_IMPORT_RE = /import\s+(?!type\s)\{([^}]+)\}\s+from\s+['"]react-native['"]/gm;
 const HEX_COLOR_RE =
   /['"`](#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8}))['"`]/g;

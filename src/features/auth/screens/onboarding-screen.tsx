@@ -1,87 +1,150 @@
-import { AnimatedView, AppKeyboardAwareScrollView, FocusAwareStatusBar } from '@/components/layout';
-import { AppText, AppView, Button, Icon, LiquidGlassBackButton, TextField } from '@/components/ui';
+import { useState } from 'react';
+
+import {
+  AnimatedView,
+  AppKeyboardAvoidingView,
+  AppScrollView,
+  FocusAwareStatusBar,
+} from '@/components/layout';
+import { AppText, AppView, Icon, TextField } from '@/components/ui';
+import { haptics } from '@/services/native/haptics';
+import { useRouter } from '@/services/navigation';
 import { enterFromBelow } from '@/theme/motion';
 
 import { AgeConfirmationCheckbox } from '../components/age-confirmation-checkbox';
+import { AuthStepFooter } from '../components/auth-step-footer';
 import { useOnboardingForm } from '../hooks/use-onboarding-form';
 
-function CountryCode() {
-  return (
-    <AppView row className="mr-2.5 border-r border-border pr-2.5">
-      <Icon name="phone" size={16} tone="icon-subtle" />
-      <AppText className="ml-1.5 text-[14px] font-bold text-foreground-secondary">+91</AppText>
-    </AppView>
-  );
-}
+type OnboardingStep = 'name' | 'terms';
 
 export function OnboardingScreen() {
+  const router = useRouter();
   const form = useOnboardingForm();
+  const [step, setStep] = useState<OnboardingStep>('name');
+
+  const openLegal = (doc: 'terms' | 'privacy') => {
+    haptics.tap();
+    router.push({ pathname: '/legal', params: { doc } });
+  };
+
+  const isNameValid = form.name.trim().length >= 2;
+  const formattedPhone = `+91 ${form.phone.slice(0, 5)} ${form.phone.slice(5)}`;
+
+  const handleNextFromName = () => {
+    if (!isNameValid) return;
+    setStep('terms');
+  };
 
   return (
-    <AppView className="flex-1 bg-background">
+    <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
-      <AppKeyboardAwareScrollView
-        bottomOffset={280}
-        className="flex-1 pt-safe-offset-2"
-        contentContainerClassName="px-6 pb-12"
-      >
-        <AppView className="mb-4 min-h-[48px] justify-center">
-          <LiquidGlassBackButton onPress={form.handleSignOut} />
-        </AppView>
+      <AppKeyboardAvoidingView className="flex-1 pb-safe">
+        <AppScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerClassName="flex-grow px-6 pt-8 pb-6"
+        >
+          {step === 'name' ? (
+            <AnimatedView key="name-step" entering={enterFromBelow(0)}>
+              <AppText
+                accessibilityRole="header"
+                className="text-[24px] font-bold leading-8 tracking-tight text-foreground"
+              >
+                {"What's your name?"}
+              </AppText>
+              <AppText className="mt-2 text-[14px] leading-5 text-muted">
+                Let us know how to address you and coordinate your pickups and deliveries.
+              </AppText>
 
-        <AnimatedView entering={enterFromBelow(0)} className="mb-6 mt-2">
-          <AppText className="text-[28px] font-bold leading-8 tracking-tight text-foreground">
-            Complete your profile
-          </AppText>
-          <AppText className="mt-1.5 text-[14px] leading-5 text-muted">
-            Set up your account details before heading to the dashboard.
-          </AppText>
-        </AnimatedView>
+              <AppView className="mt-6">
+                <TextField
+                  variant="outlined"
+                  value={form.name}
+                  onChangeText={form.handleNameChange}
+                  placeholder="Enter your full name"
+                  accessibilityLabel="Full name"
+                  autoCapitalize="words"
+                  autoComplete="name"
+                  autoCorrect={false}
+                  autoFocus
+                  returnKeyType="next"
+                  onSubmitEditing={handleNextFromName}
+                  error={form.validationErrors.name}
+                  inputClassName="text-[16px]"
+                />
+              </AppView>
+            </AnimatedView>
+          ) : (
+            <AnimatedView key="terms-step" entering={enterFromBelow(0)}>
+              <AppView center className="mb-5 size-14 rounded-2xl bg-brand-soft">
+                <Icon name="file-text" size={26} tone="brand" />
+              </AppView>
 
-        <AnimatedView entering={enterFromBelow(1)} className="mt-2 gap-4">
-          <TextField
-            variant="outlined"
-            label="Full Name"
-            required
-            value={form.name}
-            onChangeText={form.handleNameChange}
-            placeholder="e.g. John Doe"
-            autoCapitalize="words"
-            autoComplete="name"
-            autoCorrect={false}
-            error={form.validationErrors.name}
-            leading={<Icon name="person" size={18} tone="icon-subtle" />}
-            inputClassName="ml-3"
-          />
-          <TextField
-            variant="outlined"
-            label="Phone Number"
-            value={form.phone}
-            editable={false}
-            accessibilityHint="Verified number, cannot be changed"
-            error={form.validationErrors.phone}
-            hint="This is the number you signed in with. Couriers will call it for pickup & delivery."
-            leading={<CountryCode />}
-          />
-          <AgeConfirmationCheckbox
-            checked={form.isAdultConfirmed}
-            onToggle={form.toggleAdultConfirmed}
-          />
-        </AnimatedView>
+              <AppText
+                accessibilityRole="header"
+                className="text-[24px] font-bold leading-8 tracking-tight text-foreground"
+              >
+                {"Review Ryno's Terms & Privacy Notice"}
+              </AppText>
 
-        <AnimatedView entering={enterFromBelow(2)} className="mt-8">
-          <Button
-            label={form.isLoading ? 'Creating Profile...' : 'Complete Profile & Continue'}
-            onPress={form.handleSubmit}
-            disabled={!form.isFormValid}
+              <AppView
+                row
+                className="mt-4 items-center gap-2 self-start rounded-full border border-border bg-surface-muted px-3.5 py-1.5"
+              >
+                <Icon name="phone" size={14} tone="icon-subtle" />
+                <AppText className="text-[13px] font-semibold text-foreground-secondary">
+                  {formattedPhone}
+                </AppText>
+              </AppView>
+
+              <AppView className="mt-6 rounded-2xl border border-border bg-surface p-4">
+                <AgeConfirmationCheckbox
+                  checked={form.isAdultConfirmed}
+                  onToggle={form.toggleAdultConfirmed}
+                />
+                <AppText className="mt-3 text-[12px] leading-5 text-muted">
+                  By checking the box, you confirm you are at least 18 years of age, agree to
+                  Ryno&apos;s{' '}
+                  <AppText
+                    onPress={() => openLegal('terms')}
+                    accessibilityRole="link"
+                    className="font-semibold text-brand underline"
+                  >
+                    Terms of Service
+                  </AppText>
+                  , and acknowledge our{' '}
+                  <AppText
+                    onPress={() => openLegal('privacy')}
+                    accessibilityRole="link"
+                    className="font-semibold text-brand underline"
+                  >
+                    Privacy Policy
+                  </AppText>
+                  .
+                </AppText>
+              </AppView>
+            </AnimatedView>
+          )}
+        </AppScrollView>
+
+        {step === 'name' ? (
+          <AuthStepFooter
+            onBack={form.handleSignOut}
+            backAccessibilityLabel="Switch account"
+            nextLabel="Next"
+            onNext={handleNextFromName}
+            nextDisabled={!isNameValid}
+          />
+        ) : (
+          <AuthStepFooter
+            onBack={() => setStep('name')}
+            backAccessibilityLabel="Back to name"
+            nextLabel="Continue"
+            onNext={form.handleSubmit}
+            nextDisabled={!form.isFormValid}
             loading={form.isLoading}
-            textClassName="font-bold"
           />
-          <AppText className="mt-3 px-4 text-center text-[12px] text-subtle">
-            By proceeding, you agree to our Terms of Service & Privacy Policy.
-          </AppText>
-        </AnimatedView>
-      </AppKeyboardAwareScrollView>
+        )}
+      </AppKeyboardAvoidingView>
     </AppView>
   );
 }

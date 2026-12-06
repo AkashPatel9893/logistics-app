@@ -1,59 +1,98 @@
-import { AnimatedView, AppKeyboardAwareScrollView, FocusAwareStatusBar } from '@/components/layout';
-import { AppText, AppView, Button, TextField } from '@/components/ui';
+import { useCallback } from 'react';
+
+import {
+  AnimatedView,
+  AppKeyboardAvoidingView,
+  AppScrollView,
+  FocusAwareStatusBar,
+} from '@/components/layout';
+import { AppText, AppView, TextField } from '@/components/ui';
+import { useRouter } from '@/services/navigation';
 import { enterFromBelow } from '@/theme/motion';
 
-import { HeroBanner } from '../components/hero-banner';
+import { AuthStepFooter } from '../components/auth-step-footer';
+import { LoginHero } from '../components/login-hero';
 import { useLoginForm } from '../hooks/use-login-form';
 
 export function LoginScreen() {
   const form = useLoginForm();
+  const router = useRouter();
+
+  const handleBackToWelcome = useCallback(() => {
+    router.replace('/welcome');
+  }, [router]);
 
   return (
-    <AppView className="flex-1 bg-canvas">
-      <FocusAwareStatusBar />
-      <AppKeyboardAwareScrollView bottomOffset={144} className="flex-1 pt-safe">
-        <HeroBanner />
+    <AppView className="flex-1 bg-background">
+      <FocusAwareStatusBar style="light" />
+      <AppKeyboardAvoidingView className="flex-1 pb-safe">
+        <AppScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerClassName="flex-grow pb-6"
+        >
+          <LoginHero />
 
-        <AppView className="px-6 pb-16 pt-2.5">
-          <AnimatedView entering={enterFromBelow(0)}>
-            <AppText className="text-2xl font-bold text-foreground">Lets get started</AppText>
-            <AppText className="mt-1 text-sm font-normal text-muted">
-              Login/ Signup with Mobile
+          <AnimatedView
+            entering={enterFromBelow(0)}
+            className="z-20 mx-4 -mt-8 rounded-3xl border border-border/70 bg-surface p-5 shadow-hero-card"
+          >
+            <AppText
+              accessibilityRole="header"
+              className="text-[24px] font-bold leading-8 tracking-tight text-foreground"
+            >
+              Enter your mobile number
             </AppText>
-          </AnimatedView>
+            <AppText className="mt-1 text-[14px] leading-5 text-muted">
+              We’ll text you a code to sign in.
+            </AppText>
 
-          <AnimatedView entering={enterFromBelow(1)}>
-            <TextField
-              variant="outlined"
-              value={form.phone}
-              onChangeText={form.handlePhoneChange}
-              placeholder="00000 00000"
-              accessibilityLabel="Mobile number"
-              keyboardType="number-pad"
-              autoComplete="tel"
-              textContentType="telephoneNumber"
-              leading={
-                <AppText className="mr-3 text-[16px] font-bold text-foreground">+91</AppText>
-              }
-              returnKeyType="done"
-              onSubmitEditing={form.handleContinue}
-              error={form.validationError ?? undefined}
-              className="mt-4"
-              inputClassName="text-[16px]"
-            />
+            <AppView className="mt-5">
+              <AppView row className="items-start gap-2.5">
+                <AppView
+                  row
+                  center
+                  className="h-[52px] gap-1.5 rounded-xl border border-border bg-surface-muted px-3.5"
+                >
+                  <AppText className="text-[16px]">🇮🇳</AppText>
+                  <AppText className="text-[15px] font-semibold text-foreground">+91</AppText>
+                </AppView>
 
-            <AppView className="mt-4">
-              <Button
-                label={form.isLoading ? 'Sending code...' : 'Continue'}
-                onPress={form.handleContinue}
-                disabled={!form.isPhoneValid}
-                loading={form.isLoading}
-                textClassName="font-bold"
-              />
+                <AppView className="flex-1">
+                  <TextField
+                    variant="outlined"
+                    value={form.phone}
+                    onChangeText={form.handlePhoneChange}
+                    placeholder="Mobile number"
+                    accessibilityLabel="Mobile number"
+                    keyboardType="number-pad"
+                    textContentType="telephoneNumber"
+                    autoComplete="tel"
+                    autoFocus
+                    returnKeyType="done"
+                    onSubmitEditing={form.handleContinue}
+                    error={form.validationError ?? undefined}
+                    inputClassName="text-[16px]"
+                  />
+                </AppView>
+              </AppView>
+
+              <AppText className="mt-5 text-[13px] leading-5 text-muted">
+                By proceeding, you consent to receive SMS messages from Ryno for verification and
+                delivery updates. Standard messaging rates may apply.
+              </AppText>
             </AppView>
           </AnimatedView>
-        </AppView>
-      </AppKeyboardAwareScrollView>
+        </AppScrollView>
+
+        <AuthStepFooter
+          onBack={handleBackToWelcome}
+          backAccessibilityLabel="Back to introduction"
+          nextLabel="Next"
+          onNext={form.handleContinue}
+          nextDisabled={!form.isPhoneValid}
+          loading={form.isLoading}
+        />
+      </AppKeyboardAvoidingView>
     </AppView>
   );
 }

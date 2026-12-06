@@ -1,15 +1,14 @@
-import { AnimatedView, AppKeyboardAwareScrollView, FocusAwareStatusBar } from '@/components/layout';
 import {
-  AppPressable,
-  AppText,
-  AppView,
-  Button,
-  LiquidGlassBackButton,
-  OtpInput,
-} from '@/components/ui';
+  AnimatedView,
+  AppKeyboardAvoidingView,
+  AppScrollView,
+  FocusAwareStatusBar,
+} from '@/components/layout';
+import { AppPressable, AppText, AppView, OtpInput } from '@/components/ui';
 import { haptics } from '@/services/native/haptics';
 import { enterFromBelow, FadeIn, FadeOut } from '@/theme/motion';
 
+import { AuthStepFooter } from '../components/auth-step-footer';
 import { useOtpVerification } from '../hooks/use-otp-verification';
 
 interface ResendCodeProps {
@@ -20,11 +19,10 @@ interface ResendCodeProps {
 
 function ResendCode({ secondsLeft, isResending, onResend }: ResendCodeProps) {
   return (
-    <AppView row className="mt-4 justify-center">
-      <AppText className="text-xs text-muted">{"Didn't receive code? "}</AppText>
+    <AppView className="mt-5">
       {secondsLeft > 0 ? (
-        <AppText className="text-xs font-semibold tabular-nums text-brand">
-          Resend in 00:{String(secondsLeft).padStart(2, '0')}
+        <AppText className="text-[13px] font-medium tabular-nums text-muted">
+          Resend code via SMS in 00:{String(secondsLeft).padStart(2, '0')}
         </AppText>
       ) : (
         <AppPressable
@@ -33,10 +31,12 @@ function ResendCode({ secondsLeft, isResending, onResend }: ResendCodeProps) {
             onResend();
           }}
           disabled={isResending}
-          accessibilityLabel="Resend OTP"
+          accessibilityRole="button"
+          accessibilityLabel="Resend code via SMS"
+          className="self-start py-1"
         >
-          <AppText className="text-xs font-bold text-foreground underline">
-            {isResending ? 'Sending...' : 'Resend OTP'}
+          <AppText className="text-[14px] font-semibold text-brand">
+            {isResending ? 'Sending code...' : 'Resend code via SMS'}
           </AppText>
         </AppPressable>
       )}
@@ -47,72 +47,66 @@ function ResendCode({ secondsLeft, isResending, onResend }: ResendCodeProps) {
 export function OtpVerificationScreen() {
   const otp = useOtpVerification();
   const hasError = otp.validationError !== null;
+  const formattedPhone = `+91 ${otp.phone.slice(0, 5)} ${otp.phone.slice(5)}`;
 
   return (
-    <AppView className="flex-1 bg-canvas">
+    <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
-      <AppKeyboardAwareScrollView
-        bottomOffset={100}
-        className="flex-1 pt-safe"
-        contentContainerClassName="px-6 pt-3 pb-6"
-      >
-        <AppView row className="min-h-[54px] gap-3">
-          <LiquidGlassBackButton onPress={otp.navigateBack} />
-          <AppText accessibilityRole="header" className="text-[24px] font-bold text-foreground">
-            Verify OTP
-          </AppText>
-        </AppView>
-
-        <AnimatedView entering={enterFromBelow(0)} className="mt-3">
-          <AppText className="text-[16px] text-muted">
-            {`We've sent a ${otp.otpLength}-digit code to `}
-            <AppText className="font-bold text-foreground">
-              +91 {otp.phone.slice(0, 5)} {otp.phone.slice(5)}
+      <AppKeyboardAvoidingView className="flex-1 pb-safe">
+        <AppScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerClassName="flex-grow px-6 pt-8 pb-6"
+        >
+          <AnimatedView entering={enterFromBelow(0)}>
+            <AppText
+              accessibilityRole="header"
+              className="text-[24px] font-bold leading-8 tracking-tight text-foreground"
+            >
+              Verify your phone number
             </AppText>
-          </AppText>
-        </AnimatedView>
+            <AppText className="mt-2 text-[14px] leading-5 text-muted">
+              {`Enter the ${otp.otpLength}-digit code sent to you at `}
+              <AppText className="font-semibold text-foreground">{formattedPhone}</AppText>.
+            </AppText>
+          </AnimatedView>
 
-        <AnimatedView entering={enterFromBelow(1)} className="mt-6">
-          <OtpInput
-            length={otp.otpLength}
-            value={otp.code}
-            onChange={otp.handleCodeChange}
-            onComplete={otp.handleVerify}
-            hasError={hasError}
-            shakeKey={otp.shakeKey}
-          />
-          <AppView className="min-h-[18px] items-center justify-center">
-            {otp.validationError ? (
-              <AnimatedView entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)}>
-                <AppText className="text-[14px] font-medium text-error">
-                  {otp.validationError}
-                </AppText>
-              </AnimatedView>
-            ) : null}
-          </AppView>
-          <ResendCode
-            secondsLeft={otp.secondsLeft}
-            isResending={otp.isResending}
-            onResend={otp.handleResend}
-          />
-        </AnimatedView>
+          <AnimatedView entering={enterFromBelow(1)} className="mt-6">
+            <OtpInput
+              length={otp.otpLength}
+              value={otp.code}
+              onChange={otp.handleCodeChange}
+              onComplete={otp.handleVerify}
+              hasError={hasError}
+              shakeKey={otp.shakeKey}
+            />
 
-        <AnimatedView entering={enterFromBelow(2)} className="mt-6">
-          <Button
-            label={otp.isVerifying ? 'Verifying...' : 'Verify & Proceed'}
-            onPress={() => otp.handleVerify()}
-            disabled={otp.code.length < otp.otpLength}
-            loading={otp.isVerifying}
-            textClassName="font-bold"
-          />
-          <AppPressable
-            onPress={otp.navigateBack}
-            className="mt-4 items-center justify-center py-3"
-          >
-            <AppText className="text-sm font-medium text-muted">Edit Mobile Number</AppText>
-          </AppPressable>
-        </AnimatedView>
-      </AppKeyboardAwareScrollView>
+            <AppView className="mt-2 min-h-[20px] justify-center">
+              {otp.validationError ? (
+                <AnimatedView entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)}>
+                  <AppText className="text-[13px] font-medium text-error">
+                    {otp.validationError}
+                  </AppText>
+                </AnimatedView>
+              ) : null}
+            </AppView>
+
+            <ResendCode
+              secondsLeft={otp.secondsLeft}
+              isResending={otp.isResending}
+              onResend={otp.handleResend}
+            />
+          </AnimatedView>
+        </AppScrollView>
+
+        <AuthStepFooter
+          onBack={otp.navigateBack}
+          backAccessibilityLabel="Edit mobile number"
+          nextLabel="Next"
+          onNext={() => otp.handleVerify()}
+          nextDisabled={otp.code.length < otp.otpLength}
+          loading={otp.isVerifying}
+        />
+      </AppKeyboardAvoidingView>
     </AppView>
   );
 }

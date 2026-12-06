@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import {
   PlusJakartaSans_400Regular,
   PlusJakartaSans_500Medium,
@@ -10,13 +10,14 @@ import {
 
 import { AppAlertHost, AppBottomSheetProvider, OfflineBanner } from '@/components/feedback';
 import { AppKeyboardProvider, AppSafeAreaProvider } from '@/components/layout';
+import { AppView } from '@/components/ui';
 import { useThemeConfig } from '@/theme';
 import { PushNotificationHost } from '@/providers/push-notification-host';
+import { SplashHandoff } from '@/providers/splash-handoff';
 import { LocationPromptHost } from '@/features/trip/location-prompt';
 import { useScreenTransitions } from '@/hooks/use-stack-animation';
 import { useThemeColor } from '@/theme/use-theme-color';
 import { GestureHandlerRootView } from '@/services/native/gesture';
-import { hideSplash } from '@/services/native/splash';
 import { Stack, ThemeProvider } from '@/services/navigation';
 import { APIProvider } from '@/providers/query-provider';
 import { hydrateAuth } from '@/store';
@@ -29,12 +30,6 @@ hydrateAuth();
 
 function Providers({ children }: { children: ReactNode }) {
   const navigationTheme = useThemeConfig();
-
-  // Fonts are loaded once this mounts: drop the native splash after the first frame, no animation.
-  useEffect(() => {
-    const frame = requestAnimationFrame(hideSplash);
-    return () => cancelAnimationFrame(frame);
-  }, []);
 
   return (
     <GestureHandlerRootView className="flex-1">
@@ -85,6 +80,7 @@ function RootNavigator() {
       <Stack.Screen name="support-ticket" />
       <Stack.Screen name="edit-profile" />
       <Stack.Screen name="saved-addresses" />
+      <Stack.Screen name="legal" options={{ animation: transitions.modal }} />
       <Stack.Screen name="track/[token]" options={{ animation: transitions.modal }} />
     </Stack>
   );
@@ -99,11 +95,17 @@ export function RootLayout() {
     PlusJakartaSans_800ExtraBold,
   });
 
-  if (!fontsLoaded && !fontError) return null;
+  const ready = fontsLoaded || Boolean(fontError);
 
+  // The splash cover is on top from the first render; the app mounts under it once fonts are in.
   return (
-    <Providers>
-      <RootNavigator />
-    </Providers>
+    <AppView className="flex-1 bg-background">
+      {ready ? (
+        <Providers>
+          <RootNavigator />
+        </Providers>
+      ) : null}
+      <SplashHandoff ready={ready} />
+    </AppView>
   );
 }

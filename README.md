@@ -89,10 +89,25 @@ What was built and tested in this app. The open task list for all three apps is
   heading (`GlidingDriverMarker` in `tracking-map.tsx`). It is wrapped with `asMapLayer`:
   AppMapView draws only direct `AppMapMarker` children and marked layers inside the map, and any
   other child as an overlay outside it (where it showed nothing until 2 December).
-- **Launch splash:** `expo-splash-screen` (plugin in `app.config.ts`, app background colour) keeps
-  the native splash up until the first screen has drawn (`src/services/native/splash.ts`, hidden from the root
-  layout after the first frame, at most 4 s; no animated logo after it). Without it the app showed a blank screen for 2–3 s after the splash.
-  Changing the splash needs a native rebuild.
+- **Login (phone number):** `features/auth/screens/login-screen.tsx` opens with the same orange
+  hero as Home (`components/login-hero.tsx`: "Welcome to Ryno", "Send anything, anywhere today."
+  and the truck) and the phone form in a white card overlapping its bottom edge, like Home's
+  booking card. The status bar is light over the orange.
+- **Intro (first launch):** `features/auth/screens/welcome-screen.tsx`, three steps with Skip, a
+  pill page indicator and Next / Get started. The steps are stacked and driven by one timed
+  `position` value (not a scroll view), so two steps never show at once: the leaving one blurs
+  (`filter: blur`), shrinks a touch and fades out, then the next sharpens out of a heavy blur,
+  artwork first and copy a beat later. A swipe scrubs the same blend and settles on release; it
+  auto-advances every 3.5 s (looping back without flashing the middle step) unless reduce motion
+  is on. Where the platform ignores the blur filter it is a plain fade.
+- **Launch splash:** `expo-splash-screen` (plugin in `app.config.ts`, app background colour) shows
+  the native splash at launch. `src/services/native/splash.ts`, imported first in `app/_layout.tsx`,
+  releases it as soon as JS starts with a 200 ms fade. Don't hold it longer: while it is held
+  expo-splash-screen stops the app window drawing, and on Android that showed a black screen
+  between the splash and the first screen. `providers/splash-handoff.tsx` then keeps a plain
+  app-background cover on top while fonts load and the first screen mounts, and fades it out.
+  Keep the fade, too: with an instant exit nothing draws until React mounts and the black comes
+  back. Changing the native splash needs a native rebuild.
 - **Booking redesign (11–12 November):** checked on the Android emulator only. Still to do: place
   one test order with a goods type and check it on AWS and in the CMS; fix the first quote failing
   right after an app restart; check iOS and dark mode; check the live trip screen and cancel flow
