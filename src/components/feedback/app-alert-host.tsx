@@ -1,20 +1,23 @@
 import { Modal, Pressable } from 'react-native';
 
+import { AnimatedView } from '@/components/layout/animated-view';
 import {
   closeAppAlert,
   useCurrentAppAlert,
   type AppAlertButton,
 } from '@/services/native/app-alert';
-import { cn } from '@/utils/cn';
+import { DIALOG_ENTER } from '@/theme/motion';
 
+import { AppPressable } from '@/components/ui/app-pressable';
 import { AppText } from '@/components/ui/app-text';
 import { AppView } from '@/components/ui/app-view';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/ui/icon';
 
-const PROBLEM =
-  /could ?n[o']t|can ?n[o']t|unable|fail|error|invalid|denied|not |no internet|offline|expired|required|too (many|far|soon)|wrong|missing|blocked/i;
-
+/**
+ * The app's alert, like Uber's dialogs: a white card with a left-aligned title and message, then
+ * full-width buttons stacked with the main action on top (black, or red when it destroys
+ * something) and Cancel underneath as a quiet text button. No icon; the words carry it.
+ */
 export function AppAlertHost() {
   const alert = useCurrentAppAlert();
   if (!alert) return null;
@@ -22,11 +25,9 @@ export function AppAlertHost() {
   const { buttons, options } = alert;
   const cancel = buttons.find((b) => b.style === 'cancel');
   const actions = buttons.filter((b) => b !== cancel);
-  const isProblem = buttons.some((b) => b.style === 'destructive') || PROBLEM.test(alert.title);
-  const stacked = buttons.length > 2;
-  const ordered = stacked
-    ? [...actions, ...(cancel ? [cancel] : [])]
-    : [...(cancel ? [cancel] : []), ...actions];
+  // Main action first (the last one given, as with the native alert), then the rest, Cancel last.
+  const ordered = [...actions].reverse();
+  if (cancel) ordered.push(cancel);
   const primary = actions[actions.length - 1];
 
   const press = (button: AppAlertButton) => {
@@ -47,49 +48,58 @@ export function AppAlertHost() {
         accessibilityLabel="Close"
         className="flex-1 items-center justify-center bg-black/50 px-6"
       >
-        {/* Inner Pressable stops taps on the card from closing it. */}
-        <Pressable
-          onPress={() => {}}
-          accessibilityRole="alert"
-          className="w-full max-w-[400px] rounded-3xl bg-surface p-6 shadow-lg"
-        >
-          {isProblem ? (
-            <AppView className="mb-4 size-12 items-center justify-center rounded-full bg-danger/10">
-              <Icon name="exclamationmark.bubble.fill" size={22} tone="danger" />
-            </AppView>
-          ) : null}
-          <AppText className="text-[19px] font-extrabold leading-[24px] text-foreground">
-            {alert.title}
-          </AppText>
-          {alert.message ? (
-            <AppText className="mt-2 text-[15px] leading-[22px] text-muted">
-              {alert.message}
+        <AnimatedView entering={DIALOG_ENTER} className="w-full max-w-[360px]">
+          {/* Inner Pressable stops taps on the card from closing it. */}
+          <Pressable
+            onPress={() => {}}
+            accessibilityRole="alert"
+            className="rounded-3xl bg-surface px-6 pb-4 pt-6"
+          >
+            <AppText className="text-[22px] font-bold leading-[28px] text-foreground">
+              {alert.title}
             </AppText>
-          ) : null}
-          <AppView className={cn('mt-6 gap-2.5', stacked ? '' : 'flex-row')}>
-            {ordered.map((button, index) => (
-              <Button
-                key={`${button.text ?? 'OK'}-${index}`}
-                label={button.text ?? 'OK'}
-                size="md"
-                variant={
-                  button.style === 'destructive'
-                    ? 'destructive'
-                    : button === cancel
-                      ? 'secondary'
-                      : button === primary
-                        ? 'brand'
-                        : 'outline'
+            {alert.message ? (
+              <AppText className="mt-2 text-[16px] leading-[22px] text-muted">
+                {alert.message}
+              </AppText>
+            ) : null}
+            <AppView className="mt-6 gap-2">
+              {ordered.map((button, index) => {
+                const key = `${button.text ?? 'OK'}-${index}`;
+                if (button === cancel) {
+                  return (
+                    <AppPressable
+                      key={key}
+                      onPress={() => press(button)}
+                      accessibilityRole="button"
+                      className="h-12 items-center justify-center rounded-2xl active:bg-surface-muted"
+                    >
+                      <AppText className="text-[16px] font-semibold text-foreground">
+                        {button.text ?? 'Cancel'}
+                      </AppText>
+                    </AppPressable>
+                  );
                 }
-                className={cn(
-                  stacked ? 'w-full' : 'flex-1',
-                  button.style !== 'destructive' && button === primary && 'rounded-2xl',
-                )}
-                onPress={() => press(button)}
-              />
-            ))}
-          </AppView>
-        </Pressable>
+                return (
+                  <Button
+                    key={key}
+                    label={button.text ?? 'OK'}
+                    size="md"
+                    variant={
+                      button.style === 'destructive'
+                        ? 'destructive'
+                        : button === primary
+                          ? 'brand'
+                          : 'secondary'
+                    }
+                    textClassName="text-[16px]"
+                    onPress={() => press(button)}
+                  />
+                );
+              })}
+            </AppView>
+          </Pressable>
+        </AnimatedView>
       </Pressable>
     </Modal>
   );

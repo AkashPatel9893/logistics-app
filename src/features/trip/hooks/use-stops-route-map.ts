@@ -4,10 +4,10 @@ import type { AppMapCameraRef } from '@/components/media';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { computeBounds, type GeoPoint } from '@/utils/geo';
 import { useIsFocused } from '@/services/navigation';
-import { useRoadRoute } from '@/features/trip/api/use-route-queries';
+import { useRoadRoute } from '@/queries/use-road-route';
 import type { DraftStop } from '@/store';
 
-const BOUNDS_MARGIN_DEG = 0.0015;
+const BOUNDS_MARGIN_DEG = 0.0005;
 const ROUTE_REQUEST_DEBOUNCE_MS = 600;
 
 export interface RouteStopPoint {
@@ -50,8 +50,8 @@ export function useStopsRouteMap(
   const mapPadding = {
     top: topOverlay + 56,
     bottom: bottomOverlay + 28,
-    left: 48,
-    right: 48,
+    left: 24,
+    right: 24,
   };
 
   const cameraRef = useRef<AppMapCameraRef>(null);

@@ -99,7 +99,7 @@ function OtpCell({ char, isActive, isCursorVisible, hasError }: OtpCellProps) {
     >
       {isFilled ? (
         <AppText
-          className={cn('text-[26px] font-bold', hasError ? 'text-error' : 'text-foreground')}
+          className={cn('text-[28px] font-bold', hasError ? 'text-error' : 'text-foreground')}
         >
           {char}
         </AppText>

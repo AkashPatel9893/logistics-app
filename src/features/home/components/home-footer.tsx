@@ -4,23 +4,33 @@ import { useThemeColor } from '@/theme/use-theme-color';
 
 const HOME_FOOTER_SKYLINE = require('@/assets/images/home-footer-skyline.webp');
 const SKYLINE_ASPECT_RATIO = 1200 / 487;
+const FOOTER_TEXT_STYLE = { includeFontPadding: false, paddingRight: 2 } as const;
 
 export function HomeFooter() {
   const skylineTint = useThemeColor('subtle');
 
   return (
     <AppView className="mt-10">
-      {/* A quiet sign-off: big, tight, muted type that reads as part of the page, not a heading. */}
+      {/* A sign-off in two tones: a faint first line, a stronger second line with the heart, in
+          heavy, tight type so it has character without shouting. */}
       <AppView className="mb-3 px-5">
-        <AppText className="text-[40px] font-bold leading-[42px] tracking-[-1.6px] text-subtle">
+        {/* Each line gets its full glyph height (a 42 px line clipped the caps and the "y"
+            descender on Android); the negative margin keeps the two lines visually tight. */}
+        <AppText
+          className="text-[44px] font-extrabold leading-[56px] tracking-[-1.8px] text-icon-faint"
+          style={FOOTER_TEXT_STYLE}
+        >
           Proudly made
         </AppText>
-        <AppView row className="items-center">
-          <AppText className="text-[40px] font-bold leading-[42px] tracking-[-1.6px] text-subtle">
+        <AppView row className="-mt-3 items-center">
+          <AppText
+            className="text-[44px] font-extrabold leading-[56px] tracking-[-1.8px] text-muted"
+            style={FOOTER_TEXT_STYLE}
+          >
             in India
           </AppText>
-          <AppView className="ml-2 -rotate-12">
-            <Icon name="heart.fill" size={30} tone="brand" />
+          <AppView className="ml-2.5 -rotate-12">
+            <Icon name="heart.fill" size={34} tone="brand" />
           </AppView>
         </AppView>
       </AppView>

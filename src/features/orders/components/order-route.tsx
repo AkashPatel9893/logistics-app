@@ -1,5 +1,5 @@
-import { THEME_PALETTE } from '@/theme';
-import { AppText, AppView, Icon } from '@/components/ui';
+import { PinGlyph } from '@/components/media/map-pin';
+import { AppText, AppView } from '@/components/ui';
 import type { Order } from '@/types/api-models';
 import { cn } from '@/utils/cn';
 
@@ -46,20 +46,13 @@ function StopBadge({ kind, number }: { kind: StopKind; number?: number }) {
   if (kind === 'stop') {
     return (
       <AppView center className="size-6 rounded-full bg-slate-600">
-        <AppText className="text-[11px] font-bold text-white">{number}</AppText>
+        <AppText className="text-[12px] font-bold text-white">{number}</AppText>
       </AppView>
     );
   }
   return (
-    <AppView
-      center
-      className={cn('size-6 rounded-full', kind === 'pickup' ? 'bg-emerald-500' : 'bg-rose-500')}
-    >
-      <Icon
-        name={kind === 'pickup' ? 'arrow.up' : 'arrow.down'}
-        size={12}
-        color={THEME_PALETTE.white}
-      />
+    <AppView center className="size-6">
+      <PinGlyph kind={kind === 'pickup' ? 'pickup' : 'drop'} size={22} />
     </AppView>
   );
 }
@@ -92,18 +85,18 @@ export function OrderRoute({ order, compact = false, collapseStops = false }: Or
                 {stop.place || (stop.kind === 'pickup' ? 'Pickup' : 'Drop')}
               </AppText>
               {stop.who ? (
-                <AppText numberOfLines={1} className="mt-0.5 text-[12.5px] text-muted">
+                <AppText numberOfLines={1} className="mt-0.5 text-[12px] text-muted">
                   {stop.who}
                 </AppText>
               ) : null}
               {stop.note && !compact ? (
-                <AppText className="mt-0.5 text-[12.5px] italic leading-[17px] text-muted">
+                <AppText className="mt-0.5 text-[12px] italic leading-[17px] text-muted">
                   “{stop.note}”
                 </AppText>
               ) : null}
               {collapseStops && index === 0 && middleCount > 0 ? (
                 <AppView className="mt-2 self-start rounded-full bg-brand-soft px-2 py-0.5">
-                  <AppText className="text-[10.5px] font-bold uppercase tracking-wide text-brand-strong">
+                  <AppText className="text-[12px] font-bold uppercase tracking-wide text-brand-strong">
                     {middleCount} {middleCount === 1 ? 'stop' : 'stops'}
                   </AppText>
                 </AppView>

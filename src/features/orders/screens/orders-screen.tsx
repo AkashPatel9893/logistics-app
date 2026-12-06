@@ -1,13 +1,13 @@
 import { useFloatingTabBarInset } from '@/components/layout/floating-tab-bar';
 import { AppRefreshControl, EmptyState } from '@/components/feedback';
 import { AnimatedView, AppFlatList, AppScrollView, FocusAwareStatusBar } from '@/components/layout';
-import { AppPressable, AppText, AppView } from '@/components/ui';
+import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
 import type { Order } from '@/types/api-models';
-import { listItemEnter } from '@/theme/motion';
+import { fadeEnter } from '@/theme/motion';
 import { useRouter } from '@/services/navigation';
 
 import { useActiveRidesInset } from '../components/active-rides-dock';
-import { OrderCard, OrderCardSkeleton } from '../components/order-card';
+import { OrderHistoryRow, OrderHistoryRowSkeleton } from '../components/order-history-row';
 import { RebookButton } from '../components/rebook-button';
 import { useOrderHistoryRows } from '../hooks/use-order-history-rows';
 import { canRebook, useRebook } from '../hooks/use-rebook';
@@ -36,7 +36,7 @@ function OrdersListFooter({
           disabled={isFetchingNextPage}
           className="min-h-11 items-center justify-center py-3"
         >
-          <AppText className="font-bold text-brand">
+          <AppText className="font-semibold text-foreground">
             {isFetchingNextPage ? 'Loading…' : 'Load older orders'}
           </AppText>
         </AppPressable>
@@ -47,6 +47,32 @@ function OrdersListFooter({
         </AppText>
       ) : null}
     </>
+  );
+}
+
+/** "In progress" with nothing running: a card that sends you to book one. */
+function NoActiveOrderCard({ onBook }: { onBook: () => void }) {
+  return (
+    <AppPressable
+      onPress={onBook}
+      pressScale={0.98}
+      accessibilityRole="button"
+      accessibilityLabel="No deliveries in progress. Book a delivery"
+      className="flex-row items-center rounded-3xl border border-border/60 bg-surface p-3 shadow-card-subtle"
+    >
+      <AppView center className="mr-3.5 size-[56px] rounded-2xl bg-brand-soft">
+        <Icon name="box.truck" size={24} tone="brand" />
+      </AppView>
+      <AppView className="flex-1">
+        <AppText className="text-[16px] font-bold text-foreground">
+          No deliveries in progress
+        </AppText>
+        <AppView row className="mt-0.5 items-center gap-1">
+          <AppText className="text-[14px] font-medium text-muted">Book a delivery</AppText>
+          <Icon name="arrow.right" size={14} tone="muted" />
+        </AppView>
+      </AppView>
+    </AppPressable>
   );
 }
 
@@ -81,7 +107,7 @@ export function OrdersScreen() {
         >
           <AppText
             accessibilityRole="header"
-            className="mb-5 text-[32px] font-extrabold tracking-tight text-foreground"
+            className="mb-5 text-[36px] font-bold tracking-tight text-foreground"
           >
             Orders
           </AppText>
@@ -96,65 +122,81 @@ export function OrdersScreen() {
           </AppView>
         </AppScrollView>
       ) : (
-        <AppFlatList
-          data={rows}
-          keyExtractor={(item) => item.id}
-          getItemType={(item) => item.kind}
-          contentContainerClassName="px-5 pt-4"
-          contentContainerStyle={{ paddingBottom: tabBarInset + 24 + activeRidesInset }}
-          refreshControl={
-            <AppRefreshControl
-              refreshing={ordersQuery.isRefetching}
-              onRefresh={() => {
-                void ordersQuery.refetch();
-              }}
-            />
-          }
-          ListHeaderComponent={
-            <AppText
-              accessibilityRole="header"
-              className="mb-5 text-[32px] font-extrabold tracking-tight text-foreground"
-            >
-              Orders
-            </AppText>
-          }
-          renderItem={({ item }) => {
-            switch (item.kind) {
-              case 'section':
-                return (
-                  <AppText
-                    accessibilityRole="header"
-                    className={
-                      item.isPast
-                        ? 'mb-3 mt-3 text-[18px] font-bold text-foreground'
-                        : 'mb-3 text-[18px] font-bold text-foreground'
-                    }
-                  >
-                    {item.title}
-                  </AppText>
-                );
-              case 'skeleton':
-                return <OrderCardSkeleton />;
-              case 'empty-all':
-                return null;
-              case 'empty-past':
-                return (
-                  <EmptyState
-                    illustration="orders"
-                    compact
-                    title="No past orders yet"
-                    subtitle="Completed and cancelled trips will show up here."
-                  />
-                );
-              case 'order':
-                return (
-                  <AnimatedView
-                    entering={listItemEnter(item.index)}
-                    className={!item.isPast ? 'mb-0' : undefined}
-                  >
-                    <OrderCard
+        // One fade for the whole list when the orders arrive (skeletons → rows), instead of each
+        // row sliding in on its own, which split the day cards into strips while they animated.
+        <AnimatedView
+          key={ordersQuery.isPending ? 'loading' : 'ready'}
+          entering={fadeEnter()}
+          className="flex-1"
+        >
+          <AppFlatList
+            data={rows}
+            keyExtractor={(item) => item.id}
+            getItemType={(item) => item.kind}
+            contentContainerClassName="px-5 pt-4"
+            contentContainerStyle={{ paddingBottom: tabBarInset + 24 + activeRidesInset }}
+            refreshControl={
+              <AppRefreshControl
+                refreshing={ordersQuery.isRefetching}
+                onRefresh={() => {
+                  void ordersQuery.refetch();
+                }}
+              />
+            }
+            ListHeaderComponent={
+              <AppText
+                accessibilityRole="header"
+                className="mb-5 text-[36px] font-bold tracking-tight text-foreground"
+              >
+                Orders
+              </AppText>
+            }
+            renderItem={({ item }) => {
+              switch (item.kind) {
+                case 'section':
+                  return (
+                    <AppText
+                      accessibilityRole="header"
+                      className={
+                        item.isPast
+                          ? 'mt-7 text-[20px] font-bold text-foreground'
+                          : 'mb-2 text-[20px] font-bold text-foreground'
+                      }
+                    >
+                      {item.title}
+                    </AppText>
+                  );
+                case 'day':
+                  return (
+                    <AppText
+                      accessibilityRole="header"
+                      className="mb-3 mt-5 text-[14px] font-semibold text-muted"
+                    >
+                      {item.title}
+                    </AppText>
+                  );
+                case 'skeleton':
+                  return <OrderHistoryRowSkeleton />;
+                case 'empty-all':
+                  return null;
+                case 'empty-upcoming':
+                  return <NoActiveOrderCard onBook={() => router.push('/home')} />;
+                case 'empty-past':
+                  return (
+                    <EmptyState
+                      illustration="orders"
+                      compact
+                      title="No past orders yet"
+                      subtitle="Completed and cancelled trips will show up here."
+                    />
+                  );
+                case 'order':
+                  return (
+                    <OrderHistoryRow
                       order={item.order}
                       onPress={openOrder}
+                      showDate={!item.isPast}
+                      timeline={{ isFirst: item.isFirst, isLast: item.isLast }}
                       action={
                         item.isPast && canRebook(item.order) ? (
                           <RebookButton
@@ -164,20 +206,20 @@ export function OrdersScreen() {
                         ) : undefined
                       }
                     />
-                  </AnimatedView>
-                );
+                  );
+              }
+            }}
+            ListFooterComponent={
+              <OrdersListFooter
+                isLoadError={ordersQuery.isError && !ordersQuery.data}
+                hasNextPage={ordersQuery.hasNextPage}
+                isFetchingNextPage={ordersQuery.isFetchingNextPage}
+                isFetchNextPageError={ordersQuery.isFetchNextPageError}
+                onLoadMore={() => void ordersQuery.fetchNextPage()}
+              />
             }
-          }}
-          ListFooterComponent={
-            <OrdersListFooter
-              isLoadError={ordersQuery.isError && !ordersQuery.data}
-              hasNextPage={ordersQuery.hasNextPage}
-              isFetchingNextPage={ordersQuery.isFetchingNextPage}
-              isFetchNextPageError={ordersQuery.isFetchNextPageError}
-              onLoadMore={() => void ordersQuery.fetchNextPage()}
-            />
-          }
-        />
+          />
+        </AnimatedView>
       )}
     </AppView>
   );

@@ -1,12 +1,16 @@
 import { AppRefreshControl, EmptyState, SkeletonCardList } from '@/components/feedback';
+import { AnimatedView, AppFlatList, AppScrollView, FocusAwareStatusBar } from '@/components/layout';
 import {
-  AnimatedView,
-  AppFlatList,
-  AppScrollView,
-  FocusAwareStatusBar,
-  ScreenHeader,
-} from '@/components/layout';
-import { AppText, AppView, Button, Card, IconBadge, SectionLabel } from '@/components/ui';
+  AppPressable,
+  AppText,
+  AppView,
+  Button,
+  Icon,
+  IconBadge,
+  type IconName,
+} from '@/components/ui';
+import type { ThemeColor } from '@/theme/use-theme-color';
+import { cn } from '@/utils/cn';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { getErrorMessage } from '@/utils/error';
 import { formatFare } from '@/utils/format';
@@ -17,28 +21,94 @@ import { useWallet } from '@/features/wallet/api/use-wallet-queries';
 import { TransactionRow } from '../components/transaction-row';
 import { TripStatusStrip } from '@/features/orders';
 
+function PaymentMethodRow({
+  icon,
+  tone,
+  tint,
+  label,
+  subtitle,
+  isLast = false,
+}: {
+  icon: IconName;
+  tone: ThemeColor;
+  tint: string;
+  label: string;
+  subtitle: string;
+  isLast?: boolean;
+}) {
+  return (
+    <AppView row className="items-center py-3">
+      <IconBadge
+        name={icon}
+        tone={tone}
+        iconSize={20}
+        className={cn('mr-4 size-11 rounded-xl', tint)}
+      />
+      <AppView className={cn('flex-1 py-1', !isLast && 'border-b border-divider pb-4')}>
+        <AppText className="text-[16px] font-medium text-foreground">{label}</AppText>
+        <AppText className="mt-0.5 text-[14px] text-muted">{subtitle}</AppText>
+      </AppView>
+    </AppView>
+  );
+}
+
+/**
+ * The top of Wallet: a dark credits card, the payment methods trips accept (cash or UPI, chosen
+ * when booking), then the "Transactions" heading.
+ */
 function WalletBalanceHeader({ balance }: { balance: number }) {
   return (
     <>
       <AnimatedView entering={enterFromBelow(0)}>
-        <Card variant="elevated" className="mb-6 rounded-3xl p-0">
-          <AppView className="p-5">
-            <AppView row className="items-center gap-2">
-              <IconBadge
-                name="wallet.pass.fill"
-                tone="brand"
-                iconSize={16}
-                className="size-9 rounded-xl bg-brand-soft"
-              />
-              <AppText className="text-[14px] font-semibold text-muted">Ryno credits</AppText>
-            </AppView>
-            <AppText className="mt-3 text-[34px] font-black tabular-nums tracking-tight text-foreground">
+        <AppView className="min-h-[190px] justify-between rounded-3xl bg-foreground p-6">
+          <AppView>
+            <AppText className="text-[16px] font-medium text-background/80">Ryno credits</AppText>
+            <AppText className="mt-2 text-[40px] font-bold tabular-nums tracking-tight text-background">
               {formatFare(balance)}
             </AppText>
           </AppView>
-        </Card>
+          <AppView
+            row
+            className="mt-6 items-center gap-2 self-start rounded-full bg-background/15 px-3.5 py-2"
+          >
+            <Icon name="arrow.clockwise" size={14} tone="background" />
+            <AppText className="text-[14px] font-semibold text-background">
+              Refunds and rewards land here
+            </AppText>
+          </AppView>
+        </AppView>
       </AnimatedView>
-      <SectionLabel>Transactions</SectionLabel>
+
+      <AnimatedView entering={enterFromBelow(1)}>
+        <AppText
+          accessibilityRole="header"
+          className="mb-1 mt-8 text-[24px] font-bold tracking-tight text-foreground"
+        >
+          Payment methods
+        </AppText>
+        <PaymentMethodRow
+          icon="banknote"
+          tone="success"
+          tint="bg-success/15"
+          label="Cash"
+          subtitle="Pay the driver at the end of the trip"
+        />
+        <PaymentMethodRow
+          icon="iphone"
+          tone="background"
+          tint="bg-foreground"
+          label="UPI Scan and Pay"
+          subtitle="Scan the driver's QR with any UPI app"
+          isLast
+        />
+      </AnimatedView>
+
+      <AppText
+        accessibilityRole="header"
+        className="mb-3 mt-8 text-[24px] font-bold tracking-tight text-foreground"
+      >
+        Transactions
+      </AppText>
     </>
   );
 }
@@ -53,9 +123,26 @@ export function WalletScreen() {
     void refresh(() => Promise.all([walletQuery.refetch({ throwOnError: true })]));
 
   return (
-    <AppView className="flex-1 bg-grouped">
+    <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
-      <ScreenHeader title="Payments" onBack={() => goBack(router)} />
+      {/* The same back arrow and large title as Saved addresses, Review booking and Pay with. */}
+      <AppView className="h-14 justify-center px-2">
+        <AppPressable
+          onPress={() => goBack(router)}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          className="size-11 items-center justify-center rounded-full active:bg-surface-muted"
+        >
+          <Icon name="chevron.left" size={24} tone="foreground" />
+        </AppPressable>
+      </AppView>
+      <AppText
+        accessibilityRole="header"
+        className="mb-2 px-5 text-[36px] font-bold tracking-tight text-foreground"
+      >
+        Wallet
+      </AppText>
       <TripStatusStrip />
 
       {walletQuery.isPending ? (

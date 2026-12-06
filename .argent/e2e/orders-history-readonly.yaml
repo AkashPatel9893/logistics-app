@@ -1,0 +1,39 @@
+version: 2
+requires:
+  platform: android
+# Read-only: opens screens and scrolls, never books, cancels, rates or rebooks.
+# Needs a signed-in account with at least one delivered past order.
+steps:
+  - echo: Restart Ryno (signed in). Expect the Home tab
+  - launch: com.ryno.app
+  - await: { visible: { text: Choose a vehicle }, timeout: 20000 }
+  - await: { idle: true }
+
+  - echo: On Home. Open the Orders tab and expect the Orders list with In progress and Past
+  - tap: { text: { matches: '^Orders$' } }
+  - await: { visible: { text: In progress }, timeout: 15000 }
+  - await: { visible: { text: Past }, timeout: 15000 }
+  - await: { idle: true }
+
+  - echo: Open a delivered trip. Expect Trip details
+  # The floating tab bar covers the bottom rows, and scroll-to counts a covered row as visible,
+  # so first lift the list by a third of the screen.
+  - swipe: { from: { x: 0.5, y: 0.75 }, by: { y: -0.35 }, momentum: false, duration: 400 }
+  - scroll-to: { target: { text: Delivered } }
+  - tap: { text: Delivered }
+  - await: { visible: { text: Trip details }, timeout: 15000 }
+  - await: { idle: true }
+
+  - echo: Scroll to the receipt card
+  - scroll-to: { target: { text: Payment receipt } }
+  - assert: { visible: { text: Payment receipt } }
+
+  - echo: Close Trip details. Expect the Orders list again
+  - tap: { text: Close }
+  - await: { visible: { text: Book again } }
+  - await: { idle: true }
+
+  - echo: Back on Orders. Return to the Home tab
+  - tap: { text: { matches: '^Home$' } }
+  - await: { visible: { text: Choose a vehicle } }
+  - await: { idle: true }

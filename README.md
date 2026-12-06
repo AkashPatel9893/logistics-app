@@ -180,6 +180,182 @@ What was built and tested in this app. The open task list for all three apps is
     location" is highlighted on the pickup list, and the pickup map has a labelled "Use current
     location" button instead of a bare icon.
   - The details sheet without a map has no collapse chevron.
+- **Search and map restyle (5 December):**
+  - Pickup and drop sit in one route box joined by a line, with "+" (add stops) outside it.
+    Current location, Saved and On map are chips under the box. Results are a flat list with
+    the distance from the pickup under each icon, and "Set location on map" ends the list.
+  - Pickup and drop icons in lists use the map markers (green dot, dark square; `PinGlyph`).
+  - The centre pin is a white circle on a thin stem with the pickup dot or drop square inside
+    (no "Set pin here" label while placing it). Your location is the app's own blue dot with a
+    white ring and halo (`UserLocationMarker`), the same on iPhone and Android, instead of the
+    map's built-in dot. When the phone has a compass reading, a blue beam on the dot shows which
+    way it points (`useDeviceHeading`, expo-location `watchHeadingAsync`); without one, just the dot.
+  - The map sheet's header (pill and "Drop details") shows the same marker instead of an orange pin.
+  - "Select on map" opens at street level (zoom 17.5, was 16) with the pin exactly on the blue
+    dot: both use the same location fix, and the pin follows better fixes until you touch the map.
+    Before, a rough first fix could leave the pin 100+ m away, which only showed when zooming in.
+  - Opening, closing or dragging the sheet moves the map, the centre pin and the locate button
+    with it, frame by frame. The map's padding stays fixed (framed above the pill) and the map and
+    pin slide up by half the sheet's rise as a transform, driven on the UI thread by the sheet's
+    position. The map never re-reports its centre, so the spot and address don't change. The
+    card's corners also follow its position.
+  - Details sheet: the header shows the place name and full address (in place of "Drop details /
+    Who receives the goods"); there is no separate address card or "Change" button. Move the map,
+    use the search bar or go back to change the spot. Contact fields sit under a "Receiver" / "Sender" heading with a "Use my number"
+    toggle beside it; then the driver note, then "Save this place (optional)".
+- **Locate-me button and "you to pin" line:** the round locate button is a plain white circle
+  with a dark navigation arrow and the same soft shadow as the search bar (no border, no orange
+  crosshair). The line from the blue dot to the pin is a straight solid line in the text colour
+  (white in dark mode), not the old blue dotted line; on Android a round-capped dash pattern
+  draws as dots, so it no longer uses one. The line hides while the map is being dragged and
+  comes back when it settles, because a map line can't be redrawn in step with a fast drag (it
+  trailed behind the pin). A zoom leaves it in place.
+- **Address list is a sheet on the map page (5 December):** the separate `location-select`
+  screen is gone. Every entry point (Home, Add stops, booking) opens `/select-location-map` with
+  `target=search` (`locationSearchHref`), which shows the list as a tall sheet over the map:
+  centred title, route box, chips, saved / recent / searched places, "Set location on map".
+  The page slides in from the right and back out to the right (the normal push transition,
+  `transitions.push`); the list arrives at full height with it rather than rising.
+  - List, the pin pill and details are steps of **one sheet** (`MorphSheet`, used by
+    `SearchFlowSheet`). It stays on screen and only changes shape from its bottom edge while the
+    old step's header and body fade out and the new one fades in; the map keeps its middle above
+    the sheet's live top. Nothing is swapped in and out, so there is no gap or sideways slide.
+  - "On map", "Set location on map" or dragging the list down shrinks it into the floating
+    pill (the old pill look): side and bottom gaps open, the corners round off and the handle
+    fades. The pill shows the stop's marker, the address under the pin, "Tap to confirm this
+    spot" and a chevron. Tapping it checks the spot ("Checking this spot…") and grows it into the
+    details form; swiping it up grows it back into the list.
+  - Picking a place shrinks the list straight into the details form. Dragging details down
+    shrinks it into the pill (move the pin, tap the pill to confirm again); the map's back
+    button or Android back returns to the list.
+  - Tapping the map's search bar while on details shrinks the sheet into its pill (place name,
+    "Tap to add details", chevron; it sits above the keyboard). It stays a pill after the search
+    closes (`useDetailsPill`); only tapping the pill or dragging it up grows the details back.
+  - The sheet remembers each step's measured height, so a step seen before (details after the
+    pill) starts growing on its first frame instead of waiting for its form to lay out. All
+    sheet motion runs on the UI thread (Reanimated), not the JS thread.
+  - While typing in details the sheet lifts by the keyboard's height and the form scrolls in the
+    space left. Other entry points (edit address, plain pin picker) keep the draggable sheet.
+- **Add stops page (6 December):** laid out like Uber's: the map fills the screen with a round
+  back button at the top left, and a bottom sheet (`StopsSheet`) holds a centred "Add stops"
+  title, the drop count, one grouped card (pickup, each drop, "Add a stop") joined by a line
+  down the left, a ≡ drag handle inside each drop row and its remove cross outside the card, then
+  the confirm button ("Select vehicle", "Done" when editing). Rows are 60 px
+  (`STOP_ROW_HEIGHT`). Once every stop has details, the road route draws with the same animation
+  as Trip confirmation's map (`AnimatedRoutePolyline`).
+- **Choose a vehicle (6 December):** laid out like Uber's ride list. The top bar is a back
+  button and a full-width route pill ("● pickup → ■ drop" on one line, "+N stops" between,
+  "+" at its end to add a stop). The sheet has a left-aligned "Choose a vehicle" with
+  "0.9 km · 5 min trip" on the right (quote `distanceKm`, the option's `tripMinutes`); rows show
+  the vehicle, capacity, "4:18 AM drop-off · 5 min away" and the price, with "Best fit" under
+  the price and a dark outline on the selected row. The button reads "Choose Tata Ace" with an
+  arrow. It opens at the middle snap once the quote loads (it used to stay on the one-card snap).
+- **Home (6 December):** top to bottom:
+  - **Hero:** the orange hero, with a greeting by time of day ("Good morning", 14 medium) over "Send anything, anywhere today." (26 bold, 34 line height so the descenders aren't clipped on Android) and the truck.
+  - **Booking card:** a left rail with the map's markers (green dot, dark square) joined by a line. The "Pickup" row shows the address and a chevron. Under it, a grey "Where is it going?" field with a black arrow button.
+  - **Recent drops:** up to 3 rows right under the card (clock icon, name, address); one tap starts a trip to that place.
+  - **Choose a vehicle:** each vehicle is its own white card (rounded 22, hairline border, soft shadow, 10 px apart). Each card has the picture (no background), the name, "Up to N kg · what it suits", "N min away" in green when known, and a chevron.
+  - **Offers for you:** the banner carousel, under its own header.
+  - **Footer:** unchanged.
+- **Tab bar (6 December):** the floating pill dock is gone. The bar (`FloatingTabBar`, name kept) is now docked to the bottom edge across the full width: surface background, hairline top border, each tab an icon over its label. The active tab is drawn in the foreground colour (semibold label, a small pop on the icon); the others are muted. `useFloatingTabBarInset` still returns the bar plus home-indicator inset plus an 8 px gap, so screens and the active-rides dock keep their spacing.
+- **Account (6 December):** laid out like Uber's Account, with one way into each place (no tile, row and card all going to the same screen).
+  - **Top:** your name in large type with your phone in a chip, and an orange initials avatar with a pencil badge on the right. The avatar is the way into Edit profile.
+  - **Tiles:** three grey tiles in a row, icon over label: Help, Wallet (black badge with the credits when there are some) and Saved (black badge with the count).
+  - **Cards:** "Add/Verify your email" only until it's verified (a task, so it also opens Edit profile), and "Ship often? Go business" (the only business enquiry entry).
+  - **Then:** Log out in red (`LogoutRow`) and the footer. The parts live in `account-parts.tsx`.
+- **Review booking (6 December):** restyled to match the other pages.
+  - **Header:** a plain back button over a large "Review booking" title.
+  - **Trip card:** the vehicle (no tinted tile behind it), its capacity and "Arrives in N min"; the route as the map's green dot and dark square joined by a line, with "+N stops"; then a "View address details" row.
+  - **Sections:** each card has its heading above it: "Offers" (Apply coupon row; no fare breakdown, only the total in the bottom bar, with a "Fare" card just for the loading, error and vehicle-gone states), "What are you sending?" (one card: the goods row with "Change", and under a divider a "Restricted items · 7 things we can't carry ›" line that opens the full list), and "Before you book" (the rules as a plain, small dotted list with no card).
+  - **Bottom bar:** a compact payment pill ("💵 Cash ▾", opens the payment sheet) on the left and the total with "incl. taxes" on the right. Under them, a full-width orange "Book {vehicle}" button that shows a spinner and "Booking…" while booking.
+  - **Unchanged:** the logic, sheets and booking.
+- **Offers (6 December):** restyled like the other pages.
+  - **Header and code field:** an × button and a large "Offers" title, then one rounded code field ("Enter a promo code") with "Apply" inside it, greyed until you type, with a spinner while checking and errors under the field.
+  - **List:** "Available offers" with the count.
+  - **Each coupon:** a white card with the discount headline, its title and description, the code in a grey chip, the terms in small text, and an orange "Apply" pill. Once applied, the card gets a green outline, an "Applied" badge and a "Remove" pill.
+  - **Removed:** the ticket notches and dashed lines.
+- **Trip receipt (6 December):** a delivered trip's Trip details shows a "Payment receipt" ticket in place of the plain Total card (`order-receipt-card.tsx`).
+  - **Look:** a scalloped top edge (plain page-coloured half circles, no outline; the card has no border, only its shadow), side notches and a dashed tear line before the foot.
+  - **Rows:** delivered to (drop place), total (one amount, in brand orange, never a breakdown), payment method (Cash or UPI with a small icon), trip date, and invoice number from `GET /orders/:id/invoice` (falls back to the order number).
+  - **Foot:** "Thank you for shipping with Ryno!" and the "Download invoice (PDF)" link.
+  - Trips not yet delivered, and cancelled ones, keep the plain Total card.
+- **Help (6 December):** restyled like the other pages (`support-screen.tsx`).
+  - **Header:** an × button and a "Messages" pill that scrolls down to Your requests, then a large "Help" title.
+  - **Select a trip:** the latest three trips as cards (vehicle, drop place, "2 Dec · 10:42 PM", "₹425 · Delivered"), with "View all" opening Orders. Opened from a trip, it shows only "This trip". Tapping a trip opens the report-issue sheet for it.
+  - **Your requests:** the support tickets list in the shared white card style.
+  - **Get in touch:** two-up tiles (icon, label, chevron) for Call us, Email us, WhatsApp and Help centre, each shown only when the backend gives it.
+- **Live trip tracking (6 December):** restyled after Uber's trip screen (`order-tracking-screen.tsx`, `tracking-sheet-content.tsx`, `tracking-cards.tsx`).
+  - **Map:** full screen, with no top bar. A round ⌄ button (back) and a "Share trip" pill float over it.
+  - **Sheet:** a centred headline ("Pickup in 3 min" / "Trip requested · Finding drivers nearby") with the progress bar. Then, in order:
+    - the pickup PIN in a big brand card, while the driver heads to or waits at pickup
+    - a trip card ("Tata Ace details · Meet at the pickup point" with a "···" button)
+    - "Add extra to get a faster pickup" (three quick extras, the current price, "100% goes to your driver"), only while searching
+    - the driver card: initials over the vehicle picture, rating, plate large on the right, then Message, Call and "···"
+    - the receiver's code card, or the stops list
+  - **Trip details sheet** ("···"): the route, the PIN, the total with how you'll pay (total only), Share trip status, Get help, then "Cancel trip" (red on grey) and "Close". Payment, help and cancel moved here from the main sheet.
+  - **Cancel:** step one is "Cancel trip? · Why do you want to cancel?", a plain reason list ("Other" asks for a note), with "Keep my trip". Step two is a confirm: "Your driver is already on the way.", then "Yes, cancel" or "No, keep my trip".
+  - **Route animation and fit:** the live route (and the Trip details map) draws a faint track with a bright orange stroke sweeping along it (`AnimatedRoutePolyline`); delivered trips keep a plain muted line. The camera fits the route almost edge to edge (about 40 m margin and 20 px side padding, instead of 1 km and 40 px) and keeps clear of the floating buttons and status bar.
+  - **Other route maps:** Trip confirmation (`trip-route-map.tsx`: about 65 m margin, 28 px sides; the Pickup/Drop labels flip inward near an edge) and Add stops (`use-stops-route-map.ts`: about 55 m margin, 24 px sides) fit the same way; both already had the sweeping route.
+- **Alerts (6 December):** every `showAppAlert` dialog (`AppAlertHost`) is drawn like Uber's: a white card with a left-aligned title and message, no icon, then full-width buttons stacked with the main action on top (black, or red when destructive) and Cancel underneath as a plain text button. The card fades in with a slight grow (`DIALOG_ENTER` in `@/theme/motion`), skipped when Reduce Motion is on.
+- **Close buttons (6 December):** every × is the shared `CloseButton` (`@/components/ui`) in one of three sizes: `plain` (44 pt, bare ×, same as the back chevron) in screen headers (Trip details, Pay with, Offers, Help) and for row actions (remove a stop, delete a saved address, close map search); `filled` (36 pt grey circle) in bottom-sheet headers (`BookingSheet`); `clear` (20 pt grey circle with a white ×) inside the search field. The icon font has only an ×-in-a-circle, so the × is drawn (`XMarkIcon`).
+- **Orders list (6 December):** past orders sit under plain day headings ("Today", "Yesterday", "2 Dec") on a timeline: the time ("5:14 / AM") and a black dot on a grey line on the left, the line joining that day's trips and stopping at the last. Each trip is a soft grey card (`bg-grouped`) with the vehicle picture (no tile behind it, as everywhere in the app), the drop place with the price on the right (no ₹0 for a free cancellation), the vehicle name, then the status as a tinted pill (green delivered, red cancelled or failed, orange live) and a white "↻ Rebook" pill on the right. In-progress cards also show the date. Help's trip picker uses the same card without the timeline, with the date and time and a chevron. The list API sends only the vehicle name, so `useOrderVehicle` matches the catalog (`useVehicleCatalog` from `@/queries`, shared so orders doesn't import trip) by id, then by name, and falls back to the name for the bundled picture (see `../BACKEND_TODO.md`).
+- **Type and shape scale (6 December), after Uber Base:** text uses only Base's sizes: 12, 14, 16 and 18 for labels and paragraphs; 20, 24, 28, 32 and 36 for headings (page titles 36); 40 for display numbers. Weights are regular, medium and semibold for text, and bold for headings and amounts (no extra-bold or black). Large cards use `rounded-3xl` (24 px), tiles `rounded-2xl`, and pills `rounded-full`. One font family (Plus Jakarta Sans) everywhere, text fields included. Orders and Help share one trip row (`OrderHistoryRow`) and one amount rule (`orderAmountLabel`: a free cancellation shows "Cancelled", never "₹0").
+- **Uber-style theme (6 December):** pages are pure white (`--color-background`), with light grey fills (`surface-muted` #f3f3f3, `grouped` #f6f6f6), hairline borders (#e8e8e8) and very soft shadows. Main actions are black (`bg-inverse` + `text-inverse-foreground`, also the `Button` `brand` variant); orange is kept for brand moments only: the Home banner, map routes and pins, the PIN card, trip progress, status words and badges. Rules used everywhere:
+  - Selected chips are solid black; selected option rows get a black outline; a selected list row is light grey.
+  - Text links and actions ("Change", "View all", "Share", "Download invoice") are black semibold; prices are black.
+  - Pages with a large title use a plain back arrow above a 36 px title (Wallet, Saved addresses, Edit profile, Review booking, Offers, Pay with). Chat and support-ticket screens keep the compact header.
+  - Shop always uses the store icon; UPI is a phone on black and Cash a banknote on green, in Pay with and Wallet alike.
+  - Loading uses the shimmer `Skeleton` shaped like the content (address search included), not a spinner.
+- **Motion and performance (6 December):** the route sweep (`AnimatedRoutePolyline`) updates about 30 times a second, skips frames where the line doesn't move, and pauses while its screen is covered (`routePaused` from `useIsFocused`) or the app is in the background. The Orders list fades in once when orders arrive, instead of staggering each row, so rows don't split while animating.
+- **E2E:** `.argent/e2e/orders-history-readonly.yaml` (Android, read-only) opens Orders, a delivered trip and its receipt, then goes back to Home. Run it with `argent e2e run orders-history-readonly`; it needs a signed-in account with a delivered past order.
+- **Pay with (6 December):** tapping the payment pill on Review booking opens a full page (`/pay-with`, slides up like Offers) laid out like Uber's.
+  - **Header:** an × button, then a large "Pay with" title.
+  - **Payment methods:** UPI Scan and Pay (dark tile) and Cash (green tile), each with its hint. A filled check marks the current method and an empty ring the other.
+  - **Choosing:** tapping one saves it (the same stored choice as before) and closes the page. Review booking reads it back when it's in front again.
+  - **Note:** a line at the bottom says you pay after delivery.
+  - **Left out:** credits, vouchers and "add payment method", because the app can't pay with them.
+  - **Replaced:** the old payment bottom sheet. Its storage helpers moved to `payment-mode.ts`.
+- **Saved addresses (6 December):**
+  - **Header:** a plain back button over a large "Saved addresses" title and a one-line hint.
+  - **Sections:** places are grouped under "Favourites" (hearted) and "Saved".
+  - **Each place:** a white card with a round label icon (house, briefcase, pin), the name, the address (flat number first when set) and the contact. Small heart (favourite) and ⓧ (delete, still asks first) buttons sit on the right.
+  - **Footer:** a hint on how to save a place.
+- **Wallet (6 December):**
+  - The header reads "Wallet" (it was "Payments").
+  - A dark card shows the Ryno credits balance with "Refunds and rewards land here" (credits are a separate backend payment method the app doesn't offer yet, so nothing says they're applied automatically).
+  - "Payment methods" lists Cash and UPI Scan and Pay. These are information only: the method is still chosen when booking.
+  - Then "Transactions", as before.
+- **Orders (6 December):** laid out like Uber's Activity.
+  - **List:** a big "Orders" title, then "In progress" and "Past". With nothing running, "In progress" shows a "No deliveries in progress · Book a delivery →" card that opens Home.
+  - **Each order:** a card (`OrderHistoryRow`) on its day's timeline; see "Orders list" above for the layout.
+  - **Trip details** (finished orders, `OrderDetails`):
+    - an × button and a centred "Trip details" title
+    - a still map of the route with the pickup and drop markers (`TripRoutePreview`)
+    - "{vehicle} trip" with the vehicle picture, the date, the fare and a filled status chip
+    - "Rebook" and "Get help" pills
+    - the stops, then rows for the driver, payment (Cash/UPI and the km) and rating (stars to rate once delivered)
+    - the fare card
+    - "Help & safety" with "Get help with this trip" and the goods-claim card
+  - **Unchanged:** Support still uses `OrderCard`.
+- **Blue dot and locate button:** kept as they were before (blue dot with a white ring and soft
+  halo; orange crosshair locate button). A redesign was tried and reverted on request.
+- **Map search bar:** tapping it slides the bar to full width over the back button, which fades
+  out, and a plain cross appears at its right end. The cross clears the text and closes the
+  search; tapping anywhere outside the bar and its results also closes it (keyboard down, back
+  button returns). With the field empty, a card under it lists "Saved" places, then "Recent"
+  searches (from `useSavedAndRecentPlaces`), capped at 320 px tall and scrolling inside; tapping
+  one moves the pin there, like a search result.
+- **Zooming keeps the spot under the pin:** pinch and double-tap zoom around the fingers, which
+  slid a different place under the pin (it looked like the pin wasn't on you). "Select on map"
+  now sets Google Maps' `scrollDuringRotateOrZoomEnabled` to false (the `zoomAroundCenter` prop
+  on `AppMapView`), so zoom always happens around the screen centre and the pin keeps its spot
+  and address. A zoom also doesn't count as moving the map: the pin doesn't lift, and the centre
+  reported afterwards is exactly the one before (the map's own hair of drift is dropped), so no
+  new address lookup starts. Only a real drag (over 1.5% of the screen while zooming, 0.3%
+  otherwise) moves the spot.
+- **Select on map no longer re-centres in a loop:** the map padding under the pin uses a fixed
+  height while placing the pin, not the measured sheet, whose height changed as the address
+  loaded and moved the pin into another lookup.
 - **How it works, once (3 December):** the three steps (set pickup and drop, choose a vehicle,
   track and share the code) open as a bottom sheet over Home the first time Home is shown on the
   phone, after the location prompt if that is up. "Got it" or closing it sets `how_it_works_seen`

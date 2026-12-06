@@ -12,8 +12,8 @@ export interface AppTextProps extends ComponentPropsWithRef<typeof Text> {
 }
 
 const VARIANT_CLASSES: Record<TextVariant, string> = {
-  display: 'text-3xl font-black tracking-tight text-foreground',
-  title: 'text-2xl font-extrabold tracking-tight text-foreground',
+  display: 'text-3xl font-bold tracking-tight text-foreground',
+  title: 'text-2xl font-bold tracking-tight text-foreground',
   heading: 'text-xl font-bold text-foreground',
   subtitle: 'text-base font-semibold text-foreground-emphasis',
   body: 'text-base font-normal text-foreground',

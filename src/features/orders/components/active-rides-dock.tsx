@@ -71,14 +71,14 @@ function RideInfo({ order }: { order: ActiveOrderSummary }) {
         <AppText numberOfLines={1} className="text-[14px] font-bold text-brand-foreground">
           {order.status}
         </AppText>
-        <AppText numberOfLines={1} className="text-[11.5px] font-medium text-brand-foreground/85">
+        <AppText numberOfLines={1} className="text-[12px] font-medium text-brand-foreground/85">
           {subtitle}
         </AppText>
       </AppView>
       {order.estimatedTime ? (
         <AppView row className="mr-2 gap-1 rounded-full bg-white/20 px-2 py-[3px]">
           <Icon name="clock" size={11} tone="brand-foreground" />
-          <AppText className="text-[11.5px] font-bold tabular-nums text-brand-foreground">
+          <AppText className="text-[12px] font-bold tabular-nums text-brand-foreground">
             {order.estimatedTime}
           </AppText>
         </AppView>

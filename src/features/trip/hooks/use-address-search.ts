@@ -168,3 +168,23 @@ export function useAddressSearch(
       trimmedQuery.length >= LIVE_SEARCH_MIN_LENGTH && !isSearching && results.length === 0,
   };
 }
+
+/**
+ * Saved places first, then recent searches, each with a map point. Used for the list shown
+ * under an empty search field.
+ */
+export function useSavedAndRecentPlaces(limit = 12): {
+  saved: DisplayAddress[];
+  recent: DisplayAddress[];
+} {
+  const { data: addresses = [] } = useSavedAddresses();
+  const all = mergeSavedAndRecent(loadLocalRecentAddresses(), addresses.map(fromSaved)).filter(
+    (place) => place.location,
+  );
+  const saved = all.filter((place) => place.isSaved || place.isFavorite);
+  const recent = all.filter((place) => !place.isSaved && !place.isFavorite);
+  return {
+    saved: saved.slice(0, limit),
+    recent: recent.slice(0, Math.max(0, limit - saved.length)),
+  };
+}

@@ -36,7 +36,7 @@ export function StatusBadge({ status }: { status: OrderStatus }) {
       />
       <AppText
         className={cn(
-          'text-[11px] font-bold uppercase tracking-wide',
+          'text-[12px] font-bold uppercase tracking-wide',
           tone === 'success'
             ? 'text-success'
             : tone === 'danger'
@@ -72,18 +72,18 @@ export function OrderCard({ order, onPress, action }: OrderCardProps) {
         className="p-4"
       >
         <AppView row className="items-center">
-          <AppView center className="mr-3 size-12 overflow-hidden rounded-2xl bg-brand-soft">
+          <AppView center className="mr-3 h-12 w-14">
             <VehicleImage
               imageUrl={vehicle.imageUrl}
               code={vehicle.code}
-              style={{ width: 40, height: 40 }}
+              style={{ width: 56, height: 42 }}
             />
           </AppView>
           <AppView className="flex-1">
             <AppText numberOfLines={1} className="text-[16px] font-bold text-foreground">
               {vehicle.name}
             </AppText>
-            <AppText className="mt-0.5 text-[12.5px] text-muted">
+            <AppText className="mt-0.5 text-[12px] text-muted">
               {order.createdAt ? formatOrderTime(Date.parse(order.createdAt)) : `#${order.number}`}
             </AppText>
           </AppView>

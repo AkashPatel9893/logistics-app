@@ -8,14 +8,21 @@ import { placeLine } from '@/utils/place-line';
 const LEADING_ICON: Record<DisplayAddress['iconType'], IconName> = {
   recent: 'clock',
   home: 'house',
-  work: 'briefcase',
+  work: 'storefront.fill',
   other: 'mappin',
   search: 'location',
 };
 
+function formatKm(km: number): string {
+  if (km < 1) return `${Math.max(100, Math.round(km * 10) * 100)} m`;
+  return `${km < 10 ? km.toFixed(1) : Math.round(km)} km`;
+}
+
 export interface LocationListItemProps {
   item: DisplayAddress;
   isSelected: boolean;
+  /** Km from the pickup (or from you), shown under the icon. */
+  distanceKm?: number | null;
   onPress: (item: DisplayAddress) => void;
   onToggleFavorite: (item: DisplayAddress) => void;
 }
@@ -23,6 +30,7 @@ export interface LocationListItemProps {
 export function LocationListItem({
   item,
   isSelected,
+  distanceKm,
   onPress,
   onToggleFavorite,
 }: LocationListItemProps) {
@@ -34,31 +42,36 @@ export function LocationListItem({
       accessibilityLabel={`${item.name}, ${item.address}`}
       accessibilityState={{ selected: isSelected }}
       className={cn(
-        'flex-row items-center px-4 py-3.5',
-        isSelected ? 'bg-brand-tint/60' : 'active:bg-surface-elevated/50',
+        'flex-row items-center px-3 py-3.5',
+        isSelected ? 'bg-surface-muted' : 'active:bg-surface-elevated/50',
       )}
     >
-      <AppView className="size-10 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center mr-3">
-        <Icon name={LEADING_ICON[item.iconType]} size={20} tone="icon-subtle" />
+      <AppView className="mr-3 w-12 items-center">
+        <Icon name={LEADING_ICON[item.iconType]} size={20} tone="foreground" />
+        {distanceKm != null ? (
+          <AppText numberOfLines={1} className="mt-1 text-[12px] text-muted">
+            {formatKm(distanceKm)}
+          </AppText>
+        ) : null}
       </AppView>
 
       <AppView className="flex-1 justify-center">
         <AppView className="flex-row items-center flex-wrap">
-          <AppText numberOfLines={1} className="text-[15px] font-bold text-foreground">
+          <AppText numberOfLines={1} className="text-[16px] font-bold text-foreground">
             {item.name}
           </AppText>
 
           {item.contactName && item.contactName.toUpperCase() !== 'OTHER' ? (
             <AppView className="ml-2 flex-row items-center gap-1 rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 border border-border/40">
               <Icon name="person.fill" size={10} tone="foreground" />
-              <AppText className="text-[10px] font-bold uppercase tracking-wider text-foreground">
+              <AppText className="text-[12px] font-bold uppercase tracking-wider text-foreground">
                 {item.contactName}
               </AppText>
             </AppView>
           ) : null}
         </AppView>
 
-        <AppText numberOfLines={1} className="mt-1 text-[13px] text-subtle">
+        <AppText numberOfLines={1} className="mt-1 text-[14px] text-subtle">
           {placeLine(undefined, item.address)}
         </AppText>
       </AppView>
@@ -76,7 +89,7 @@ export function LocationListItem({
         />
         <AppText
           className={cn(
-            'mt-0.5 text-[9px] font-bold uppercase tracking-wider',
+            'mt-0.5 text-[12px] font-bold uppercase tracking-wider',
             isSavedOrFav ? 'text-brand' : 'text-subtle',
           )}
         >

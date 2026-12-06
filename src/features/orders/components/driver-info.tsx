@@ -17,10 +17,10 @@ export function DriverInfo({ driver, onCall, onChat, searching = false }: Driver
           <Icon name="person.fill" size={21} tone="brand" />
         </AppView>
         <AppView className="flex-1">
-          <AppText className="text-[15px] font-bold text-foreground">
+          <AppText className="text-[16px] font-bold text-foreground">
             {searching ? 'We’re finding your driver' : 'Driver details unavailable'}
           </AppText>
-          <AppText className="mt-1 text-[13px] text-muted">
+          <AppText className="mt-1 text-[14px] text-muted">
             {searching
               ? 'We’ll show their details as soon as they accept your order.'
               : 'We’ll show their details when they’re available.'}
@@ -35,13 +35,13 @@ export function DriverInfo({ driver, onCall, onChat, searching = false }: Driver
       <Avatar name={driver.name || 'Driver'} size="md" />
       <AppView className="ml-3 flex-1">
         <AppView row className="gap-1.5">
-          <AppText numberOfLines={1} className="shrink text-[15px] font-bold text-foreground">
+          <AppText numberOfLines={1} className="shrink text-[16px] font-bold text-foreground">
             {driver.name || 'Driver assigned'}
           </AppText>
           {driver.rating !== null ? (
             <>
               <Icon name="star.fill" size={12} tone="brand" />
-              <AppText className="text-[13px] font-semibold text-foreground-secondary">
+              <AppText className="text-[14px] font-semibold text-foreground-secondary">
                 {driver.rating}
               </AppText>
             </>
@@ -56,7 +56,7 @@ export function DriverInfo({ driver, onCall, onChat, searching = false }: Driver
           <AppView className="mt-1.5 self-start rounded-md border border-foreground/70 bg-surface px-2 py-0.5">
             <AppText
               accessibilityLabel={`Vehicle registration ${driver.vehiclePlate}`}
-              className="text-[13px] font-extrabold tracking-[1px] text-foreground"
+              className="text-[14px] font-bold tracking-[1px] text-foreground"
             >
               {driver.vehiclePlate}
             </AppText>

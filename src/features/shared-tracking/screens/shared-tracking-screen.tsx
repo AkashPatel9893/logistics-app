@@ -44,10 +44,10 @@ export function SharedTrackingScreen() {
       <AppView center className="flex-1 bg-canvas px-8">
         <FocusAwareStatusBar />
         <Icon name="lock.fill" size={28} tone="icon-subtle" />
-        <AppText className="mt-3 text-center text-[17px] font-bold text-foreground">
+        <AppText className="mt-3 text-center text-[18px] font-bold text-foreground">
           {errorMessage}
         </AppText>
-        <AppText className="mt-1 text-center text-[13px] text-muted">
+        <AppText className="mt-1 text-center text-[14px] text-muted">
           Ask the sender to share a new tracking link.
         </AppText>
         <Button
@@ -95,15 +95,15 @@ export function SharedTrackingScreen() {
       )}
 
       <TrackingSheet>
-        <AppText className="text-[11px] font-bold uppercase tracking-widest text-subtle">
+        <AppText className="text-[12px] font-bold uppercase tracking-widest text-subtle">
           Receiver · Order #{tracking.orderNumber}
         </AppText>
         <AnimatedView key={status} entering={FadeIn.duration(DURATION.enter)}>
-          <AppText className="mt-1 text-[20px] font-extrabold text-foreground">
+          <AppText className="mt-1 text-[20px] font-bold text-foreground">
             {ORDER_STAGE_HEADLINE[status]}
           </AppText>
           {routeSubtitle ? (
-            <AppText numberOfLines={1} className="mt-1 text-[13px] text-muted">
+            <AppText numberOfLines={1} className="mt-1 text-[14px] text-muted">
               {routeSubtitle}
             </AppText>
           ) : null}

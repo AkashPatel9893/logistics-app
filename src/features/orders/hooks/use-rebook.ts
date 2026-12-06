@@ -8,7 +8,7 @@ import { ordersApi } from '@/features/orders/api/orders-api';
 import { haptics } from '@/services/native/haptics';
 import { Alert } from '@/services/native/native';
 import { useRouter } from '@/services/navigation';
-import { useVehicleCatalog } from '@/features/trip';
+import { useVehicleCatalog } from '@/queries/use-vehicle-catalog';
 import { useTripStore } from '@/store';
 
 import { isFinishedOrder } from '../order-stage-labels';

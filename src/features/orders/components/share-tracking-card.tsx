@@ -11,16 +11,16 @@ export function ShareTrackingCard({ deliveryOtp, isSharing, onShare }: ShareTrac
   return (
     <AppView
       row
-      className="mt-3 rounded-2xl border border-dashed border-brand-border bg-brand-tint px-3 py-2.5"
+      className="mt-4 items-center rounded-3xl border border-border/60 bg-surface p-4 shadow-card-subtle"
     >
       <AppView className="flex-1">
-        <AppText className="text-[12px] text-muted">Receiver&apos;s delivery OTP</AppText>
+        <AppText className="text-[14px] text-muted">Receiver&apos;s delivery code</AppText>
         {deliveryOtp ? (
-          <AppText className="text-[16px] font-extrabold tracking-[4px] text-foreground">
+          <AppText className="mt-0.5 text-[24px] font-bold tracking-[3px] text-foreground">
             {deliveryOtp}
           </AppText>
         ) : (
-          <AppText className="text-[13px] font-medium text-subtle">
+          <AppText className="text-[14px] font-medium text-subtle">
             Shown once a driver is assigned
           </AppText>
         )}
@@ -29,14 +29,14 @@ export function ShareTrackingCard({ deliveryOtp, isSharing, onShare }: ShareTrac
         onPress={onShare}
         disabled={isSharing || !deliveryOtp}
         accessibilityLabel="Share the delivery code with the receiver"
-        className="flex-row items-center gap-1.5 rounded-full bg-brand px-3.5 py-2"
+        className="flex-row items-center gap-1.5 rounded-full bg-surface-muted px-4 py-2.5"
       >
         {isSharing ? (
-          <AppSpinner tone="brand-foreground" />
+          <AppSpinner />
         ) : (
-          <Icon name="square.and.arrow.up" size={14} tone="brand-foreground" />
+          <Icon name="square.and.arrow.up" size={15} tone="foreground" />
         )}
-        <AppText className="text-[13px] font-bold text-brand-foreground">Share code</AppText>
+        <AppText className="text-[16px] font-medium text-foreground">Share</AppText>
       </AppPressable>
     </AppView>
   );

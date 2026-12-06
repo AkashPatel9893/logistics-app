@@ -7,13 +7,13 @@ import { TripStatusStrip } from '@/features/orders';
 import { useLayoutTransition } from '@/hooks/use-layout-transition';
 import { useNow } from '@/hooks/use-now';
 import { useWindowDimensions } from '@/services/native/native';
-import { goBack, useRouter } from '@/services/navigation';
+import { goBack, useIsFocused, useRouter } from '@/services/navigation';
 import { DURATION, FadeIn, staggerDelay, useSharedValue } from '@/theme/motion';
 import { cn } from '@/utils/cn';
 import { ApiError, getErrorMessage } from '@/utils/error';
 import { formatFare } from '@/utils/format';
+import { useRoadRoute } from '@/queries/use-road-route';
 
-import { useRoadRoute } from '../api/use-route-queries';
 import { RideOptionRow, RideOptionsSkeleton } from '../components/ride-option-row';
 import { TripRouteMap } from '../components/trip-route-map';
 import { useVehicleOptionsQuote } from '../hooks/use-vehicle-options-quote';
@@ -23,6 +23,7 @@ const SHEET_CHROME_ESTIMATE = 74;
 const ROW_HEIGHT_ESTIMATE = 88;
 
 export function TripConfirmationScreen() {
+  const isFocused = useIsFocused();
   const router = useRouter();
   const { height: windowHeight } = useWindowDimensions();
   const layoutTransition = useLayoutTransition();
@@ -67,6 +68,15 @@ export function TripConfirmationScreen() {
 
   const defaultIndex = canPeek ? 1 : 0;
   const [sheetIndex, setSheetIndex] = useState(defaultIndex);
+  // The quote is usually still loading on the first render (one snap only, index 0). When the
+  // vehicles arrive the one-card peek snap is added in front, so move to the middle snap then,
+  // or the sheet would open showing a single card. Adjusted while rendering, not in an effect,
+  // so it never paints the peek first.
+  const [hadPeek, setHadPeek] = useState(canPeek);
+  if (canPeek !== hadPeek) {
+    setHadPeek(canPeek);
+    if (canPeek) setSheetIndex(1);
+  }
   const activeIndex = Math.min(sheetIndex, detents.length - 1);
   const activeSheetHeight =
     typeof detents[activeIndex] === 'number' ? detents[activeIndex] : restingSheetHeight;
@@ -93,6 +103,16 @@ export function TripConfirmationScreen() {
     return () => clearTimeout(timer);
   }, [selectedId, activeIndex, options.length]);
 
+  // "4.2 km · 12 min trip", like the header of a ride list.
+  const tripMinutes = (selected ?? options[0])?.tripMinutes ?? null;
+  const distanceKm = quote.data?.distanceKm ?? null;
+  const tripSummary = [
+    distanceKm !== null && `${distanceKm < 10 ? distanceKm.toFixed(1) : Math.round(distanceKm)} km`,
+    tripMinutes !== null && `${tripMinutes} min trip`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   const handleContinue = () => {
     if (!selected) return;
     selectVehicle(selected.vehicleId);
@@ -113,6 +133,7 @@ export function TripConfirmationScreen() {
         stopCount={draft.midStops.length}
         bottomInset={activeSheetHeight}
         sheetPosition={sheetPosition}
+        routePaused={!isFocused}
         onBack={() => goBack(router)}
         onEditLocations={() => router.push({ pathname: '/add-stops', params: { mode: 'edit' } })}
         onAddStop={
@@ -145,13 +166,16 @@ export function TripConfirmationScreen() {
 
             <TripStatusStrip />
 
-            <AppView className="items-center border-b border-divider/60 px-5 pb-3">
+            <AppView row className="items-baseline justify-between px-4 pb-2.5 pt-1">
               <AppText
                 accessibilityRole="header"
-                className="text-[17px] font-bold tracking-[-0.2px] text-foreground"
+                className="text-[24px] font-bold tracking-[-0.4px] text-foreground"
               >
                 Choose a vehicle
               </AppText>
+              {tripSummary ? (
+                <AppText className="text-[14px] text-muted">{tripSummary}</AppText>
+              ) : null}
             </AppView>
           </AppView>
 
@@ -171,7 +195,7 @@ export function TripConfirmationScreen() {
                 <RideOptionsSkeleton />
               ) : quote.isError ? (
                 <AppView className="items-center px-5 py-8">
-                  <AppText className="text-center text-[13px] text-muted">
+                  <AppText className="text-center text-[14px] text-muted">
                     {getErrorMessage(quote.error)}
                   </AppText>
                   {quote.error instanceof ApiError &&
@@ -249,26 +273,37 @@ export function TripConfirmationScreen() {
               className={cn(
                 'size-5 rounded-md border-[1.5px]',
                 draft.priority && selected.priority.active
-                  ? 'border-brand bg-brand'
+                  ? 'border-inverse bg-inverse'
                   : 'border-border-strong',
               )}
             >
               {draft.priority && selected.priority.active ? (
-                <Icon name="checkmark" size={12} tone="brand-foreground" weight="bold" />
+                <Icon name="checkmark" size={12} tone="inverse-foreground" weight="bold" />
               ) : null}
             </AppView>
           </AppPressable>
         ) : null}
 
-        <Button
-          label={
-            selected ? `Choose ${selected.name} · ${formatFare(selected.breakdown.total)}` : 'Next'
-          }
-          variant="brand"
-          size="lg"
-          disabled={!selected || quote.isPending}
+        <AppPressable
           onPress={handleContinue}
-        />
+          disabled={!selected || quote.isPending}
+          pressScale={0.98}
+          accessibilityRole="button"
+          accessibilityLabel={
+            selected ? `Choose ${selected.name}, ${formatFare(selected.breakdown.total)}` : 'Next'
+          }
+          className="h-14 flex-row items-center justify-between rounded-2xl bg-inverse pl-5 pr-2.5"
+        >
+          <AppText
+            numberOfLines={1}
+            className="shrink text-[18px] font-bold text-inverse-foreground"
+          >
+            {selected ? `Choose ${selected.name}` : 'Next'}
+          </AppText>
+          <AppView center className="size-9 rounded-full bg-inverse-foreground/20">
+            <Icon name="arrow.right" size={18} tone="inverse-foreground" />
+          </AppView>
+        </AppPressable>
       </AppView>
     </AppView>
   );

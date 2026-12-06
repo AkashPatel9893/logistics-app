@@ -6,23 +6,25 @@ export interface RebookButtonProps {
   isBusy: boolean;
 }
 
+/** A small white "↻ Rebook" pill under a past trip, like Uber's Activity list. */
 export function RebookButton({ onPress, isBusy }: RebookButtonProps) {
   return (
     <AppPressable
       onPress={onPress}
       disabled={isBusy}
       pressScale={0.96}
+      hitSlop={4}
       accessibilityRole="button"
       accessibilityLabel="Book again"
       accessibilityState={{ busy: isBusy }}
-      className="min-h-9 flex-row items-center gap-1.5 rounded-full bg-brand px-3.5 py-2"
+      className="h-8 flex-row items-center gap-1.5 rounded-full bg-background px-3 active:opacity-70"
     >
       {isBusy ? (
-        <AppSpinner tone="brand-foreground" />
+        <AppSpinner tone="foreground" />
       ) : (
-        <Icon name="arrow.clockwise" size={13} tone="brand-foreground" weight="bold" />
+        <Icon name="arrow.clockwise" size={14} tone="foreground" />
       )}
-      <AppText className="text-[13px] font-bold text-brand-foreground">Book again</AppText>
+      <AppText className="text-[14px] font-medium text-foreground">Rebook</AppText>
     </AppPressable>
   );
 }

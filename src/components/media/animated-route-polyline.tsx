@@ -1,9 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Polyline } from 'react-native-maps';
+
+import { AppState } from '@/services/native/native';
 
 import { asMapLayer, type AppMapCoordinate } from './app-map-primitives';
 
 const CYCLE_MS = 5000;
+/** About 30 updates a second: smooth for a map line, and half the bridge traffic of 60. */
+const FRAME_MS = 33;
+/** Skip an update when neither end of the bright stroke moved more than this. */
+const MIN_STEP = 0.002;
 
 function easeInOutSine(t: number): number {
   return -(Math.cos(Math.PI * t) - 1) / 2;
@@ -89,6 +95,8 @@ export interface AnimatedRoutePolylineProps {
   trackColor?: string;
   strokeWidth?: number;
   animated?: boolean;
+  /** Stop the sweep (e.g. while the screen is covered by another one); it resumes where it was. */
+  paused?: boolean;
 }
 
 export const AnimatedRoutePolyline = asMapLayer(function AnimatedRoutePolyline({
@@ -97,25 +105,53 @@ export const AnimatedRoutePolyline = asMapLayer(function AnimatedRoutePolyline({
   trackColor = 'rgba(255, 90, 31, 0.24)',
   strokeWidth = 4,
   animated = true,
+  paused = false,
 }: AnimatedRoutePolylineProps) {
   const { cum, total } = useMemo(() => buildCumulativeDistances(coordinates), [coordinates]);
   const [progress, setProgress] = useState(0);
+  const progressRef = useRef(0);
+  const [appActive, setAppActive] = useState(AppState.currentState === 'active');
 
   useEffect(() => {
-    if (!animated || coordinates.length < 2 || total <= 0) return;
+    const sub = AppState.addEventListener('change', (state) => setAppActive(state === 'active'));
+    return () => sub.remove();
+  }, []);
+
+  const running = animated && !paused && appActive && coordinates.length >= 2 && total > 0;
+
+  useEffect(() => {
+    if (!running) return;
 
     let rafId = 0;
-    let startTime = 0;
+    // Resume from where the sweep stopped instead of jumping back to the start.
+    let origin = 0;
+    let lastFrame = 0;
+    let [lastStart, lastEnd] = phaseWindow(progressRef.current);
 
     const tick = (now: number) => {
-      if (!startTime) startTime = now;
-      setProgress(((now - startTime) % CYCLE_MS) / CYCLE_MS);
+      if (!origin) origin = now - progressRef.current * CYCLE_MS;
+      if (now - lastFrame >= FRAME_MS) {
+        lastFrame = now;
+        const next = ((now - origin) % CYCLE_MS) / CYCLE_MS;
+        progressRef.current = next;
+        const [start, end] = phaseWindow(next);
+        const wrapped = start < lastStart || end < lastEnd;
+        if (
+          wrapped ||
+          Math.abs(start - lastStart) >= MIN_STEP ||
+          Math.abs(end - lastEnd) >= MIN_STEP
+        ) {
+          lastStart = start;
+          lastEnd = end;
+          setProgress(next);
+        }
+      }
       rafId = requestAnimationFrame(tick);
     };
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [animated, coordinates.length, total]);
+  }, [running]);
 
   if (coordinates.length < 2) return null;
 

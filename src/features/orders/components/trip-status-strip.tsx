@@ -51,7 +51,7 @@ export function TripStatusStrip({ className }: { className?: string }) {
         <AppText
           numberOfLines={1}
           className={cn(
-            'flex-1 text-[13px] font-bold',
+            'flex-1 text-[14px] font-bold',
             isArrived ? 'text-brand-foreground' : 'text-foreground',
           )}
         >
@@ -59,7 +59,7 @@ export function TripStatusStrip({ className }: { className?: string }) {
           {detail ? (
             <AppText
               className={cn(
-                'text-[13px] font-medium',
+                'text-[14px] font-medium',
                 isArrived ? 'text-brand-foreground/85' : 'text-muted',
               )}
             >

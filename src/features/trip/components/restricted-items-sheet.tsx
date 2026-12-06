@@ -18,8 +18,8 @@ export function RestrictedItemsSheet({ visible, items, onClose }: RestrictedItem
       <AppView className="gap-2.5 pb-2">
         {items.map((item) => (
           <AppView key={item} row className="items-start">
-            <AppText className="mr-2 text-[15px] text-muted">•</AppText>
-            <AppText className="flex-1 text-[15px] text-foreground">{item}</AppText>
+            <AppText className="mr-2 text-[16px] text-muted">•</AppText>
+            <AppText className="flex-1 text-[16px] text-foreground">{item}</AppText>
           </AppView>
         ))}
       </AppView>

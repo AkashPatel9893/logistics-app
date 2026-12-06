@@ -3,4 +3,3 @@ export { useAddressSearch, type DisplayAddress } from './hooks/use-address-searc
 export { saveLocalRecentAddress, useRecentDrops } from './recent-addresses';
 export * from './api/use-address-queries';
 export * from './api/use-catalog-queries';
-export * from './api/use-route-queries';

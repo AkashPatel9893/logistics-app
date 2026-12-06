@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 import { AnimatedView } from '@/components/layout';
-import { AppText, AppView, Icon } from '@/components/ui';
+import { AppText, AppView } from '@/components/ui';
 import {
   cancelAnimation,
   Easing,
@@ -50,6 +50,8 @@ export interface DeliveryPinProps {
   calloutSide?: CalloutSide;
   label?: string;
   isMoving?: boolean;
+  /** Which marker sits in the pin head: green dot (pickup) or dark square (drop / stop). */
+  kind?: 'pickup' | 'drop';
 }
 
 export function DeliveryPin({
@@ -60,6 +62,7 @@ export function DeliveryPin({
   label,
   calloutSide = 'center',
   isMoving = false,
+  kind = 'drop',
 }: DeliveryPinProps) {
   const reducedMotion = useReducedMotion();
   const lift = useSharedValue(0);
@@ -113,7 +116,7 @@ export function DeliveryPin({
           {reducedMotion ? null : (
             <AnimatedView
               style={pulseStyle}
-              className="absolute -left-[20px] -top-[20px] size-[40px] rounded-full border-2 border-brand bg-brand/20"
+              className="absolute -left-[14px] -top-[14px] size-[28px] rounded-full border-2 border-neutral-900/40 bg-neutral-900/10"
             />
           )}
           <AnimatedView
@@ -123,10 +126,10 @@ export function DeliveryPin({
           {label ? (
             <AnimatedView
               style={[CALLOUT_SIDE[calloutSide], pinStyle]}
-              className={`absolute bottom-[54px] w-[320px] ${CALLOUT_ALIGN[calloutSide]}`}
+              className={`absolute bottom-[46px] w-[320px] ${CALLOUT_ALIGN[calloutSide]}`}
             >
               <AppView className="rounded-full bg-neutral-900 px-3 py-1 shadow-callout dark:bg-neutral-800">
-                <AppText className="text-[11px] font-semibold text-white">{label}</AppText>
+                <AppText className="text-[12px] font-semibold text-white">{label}</AppText>
               </AppView>
               <AppView
                 style={{ left: CALLOUT_PIN_X[calloutSide] - TAIL / 2 }}
@@ -134,17 +137,19 @@ export function DeliveryPin({
               />
             </AnimatedView>
           ) : null}
+          {/* White head with the pickup dot or drop square, on a thin stem whose tip is the spot. */}
           <AnimatedView
             style={pinStyle}
-            className="absolute bottom-0 -left-[19px] w-[38px] items-center"
+            className="absolute bottom-0 -left-[14px] w-[28px] items-center"
           >
-            <AppView
-              center
-              className="size-[38px] rounded-full border-[3px] border-white bg-brand shadow-pin"
-            >
-              <Icon name="mappin" size={18} tone="brand-foreground" />
+            <AppView center className="size-[28px] rounded-full bg-white shadow-pin">
+              {kind === 'pickup' ? (
+                <AppView className="size-[10px] rounded-full bg-[#16A34A]" />
+              ) : (
+                <AppView className="size-[9px] rounded-[1.5px] bg-[#18181B]" />
+              )}
             </AppView>
-            <AppView className="-mt-0.5 h-2 w-[3px] rounded-b-sm bg-brand" />
+            <AppView className="h-[12px] w-[2px] rounded-b-full bg-[#18181B]" />
           </AnimatedView>
         </AppView>
       </AppView>

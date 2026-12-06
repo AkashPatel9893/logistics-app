@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 
 import {
+  AnimatedRoutePolyline,
   AppMapCamera,
   type AppMapCameraRef,
   AppMapMarker,
@@ -17,7 +18,7 @@ import { pathDistanceKm, type GeoBounds, type GeoPoint } from '@/utils/geo';
 import type { TrackingMapState } from '../tracking-geometry';
 import { DropMarker, PickupMarker, VehicleMarker } from './map-markers';
 
-const MAP_PADDING = { top: 36, left: 40, right: 40, bottom: 36 };
+const MAP_PADDING = { top: 28, left: 20, right: 20, bottom: 24 };
 
 // asMapLayer: AppMapView draws it inside the map (an unmarked child is an overlay outside it).
 const GlidingDriverMarker = asMapLayer(function GlidingDriverMarker({
@@ -66,6 +67,10 @@ export interface TrackingMapProps {
   vehicleName: string;
   viaStops?: { point: GeoPoint; done: boolean }[];
   bottomInset?: number;
+  /** Room kept clear at the top for the floating buttons. */
+  topInset?: number;
+  /** Pause the route sweep, e.g. while another screen covers this one. */
+  routePaused?: boolean;
 }
 
 export function TrackingMap({
@@ -73,6 +78,8 @@ export function TrackingMap({
   vehicleName,
   viaStops = [],
   bottomInset = 0,
+  topInset = 0,
+  routePaused = false,
 }: TrackingMapProps) {
   const brandColor = useThemeColor('brand');
   const mutedColor = useThemeColor('subtle');
@@ -82,20 +89,34 @@ export function TrackingMap({
   if (!map) {
     return (
       <AppView center className="flex-1 bg-surface-muted">
-        <AppText className="text-[13px] text-subtle">This order was cancelled</AppText>
+        <AppText className="text-[14px] text-subtle">This order was cancelled</AppText>
       </AppView>
     );
   }
 
   const { route, endMarker, showStartMarker, showRoute, routeMuted } = map;
   const routeColor = routeMuted ? mutedColor : brandColor;
-  const padding = { ...MAP_PADDING, bottom: MAP_PADDING.bottom + bottomInset };
+  const padding = {
+    ...MAP_PADDING,
+    top: MAP_PADDING.top + topInset,
+    bottom: MAP_PADDING.bottom + bottomInset,
+  };
 
   return (
-    <AppView className="-mt-[25px] flex-1 overflow-hidden">
+    <AppView className="flex-1 overflow-hidden">
       <AppMapView className="flex-1 overflow-hidden">
         {bounds ? <AppMapCamera ref={cameraRef} bounds={bounds} padding={padding} /> : null}
-        {showRoute ? (
+        {showRoute && !routeMuted ? (
+          // A live route keeps a faint track with a bright stroke sweeping along it, so the trip
+          // reads as moving; keyed by leg so the sweep restarts when the trip moves from pickup to drop.
+          <AnimatedRoutePolyline
+            key={`route-${endMarker}`}
+            coordinates={route}
+            strokeColor={brandColor}
+            strokeWidth={5}
+            paused={routePaused}
+          />
+        ) : showRoute ? (
           <AppMapPolyline coordinates={route} strokeColor={routeColor} strokeWidth={4} />
         ) : null}
         {map.showEndMarker !== false && route.length > 0 ? (

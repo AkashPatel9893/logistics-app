@@ -3,7 +3,7 @@ import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 
 import { AnimatedView, AppScrollView } from '@/components/layout';
 import { AppImage } from '@/components/media';
-import { AppPressable } from '@/components/ui';
+import { AppPressable, AppText } from '@/components/ui';
 import type { OfferBanner } from '@/types/api-models';
 import { ENTER_EASE_OUT, FadeInRight } from '@/theme/motion';
 import { useWindowDimensions } from '@/services/native/native';
@@ -60,8 +60,14 @@ export function OfferBannerCarousel({
   return (
     <AnimatedView
       entering={FadeInRight.duration(260).easing(ENTER_EASE_OUT)}
-      className="mt-5 w-full"
+      className="mt-8 w-full"
     >
+      <AppText
+        accessibilityRole="header"
+        className="mb-3 px-5 text-[20px] font-bold text-foreground"
+      >
+        Offers for you
+      </AppText>
       <AppScrollView
         horizontal
         snapToInterval={cardWidth + CARD_GAP}
@@ -84,7 +90,7 @@ export function OfferBannerCarousel({
                 banner.altText ||
                 (banner.couponCode ? `Apply offer ${banner.couponCode}` : 'View offer')
               }
-              className="overflow-hidden rounded-[24px]"
+              className="overflow-hidden rounded-3xl"
             >
               <AppImage
                 source={{ uri: banner.imageUrl }}

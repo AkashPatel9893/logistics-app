@@ -14,6 +14,7 @@ src/app/ (thin ~3-5 line Expo Router routes & layouts)
          └──► src/theme/
          └──► src/hooks/
          └──► src/store/ (global cross-feature Zustand stores)
+         └──► src/queries/ (React Query hooks shared by 2+ features: vehicle catalog, road route)
          └──► src/services/ (HTTP client, storage, realtime, location, native, push, navigation)
                 └──► src/constants/ | src/utils/ | src/types/
 ```
@@ -24,7 +25,7 @@ src/app/ (thin ~3-5 line Expo Router routes & layouts)
 2. **Root providers, navigation shell, auth/splash gate, or push host?** → `src/providers/`.
 3. **Domain-specific screen, component, hook, API/query, or local store?** → `src/features/<feature>/{screens,components,hooks,api,store}/`.
 4. **Domain-agnostic reusable UI?** → `src/components/{ui,layout,media,feedback}/`.
-5. **Client state shared by 2+ features or root shell?** → `src/store/` (small focused store; atomic selectors only).
+5. **Client state shared by 2+ features or root shell?** → `src/store/` (small focused store; atomic selectors only). **A server query (React Query hook) shared by 2+ features that would otherwise import each other?** → `src/queries/` (e.g. `useVehicleCatalog`, `useRoadRoute`, used by trip, orders and home).
 6. **Side-effectful infra / native / HTTP / storage / realtime / location?** → `src/services/<domain>/`.
 7. **100% pure helper (no React, no side effects)?** → `src/utils/`.
 8. **Static env, query-key factory, storage keys, or static `require()` asset map?** → `src/constants/` (keep heavy `require()` maps in dedicated modules like `vehicle-images.ts`, never in `storage-keys.ts`).
@@ -32,8 +33,8 @@ src/app/ (thin ~3-5 line Expo Router routes & layouts)
 
 ## Non-Negotiable Rules
 
-1. **Zero cycles & zero upward inversions:** Lower layers (`components/`, `theme/`, `hooks/`, `store/`, `services/`, `constants/`, `utils/`, `types/`) must NEVER import from `features/` or `app/`. `features/` must NEVER import from `app/`.
-2. **Narrow cross-feature boundaries:** Cross-feature imports go ONLY via `@/features/<other>` (`index.ts`), `@/store/*`, `@/services/*`, or `@/types/*`. Never deep-import `@/features/<other>/(components|hooks|api|store)/*`. Only create `index.ts` for features consumed by other features (`orders`, `trip`, `auth`, `wallet`), and never self-import from your own `index.ts`.
+1. **Zero cycles & zero upward inversions:** Lower layers (`components/`, `theme/`, `hooks/`, `store/`, `queries/`, `services/`, `constants/`, `utils/`, `types/`) must NEVER import from `features/` or `app/`. `features/` must NEVER import from `app/`.
+2. **Narrow cross-feature boundaries:** Cross-feature imports go ONLY via `@/features/<other>` (`index.ts`), `@/store/*`, `@/queries/*`, `@/services/*`, or `@/types/*`. Never deep-import `@/features/<other>/(components|hooks|api|store)/*`. Only create `index.ts` for features consumed by other features (`orders`, `trip`, `auth`, `wallet`), and never self-import from your own `index.ts`.
 3. **No raw `react-native` UI primitives in `features/` or `app/`:** Always use `@/components/{ui,layout,media,feedback}/*` wrappers.
 4. **Pure feature `components/`:** No `expo-router`, no `@/services/navigation`, and no direct `*/api/*` runtime imports inside `features/*/components/`.
 5. **No 1:1 `useXxxScreen` God Hooks:** Extract cohesive, single-purpose hooks (e.g., `use-map-place-search`, `use-rebook`) and plain functions for stateless actions.

@@ -33,7 +33,7 @@ export function StopProgressList({
               )}
             </AppView>
             <AppView className="flex-1">
-              <AppText numberOfLines={1} className="text-[13px] font-bold text-foreground">
+              <AppText numberOfLines={1} className="text-[14px] font-bold text-foreground">
                 {stop.label || `Stop ${stop.number}`}
               </AppText>
               <AppText numberOfLines={1} className="text-[12px] text-muted">
@@ -49,11 +49,11 @@ export function StopProgressList({
               >
                 <AppText
                   accessibilityLabel={`Delivery code ${stop.code.split('').join(' ')}`}
-                  className="text-[15px] font-extrabold tracking-[3px] text-foreground"
+                  className="text-[16px] font-bold tracking-[3px] text-foreground"
                 >
                   {stop.code}
                 </AppText>
-                <AppText className="text-[12px] font-semibold text-brand">Share</AppText>
+                <AppText className="text-[12px] font-semibold text-foreground">Share</AppText>
               </AppPressable>
             ) : null}
           </AppView>

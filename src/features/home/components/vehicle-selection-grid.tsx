@@ -45,12 +45,12 @@ function vehicleLabel(vehicle: VehicleType, capacity: string | null, bestFor: st
     .join(', ');
 }
 
+/** One vehicle as its own card: picture, name and load, ETA, chevron. */
 function VehicleRow({ vehicle, etaMinutes, onPress }: VehicleRowProps) {
   const capacity = formatCapacity(vehicle.capacityKg);
   const bestFor =
     extraDescription(vehicle) ?? (vehicle.category ? BEST_FOR[vehicle.category] : null);
-  const subtitle = [capacity && `Up to ${capacity}`, bestFor].filter(Boolean).join(' • ');
-  const eta = etaMinutes != null ? `Arrives in ${Math.max(1, etaMinutes)} min` : null;
+  const eta = etaMinutes != null ? `${Math.max(1, etaMinutes)} min away` : null;
 
   return (
     <AppPressable
@@ -60,35 +60,28 @@ function VehicleRow({ vehicle, etaMinutes, onPress }: VehicleRowProps) {
         .filter(Boolean)
         .join(', ')}
       pressScale={0.98}
-      className="mb-3 flex-row items-center rounded-3xl border border-border bg-surface py-3 pl-3 pr-4"
+      className="flex-row items-center rounded-3xl border border-border/60 bg-surface py-2 pl-2 pr-3 shadow-card-subtle"
     >
-      <AppView center className="mr-4 h-[76px] w-[92px]">
+      <AppView center className="h-[68px] w-[84px]">
         <VehicleImage
           imageUrl={vehicle.imageUrl}
           code={vehicle.code}
-          style={{ width: 82, height: 62 }}
+          style={{ width: 80, height: 58 }}
         />
       </AppView>
-
-      <AppView className="flex-1 pr-2">
-        <AppText numberOfLines={1} className="text-[17px] font-bold text-foreground">
-          {vehicle.name}
-        </AppText>
-        {subtitle ? (
-          <AppText numberOfLines={1} className="mt-1 text-[13.5px] font-medium text-muted">
-            {subtitle}
+      <AppView className="ml-3 flex-1 flex-row items-center">
+        <AppView className="flex-1 pr-2">
+          <AppText numberOfLines={1} className="text-[16px] font-bold text-foreground">
+            {vehicle.name}
           </AppText>
-        ) : null}
-        {eta ? (
-          <AppView row className="mt-1.5 items-center gap-1.5">
-            <Icon name="clock" size={13} tone="success" />
-            <AppText className="text-[12.5px] font-bold text-success">{eta}</AppText>
-          </AppView>
-        ) : null}
-      </AppView>
-
-      <AppView center className="size-10 rounded-full bg-surface-muted">
-        <Icon name="chevron.right" size={15} tone="muted" weight="bold" />
+          <AppText numberOfLines={1} className="mt-0.5 text-[14px] text-muted">
+            {[capacity && `Up to ${capacity}`, bestFor].filter(Boolean).join(' · ')}
+          </AppText>
+          {eta ? (
+            <AppText className="mt-0.5 text-[12px] font-semibold text-success">{eta}</AppText>
+          ) : null}
+        </AppView>
+        <Icon name="chevron.right" size={16} tone="icon-subtle" />
       </AppView>
     </AppPressable>
   );
@@ -96,9 +89,9 @@ function VehicleRow({ vehicle, etaMinutes, onPress }: VehicleRowProps) {
 
 function VehicleListSkeleton() {
   return (
-    <AppView className="mx-5">
+    <AppView className="mx-4 mt-2">
       {[0, 1, 2, 3].map((key) => (
-        <Skeleton key={key} className="mb-3 h-[100px] w-full rounded-3xl" />
+        <Skeleton key={key} className="mb-2.5 h-[86px] w-full rounded-3xl" />
       ))}
     </AppView>
   );
@@ -115,20 +108,22 @@ export function VehicleSelectionGrid({
   etas,
   onSelectVehicle,
 }: VehicleSelectionGridProps) {
+  const vehicles = catalog ? [...catalog.featured, ...catalog.standard] : [];
+
   return (
     <AppView className="mt-7 w-full">
-      <AppView className="mb-3.5 px-5">
+      <AppView className="mb-1 px-5">
         <AppText accessibilityRole="header" className="text-[20px] font-bold text-foreground">
           Choose a vehicle
         </AppText>
-        <AppText className="mt-0.5 text-[12.5px] text-muted">
-          Select the vehicle size that fits your shipment
+        <AppText className="mt-0.5 text-[12px] text-muted">
+          Pick the size that fits your load
         </AppText>
       </AppView>
 
       {catalog ? (
-        <AppView className="mx-5">
-          {[...catalog.featured, ...catalog.standard].map((vehicle, index) => (
+        <AppView className="mx-4 mt-2 gap-2.5">
+          {vehicles.map((vehicle, index) => (
             <AnimatedView key={vehicle.id} entering={enterFromBelow(index)}>
               <VehicleRow
                 vehicle={vehicle}

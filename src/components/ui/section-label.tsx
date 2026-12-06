@@ -6,7 +6,7 @@ export function SectionLabel({ className, ...props }: Omit<AppTextProps, 'varian
   return (
     <AppText
       accessibilityRole="header"
-      className={cn('mb-3 text-[13px] font-semibold text-muted', className)}
+      className={cn('mb-3 text-[14px] font-semibold text-muted', className)}
       {...props}
     />
   );

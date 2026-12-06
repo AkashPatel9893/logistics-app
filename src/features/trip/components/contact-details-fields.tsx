@@ -12,14 +12,48 @@ export interface ContactDetailsFieldsProps {
 export function ContactDetailsFields({ form, ownPhone, ownName }: ContactDetailsFieldsProps) {
   const usesOwnPhone = Boolean(ownPhone) && form.contactPhone === ownPhone;
 
+  const heading = form.role === "Sender's" ? 'Sender' : 'Receiver';
+
   return (
     <>
+      <AppView className="mb-2.5 flex-row items-center justify-between">
+        <AppText className="text-[14px] font-semibold uppercase tracking-wide text-muted">
+          {heading}
+        </AppText>
+        {ownPhone ? (
+          <AppPressable
+            onPress={() => form.toggleOwnContact(ownName, ownPhone)}
+            hitSlop={8}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: usesOwnPhone }}
+            accessibilityLabel={`Use my mobile number ${ownPhone}`}
+            className={cn(
+              'flex-row items-center gap-1.5 rounded-full border px-3 py-1.5',
+              usesOwnPhone ? 'border-inverse bg-inverse' : 'border-border bg-surface',
+            )}
+          >
+            <Icon
+              name={usesOwnPhone ? 'checkmark' : 'person.fill'}
+              size={12}
+              tone={usesOwnPhone ? 'inverse-foreground' : 'foreground'}
+            />
+            <AppText
+              className={cn(
+                'text-[14px] font-semibold',
+                usesOwnPhone ? 'text-inverse-foreground' : 'text-foreground',
+              )}
+            >
+              Use my number
+            </AppText>
+          </AppPressable>
+        ) : null}
+      </AppView>
       <TextField
         variant="outlined"
         accessibilityLabel={`${form.role} name`}
         value={form.contactName}
         onChangeText={form.setContactName}
-        placeholder={`${form.role} name`}
+        placeholder="Full name"
         autoComplete="name"
         error={form.nameError}
         className="mb-3"
@@ -29,36 +63,12 @@ export function ContactDetailsFields({ form, ownPhone, ownName }: ContactDetails
         accessibilityLabel={`${form.role} mobile number`}
         value={form.contactPhone}
         onChangeText={form.setContactPhone}
-        placeholder={`${form.role} mobile number`}
+        placeholder="10-digit mobile number"
         keyboardType="phone-pad"
         autoComplete="tel"
         maxLength={10}
         error={form.phoneError}
-        className="mb-3"
       />
-      {ownPhone ? (
-        <AppPressable
-          onPress={() => form.toggleOwnContact(ownName, ownPhone)}
-          hitSlop={6}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: usesOwnPhone }}
-          accessibilityLabel={`Use my mobile number ${ownPhone}`}
-          className="mb-4 flex-row items-center gap-2.5"
-        >
-          <AppView
-            center
-            className={cn(
-              'size-5 rounded-[5px] border-2',
-              usesOwnPhone ? 'border-brand bg-brand' : 'border-border-strong bg-surface',
-            )}
-          >
-            {usesOwnPhone ? <Icon name="checkmark" size={12} tone="brand-foreground" /> : null}
-          </AppView>
-          <AppText className="text-[14px] font-medium text-foreground">
-            Use my number ({ownPhone})
-          </AppText>
-        </AppPressable>
-      ) : null}
     </>
   );
 }

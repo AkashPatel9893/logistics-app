@@ -1,0 +1,201 @@
+import { useRef, useState } from 'react';
+
+import { BookingSheet } from '@/components/feedback/booking-sheet';
+import { AnimatedView } from '@/components/layout';
+import {
+  AppPressable,
+  AppText,
+  AppView,
+  Icon,
+  TextField,
+  type AppTextInputInstance,
+  type IconName,
+} from '@/components/ui';
+import { haptics } from '@/services/native/haptics';
+import { cn } from '@/utils/cn';
+import { DURATION, ENTER_EASE_OUT, FadeInDown, FadeOut } from '@/theme/motion';
+
+import { SheetActionButton } from './trip-details-sheet';
+
+interface CancelReason {
+  code: string;
+  label: string;
+  icon: IconName;
+}
+
+const OTHER_REASON_CODE = 'OTHER';
+const MIN_OTHER_MESSAGE_LENGTH = 3;
+
+function cancelReasons(hasDriver: boolean): CancelReason[] {
+  return hasDriver
+    ? [
+        { code: 'DRIVER_DELAYED', label: 'Driver is taking too long', icon: 'clock' },
+        { code: 'DRIVER_ASKED_TO_CANCEL', label: 'Driver asked me to cancel', icon: 'phone' },
+        { code: 'CHANGED_MIND', label: 'Changed my mind', icon: 'arrow.up.arrow.down' },
+        { code: OTHER_REASON_CODE, label: 'Other', icon: 'questionmark.circle' },
+      ]
+    : [
+        { code: 'NO_DRIVER_ALLOCATED', label: 'Driver was not allocated', icon: 'person' },
+        { code: 'CHANGED_MIND', label: 'Changed my mind', icon: 'arrow.up.arrow.down' },
+        { code: 'BOOKED_BY_MISTAKE', label: 'Booked by mistake', icon: 'xmark.circle.fill' },
+        { code: OTHER_REASON_CODE, label: 'Other', icon: 'questionmark.circle' },
+      ];
+}
+
+export interface CancelTripSheetProps {
+  visible: boolean;
+  onClose: () => void;
+  hasDriver: boolean;
+  isCancelling: boolean;
+  onSubmit: (reason: { code: string; text: string }) => void;
+}
+
+/**
+ * Cancelling in two steps: pick why (a plain list; "Other" asks for a short note), then confirm
+ * with "Yes, cancel" or keep the trip.
+ */
+export function CancelTripSheet({
+  visible,
+  onClose,
+  hasDriver,
+  isCancelling,
+  onSubmit,
+}: CancelTripSheetProps) {
+  const [step, setStep] = useState<'reason' | 'confirm'>('reason');
+  const [code, setCode] = useState<string | null>(null);
+  const [comment, setComment] = useState('');
+  const [showMessageError, setShowMessageError] = useState(false);
+  const messageRef = useRef<AppTextInputInstance>(null);
+  const isOther = code === OTHER_REASON_CODE;
+  const hasMessage = comment.trim().length >= MIN_OTHER_MESSAGE_LENGTH;
+
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (visible) {
+      setStep('reason');
+      setCode(null);
+      setComment('');
+      setShowMessageError(false);
+    }
+  }
+
+  const choose = (reason: CancelReason) => {
+    setCode(reason.code);
+    setShowMessageError(false);
+    if (reason.code !== OTHER_REASON_CODE) setStep('confirm');
+  };
+
+  const continueWithOther = () => {
+    if (!hasMessage) {
+      setShowMessageError(true);
+      haptics.error();
+      messageRef.current?.focus();
+      return;
+    }
+    setStep('confirm');
+  };
+
+  if (step === 'confirm') {
+    return (
+      <BookingSheet
+        visible={visible}
+        onClose={onClose}
+        title="Cancel trip?"
+        footer={
+          <AppView className="gap-3">
+            <SheetActionButton
+              label="Yes, cancel"
+              tone="danger"
+              loading={isCancelling}
+              onPress={() => code && onSubmit({ code, text: isOther ? comment.trim() : '' })}
+            />
+            <SheetActionButton label="No, keep my trip" tone="primary" onPress={onClose} />
+          </AppView>
+        }
+      >
+        <AppText className="pb-2 text-[16px] leading-[23px] text-foreground">
+          {hasDriver
+            ? 'Your driver is already on the way.'
+            : 'We will stop looking for a driver for this trip.'}
+        </AppText>
+      </BookingSheet>
+    );
+  }
+
+  return (
+    <BookingSheet
+      visible={visible}
+      onClose={onClose}
+      size="full"
+      title="Cancel trip?"
+      subtitle="Why do you want to cancel?"
+      footer={
+        <AppView className="gap-3">
+          {isOther ? (
+            <SheetActionButton label="Continue" tone="danger" onPress={continueWithOther} />
+          ) : null}
+          <SheetActionButton label="Keep my trip" tone="primary" onPress={onClose} />
+        </AppView>
+      }
+    >
+      {cancelReasons(hasDriver).map((reason, index) => {
+        const selected = code === reason.code;
+        return (
+          <AppPressable
+            key={reason.code}
+            onPress={() => choose(reason)}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selected }}
+            accessibilityLabel={reason.label}
+            className="flex-row items-center"
+          >
+            <Icon name={reason.icon} size={20} tone="foreground" />
+            <AppView
+              row
+              className={cn(
+                'ml-4 flex-1 items-center py-4',
+                index > 0 && 'border-t border-divider',
+              )}
+            >
+              <AppText className="flex-1 text-[16px] text-foreground">{reason.label}</AppText>
+              {selected ? <Icon name="checkmark.circle.fill" size={20} tone="foreground" /> : null}
+            </AppView>
+          </AppPressable>
+        );
+      })}
+
+      {isOther ? (
+        <AnimatedView
+          entering={FadeInDown.duration(DURATION.enter).easing(ENTER_EASE_OUT)}
+          exiting={FadeOut.duration(DURATION.small)}
+          className="mt-2"
+        >
+          <TextField
+            ref={messageRef}
+            label="Tell us what happened"
+            required
+            highlighted={!hasMessage}
+            error={
+              showMessageError && !hasMessage
+                ? 'Please write your reason to cancel the trip'
+                : undefined
+            }
+            value={comment}
+            onChangeText={(text) => {
+              setComment(text);
+              if (text.trim().length >= MIN_OTHER_MESSAGE_LENGTH) setShowMessageError(false);
+            }}
+            placeholder="Write your reason here"
+            multiline
+            autoFocus
+            maxLength={500}
+            inputClassName="min-h-[88px]"
+            textAlignVertical="top"
+            accessibilityLabel="Your reason for cancelling"
+          />
+        </AnimatedView>
+      ) : null}
+    </BookingSheet>
+  );
+}

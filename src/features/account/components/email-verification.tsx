@@ -32,7 +32,7 @@ export function EmailVerification() {
           entering={FadeInDown.duration(DURATION.enter).easing(ENTER_EASE_OUT)}
           className="gap-3"
         >
-          <AppText className="text-[13px] text-muted">
+          <AppText className="text-[14px] text-muted">
             Enter the code we sent to{' '}
             <AppText className="font-bold text-foreground">{email.sentTo}</AppText>
           </AppText>
@@ -64,7 +64,7 @@ export function EmailVerification() {
           </AppView>
         </AnimatedView>
       ) : email.isSavedAndVerified ? (
-        <AppText className="text-[13px] font-semibold text-success">Email verified</AppText>
+        <AppText className="text-[14px] font-semibold text-success">Email verified</AppText>
       ) : (
         <Button
           label={email.isSavedUnverified ? 'Verify email' : 'Send code'}

@@ -25,9 +25,10 @@ export function SaveAsChips({
   onChangeCustomName,
 }: SaveAsChipsProps) {
   return (
-    <AppView className="mb-1">
-      <AppText className="mb-2 text-[13px] font-medium text-foreground-secondary">
-        Save as (optional):
+    <AppView className="mb-1 mt-5">
+      <AppText className="mb-2.5 text-[14px] font-semibold uppercase tracking-wide text-muted">
+        Save this place{' '}
+        <AppText className="normal-case tracking-normal text-subtle">(optional)</AppText>
       </AppText>
       <AppView className="flex-row gap-2.5">
         {OPTIONS.map((option) => {
@@ -42,16 +43,20 @@ export function SaveAsChips({
               accessibilityLabel={`Save as ${option.label}`}
               accessibilityState={{ selected: isSelected, disabled: isTaken }}
               className={cn(
-                'flex-row items-center gap-2 rounded-full border px-4 py-2.5',
-                isSelected ? 'border-brand bg-brand-tint' : 'border-border bg-surface',
+                'flex-row items-center gap-2 rounded-full border px-4 py-2',
+                isSelected ? 'border-inverse bg-inverse' : 'border-border bg-surface',
                 isTaken && 'opacity-40',
               )}
             >
-              <Icon name={option.icon} size={15} tone={isSelected ? 'brand' : 'foreground'} />
+              <Icon
+                name={option.icon}
+                size={15}
+                tone={isSelected ? 'inverse-foreground' : 'foreground'}
+              />
               <AppText
                 className={cn(
                   'text-[14px] font-medium',
-                  isSelected ? 'text-brand' : 'text-foreground',
+                  isSelected ? 'text-inverse-foreground' : 'text-foreground',
                 )}
               >
                 {option.label}

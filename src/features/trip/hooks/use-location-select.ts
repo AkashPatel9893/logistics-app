@@ -1,14 +1,14 @@
 import { useState } from 'react';
 
 import { distanceKm } from '@/utils/geo';
-import { useLocalSearchParams, useRouter } from '@/services/navigation';
+import { useRouter } from '@/services/navigation';
 import { draftStops, useAuthStore, useTripStore } from '@/store';
 
 import { type QuickAction } from '../components/search-quick-actions';
 import { useAddressSearch } from './use-address-search';
 import { useAutoFillCurrentPickup } from './use-auto-fill-current-pickup';
 import { useFavoriteAddressToggle } from './use-favorite-address-toggle';
-import { usePlaceSelection } from './use-place-selection';
+import { usePlaceSelection, type PickedPlace } from './use-place-selection';
 
 const SAME_PLACE_AS_PICKUP_KM = 0.1;
 
@@ -34,17 +34,23 @@ function resolveHeading(isPickupMode: boolean, stopIndex?: number) {
   };
 }
 
-export function useLocationSelect() {
+export interface UseLocationSelectOptions {
+  isPickupMode: boolean;
+  stopIndex?: number;
+  returnTo?: 'home' | 'add-stops';
+  onPicked: (place: PickedPlace) => void;
+  onPickOnMap: () => void;
+}
+
+/** State for the address list sheet on the map page (search, saved places, quick actions). */
+export function useLocationSelect({
+  isPickupMode,
+  stopIndex,
+  returnTo,
+  onPicked,
+  onPickOnMap,
+}: UseLocationSelectOptions) {
   const router = useRouter();
-  const { target, stop, from } = useLocalSearchParams<{
-    target?: string;
-    stop?: string;
-    from?: string;
-  }>();
-  const isPickupMode = target === 'pickup';
-  const returnTo: 'home' | 'add-stops' | undefined =
-    isPickupMode && (from === 'home' || from === 'add-stops') ? from : undefined;
-  const stopIndex = stop !== undefined ? Number(stop) : undefined;
 
   const draft = useTripStore((s) => s.draft);
   const user = useAuthStore((s) => s.user);
@@ -67,6 +73,8 @@ export function useLocationSelect() {
     returnTo,
     stopIndex,
     onSelectQuery: setQuery,
+    onPicked,
+    onPickOnMap,
   });
   const search = useAddressSearch(query, isSavedOnly, draft.pickupRegion);
 
@@ -77,6 +85,7 @@ export function useLocationSelect() {
             key: 'current',
             icon: 'location.north.fill' as const,
             title: 'Use current location',
+            chipTitle: 'Current location',
             subtitle: 'Set pickup to where you are now (GPS)',
             onPress: selection.useCurrentLocation,
             isBusy: selection.isLocating,
@@ -88,8 +97,9 @@ export function useLocationSelect() {
       key: 'map',
       icon: 'mappin' as const,
       title: 'Select on map',
+      chipTitle: 'On map',
       subtitle: 'Move the map to the exact spot',
-      onPress: isPickupMode ? selection.openPickupOnMap : selection.openDropOnMap,
+      onPress: selection.openOnMap,
     },
     ...(isPickupMode
       ? []
@@ -98,6 +108,7 @@ export function useLocationSelect() {
             key: 'saved',
             icon: (isSavedOnly ? 'heart.fill' : 'heart') as 'heart' | 'heart.fill',
             title: 'Saved addresses',
+            chipTitle: 'Saved',
             subtitle: isSavedOnly
               ? 'Showing saved places · tap to show all'
               : 'Home, shop and other places',
@@ -147,8 +158,8 @@ export function useLocationSelect() {
     heading: resolveHeading(isPickupMode, stopIndex),
     pickupContactName: draft.pickupDetails?.contactName || user?.name || '',
     pickupContactPhone: draft.pickupDetails?.contactPhone || user?.phone || '',
-    openPickupOnMap: selection.openPickupOnMap,
-    openDropOnMap: selection.openDropOnMap,
+    openPickupSearch: selection.openPickupSearch,
+    openOnMap: selection.openOnMap,
     handleToggleFavorite,
     handleSelect: selection.handleSelect,
     handleSwap,

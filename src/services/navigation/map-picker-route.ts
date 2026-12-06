@@ -4,6 +4,12 @@ import type { Href } from '@/services/navigation';
 export type MapPickerMode =
   | { mode: 'pin'; stopIndex?: number }
   | {
+      mode: 'search';
+      kind: 'pickup' | 'drop';
+      stopIndex?: number;
+      returnTo?: 'home' | 'add-stops';
+    }
+  | {
       mode: 'confirm';
       kind: 'pickup' | 'drop';
       addressId?: string;
@@ -14,8 +20,11 @@ export type MapPickerMode =
     }
   | { mode: 'edit'; addressId: string; name: string; address: string; region?: GeoPoint | null };
 
+/** The picker a map page is running: the list sheet ('search') turns into one of these. */
+export type ActivePickerMode = Exclude<MapPickerMode, { mode: 'search' }>;
+
 export interface MapPickerParams {
-  target?: 'confirm' | 'edit';
+  target?: 'confirm' | 'edit' | 'search';
   addressKind?: 'pickup';
   addressId?: string;
   stopIndex?: string;
@@ -39,6 +48,15 @@ export function mapPickerHref(options: MapPickerMode): Href {
       ? { stopIndex: String(options.stopIndex) }
       : {};
   if (options.mode === 'pin') return { pathname: '/select-location-map', params: stopParams };
+  if (options.mode === 'search') {
+    const searchParams: MapPickerParams = {
+      target: 'search',
+      ...(options.kind === 'pickup' ? { addressKind: 'pickup' } : {}),
+      ...(options.returnTo ? { returnTo: options.returnTo } : {}),
+      ...stopParams,
+    };
+    return { pathname: '/select-location-map', params: searchParams };
+  }
 
   const params: MapPickerParams =
     options.mode === 'confirm'
@@ -88,6 +106,15 @@ export function parseMapPickerParams(raw: RawSearchParams): MapPickerMode {
       region,
     };
   }
+  if (params.target === 'search') {
+    return {
+      mode: 'search',
+      kind: params.addressKind === 'pickup' ? 'pickup' : 'drop',
+      stopIndex,
+      returnTo:
+        params.returnTo === 'home' || params.returnTo === 'add-stops' ? params.returnTo : undefined,
+    };
+  }
   if (params.target === 'confirm') {
     const returnTo =
       params.returnTo === 'home' || params.returnTo === 'add-stops'
@@ -106,4 +133,23 @@ export function parseMapPickerParams(raw: RawSearchParams): MapPickerMode {
     };
   }
   return { mode: 'pin', stopIndex };
+}
+
+/**
+ * Opens the map page with the address list sheet (search, saved places, "set on map").
+ * Replaces the old separate location-select screen.
+ */
+export function locationSearchHref(
+  options: {
+    kind?: 'pickup' | 'drop';
+    stopIndex?: number;
+    returnTo?: 'home' | 'add-stops';
+  } = {},
+): Href {
+  return mapPickerHref({
+    mode: 'search',
+    kind: options.kind ?? 'drop',
+    stopIndex: options.stopIndex,
+    returnTo: options.returnTo,
+  });
 }

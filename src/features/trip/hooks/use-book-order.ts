@@ -6,9 +6,10 @@ import { useRouter } from '@/services/navigation';
 import { requestPushPermission } from '@/services/notifications/push';
 import { useCreateOrder } from '@/features/orders';
 import { draftStops, useAuthStore, useTripStore, type StopDetails, type TripDraft } from '@/store';
+import { locationSearchHref } from '@/services/navigation/map-picker-route';
 
 import type { GoodsType } from '../components/goods-type-sheet';
-import type { PaymentModeId } from '../components/payment-mode-sheet';
+import type { PaymentModeId } from '../payment-mode';
 import { saveLocalRecentAddress } from '../recent-addresses';
 
 function rememberTripPlaces(draft: TripDraft): void {
@@ -132,10 +133,10 @@ export function useBookOrder({
             text: 'Add details',
             onPress: () =>
               isPickup
-                ? router.push({ pathname: '/location-select', params: { target: 'pickup' } })
+                ? router.push(locationSearchHref({ kind: 'pickup' }))
                 : draft.midStops.length > 0
                   ? router.push({ pathname: '/add-stops', params: { mode: 'edit' } })
-                  : router.push('/location-select'),
+                  : router.push(locationSearchHref()),
           },
         ],
       );

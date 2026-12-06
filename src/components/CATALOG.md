@@ -5,9 +5,9 @@ Always import from the approved category barrel below instead of using raw `reac
 ## `src/components/ui` (`@/components/ui`)
 
 - **Primitives:** `AppView`, `AppText`, `AppPressable`, `AppTextInput`
-- **Controls & Forms:** `Button`, `TextField`, `OtpInput`, `StarRating`, `LiquidGlassBackButton` (`.ios.tsx` platform override)
+- **Controls & Forms:** `Button`, `CloseButton` (the only × button: `plain` 44 pt for headers and row actions, `filled` 36 pt grey circle for sheets, `clear` 20 pt inside text fields), `TextField`, `OtpInput`, `StarRating`, `LiquidGlassBackButton` (`.ios.tsx` platform override)
 - **Containers & Typography:** `Card`, `Divider`, `SectionLabel`
-- **Icons:** `Icon` (backed by `react-native-nano-icons` / `lucide`), `IconBadge`
+- **Icons:** `Icon` (backed by `react-native-nano-icons` / `lucide`), `IconBadge`, `XMarkIcon` (plain drawn ×; the font has only ×-in-a-circle)
 
 ## `src/components/layout` (`@/components/layout`)
 

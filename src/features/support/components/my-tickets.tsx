@@ -22,11 +22,14 @@ export function MyTickets({
   onRetry,
   onSelectTicket,
 }: MyTicketsProps) {
-  if (isPending) return <Skeleton className="h-[68px] rounded-2xl" />;
+  if (isPending) return <Skeleton className="h-[68px] rounded-3xl" />;
   if (isError) {
     return (
-      <AppPressable onPress={onRetry} className="rounded-2xl bg-surface p-4">
-        <AppText className="text-[13px] text-muted">
+      <AppPressable
+        onPress={onRetry}
+        className="rounded-3xl border border-border/60 bg-surface shadow-card-subtle p-4"
+      >
+        <AppText className="text-[14px] text-muted">
           Your requests could not be loaded. Tap to retry.
         </AppText>
       </AppPressable>
@@ -34,8 +37,8 @@ export function MyTickets({
   }
   if (!tickets.length) {
     return (
-      <AppView className="rounded-2xl bg-surface p-4">
-        <AppText className="text-[13px] text-muted">
+      <AppView className="rounded-3xl border border-border/60 bg-surface shadow-card-subtle p-4">
+        <AppText className="text-[14px] text-muted">
           No requests yet. Issues you report show here with our replies.
         </AppText>
       </AppView>
@@ -43,7 +46,7 @@ export function MyTickets({
   }
 
   return (
-    <AppView className="overflow-hidden rounded-2xl bg-surface">
+    <AppView className="overflow-hidden rounded-3xl border border-border/60 bg-surface shadow-card-subtle">
       {tickets.slice(0, SHOWN).map((t, i) => (
         <AppPressable
           key={t.id}
@@ -53,7 +56,7 @@ export function MyTickets({
           className={`flex-row items-center px-4 py-3.5 ${i > 0 ? 'border-t border-divider' : ''}`}
         >
           <AppView className="flex-1 pr-2">
-            <AppText numberOfLines={1} className="text-[15px] font-semibold text-foreground">
+            <AppText numberOfLines={1} className="text-[16px] font-semibold text-foreground">
               {t.subject}
             </AppText>
             <AppText className="mt-0.5 text-[12px] text-muted">

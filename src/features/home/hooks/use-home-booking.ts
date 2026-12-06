@@ -2,6 +2,7 @@ import type { DisplayAddress } from '@/features/trip';
 import type { OfferBanner, VehicleType } from '@/types/api-models';
 import { useRouter } from '@/services/navigation';
 import { useTripStore } from '@/store';
+import { locationSearchHref } from '@/services/navigation/map-picker-route';
 
 export interface UseHomeBookingOptions {
   isPickupUnavailable?: boolean;
@@ -20,7 +21,7 @@ export function useHomeBooking({ isPickupUnavailable = false }: UseHomeBookingOp
   const startBooking = (vehicleId?: string) => {
     const trip = startDraft();
     if (vehicleId) trip.setSelectedVehicle(vehicleId);
-    router.push('/location-select');
+    router.push(locationSearchHref());
   };
 
   const selectRecentDrop = (drop: DisplayAddress) => {
@@ -36,7 +37,7 @@ export function useHomeBooking({ isPickupUnavailable = false }: UseHomeBookingOp
       router.push('/trip-confirmation');
       return;
     }
-    router.push('/location-select');
+    router.push(locationSearchHref());
   };
 
   const selectVehicle = (vehicle: VehicleType) => {
@@ -44,17 +45,14 @@ export function useHomeBooking({ isPickupUnavailable = false }: UseHomeBookingOp
   };
 
   const openPickupSelector = () => {
-    router.push({
-      pathname: '/location-select',
-      params: { target: 'pickup', from: 'home' },
-    });
+    router.push(locationSearchHref({ kind: 'pickup', returnTo: 'home' }));
   };
 
   const selectOfferBanner = (banner: OfferBanner) => {
     if (banner.couponCode) {
       const trip = startDraft();
       trip.setCouponCode(banner.couponCode);
-      router.push('/location-select');
+      router.push(locationSearchHref());
     } else {
       router.push('/offers');
     }

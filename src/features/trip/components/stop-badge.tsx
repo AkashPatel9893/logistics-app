@@ -1,5 +1,5 @@
-import { THEME_PALETTE } from '@/theme';
-import { AppText, AppView, Icon } from '@/components/ui';
+import { PinGlyph } from '@/components/media/map-pin';
+import { AppText, AppView } from '@/components/ui';
 import { cn } from '@/utils/cn';
 
 export type StopBadgeKind = 'pickup' | 'stop' | 'drop' | 'final';
@@ -19,13 +19,10 @@ export function StopBadge({ kind, number, className }: StopBadgeProps) {
     );
   }
 
-  const isPickup = kind === 'pickup';
+  // Same marker as on the map: green dot for pickup, dark square for the drop.
   return (
-    <AppView
-      center
-      className={cn('size-7 rounded-full', isPickup ? 'bg-emerald-500' : 'bg-rose-500', className)}
-    >
-      <Icon name={isPickup ? 'arrow.up' : 'arrow.down'} size={14} color={THEME_PALETTE.white} />
+    <AppView center className={cn('size-7', className)}>
+      <PinGlyph kind={kind === 'pickup' ? 'pickup' : 'drop'} size={24} />
     </AppView>
   );
 }

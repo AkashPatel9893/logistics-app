@@ -12,6 +12,7 @@ import {
   DROP_PIN_COLOR,
   LinearGradient,
   MapPin,
+  PinGlyph,
   PICKUP_PIN_COLOR,
   Rect,
   Stop,
@@ -23,6 +24,9 @@ import { useWindowDimensions } from '@/services/native/native';
 import { Extrapolation, interpolate, useAnimatedStyle, type SharedValue } from '@/theme/motion';
 import { useThemeColor } from '@/theme/use-theme-color';
 import { computeBounds, type GeoBounds, type GeoPoint } from '@/utils/geo';
+
+// Android adds font padding above the letters, which sat the route text lower than its icons.
+const ROUTE_TEXT_STYLE = { includeFontPadding: false, lineHeight: 18 } as const;
 
 function pickCalloutPlacement(
   point: GeoPoint,
@@ -72,6 +76,8 @@ export interface TripRouteMapProps {
   onBack: () => void;
   onEditLocations: () => void;
   onAddStop?: () => void;
+  /** Pause the route sweep, e.g. while another screen covers this one. */
+  routePaused?: boolean;
 }
 
 export function TripRouteMap({
@@ -87,6 +93,7 @@ export function TripRouteMap({
   onBack,
   onEditLocations,
   onAddStop,
+  routePaused = false,
 }: TripRouteMapProps) {
   const insets = useAppSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
@@ -101,8 +108,8 @@ export function TripRouteMap({
   const linePoints =
     roadRoute && roadRoute.length >= 2 ? roadRoute : anchorPoints.length >= 2 ? anchorPoints : null;
   const boundsPoints = linePoints ? [...anchorPoints, ...linePoints] : anchorPoints;
-  const bounds = boundsPoints.length >= 2 ? computeBounds(boundsPoints, 0.0022) : undefined;
-  const padding = { top: topOffset + 76, bottom: bottomInset + 28, left: 64, right: 64 };
+  const bounds = boundsPoints.length >= 2 ? computeBounds(boundsPoints, 0.0006) : undefined;
+  const padding = { top: topOffset + 76, bottom: bottomInset + 28, left: 28, right: 28 };
 
   const fitRef = useRef({ bounds, padding });
   useEffect(() => {
@@ -151,6 +158,7 @@ export function TripRouteMap({
               strokeColor={brandColor}
               strokeWidth={4}
               animated={hasRoadRoute}
+              paused={routePaused}
             />
           ) : null}
           {pickup ? (
@@ -227,55 +235,56 @@ export function TripRouteMap({
           <Icon name="chevron.left" size={20} tone="foreground" />
         </AppPressable>
 
-        <AppView className="flex-1 items-center" pointerEvents="box-none">
-          <AppView
-            row
-            className="max-w-full items-center rounded-full border border-black/5 bg-surface pl-5 pr-2 py-1.5 shadow-search"
+        <AppView
+          row
+          className="h-11 flex-1 items-center rounded-full border border-black/5 bg-surface pl-4 pr-1 shadow-search"
+        >
+          <AppPressable
+            onPress={onEditLocations}
+            pressScale={0.985}
+            accessibilityRole="button"
+            accessibilityLabel={`Route from ${pickupLabel} to ${dropLabel}. Tap to edit locations.`}
+            className="h-full flex-1 flex-row items-center gap-1.5 pr-2"
           >
-            <AppPressable
-              onPress={onEditLocations}
-              pressScale={0.985}
-              accessibilityRole="button"
-              accessibilityLabel={`Route from ${pickupLabel} to ${dropLabel}. Tap to edit locations.`}
-              className="shrink items-center pr-3.5"
+            <PinGlyph kind="pickup" size={14} />
+            <AppText
+              numberOfLines={1}
+              style={ROUTE_TEXT_STYLE}
+              className="shrink text-[14px] font-semibold text-foreground"
             >
-              <AppView row className="items-center gap-1.5">
-                <AppView className="size-2 rounded-full bg-brand" />
-                <AppText numberOfLines={1} className="shrink text-[11.5px] font-medium text-muted">
-                  {pickupLabel || 'Pickup'}
+              {pickupLabel || 'Pickup'}
+            </AppText>
+            <Icon name="arrow.right" size={13} tone="muted" />
+            {stopCount > 0 ? (
+              <AppView className="rounded-full bg-surface-muted px-1.5 py-0.5">
+                <AppText className="text-[12px] font-bold text-foreground">
+                  +{stopCount} stop{stopCount > 1 ? 's' : ''}
                 </AppText>
-                {stopCount > 0 ? (
-                  <AppView className="rounded-full bg-brand-soft px-1.5 py-0.5">
-                    <AppText className="text-[10px] font-bold text-brand-strong">
-                      +{stopCount} stop{stopCount > 1 ? 's' : ''}
-                    </AppText>
-                  </AppView>
-                ) : null}
               </AppView>
-              <AppText numberOfLines={1} className="mt-0.5 text-[13px] font-bold text-foreground">
-                {dropLabel || 'Drop'}
-              </AppText>
-            </AppPressable>
-
-            {onAddStop ? (
-              <>
-                <AppView className="mr-2 h-6 w-[1px] bg-divider" />
-                <AppPressable
-                  onPress={onAddStop}
-                  pressScale={0.9}
-                  hitSlop={6}
-                  accessibilityRole="button"
-                  accessibilityLabel="Add stop"
-                  className="size-8 items-center justify-center rounded-full bg-brand-soft"
-                >
-                  <Icon name="plus" size={15} tone="brand" weight="bold" />
-                </AppPressable>
-              </>
             ) : null}
-          </AppView>
-        </AppView>
+            <PinGlyph kind="drop" size={14} />
+            <AppText
+              numberOfLines={1}
+              style={ROUTE_TEXT_STYLE}
+              className="shrink text-[14px] font-semibold text-foreground"
+            >
+              {dropLabel || 'Drop'}
+            </AppText>
+          </AppPressable>
 
-        <AppView className="size-11" pointerEvents="none" />
+          {onAddStop ? (
+            <AppPressable
+              onPress={onAddStop}
+              pressScale={0.9}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="Add stop"
+              className="size-9 items-center justify-center rounded-full bg-surface-muted active:bg-border"
+            >
+              <Icon name="plus" size={18} tone="foreground" />
+            </AppPressable>
+          ) : null}
+        </AppView>
       </AppView>
 
       {bounds ? (

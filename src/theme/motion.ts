@@ -8,15 +8,19 @@ import Animated, {
   FadeInRight,
   FadeOut,
   interpolate,
+  Keyframe,
   LinearTransition,
   ReduceMotion,
   SlideInLeft,
   SlideInRight,
   SlideOutLeft,
   SlideOutRight,
+  useAnimatedProps,
   useAnimatedReaction,
   useAnimatedScrollHandler,
   useAnimatedStyle,
+  useDerivedValue,
+  useEvent,
   useReducedMotion,
   useSharedValue,
   withDelay,
@@ -45,9 +49,12 @@ export {
   SlideInRight,
   SlideOutLeft,
   SlideOutRight,
+  useAnimatedProps,
   useAnimatedReaction,
   useAnimatedScrollHandler,
   useAnimatedStyle,
+  useDerivedValue,
+  useEvent,
   useReducedMotion,
   useSharedValue,
   withDelay,
@@ -93,3 +100,11 @@ export function fadeEnter(delay = 0) {
     .easing(ENTER_EASE_OUT)
     .reduceMotion(ReduceMotion.System);
 }
+
+/** A dialog card arriving: a fade with a slight grow (0.96 → 1); off with Reduce Motion. */
+export const DIALOG_ENTER = new Keyframe({
+  0: { opacity: 0, transform: [{ scale: 0.96 }] },
+  100: { opacity: 1, transform: [{ scale: 1 }], easing: ENTER_EASE_OUT },
+})
+  .duration(DURATION.enter)
+  .reduceMotion(ReduceMotion.System);

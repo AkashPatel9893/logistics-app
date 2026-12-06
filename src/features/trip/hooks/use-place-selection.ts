@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { getErrorMessage } from '@/utils/error';
 import { Alert } from '@/services/native/native';
 import { useRouter } from '@/services/navigation';
-import { useSavedAddresses } from '@/features/trip/api/use-address-queries';
 import { useTripStore } from '@/store';
 
 import {
@@ -13,15 +12,27 @@ import {
   reverseGeocodePlace,
 } from '@/services/location/geocoding';
 import { requestLocationAccess } from '@/services/location/location-access';
-import { mapPickerHref } from '@/services/navigation/map-picker-route';
+import { locationSearchHref } from '@/services/navigation/map-picker-route';
 import type { DisplayAddress } from '../recent-addresses';
 import { alertNotServiceable, isServiceable } from '@/services/location/serviceability';
+
+export interface PickedPlace {
+  region: NonNullable<DisplayAddress['location']>;
+  label: string;
+  address: string;
+  /** Set when the place is one of the user's saved addresses (prefills its contact). */
+  addressId?: string;
+}
 
 interface UsePlaceSelectionOptions {
   isPickupMode: boolean;
   returnTo?: 'home' | 'add-stops';
   stopIndex?: number;
   onSelectQuery: (name: string) => void;
+  /** A place was chosen from the list (already checked and written to the draft). */
+  onPicked: (place: PickedPlace) => void;
+  /** "On map" / "Set location on map": place the pin by moving the map. */
+  onPickOnMap: () => void;
 }
 
 export function usePlaceSelection({
@@ -29,28 +40,16 @@ export function usePlaceSelection({
   returnTo,
   stopIndex,
   onSelectQuery,
+  onPicked,
+  onPickOnMap,
 }: UsePlaceSelectionOptions) {
   const router = useRouter();
-  const { data: addresses = [] } = useSavedAddresses();
   const [isResolving, setIsResolving] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
 
-  const openPickupOnMap = () => {
-    const { pickupLabel, pickupRegion } = useTripStore.getState().draft;
-    const saved = addresses.find((a) => a.name === pickupLabel);
-    router.push(
-      mapPickerHref({
-        mode: 'confirm',
-        kind: 'pickup',
-        addressId: saved?.id,
-        region: pickupRegion,
-        returnTo,
-      }),
-    );
-  };
-
-  const openDropOnMap = () => {
-    router.push(mapPickerHref({ mode: 'pin', stopIndex }));
+  // From a drop or stop list, the pickup row opens the pickup list on its own map page.
+  const openPickupSearch = () => {
+    router.push(locationSearchHref({ kind: 'pickup', returnTo }));
   };
 
   const applySelectionToDraft = (
@@ -98,16 +97,12 @@ export function usePlaceSelection({
       onSelectQuery(item.name);
       applySelectionToDraft(item, region);
 
-      router.push(
-        mapPickerHref({
-          mode: 'confirm',
-          kind: isPickupMode ? 'pickup' : 'drop',
-          addressId: item.isSaved ? item.id : undefined,
-          region,
-          stopIndex,
-          returnTo,
-        }),
-      );
+      onPicked({
+        region,
+        label: item.name,
+        address: item.address,
+        addressId: item.isSaved ? item.id : undefined,
+      });
     } catch (error) {
       Alert.alert('Could not select address', getErrorMessage(error));
     } finally {
@@ -151,7 +146,7 @@ export function usePlaceSelection({
     isLocating,
     handleSelect,
     useCurrentLocation,
-    openPickupOnMap,
-    openDropOnMap,
+    openPickupSearch,
+    openOnMap: onPickOnMap,
   };
 }

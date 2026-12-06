@@ -30,7 +30,7 @@ export function OnboardingScreen() {
         </AppView>
 
         <AnimatedView entering={enterFromBelow(0)} className="mb-6 mt-2">
-          <AppText className="text-[28px] font-extrabold leading-8 tracking-tight text-foreground">
+          <AppText className="text-[28px] font-bold leading-8 tracking-tight text-foreground">
             Complete your profile
           </AppText>
           <AppText className="mt-1.5 text-[14px] leading-5 text-muted">
@@ -77,7 +77,7 @@ export function OnboardingScreen() {
             loading={form.isLoading}
             textClassName="font-bold"
           />
-          <AppText className="mt-3 px-4 text-center text-[11px] text-subtle">
+          <AppText className="mt-3 px-4 text-center text-[12px] text-subtle">
             By proceeding, you agree to our Terms of Service & Privacy Policy.
           </AppText>
         </AnimatedView>

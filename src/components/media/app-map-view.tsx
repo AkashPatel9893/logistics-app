@@ -54,6 +54,11 @@ export {
 
 const StyledMapView = withUniwind(MapView, { style: { fromClassName: 'className' } });
 
+/** While zooming, a centre shift under this share of the screen is drift, not a pan. */
+const ZOOM_HOLD_SHIFT = 0.015;
+/** Without a zoom change, a shift under this share of the screen counts as not moving. */
+const STILL_SHIFT = 0.003;
+
 const zoomFromDelta = (lngDelta: number) => Math.log2(360 / Math.max(lngDelta, 1e-6));
 const deltaFromZoom = (zoom: number) => 360 / 2 ** zoom;
 
@@ -138,6 +143,11 @@ export interface AppMapViewProps extends ComponentPropsWithoutRef<typeof View> {
   onMoveStart?: () => void;
   onUserGesture?: () => void;
   tether?: MapTether | null;
+  /**
+   * Pinch and double-tap zoom around the map's centre (the camera target) instead of the
+   * fingers, so the coordinate under a centre pin never shifts while zooming.
+   */
+  zoomAroundCenter?: boolean;
   onMapClick?: (event: { coordinates: AppMapCoordinate }) => void;
   children?: ReactNode;
 }
@@ -158,6 +168,7 @@ export const AppMapView = forwardRef<AppMapViewRef, AppMapViewProps>(function Ap
     onUserGesture,
     tether,
     contentInset,
+    zoomAroundCenter = false,
     onMapClick,
     children,
     ...viewProps
@@ -218,8 +229,11 @@ export const AppMapView = forwardRef<AppMapViewRef, AppMapViewProps>(function Ap
   const createCameraController = (): AppMapCameraRef => ({
     setCameraPosition: async (config) => {
       if (!config?.coordinates) return;
+      // Leave zoom out unless given, so the camera keeps the current zoom.
       mapRef.current?.animateCamera(
-        { center: config.coordinates, zoom: config.zoom },
+        config.zoom === undefined
+          ? { center: config.coordinates }
+          : { center: config.coordinates, zoom: config.zoom },
         { duration: config.duration ?? 300 },
       );
     },
@@ -236,7 +250,38 @@ export const AppMapView = forwardRef<AppMapViewRef, AppMapViewProps>(function Ap
 
   const { tetherRef, trackPan, finishPan } = usePinTether(Boolean(tether), onMoveStart);
 
-  const handleRegionComplete = (region: Region) => {
+  const padTop = contentInset?.top ?? 0;
+  const padLeft = contentInset?.left ?? 0;
+  const padRight = contentInset?.right ?? 0;
+  const padBottom = contentInset?.bottom ?? 0;
+  // With zoomAroundCenter, a zoom must not count as moving the map: no "moving" state, and the
+  // centre reported afterwards is exactly the one before (the map reports a hair of drift, which
+  // would otherwise look like a new spot and start a new address lookup).
+  const restRegionRef = useRef<Region | null>(null);
+  const hasPannedRef = useRef(false);
+  const isZoomOnly = (region: Region) => {
+    const rest = restRegionRef.current;
+    if (!zoomAroundCenter || !rest || hasPannedRef.current) return false;
+    const shift = Math.max(
+      Math.abs(region.latitude - rest.latitude) / rest.latitudeDelta,
+      Math.abs(region.longitude - rest.longitude) / rest.longitudeDelta,
+    );
+    const zoomed = Math.abs(region.longitudeDelta / rest.longitudeDelta - 1) > 0.01;
+    return shift < (zoomed ? ZOOM_HOLD_SHIFT : STILL_SHIFT);
+  };
+  const handleRegionChange = (region: Region) => {
+    if (isZoomOnly(region)) return;
+    hasPannedRef.current = true;
+    trackPan(region);
+  };
+  const handleRegionComplete = (incoming: Region) => {
+    const rest = restRegionRef.current;
+    const region =
+      rest && isZoomOnly(incoming)
+        ? { ...incoming, latitude: rest.latitude, longitude: rest.longitude }
+        : incoming;
+    hasPannedRef.current = false;
+    restRegionRef.current = region;
     finishPan(region);
     onRegionDidChange?.({
       nativeEvent: {
@@ -259,18 +304,7 @@ export const AppMapView = forwardRef<AppMapViewRef, AppMapViewProps>(function Ap
         provider={PROVIDER_GOOGLE}
         customMapStyle={theme === 'dark' ? DARK_MAP_STYLE : undefined}
         userInterfaceStyle={theme === 'dark' ? 'dark' : 'light'}
-        className="absolute inset-0"
         initialRegion={initialRegion}
-        mapPadding={
-          contentInset
-            ? {
-                top: contentInset.top,
-                bottom: contentInset.bottom,
-                left: contentInset.left ?? 0,
-                right: contentInset.right ?? 0,
-              }
-            : undefined
-        }
         showsUserLocation={parsed.userLocation}
         showsMyLocationButton={false}
         showsCompass={compass}
@@ -279,14 +313,23 @@ export const AppMapView = forwardRef<AppMapViewRef, AppMapViewProps>(function Ap
         toolbarEnabled={false}
         scrollEnabled={dragPan}
         zoomEnabled={touchZoom}
+        // Pinch and double-tap zoom around the screen centre instead of the fingers.
+        scrollDuringRotateOrZoomEnabled={!zoomAroundCenter}
         rotateEnabled={touchRotate}
         pitchEnabled={touchPitch}
         onMapReady={handleReady}
-        onRegionChange={trackPan}
+        onRegionChange={handleRegionChange}
         onRegionChangeComplete={handleRegionComplete}
         onPress={
           onMapClick
-            ? (event) => onMapClick({ coordinates: event.nativeEvent.coordinate })
+            ? (event: { nativeEvent: { coordinate: AppMapCoordinate } }) =>
+                onMapClick({ coordinates: event.nativeEvent.coordinate })
+            : undefined
+        }
+        className="absolute inset-0"
+        mapPadding={
+          contentInset
+            ? { top: padTop, bottom: padBottom, left: padLeft, right: padRight }
             : undefined
         }
       >

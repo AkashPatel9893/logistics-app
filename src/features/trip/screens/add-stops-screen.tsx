@@ -4,16 +4,23 @@ import {
   PICKUP_PIN_COLOR,
   StopPin,
 } from '@/components/media/map-pin';
-import { FocusAwareStatusBar } from '@/components/layout';
-import { AppMapCamera, AppMapMarker, AppMapPolyline, AppMapView } from '@/components/media';
-import { AppPressable, AppText, AppView, Button, Icon } from '@/components/ui';
+import { FocusAwareStatusBar, useAppSafeAreaInsets } from '@/components/layout';
+import {
+  AnimatedRoutePolyline,
+  AppMapCamera,
+  AppMapMarker,
+  AppMapPolyline,
+  AppMapView,
+} from '@/components/media';
+import { AppPressable, AppView, Icon } from '@/components/ui';
 import { useThemeColor } from '@/theme/use-theme-color';
 import { useWindowDimensions } from '@/services/native/native';
-import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
+import { goBack, useIsFocused, useLocalSearchParams, useRouter } from '@/services/navigation';
 import { useAppRules } from '@/features/trip/api/use-catalog-queries';
 import { draftStops, useAuthStore, useTripStore } from '@/store';
+import { locationSearchHref } from '@/services/navigation/map-picker-route';
 
-import { FloatingStopsCard } from '../components/floating-stops-card';
+import { StopsSheet } from '../components/stops-sheet';
 import { useDraftStopsLifecycle } from '../hooks/use-draft-stops-lifecycle';
 import { useStopsRouteMap } from '../hooks/use-stops-route-map';
 
@@ -32,6 +39,7 @@ function MapPin({
 }
 
 export function AddStopsScreen() {
+  const isFocused = useIsFocused();
   const router = useRouter();
   const { mode } = useLocalSearchParams<{ mode?: 'add' | 'edit' }>();
   const maxDrops = useAppRules().maxOrderStops - 1;
@@ -59,6 +67,10 @@ export function AddStopsScreen() {
   } = useStopsRouteMap(draft.pickupRegion, stops, canConfirm);
   const routeColor = useThemeColor('brand');
   const { height: windowHeight } = useWindowDimensions();
+  const insets = useAppSafeAreaInsets();
+  // The map frames the route below the floating back button.
+  const BACK_SIZE = 48;
+  const backTop = insets.top + 8;
 
   const pickupContact = [
     draft.pickupDetails?.contactName ?? user?.name,
@@ -66,7 +78,6 @@ export function AddStopsScreen() {
   ]
     .filter(Boolean)
     .join(' · ');
-  const filledDrops = stops.filter((stop) => stop.region).length;
 
   return (
     <AppView className="flex-1 bg-grouped">
@@ -75,13 +86,22 @@ export function AddStopsScreen() {
         {bounds ? (
           <AppMapCamera ref={cameraRef} initialViewState={{ bounds, padding: mapPadding }} />
         ) : null}
-        {line ? (
-          <AppMapPolyline
-            key={`route:${pointsKey}:${isRoadLine ? 'road' : 'straight'}`}
+        {line && isRoadLine ? (
+          // The same drawing animation as Trip confirmation's map.
+          <AnimatedRoutePolyline
+            key={`route:${pointsKey}`}
             coordinates={line}
             strokeColor={routeColor}
-            strokeWidth={isRoadLine ? 5 : 3}
-            dashed={!isRoadLine}
+            strokeWidth={5}
+            paused={!isFocused}
+          />
+        ) : line ? (
+          <AppMapPolyline
+            key={`route:${pointsKey}:straight`}
+            coordinates={line}
+            strokeColor={routeColor}
+            strokeWidth={3}
+            dashed
           />
         ) : null}
         {points.map((p) => (
@@ -95,28 +115,18 @@ export function AddStopsScreen() {
         ))}
       </AppMapView>
 
-      <FloatingStopsCard
-        mode={mode}
-        draft={draft}
-        stops={stops}
-        maxDrops={maxDrops}
-        pickupContact={pickupContact}
-        listMaxHeight={Math.round(windowHeight * 0.34)}
-        onLayoutHeight={setTopOverlay}
-        onBack={() => goBack(router)}
-        onPressPickup={() =>
-          router.push({
-            pathname: '/location-select',
-            params: { target: 'pickup', from: 'add-stops' },
-          })
-        }
-        onPressStop={(index) =>
-          router.push({ pathname: '/location-select', params: { stop: String(index) } })
-        }
-        onMoveStop={(from, to) => useTripStore.getState().moveStop(from, to)}
-        onRemoveStop={(index) => useTripStore.getState().removeStop(index)}
-        onAddStop={() => useTripStore.getState().addStop()}
-      />
+      <AppPressable
+        onPress={() => goBack(router)}
+        pressScale={0.92}
+        hitSlop={6}
+        accessibilityRole="button"
+        accessibilityLabel="Back"
+        onLayout={() => setTopOverlay(backTop + BACK_SIZE)}
+        style={{ top: backTop, width: BACK_SIZE, height: BACK_SIZE }}
+        className="absolute left-4 items-center justify-center rounded-full bg-surface shadow-search"
+      >
+        <Icon name="chevron.left" size={22} tone="foreground" />
+      </AppPressable>
 
       {bounds ? (
         <AppPressable
@@ -130,36 +140,24 @@ export function AddStopsScreen() {
         </AppPressable>
       ) : null}
 
-      <AppView
-        className="absolute inset-x-0 bottom-0 rounded-t-[28px] bg-surface px-4 pb-safe-offset-3 pt-4 shadow-sheet"
-        onLayout={(event) => setBottomOverlay(Math.round(event.nativeEvent.layout.height))}
-      >
-        <AppView row className="mb-3.5 items-center px-1">
-          <AppView center className="mr-3 size-10 rounded-2xl bg-brand-soft">
-            <Icon name="box.truck.fill" size={18} tone="brand" />
-          </AppView>
-          <AppView className="flex-1">
-            <AppText className="text-[15px] font-bold text-foreground">
-              {filledDrops === 0
-                ? 'Choose where it goes'
-                : `Pickup + ${filledDrops} ${filledDrops === 1 ? 'drop' : 'drops'}`}
-            </AppText>
-            <AppText className="mt-0.5 text-[12px] text-muted">
-              {canConfirm
-                ? 'Stops are visited in this order'
-                : 'Add receiver details for every stop'}
-            </AppText>
-          </AppView>
-        </AppView>
-        <Button
-          label={canConfirm ? 'Select vehicle' : 'Add details for every stop'}
-          variant="brand"
-          disabled={!canConfirm}
-          onPress={() => (mode ? goBack(router) : router.push('/trip-confirmation'))}
-          className="h-auto rounded-2xl py-3.5"
-          textClassName="text-[15px]"
-        />
-      </AppView>
+      <StopsSheet
+        mode={mode}
+        draft={draft}
+        stops={stops}
+        maxDrops={maxDrops}
+        pickupContact={pickupContact}
+        listMaxHeight={Math.round(windowHeight * 0.42)}
+        canConfirm={canConfirm}
+        onLayoutHeight={setBottomOverlay}
+        onPressPickup={() =>
+          router.push(locationSearchHref({ kind: 'pickup', returnTo: 'add-stops' }))
+        }
+        onPressStop={(index) => router.push(locationSearchHref({ stopIndex: index }))}
+        onMoveStop={(from, to) => useTripStore.getState().moveStop(from, to)}
+        onRemoveStop={(index) => useTripStore.getState().removeStop(index)}
+        onAddStop={() => useTripStore.getState().addStop()}
+        onConfirm={() => (mode ? goBack(router) : router.push('/trip-confirmation'))}
+      />
     </AppView>
   );
 }

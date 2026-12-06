@@ -76,6 +76,48 @@ function renderSpeechBubble(
   );
 }
 
+/**
+ * The pickup (green dot) / drop (dark square) marker drawn on the map, without a label.
+ * Lists and address rows use it too, so the same stop looks the same everywhere.
+ */
+export function PinGlyph({
+  kind,
+  size = PIN_SIZE,
+  color,
+}: {
+  kind: 'pickup' | 'drop';
+  size?: number;
+  color?: string;
+}) {
+  const fill = color ?? (kind === 'pickup' ? PICKUP_PIN_COLOR : DROP_PIN_COLOR);
+  return (
+    <AppView
+      collapsable={false}
+      accessible={false}
+      style={{ width: size + 2, height: size + 2 }}
+      className="items-center justify-center"
+    >
+      <Svg width={size} height={size} viewBox="0 0 26 26">
+        {kind === 'pickup' ? (
+          <>
+            <Circle cx={13} cy={13.5} r={11.5} fill="#000000" fillOpacity={0.16} />
+            <Circle cx={13} cy={13} r={10.5} fill="#FFFFFF" />
+            <Circle cx={13} cy={13} r={8} fill={fill} />
+            <Circle cx={13} cy={13} r={3.2} fill="#FFFFFF" />
+          </>
+        ) : (
+          <>
+            <Rect x={2.5} y={3} width={21} height={21} rx={5} fill="#000000" fillOpacity={0.16} />
+            <Rect x={3} y={3} width={20} height={20} rx={4.5} fill="#FFFFFF" />
+            <Rect x={5.25} y={5.25} width={15.5} height={15.5} rx={3} fill={fill} />
+            <Rect x={10} y={10} width={6} height={6} rx={1.2} fill="#FFFFFF" />
+          </>
+        )}
+      </Svg>
+    </AppView>
+  );
+}
+
 export function MapPin({
   color,
   arrow,
@@ -90,27 +132,7 @@ export function MapPin({
   const shortLabel = label ? truncateLabel(label) : '';
 
   if (!shortLabel) {
-    return (
-      <AppView collapsable={false} accessible={false} className="size-[26px]">
-        <Svg width={PIN_SIZE} height={PIN_SIZE} viewBox="0 0 26 26">
-          {arrow === 'up' ? (
-            <>
-              <Circle cx={13} cy={13.5} r={11.5} fill="#000000" fillOpacity={0.16} />
-              <Circle cx={13} cy={13} r={10.5} fill="#FFFFFF" />
-              <Circle cx={13} cy={13} r={8} fill={color} />
-              <Circle cx={13} cy={13} r={3.2} fill="#FFFFFF" />
-            </>
-          ) : (
-            <>
-              <Rect x={2.5} y={3} width={21} height={21} rx={5} fill="#000000" fillOpacity={0.16} />
-              <Rect x={3} y={3} width={20} height={20} rx={4.5} fill="#FFFFFF" />
-              <Rect x={5.25} y={5.25} width={15.5} height={15.5} rx={3} fill={color} />
-              <Rect x={10} y={10} width={6} height={6} rx={1.2} fill="#FFFFFF" />
-            </>
-          )}
-        </Svg>
-      </AppView>
-    );
+    return <PinGlyph kind={arrow === 'up' ? 'pickup' : 'drop'} color={color} />;
   }
 
   const pillW = Math.min(136, Math.max(42, Math.ceil(shortLabel.length * 6.5 + 16)));

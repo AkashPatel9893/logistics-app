@@ -13,7 +13,7 @@
 
 - **Routes (`src/app/`):** Thin ~3-5 line re-exports ONLY. No hooks, state, styling, or API calls.
 - **Unidirectional imports:** `app -> providers/features -> components/theme/hooks/store/services -> constants/utils/types`.
-- **Cross-feature imports:** Import only from `@/features/<other>` (`index.ts`), `@/store/*`, `@/services/*`, or `@/types/*`. Never deep-import another feature's internals.
+- **Cross-feature imports:** Import only from `@/features/<other>` (`index.ts`), `@/store/*`, `@/queries/*`, `@/services/*`, or `@/types/*`. Never deep-import another feature's internals.
 - **UI primitives:** Never import `View`, `Text`, `Pressable`, `TouchableOpacity`, `ScrollView`, `FlatList`, `Image`, `TextInput`, `Modal`, or `ActivityIndicator` directly from `react-native` inside `src/features/` or `src/app/`. Use `@/components/{ui,layout,media,feedback}`.
 - **Pure feature `components/`:** No `expo-router`, `@/services/navigation`, or runtime `*/api/*` imports inside `src/features/*/components/`.
 - **Real data only:** Never fabricate or show misleading fallback data. Use real backend responses and handle loading, empty, and error states honestly.

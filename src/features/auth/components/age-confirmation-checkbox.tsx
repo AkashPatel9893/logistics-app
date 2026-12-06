@@ -24,11 +24,11 @@ export function AgeConfirmationCheckbox({
       <AppView
         center
         className={cn(
-          'size-5 rounded-[5px] border-2',
-          checked ? 'border-brand bg-brand' : 'border-border-strong bg-surface',
+          'size-5 rounded-md border-2',
+          checked ? 'border-inverse bg-inverse' : 'border-border-strong bg-surface',
         )}
       >
-        {checked ? <Icon name="checkmark" size={12} tone="brand-foreground" /> : null}
+        {checked ? <Icon name="checkmark" size={12} tone="inverse-foreground" /> : null}
       </AppView>
       <AppText className="flex-1 text-[14px] font-medium text-foreground">
         I confirm I am 18 years or older

@@ -66,12 +66,12 @@ function RootNavigator() {
     >
       <Stack.Screen name="(auth)" options={{ animation: transitions.fade }} />
       <Stack.Screen name="(tabs)" options={{ animation: transitions.fade }} />
-      <Stack.Screen name="location-select" options={{ animation: transitions.modal }} />
-      <Stack.Screen name="select-location-map" options={{ animation: transitions.map }} />
+      <Stack.Screen name="select-location-map" options={{ animation: transitions.push }} />
       <Stack.Screen name="add-stops" options={{ animation: transitions.map }} />
       <Stack.Screen name="trip-confirmation" />
       <Stack.Screen name="review-booking" />
       <Stack.Screen name="offers" options={{ animation: transitions.modal }} />
+      <Stack.Screen name="pay-with" options={{ animation: transitions.modal }} />
       <Stack.Screen name="order-tracking" options={{ animation: transitions.tracking }} />
       <Stack.Screen name="order-chat" />
       <Stack.Screen name="wallet" />

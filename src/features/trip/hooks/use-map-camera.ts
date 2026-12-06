@@ -3,7 +3,8 @@ import { useRef, useState } from 'react';
 import type { AppMapCameraRef } from '@/components/media';
 import type { GeoPoint } from '@/utils/geo';
 
-const FOCUS_ZOOM = 16;
+/** Street level: buildings and house numbers show, so it's clear exactly where the pin is. */
+const FOCUS_ZOOM = 17.5;
 const MIN_FIT_ZOOM = 10;
 const FIT_MARGIN_X = 80;
 const FIT_MARGIN_Y = 48;

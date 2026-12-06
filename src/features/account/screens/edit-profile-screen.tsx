@@ -1,5 +1,5 @@
 import { AnimatedView, AppKeyboardAwareScrollView, FocusAwareStatusBar } from '@/components/layout';
-import { AppText, AppView, Button, LiquidGlassBackButton, TextField } from '@/components/ui';
+import { AppPressable, AppText, AppView, Button, Icon, TextField } from '@/components/ui';
 import { enterFromBelow } from '@/theme/motion';
 
 import { EmailVerification } from '../components/email-verification';
@@ -14,13 +14,25 @@ export function EditProfileScreen() {
       <AppKeyboardAwareScrollView
         bottomOffset={120}
         className="flex-1 pt-safe-offset-2"
-        contentContainerClassName="px-6 pb-12"
+        contentContainerClassName="px-5 pb-12"
       >
-        <AppView className="mb-4 min-h-[48px] justify-center">
-          <LiquidGlassBackButton onPress={form.navigateBack} />
+        {/* The same plain back arrow as the other Account pages. */}
+        <AppView className="-ml-3 mb-2 h-14 justify-center">
+          <AppPressable
+            onPress={form.navigateBack}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+            className="size-11 items-center justify-center rounded-full active:bg-surface-muted"
+          >
+            <Icon name="chevron.left" size={24} tone="foreground" />
+          </AppPressable>
         </AppView>
         <AnimatedView entering={enterFromBelow(0)}>
-          <AppText className="text-[28px] font-extrabold tracking-tight text-foreground">
+          <AppText
+            accessibilityRole="header"
+            className="text-[36px] font-bold tracking-tight text-foreground"
+          >
             Edit profile
           </AppText>
           <AppText className="mt-1.5 text-[14px] text-muted">

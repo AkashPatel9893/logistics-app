@@ -8,6 +8,9 @@ import {
   type GeoBounds,
 } from '@/utils/geo';
 
+/** A hairline margin (about 40 m) so the route fills the map; the camera padding keeps markers clear. */
+const ROUTE_MARGIN = 0.0004;
+
 const STRAIGHT_TO_ROAD_FACTOR = 1.3;
 
 export interface TrackingMapState {
@@ -58,7 +61,7 @@ export function buildTrackingMap(
   if (status === 'delivered') {
     return {
       route,
-      bounds: computeBounds(route),
+      bounds: computeBounds(route, ROUTE_MARGIN),
       endMarker: 'drop',
       showStartMarker: true,
       driverPosition: null,
@@ -74,7 +77,7 @@ export function buildTrackingMap(
     const shown = path.length >= 2 ? path : route;
     return {
       route: shown,
-      bounds: computeBounds(shown),
+      bounds: computeBounds(shown, ROUTE_MARGIN),
       endMarker: path.length >= 2 ? 'pickup' : 'drop',
       showStartMarker: path.length < 2,
       driverPosition: live?.location ?? null,
@@ -91,7 +94,7 @@ export function buildTrackingMap(
 
   return {
     route: shown,
-    bounds: computeBounds(shown),
+    bounds: computeBounds(shown, ROUTE_MARGIN),
     endMarker: 'drop',
     showStartMarker: status === 'searching',
     driverPosition: isToDrop ? (live?.location ?? null) : null,

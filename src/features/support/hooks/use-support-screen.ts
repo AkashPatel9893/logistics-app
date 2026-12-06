@@ -14,8 +14,10 @@ export function useSupportScreen() {
   const linkedOrder = useOrder(orderId);
   const history = useOrderHistory();
   const tickets = useSupportTickets();
-  const latest = history.data?.pages[0]?.items[0];
-  const order = orderId ? linkedOrder.data : latest;
+  const recent = history.data?.pages[0]?.items ?? [];
+  const order = orderId ? linkedOrder.data : recent[0];
+  // The trips to pick from: just the linked one when opened from a trip, else the latest three.
+  const trips = orderId ? (linkedOrder.data ? [linkedOrder.data] : []) : recent.slice(0, 3);
   const orderPending = orderId ? linkedOrder.isPending : history.isPending;
   const [reportFor, setReportFor] = useState<Order | null>(null);
 
@@ -66,7 +68,7 @@ export function useSupportScreen() {
   return {
     refetchAll,
     orderId,
-    order,
+    trips,
     orderPending,
     support,
     isSupportPending: supportQuery.isPending,

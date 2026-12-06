@@ -26,10 +26,11 @@ const VARIANTS: Record<ButtonVariant, { container: string; text: string; spinner
     text: 'text-inverse-foreground font-semibold',
     spinner: 'inverse-foreground',
   },
+  // The main call to action. Black like Uber's primary button (orange is kept for brand moments).
   brand: {
-    container: 'bg-brand rounded-full',
-    text: 'text-brand-foreground font-bold',
-    spinner: 'brand-foreground',
+    container: 'bg-inverse',
+    text: 'text-inverse-foreground font-semibold',
+    spinner: 'inverse-foreground',
   },
   secondary: {
     container: 'bg-surface-muted border border-border',

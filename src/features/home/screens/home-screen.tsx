@@ -11,7 +11,8 @@ import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { useActiveRidesInset, useOrders } from '@/features/orders';
 import { Animated } from '@/theme/motion';
 
-import { useNearbyEtas, useOfferBanners, useVehicleCatalog } from '@/features/trip';
+import { useNearbyEtas, useOfferBanners } from '@/features/trip';
+import { useVehicleCatalog } from '@/queries/use-vehicle-catalog';
 import { catalogApi } from '@/services/api/catalog';
 import { useTripStore } from '@/store';
 
@@ -76,17 +77,17 @@ export function HomeScreen() {
         {locationIssue ? (
           <LocationOffBanner reason={locationIssue} onPress={() => fixLocation(refreshLocation)} />
         ) : null}
-        <OfferBannerCarousel
-          banners={banners}
-          onSelectBanner={selectOfferBanner}
-          onTrackBanner={(bannerId, event) => catalogApi.trackBanner(bannerId, event)}
-        />
+        <RecentActivity recentDrops={recentDrops} onSelectDrop={selectRecentDrop} />
         <VehicleSelectionGrid
           catalog={catalog}
           etas={etasQuery.data}
           onSelectVehicle={selectVehicle}
         />
-        <RecentActivity recentDrops={recentDrops} onSelectDrop={selectRecentDrop} />
+        <OfferBannerCarousel
+          banners={banners}
+          onSelectBanner={selectOfferBanner}
+          onTrackBanner={(bannerId, event) => catalogApi.trackBanner(bannerId, event)}
+        />
         <HomeFooter />
       </AnimatedAppScrollView>
       <StatusBarScrim scrollY={scrim.scrollY} fadeDistance={scrim.fadeDistance} />

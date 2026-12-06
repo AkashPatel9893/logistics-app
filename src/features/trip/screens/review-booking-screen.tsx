@@ -1,15 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
-import {
-  AnimatedView,
-  AppScrollView,
-  FocusAwareStatusBar,
-  ScreenHeader,
-} from '@/components/layout';
-import { AppText, AppView, Button } from '@/components/ui';
+import { AnimatedView, AppScrollView, FocusAwareStatusBar } from '@/components/layout';
+import { AppSpinner } from '@/components/feedback';
+import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { cn } from '@/utils/cn';
 import { formatFare } from '@/utils/format';
 import { enterFromBelow } from '@/theme/motion';
-import { goBack, useRouter } from '@/services/navigation';
+import { goBack, useFocusEffect, useRouter } from '@/services/navigation';
 import { useOrders, TripStatusStrip } from '@/features/orders';
 import { useAppRules, useRideQuote } from '@/features/trip/api/use-catalog-queries';
 import { useAuthStore, useTripStore } from '@/store';
@@ -22,11 +19,7 @@ import {
   saveLastGoodsType,
   type GoodsType,
 } from '../components/goods-type-sheet';
-import {
-  loadLastPaymentMode,
-  PaymentModeSheet,
-  saveLastPaymentMode,
-} from '../components/payment-mode-sheet';
+import { loadLastPaymentMode } from '../payment-mode';
 import { RestrictedItemsSheet } from '../components/restricted-items-sheet';
 import {
   ReviewFareCard,
@@ -34,11 +27,12 @@ import {
   ReviewOffersCard,
   ReviewPaymentButton,
   ReviewRulesCard,
+  ReviewSectionTitle,
   ReviewVehicleCard,
 } from '../components/review-booking-cards';
 import { useBookOrder } from '../hooks/use-book-order';
 
-type Sheet = 'addresses' | 'goods' | 'payment' | 'restricted' | null;
+type Sheet = 'addresses' | 'goods' | 'restricted' | null;
 
 export function ReviewBookingScreen() {
   const router = useRouter();
@@ -56,6 +50,12 @@ export function ReviewBookingScreen() {
   const restrictedItems = pickNotice(appRules.restrictedItems, DEFAULT_RESTRICTED_ITEMS);
   const [goods, setGoods] = useState<GoodsType | null>(loadLastGoodsType);
   const [paymentMode, setPaymentMode] = useState(loadLastPaymentMode);
+  // Pay with saves the choice; pick it up whenever this screen is back in front.
+  useFocusEffect(
+    useCallback(() => {
+      setPaymentMode(loadLastPaymentMode());
+    }, []),
+  );
   const [sheet, setSheet] = useState<Sheet>(null);
   const closeSheet = () => setSheet(null);
 
@@ -75,14 +75,32 @@ export function ReviewBookingScreen() {
   });
 
   const total = selected ? formatFare(selected.breakdown.total) : null;
+  const ctaLabel =
+    !goods && goodsRequired ? 'Choose goods type' : selected ? `Book ${selected.name}` : 'Book now';
 
   return (
-    <AppView className="flex-1 bg-grouped">
+    <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
-      <ScreenHeader title="Review booking" onBack={() => goBack(router)} className="pb-3" />
+      <AppView className="h-14 justify-center px-2">
+        <AppPressable
+          onPress={() => goBack(router)}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          className="size-11 items-center justify-center rounded-full active:bg-surface-muted"
+        >
+          <Icon name="chevron.left" size={24} tone="foreground" />
+        </AppPressable>
+      </AppView>
       <TripStatusStrip />
 
-      <AppScrollView contentContainerClassName="gap-3.5 px-4 pb-6 pt-1">
+      <AppScrollView contentContainerClassName="px-4 pb-8">
+        <AppText
+          accessibilityRole="header"
+          className="mb-4 px-1 text-[36px] font-bold tracking-tight text-foreground"
+        >
+          Review booking
+        </AppText>
         <AnimatedView entering={enterFromBelow(0)}>
           <ReviewVehicleCard
             selected={selected}
@@ -91,6 +109,7 @@ export function ReviewBookingScreen() {
           />
         </AnimatedView>
 
+        <ReviewSectionTitle>Offers</ReviewSectionTitle>
         <AnimatedView entering={enterFromBelow(2)}>
           <ReviewOffersCard
             couponCode={draft.couponCode}
@@ -100,17 +119,23 @@ export function ReviewBookingScreen() {
           />
         </AnimatedView>
 
-        <AnimatedView entering={enterFromBelow(3)}>
-          <ReviewFareCard
-            selected={selected}
-            quoteData={quote.data}
-            isError={quote.isError}
-            error={quote.error}
-            onChooseAnother={() => goBack(router)}
-            onRetry={() => quote.refetch()}
-          />
-        </AnimatedView>
+        {selected ? null : (
+          <>
+            <ReviewSectionTitle>Fare</ReviewSectionTitle>
+            <AnimatedView entering={enterFromBelow(3)}>
+              <ReviewFareCard
+                selected={selected}
+                quoteData={quote.data}
+                isError={quote.isError}
+                error={quote.error}
+                onChooseAnother={() => goBack(router)}
+                onRetry={() => quote.refetch()}
+              />
+            </AnimatedView>
+          </>
+        )}
 
+        <ReviewSectionTitle>What are you sending?</ReviewSectionTitle>
         <AnimatedView entering={enterFromBelow(4)}>
           <ReviewGoodsCard
             goods={goods}
@@ -121,37 +146,41 @@ export function ReviewBookingScreen() {
           />
         </AnimatedView>
 
+        <ReviewSectionTitle>Before you book</ReviewSectionTitle>
         <AnimatedView entering={enterFromBelow(5)}>
           <ReviewRulesCard rules={bookingRules} />
         </AnimatedView>
       </AppScrollView>
 
-      <AppView className="rounded-t-[28px] bg-surface px-4 pb-safe-offset-3 pt-3.5 shadow-sheet">
-        {total ? (
-          <AppView row className="mb-3 items-end justify-between">
-            <AppText className="text-[13px] font-medium text-muted">Total, incl. taxes</AppText>
-            <AppText className="text-[20px] font-black tabular-nums text-foreground">
-              {total}
-            </AppText>
-          </AppView>
-        ) : null}
-        <AppView row className="gap-2.5">
-          <ReviewPaymentButton mode={paymentMode} onPress={() => setSheet('payment')} />
-          <Button
-            label={
-              !goods && goodsRequired
-                ? 'Choose goods type'
-                : selected
-                  ? `Book ${selected.name}`
-                  : 'Book now'
-            }
-            variant="brand"
-            className="h-14 flex-1 rounded-2xl"
-            disabled={!selected}
-            loading={isBooking}
-            onPress={bookOrder}
-          />
+      <AppView className="border-t border-divider bg-surface px-4 pb-safe-offset-3 pt-3">
+        <AppView row className="mb-3 items-center justify-between">
+          <ReviewPaymentButton mode={paymentMode} onPress={() => router.push('/pay-with')} />
+          {total ? (
+            <AppView className="items-end">
+              <AppText className="text-[24px] font-bold leading-[26px] tabular-nums text-foreground">
+                {total}
+              </AppText>
+              <AppText className="text-[12px] text-muted">incl. taxes</AppText>
+            </AppView>
+          ) : null}
         </AppView>
+        <AppPressable
+          onPress={bookOrder}
+          disabled={!selected || isBooking}
+          pressScale={0.98}
+          accessibilityRole="button"
+          accessibilityLabel={ctaLabel}
+          accessibilityState={{ busy: isBooking, disabled: !selected }}
+          className={cn(
+            'h-14 flex-row items-center justify-center gap-2.5 rounded-2xl bg-inverse',
+            !selected && 'opacity-50',
+          )}
+        >
+          {isBooking ? <AppSpinner tone="inverse-foreground" /> : null}
+          <AppText className="text-[18px] font-bold text-inverse-foreground">
+            {isBooking ? 'Booking…' : ctaLabel}
+          </AppText>
+        </AppPressable>
       </AppView>
 
       <AddressDetailsSheet
@@ -172,15 +201,6 @@ export function ReviewBookingScreen() {
         onConfirm={(picked) => {
           setGoods(picked);
           saveLastGoodsType(picked);
-        }}
-        onClose={closeSheet}
-      />
-      <PaymentModeSheet
-        visible={sheet === 'payment'}
-        value={paymentMode}
-        onConfirm={(mode) => {
-          setPaymentMode(mode);
-          saveLastPaymentMode(mode);
         }}
         onClose={closeSheet}
       />

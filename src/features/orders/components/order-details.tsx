@@ -1,21 +1,24 @@
-import {
-  AnimatedView,
-  AppScrollView,
-  FocusAwareStatusBar,
-  ScreenHeader,
-} from '@/components/layout';
-import { AppPressable, AppText, AppView, Card, Icon, IconBadge } from '@/components/ui';
+import type { ReactNode } from 'react';
+
+import { AnimatedView, AppScrollView, FocusAwareStatusBar } from '@/components/layout';
 import { VehicleImage } from '@/components/media/vehicle-image';
+import { AppSpinner } from '@/components/feedback';
+import { AppPressable, AppText, AppView, Icon, type IconName, CloseButton } from '@/components/ui';
 import type { Order } from '@/types/api-models';
-import { formatOrderTime } from '@/utils/format';
+import { cn } from '@/utils/cn';
+import { formatFare } from '@/utils/format';
 import { enterFromBelow } from '@/theme/motion';
 
 import { useOrderVehicle } from '../hooks/use-order-vehicle';
+import { orderDateTime } from '../order-dates';
+import { ORDER_STAGE_LABEL } from '../order-stage-labels';
 import { DeliveryRating } from './delivery-rating';
 import { GoodsClaimCard } from './goods-claim-card';
-import { StatusBadge } from './order-card';
+import { statusTone } from './order-card';
 import { OrderFareCard } from './order-fare-card';
+import { OrderReceiptCard } from './order-receipt-card';
 import { OrderRoute } from './order-route';
+import { TripRoutePreview } from './trip-route-preview';
 
 export interface OrderDetailsProps {
   order: Order;
@@ -24,8 +27,18 @@ export interface OrderDetailsProps {
   onRate: (rating: number) => void;
   onBack: () => void;
   onHelp: () => void;
+  /** Shown as a "Rebook" pill when given. */
+  onRebook?: () => void;
+  /** Pause the route sweep, e.g. while another screen covers this one. */
+  routePaused?: boolean;
+  isRebooking?: boolean;
 }
 
+/**
+ * A finished trip, laid out like Uber's Trip details: close button and centred title, a still
+ * map of the route, "{vehicle} trip" with the date, fare and status, action pills, the stops,
+ * info rows (driver, payment, rating), the fare breakdown, then Help & safety.
+ */
 export function OrderDetails({
   order,
   rating,
@@ -33,95 +46,207 @@ export function OrderDetails({
   onRate,
   onBack,
   onHelp,
+  onRebook,
+  isRebooking = false,
+  routePaused = false,
 }: OrderDetailsProps) {
   const isDelivered = order.status === 'delivered';
   const vehicle = useOrderVehicle(order);
+  const tone = statusTone(order.status);
+  const amount =
+    order.status === 'cancelled' ? (order.cancellationFee ?? 0) : order.pricing.payable;
+  const when = orderDateTime(order.createdAt) ?? `Order #${order.number}`;
+  const rawMethod = order.payment.methodLabel.trim();
+  const paymentLabel =
+    rawMethod && rawMethod !== '—'
+      ? rawMethod
+      : order.payment.chosenMethod === 'UPI'
+        ? 'UPI'
+        : 'Cash';
+  const driver = order.driver
+    ? [order.driver.name, order.driver.vehiclePlate].filter(Boolean).join(' · ')
+    : 'No driver assigned';
 
   return (
-    <AppView className="flex-1 bg-grouped">
+    <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
-      <ScreenHeader title="Trip details" onBack={onBack} className="pb-3" />
+      <AppView row className="h-14 items-center px-2">
+        <CloseButton onPress={onBack} />
+        <AppText
+          accessibilityRole="header"
+          className="flex-1 text-center text-[18px] font-semibold text-foreground"
+        >
+          Trip details
+        </AppText>
+        <AppView className="size-11" />
+      </AppView>
 
-      <AppScrollView contentContainerClassName="gap-3.5 px-4 pb-safe-offset-6">
-        <AppView row className="items-start px-1">
-          <AppView className="flex-1">
-            <AppText className="text-[16px] font-bold text-foreground">
-              {order.createdAt ? formatOrderTime(Date.parse(order.createdAt)) : 'Booking'}
-            </AppText>
-            <AppText className="mt-0.5 text-[12.5px] text-muted">#{order.number}</AppText>
-          </AppView>
-          <StatusBadge status={order.status} />
+      <AppScrollView contentContainerClassName="px-4 pb-safe-offset-8">
+        <AnimatedView entering={enterFromBelow(0)}>
+          <TripRoutePreview order={order} routePaused={routePaused} />
+        </AnimatedView>
+
+        <AppView row className="mt-6 items-center">
+          <AppText className="flex-1 pr-3 text-[28px] font-bold leading-[36px] tracking-tight text-foreground">
+            {vehicle.name} trip
+          </AppText>
+          <VehicleImage
+            imageUrl={vehicle.imageUrl}
+            code={vehicle.code}
+            style={{ width: 84, height: 62 }}
+          />
         </AppView>
 
-        <AnimatedView entering={enterFromBelow(0)}>
-          <Card variant="elevated" className="rounded-3xl">
-            <AppView row className="mb-4 items-center">
-              <AppView center className="mr-3 size-12 overflow-hidden rounded-2xl bg-brand-soft">
-                <VehicleImage
-                  imageUrl={vehicle.imageUrl}
-                  code={vehicle.code}
-                  style={{ width: 40, height: 40 }}
-                />
-              </AppView>
-              <AppView className="flex-1">
-                <AppText className="text-[16px] font-bold text-foreground">{vehicle.name}</AppText>
-                <AppText numberOfLines={1} className="mt-0.5 text-[12.5px] text-muted">
-                  {order.driver
-                    ? [order.driver.name, order.driver.vehiclePlate].filter(Boolean).join(' · ')
-                    : 'No driver assigned'}
-                </AppText>
-              </AppView>
-            </AppView>
-            <AppView className="rounded-2xl bg-surface-muted p-3.5 pb-2.5">
-              <OrderRoute order={order} />
-            </AppView>
-          </Card>
-        </AnimatedView>
+        <AppText className="mt-3 text-[16px] text-foreground">{when}</AppText>
+        <AppText className="mt-1 text-[16px] tabular-nums text-foreground">
+          {amount != null ? formatFare(amount) : '—'}
+        </AppText>
+        <AppView
+          className={cn(
+            'mt-2 self-start rounded-md px-2 py-0.5',
+            tone === 'success' ? 'bg-success' : tone === 'danger' ? 'bg-danger' : 'bg-brand',
+          )}
+        >
+          <AppText className="text-[14px] font-semibold text-white">
+            {ORDER_STAGE_LABEL[order.status]}
+          </AppText>
+        </AppView>
 
-        <AnimatedView entering={enterFromBelow(1)}>
-          <OrderFareCard order={order} />
-        </AnimatedView>
+        <AppView row className="mt-5 gap-3">
+          {onRebook ? (
+            <Pill icon="arrow.clockwise" label="Rebook" onPress={onRebook} busy={isRebooking} />
+          ) : null}
+          <Pill icon="questionmark.circle" label="Get help" onPress={onHelp} />
+        </AppView>
 
-        {isDelivered ? (
-          <Card variant="elevated" className="rounded-3xl px-4 pb-4">
-            <AppText
-              accessibilityRole="header"
-              className="mb-1 text-[16px] font-bold text-foreground"
-            >
-              Rate your trip
-            </AppText>
-            <DeliveryRating
-              driverName={order.driver?.name || 'your driver'}
-              rating={rating}
-              isSubmitting={isRating}
-              onRate={onRate}
-            />
-          </Card>
-        ) : null}
+        <AppView className="mt-6">
+          <OrderRoute order={order} />
+        </AppView>
 
-        <GoodsClaimCard order={order} />
-
-        <AnimatedView entering={enterFromBelow(2)}>
-          <AppPressable
-            onPress={onHelp}
-            accessibilityRole="button"
-            accessibilityLabel="Need help with this trip?"
-          >
-            <Card variant="elevated" className="flex-row items-center rounded-3xl p-3.5">
-              <IconBadge
-                name="message.fill"
-                tone="brand"
-                className="mr-3 rounded-xl bg-brand-soft"
+        <AppView className="mt-4">
+          <InfoRow
+            icon="person"
+            title={driver}
+            subtitle={order.driver ? 'Your driver' : undefined}
+          />
+          <InfoRow
+            icon="creditcard"
+            title={paymentLabel}
+            subtitle={
+              order.pricing.distanceKm != null ? `${order.pricing.distanceKm} km trip` : undefined
+            }
+          />
+          {isDelivered ? (
+            <AppView className="border-t border-divider pt-3">
+              <AppText className="ml-12 text-[16px] font-semibold text-foreground">
+                Rate your trip
+              </AppText>
+              <DeliveryRating
+                driverName={order.driver?.name || 'your driver'}
+                rating={rating}
+                isSubmitting={isRating}
+                onRate={onRate}
               />
-              <AppView className="flex-1">
-                <AppText className="text-[15px] font-bold text-foreground">Need help?</AppText>
-                <AppText className="mt-0.5 text-[12px] text-muted">We&apos;re a tap away</AppText>
-              </AppView>
-              <Icon name="chevron.right" size={14} tone="icon-subtle" />
-            </Card>
-          </AppPressable>
+            </AppView>
+          ) : (
+            <InfoRow icon="star" title="No rating" />
+          )}
+        </AppView>
+
+        <AnimatedView entering={enterFromBelow(1)} className="mt-6">
+          {isDelivered ? <OrderReceiptCard order={order} /> : <OrderFareCard order={order} />}
         </AnimatedView>
+
+        <AppText
+          accessibilityRole="header"
+          className="mb-1 mt-8 text-[24px] font-bold tracking-tight text-foreground"
+        >
+          Help & safety
+        </AppText>
+        <InfoRow
+          icon="message.fill"
+          title="Get help with this trip"
+          subtitle="Report an issue or talk to us"
+          onPress={onHelp}
+          first
+        />
+        <AppView className="mt-3">
+          <GoodsClaimCard order={order} />
+        </AppView>
       </AppScrollView>
     </AppView>
+  );
+}
+
+function Pill({
+  icon,
+  label,
+  onPress,
+  busy = false,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  busy?: boolean;
+}) {
+  return (
+    <AppPressable
+      onPress={onPress}
+      disabled={busy}
+      pressScale={0.96}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ busy }}
+      className="h-12 flex-row items-center gap-2.5 rounded-full bg-surface-muted px-5 active:bg-border"
+    >
+      {busy ? <AppSpinner /> : <Icon name={icon} size={18} tone="foreground" />}
+      <AppText className="text-[16px] font-semibold text-foreground">{label}</AppText>
+    </AppPressable>
+  );
+}
+
+/** An icon and a line or two, with a divider above; a chevron when it does something. */
+function InfoRow({
+  icon,
+  title,
+  subtitle,
+  onPress,
+  first = false,
+}: {
+  icon: IconName;
+  title: string;
+  subtitle?: string;
+  onPress?: () => void;
+  first?: boolean;
+}) {
+  const content: ReactNode = (
+    <>
+      <AppView className="w-12 items-start pl-1">
+        <Icon name={icon} size={22} tone="foreground" />
+      </AppView>
+      <AppView className="flex-1 pr-2">
+        <AppText numberOfLines={2} className="text-[16px] text-foreground">
+          {title}
+        </AppText>
+        {subtitle ? (
+          <AppText numberOfLines={2} className="mt-0.5 text-[14px] text-muted">
+            {subtitle}
+          </AppText>
+        ) : null}
+      </AppView>
+      {onPress ? <Icon name="chevron.right" size={16} tone="icon-subtle" /> : null}
+    </>
+  );
+  const className = cn('min-h-16 flex-row items-center py-3', !first && 'border-t border-divider');
+  if (!onPress) return <AppView className={className}>{content}</AppView>;
+  return (
+    <AppPressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
+      className={className}
+    >
+      {content}
+    </AppPressable>
   );
 }

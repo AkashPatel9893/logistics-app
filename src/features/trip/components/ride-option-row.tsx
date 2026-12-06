@@ -38,10 +38,12 @@ export function RideOptionRow({ option, isSelected, now, onPress }: RideOptionRo
       const dropClock = formatClockTime(
         now + ((option.etaMinutes ?? 0) + option.tripMinutes) * 60_000,
       );
-      if (option.etaMinutes !== null) return `${dropClock} · ${option.etaMinutes} min away`;
-      return `${dropClock} · ${option.tripMinutes} min`;
+      if (option.etaMinutes !== null) {
+        return `${dropClock} drop-off · ${option.etaMinutes} min away`;
+      }
+      return `${dropClock} drop-off · ${option.tripMinutes} min`;
     }
-    if (option.etaMinutes !== null) return `${option.etaMinutes} min`;
+    if (option.etaMinutes !== null) return `${option.etaMinutes} min away`;
     return '';
   })();
 
@@ -63,15 +65,15 @@ export function RideOptionRow({ option, isSelected, now, onPress }: RideOptionRo
       accessibilityLabel={label}
       accessibilityState={{ checked: isSelected }}
       className={cn(
-        'mx-4 flex-row items-center rounded-2xl border-[3px] bg-surface p-4',
-        isSelected ? 'border-brand' : 'border-transparent',
+        'mx-3 flex-row items-center rounded-2xl border-2 px-3 py-3',
+        isSelected ? 'border-foreground' : 'border-transparent',
       )}
     >
-      <AppView center className="mr-3.5 h-[56px] w-[74px]">
+      <AppView center className="mr-3 h-[52px] w-[70px]">
         <VehicleImage
           imageUrl={option.imageUrl}
           code={option.vehicleCode}
-          style={{ width: 72, height: 54 }}
+          style={{ width: 68, height: 50 }}
         />
       </AppView>
 
@@ -79,47 +81,40 @@ export function RideOptionRow({ option, isSelected, now, onPress }: RideOptionRo
         <AppView row className="items-center gap-1.5">
           <AppText
             numberOfLines={1}
-            className="text-[17px] font-semibold tracking-[-0.2px] text-foreground"
+            className="shrink text-[18px] font-bold tracking-[-0.2px] text-foreground"
           >
             {option.name}
           </AppText>
           {capacity ? (
             <AppView row className="items-center gap-0.5">
               <Icon name="shippingbox.fill" size={11} tone="muted" />
-              <AppText className="text-[12px] font-normal text-muted">{capacity}</AppText>
+              <AppText className="text-[12px] text-muted">{capacity}</AppText>
             </AppView>
           ) : null}
         </AppView>
-
         {eta ? (
-          <AppText numberOfLines={1} className="mt-0.5 text-[14px] font-normal">
+          <AppText numberOfLines={1} className="mt-0.5 text-[14px] text-muted">
             {eta}
           </AppText>
         ) : null}
-
-        {option.isRecommended ? (
-          <AppView row className="mt-1.5 items-center">
-            <AppView row className="items-center gap-1 rounded-[6px] bg-brand px-2 py-0.5">
-              <Icon name="star.fill" size={9.5} tone="brand-foreground" />
-              <AppText className="text-[11px] font-semibold text-brand-foreground">
-                Best fit
-              </AppText>
-            </AppView>
-          </AppView>
-        ) : null}
       </AppView>
 
-      <AppView className="items-end self-start pt-0.5">
+      <AppView className="items-end">
         <AppView row className="items-center gap-1">
           {hasDiscount ? <Icon name="tag.fill" size={13} tone="brand" /> : null}
-          <AppText className="text-[18px] font-medium tracking-[-0.2px] tabular-nums text-foreground">
+          <AppText className="text-[18px] font-bold tracking-[-0.2px] tabular-nums text-foreground">
             {price}
           </AppText>
         </AppView>
         {originalPrice ? (
-          <AppText className="mt-0.5 text-[12.5px] font-normal tabular-nums text-muted line-through">
+          <AppText className="text-[12px] tabular-nums text-muted line-through">
             {originalPrice}
           </AppText>
+        ) : null}
+        {option.isRecommended ? (
+          <AppView className="mt-1 rounded-md bg-brand-soft px-1.5 py-0.5">
+            <AppText className="text-[12px] font-bold text-brand-strong">Best fit</AppText>
+          </AppView>
         ) : null}
       </AppView>
     </AppPressable>

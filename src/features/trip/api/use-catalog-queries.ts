@@ -17,14 +17,6 @@ export function useAppRules() {
   return query.data ?? { maxOrderStops: 4, otpLength: 6 };
 }
 
-export function useVehicleCatalog() {
-  return useQuery({
-    queryKey: queryKeys.vehicles,
-    queryFn: ({ signal }) => catalogApi.getVehicles(signal),
-    staleTime: STATIC_CONTENT_STALE_MS,
-  });
-}
-
 export function useOfferBanners() {
   return useQuery({
     queryKey: queryKeys.offerBanners,

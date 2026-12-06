@@ -5,6 +5,7 @@ import type { GeoPoint } from '@/types/api-models';
 
 import { queryKeys } from '@/constants/query-keys';
 
+/** A road route between points, cached per `id`. Shared by trip booking and order tracking. */
 export function useRoadRoute(
   id: string,
   from: GeoPoint | null,

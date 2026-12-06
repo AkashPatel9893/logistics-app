@@ -14,7 +14,7 @@ import { useAuthStore, useTripStore, type TripDraft } from '@/store';
 
 import type { SaveAsLabel } from '../components/save-as-chips';
 import { reverseGeocodePlace } from '@/services/location/geocoding';
-import { mapPickerHref, type MapPickerMode } from '@/services/navigation/map-picker-route';
+import { mapPickerHref, type ActivePickerMode } from '@/services/navigation/map-picker-route';
 import { alertNotServiceable, isServiceable } from '@/services/location/serviceability';
 import { useContactDetailsForm } from './use-contact-details-form';
 import {
@@ -27,7 +27,7 @@ import {
 const SAME_PLACE_KM = 0.1;
 
 interface UseMapLocationDetailsFormOptions {
-  picker: MapPickerMode;
+  picker: ActivePickerMode;
   kind: 'pickup' | 'drop';
   isPickup: boolean;
   stopIndex?: number;
@@ -36,6 +36,8 @@ interface UseMapLocationDetailsFormOptions {
   draft: TripDraft;
   isRegionCommitted: (region: GeoPoint) => boolean;
   saveLocation: (region: GeoPoint, place: { label: string; address: string }) => void;
+  /** Where a pickup goes back to once confirmed (from the route, kept across in-page steps). */
+  returnTo?: 'home' | 'add-stops';
 }
 
 export function useMapLocationDetailsForm({
@@ -48,6 +50,7 @@ export function useMapLocationDetailsForm({
   draft,
   isRegionCommitted,
   saveLocation,
+  returnTo,
 }: UseMapLocationDetailsFormOptions) {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
@@ -82,6 +85,24 @@ export function useMapLocationDetailsForm({
 
   const [isSaving, setIsSaving] = useState(false);
 
+  /**
+   * Refill the fields from the slot as it is now in the draft (and its saved address, if any).
+   * The fields are seeded once when the page opens; a place chosen later from the list sheet
+   * calls this so its saved contact shows.
+   */
+  const refillFromSlot = (addressId?: string) => {
+    const now = readSlot(useTripStore.getState().draft, isPickup, stopIndex);
+    const saved = addressId ? addresses?.find((a) => a.id === addressId) : undefined;
+    setHouseNumber(now.details?.houseNumber ?? saved?.contact?.houseNumber ?? '');
+    setInstruction(now.details?.instruction ?? '');
+    contactForm.setContactName(
+      now.details?.contactName ?? saved?.contact?.name ?? ownContact?.name ?? '',
+    );
+    contactForm.setContactPhone(
+      toLocalPhone(now.details?.contactPhone ?? saved?.contact?.phone ?? ownContact?.phone) ?? '',
+    );
+  };
+
   const fillOwnContact = () => {
     if (user?.name) contactForm.setContactName(user.name);
     if (user?.phone) contactForm.setContactPhone(toLocalPhone(user.phone) ?? '');
@@ -108,11 +129,11 @@ export function useMapLocationDetailsForm({
       router.dismissTo('/add-stops');
       return;
     }
-    if (isPickup && picker.mode === 'confirm' && picker.returnTo === 'home') {
+    if (isPickup && returnTo === 'home') {
       router.dismissTo('/home');
       return;
     }
-    if (isPickup && picker.mode === 'confirm' && picker.returnTo === 'add-stops') {
+    if (isPickup && returnTo === 'add-stops') {
       router.dismissTo('/add-stops');
       return;
     }
@@ -196,6 +217,7 @@ export function useMapLocationDetailsForm({
   };
 
   return {
+    refillFromSlot,
     houseNumber,
     setHouseNumber,
     instruction,

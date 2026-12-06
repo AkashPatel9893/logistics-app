@@ -1,13 +1,10 @@
+import { useRef } from 'react';
+
 import { AppRefreshControl, Skeleton } from '@/components/feedback';
-import {
-  AnimatedView,
-  AppScrollView,
-  FocusAwareStatusBar,
-  ScreenHeader,
-} from '@/components/layout';
-import { AppPressable, AppText, AppView, Card, Icon, IconBadge } from '@/components/ui';
+import { AnimatedView, AppScrollView, FocusAwareStatusBar } from '@/components/layout';
+import { AppPressable, AppText, AppView, Icon, CloseButton } from '@/components/ui';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
-import { OrderCard, OrderCardSkeleton, TripStatusStrip } from '@/features/orders';
+import { HelpTripList, HelpTripListSkeleton } from '@/features/orders';
 import { enterFromBelow } from '@/theme/motion';
 import { goBack, useRouter } from '@/services/navigation';
 
@@ -17,19 +14,42 @@ import { MyTickets } from '../components/my-tickets';
 import { ReportIssueSheet } from '../components/report-issue-sheet';
 import { useSupportScreen } from '../hooks/use-support-screen';
 
-function SectionTitle({ children }: { children: string }) {
+function SectionHeader({
+  title,
+  action,
+  onAction,
+}: {
+  title: string;
+  action?: string;
+  onAction?: () => void;
+}) {
   return (
-    <AppText accessibilityRole="header" className="mb-3 text-[17px] font-bold text-foreground">
-      {children}
-    </AppText>
+    <AppView row className="mb-3 mt-8 items-center justify-between">
+      <AppText
+        accessibilityRole="header"
+        className="text-[24px] font-bold tracking-tight text-foreground"
+      >
+        {title}
+      </AppText>
+      {action && onAction ? (
+        <AppPressable onPress={onAction} hitSlop={8} accessibilityRole="button" className="py-1">
+          <AppText className="text-[16px] font-medium text-foreground">{action}</AppText>
+        </AppPressable>
+      ) : null}
+    </AppView>
   );
 }
 
+/**
+ * Help: a close button with a "Messages" pill (jumps to your requests), a large title, then
+ * "Select a trip" (the latest three, or the trip it was opened from; tapping one reports an issue
+ * with it), your requests, and two-up tiles to reach us or open the help centre.
+ */
 export function SupportScreen() {
   const router = useRouter();
   const {
     orderId,
-    order,
+    trips,
     orderPending,
     support,
     isSupportPending,
@@ -45,72 +65,61 @@ export function SupportScreen() {
   const tickets = useSupportTickets();
   const { refreshing, refresh } = usePullToRefresh();
   const onRefresh = () => void refresh(refetchAll);
+  const scrollRef = useRef<React.ComponentRef<typeof AppScrollView>>(null);
+  const requestsY = useRef(0);
+  const openTickets = (tickets.data ?? []).length;
 
   return (
-    <AppView className="flex-1 bg-grouped">
+    <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
-      <ScreenHeader title="Help & support" onBack={() => goBack(router)} className="pb-3" />
-      <TripStatusStrip />
+      <AppView row className="h-14 items-center justify-between px-2">
+        <CloseButton onPress={() => goBack(router)} />
+        <AppPressable
+          onPress={() => scrollRef.current?.scrollTo({ y: requestsY.current, animated: true })}
+          accessibilityRole="button"
+          accessibilityLabel={`Messages${openTickets ? `, ${openTickets} requests` : ''}`}
+          className="mr-2 flex-row items-center gap-2 rounded-full bg-surface-muted px-4 py-2.5"
+        >
+          <Icon name="envelope.fill" size={16} tone="foreground" />
+          <AppText className="text-[16px] font-medium text-foreground">Messages</AppText>
+        </AppPressable>
+      </AppView>
 
       <AppScrollView
+        ref={scrollRef}
         refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-        contentContainerClassName="px-4 pb-safe-offset-6"
+        contentContainerClassName="px-5 pb-safe-offset-8"
       >
-        <AppView className="mb-6 px-1">
-          <AppText className="text-[24px] font-extrabold tracking-tight text-foreground">
-            How can we help?
-          </AppText>
-          <AppText className="mt-1 text-[14px] leading-[20px] text-muted">
-            Report a problem with a trip, reach our team, or find a quick answer.
-          </AppText>
-        </AppView>
+        <AppText
+          accessibilityRole="header"
+          className="mt-2 text-[36px] font-bold tracking-tight text-foreground"
+        >
+          Help
+        </AppText>
 
         {orderPending ? (
-          <AppView className="mb-6">
-            <Skeleton className="mb-3 h-5 w-52 rounded-md" />
-            <OrderCardSkeleton />
+          <AppView>
+            <SectionHeader title="Select a trip" />
+            <HelpTripListSkeleton />
           </AppView>
-        ) : order ? (
-          <AnimatedView entering={enterFromBelow(0)} className="mb-6">
-            <SectionTitle>
-              {orderId ? 'Help with this trip' : 'Need help with a recent trip?'}
-            </SectionTitle>
-            <OrderCard
-              order={order}
-              onPress={(selected) =>
-                router.push({ pathname: '/order-tracking', params: { orderId: selected.id } })
-              }
-              action={
-                <AppPressable
-                  onPress={() => setReportFor(order)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Report an issue with trip ${order.number}`}
-                  className="flex-row items-center gap-1.5 rounded-xl border border-brand px-3.5 py-2"
-                >
-                  <Icon name="exclamationmark.bubble.fill" size={14} tone="brand" />
-                  <AppText className="text-[13px] font-bold text-brand-strong">
-                    Report issue
-                  </AppText>
-                </AppPressable>
-              }
+        ) : trips.length ? (
+          <AnimatedView entering={enterFromBelow(0)}>
+            <SectionHeader
+              title={orderId ? 'This trip' : 'Select a trip'}
+              action={orderId ? undefined : 'View all'}
+              onAction={() => router.push('/orders')}
             />
-            {orderId ? null : (
-              <AppPressable
-                onPress={() => router.push('/orders')}
-                accessibilityRole="button"
-                className="flex-row items-center justify-center gap-1 py-1"
-              >
-                <AppText className="text-[13px] font-bold text-brand-strong">
-                  See all orders
-                </AppText>
-                <Icon name="chevron.right" size={13} tone="brand" />
-              </AppPressable>
-            )}
+            <HelpTripList trips={trips} onPress={setReportFor} />
           </AnimatedView>
         ) : null}
 
-        <AnimatedView entering={enterFromBelow(1)} className="mb-6">
-          <SectionTitle>Your requests</SectionTitle>
+        <AnimatedView
+          entering={enterFromBelow(1)}
+          onLayout={(event) => {
+            requestsY.current = event.nativeEvent.layout.y;
+          }}
+        >
+          <SectionHeader title="Your requests" />
           <MyTickets
             tickets={tickets.data ?? []}
             isPending={tickets.isPending}
@@ -122,16 +131,16 @@ export function SupportScreen() {
           />
         </AnimatedView>
 
-        <AnimatedView entering={enterFromBelow(1)} className="mb-6">
-          <SectionTitle>Contact us</SectionTitle>
+        <AnimatedView entering={enterFromBelow(2)}>
+          <SectionHeader title="Get in touch" />
           {isSupportPending ? (
-            <AppView row className="gap-3">
-              {[0, 1, 2].map((key) => (
-                <Skeleton key={key} className="h-[76px] flex-1 rounded-2xl" />
+            <AppView row className="flex-wrap justify-between gap-y-3">
+              {[0, 1, 2, 3].map((key) => (
+                <Skeleton key={key} className="h-[76px] w-[48%] rounded-3xl" />
               ))}
             </AppView>
           ) : support ? (
-            <AppView row className="gap-3">
+            <AppView row className="flex-wrap justify-between gap-y-3">
               {support.phone?.trim() ? (
                 <ContactButton icon="phone.fill" label="Call us" onPress={handleCall} />
               ) : null}
@@ -141,44 +150,25 @@ export function SupportScreen() {
               {support.whatsapp ? (
                 <ContactButton icon="message.fill" label="WhatsApp" onPress={handleWhatsApp} />
               ) : null}
+              {support.faqUrl ? (
+                <ContactButton
+                  icon="questionmark.circle"
+                  label="Help centre"
+                  onPress={handleOpenFaq}
+                />
+              ) : null}
             </AppView>
           ) : (
-            <AppPressable onPress={() => refetchSupport()} className="rounded-2xl bg-surface p-4">
-              <AppText className="text-[13px] text-muted">
+            <AppPressable
+              onPress={() => refetchSupport()}
+              className="rounded-3xl border border-border/60 bg-surface p-4"
+            >
+              <AppText className="text-[14px] text-muted">
                 Contact details could not be loaded. Tap to retry.
               </AppText>
             </AppPressable>
           )}
         </AnimatedView>
-
-        {support?.faqUrl ? (
-          <AnimatedView entering={enterFromBelow(2)}>
-            <SectionTitle>Quick answers</SectionTitle>
-            <AppPressable
-              onPress={handleOpenFaq}
-              accessibilityRole="link"
-              accessibilityLabel="Open the help centre"
-            >
-              <Card variant="elevated" className="flex-row items-center rounded-3xl p-4">
-                <IconBadge
-                  name="questionmark.circle"
-                  tone="brand"
-                  iconSize={18}
-                  className="mr-3.5 size-10 rounded-xl bg-brand-soft"
-                />
-                <AppView className="flex-1 pr-2">
-                  <AppText className="text-[15px] font-semibold text-foreground">
-                    Help centre
-                  </AppText>
-                  <AppText className="mt-0.5 text-[12px] text-muted">
-                    Answers to common questions
-                  </AppText>
-                </AppView>
-                <Icon name="chevron.right" size={15} tone="icon-subtle" />
-              </Card>
-            </AppPressable>
-          </AnimatedView>
-        ) : null}
       </AppScrollView>
 
       <ReportIssueSheet order={reportFor} onClose={() => setReportFor(null)} />

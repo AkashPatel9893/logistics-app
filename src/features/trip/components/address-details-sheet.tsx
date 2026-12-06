@@ -31,7 +31,7 @@ function StopRow({
         {isLast ? null : <AppView className="my-1 w-0.5 flex-1 rounded-full bg-border" />}
       </AppView>
       <AppView className={cn('flex-1', isLast ? 'pb-0.5' : 'pb-4')}>
-        <AppText className="text-[11px] font-bold uppercase tracking-wider text-muted">
+        <AppText className="text-[12px] font-bold uppercase tracking-wider text-muted">
           {kind === 'pickup' ? 'Pickup' : kind === 'drop' ? 'Drop' : `Stop ${number}`}
         </AppText>
         {who ? (
@@ -39,7 +39,7 @@ function StopRow({
             {who}
           </AppText>
         ) : null}
-        <AppText className="mt-0.5 text-[13px] leading-[18px] text-muted">{place}</AppText>
+        <AppText className="mt-0.5 text-[14px] leading-[18px] text-muted">{place}</AppText>
       </AppView>
     </AppView>
   );
@@ -96,10 +96,7 @@ export function AddressDetailsSheet({
     >
       {option ? (
         <AppView row className="mb-4 items-center">
-          <AppView
-            center
-            className="mr-3 h-[60px] w-[72px] overflow-hidden rounded-2xl bg-brand-soft"
-          >
+          <AppView center className="mr-3 h-[60px] w-[72px]">
             <VehicleImage
               imageUrl={option.imageUrl}
               code={option.vehicleCode}
@@ -109,20 +106,20 @@ export function AddressDetailsSheet({
           <AppView className="flex-1">
             <AppText className="text-[18px] font-bold text-foreground">{option.name}</AppText>
             {option.description ? (
-              <AppText className="mt-0.5 text-[12.5px] text-muted">{option.description}</AppText>
+              <AppText className="mt-0.5 text-[12px] text-muted">{option.description}</AppText>
             ) : null}
           </AppView>
           {option.etaMinutes !== null ? (
             <AppView center className="rounded-2xl bg-surface-muted px-3 py-1.5">
-              <AppText className="text-[18px] font-black leading-[22px] text-foreground">
+              <AppText className="text-[18px] font-bold leading-[22px] text-foreground">
                 {option.etaMinutes}
               </AppText>
-              <AppText className="text-[11px] font-semibold text-muted">mins</AppText>
+              <AppText className="text-[12px] font-semibold text-muted">mins</AppText>
             </AppView>
           ) : null}
         </AppView>
       ) : null}
-      <AppView className="rounded-[22px] bg-surface-muted p-4">
+      <AppView className="rounded-3xl bg-surface-muted p-4">
         {rows.map((row, index) => (
           <StopRow key={`${row.kind}:${index}`} {...row} isLast={index === rows.length - 1} />
         ))}

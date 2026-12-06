@@ -35,7 +35,7 @@ function ResendCode({ secondsLeft, isResending, onResend }: ResendCodeProps) {
           disabled={isResending}
           accessibilityLabel="Resend OTP"
         >
-          <AppText className="text-xs font-bold text-brand underline">
+          <AppText className="text-xs font-bold text-foreground underline">
             {isResending ? 'Sending...' : 'Resend OTP'}
           </AppText>
         </AppPressable>
@@ -58,13 +58,13 @@ export function OtpVerificationScreen() {
       >
         <AppView row className="min-h-[54px] gap-3">
           <LiquidGlassBackButton onPress={otp.navigateBack} />
-          <AppText accessibilityRole="header" className="text-[22px] font-bold text-foreground">
+          <AppText accessibilityRole="header" className="text-[24px] font-bold text-foreground">
             Verify OTP
           </AppText>
         </AppView>
 
         <AnimatedView entering={enterFromBelow(0)} className="mt-3">
-          <AppText className="text-[15px] text-muted">
+          <AppText className="text-[16px] text-muted">
             {`We've sent a ${otp.otpLength}-digit code to `}
             <AppText className="font-bold text-foreground">
               +91 {otp.phone.slice(0, 5)} {otp.phone.slice(5)}
@@ -84,7 +84,7 @@ export function OtpVerificationScreen() {
           <AppView className="min-h-[18px] items-center justify-center">
             {otp.validationError ? (
               <AnimatedView entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)}>
-                <AppText className="text-[13px] font-medium text-error">
+                <AppText className="text-[14px] font-medium text-error">
                   {otp.validationError}
                 </AppText>
               </AnimatedView>

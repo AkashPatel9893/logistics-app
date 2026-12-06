@@ -40,15 +40,15 @@ export function PinStepPanel({
         <AppView className="flex-1">
           <AppText
             numberOfLines={1}
-            className={`text-[15px] font-semibold ${isFindingAddress ? 'text-muted' : 'text-foreground'}`}
+            className={`text-[16px] font-semibold ${isFindingAddress ? 'text-muted' : 'text-foreground'}`}
           >
             {title}
           </AppText>
-          {subtitle ? (
-            <AppText numberOfLines={1} className="mt-0.5 text-[13px] text-muted">
-              {subtitle}
-            </AppText>
-          ) : null}
+          {/* The second line is always laid out (blank while looking), so the panel keeps one
+              height and the map padding under the pin doesn't jump with each lookup. */}
+          <AppText numberOfLines={1} className="mt-0.5 text-[14px] text-muted">
+            {subtitle || ' '}
+          </AppText>
         </AppView>
       </AppView>
       <Button
@@ -57,7 +57,7 @@ export function PinStepPanel({
         disabled={isConfirming}
         onPress={onConfirm}
         className="h-auto py-3.5"
-        textClassName="text-[15px]"
+        textClassName="text-[16px]"
       />
     </AppView>
   );

@@ -183,7 +183,7 @@ export function WaitingBar({
           <AnimatedView style={dotStyle} className={`size-2 rounded-full ${dotColorClass}`} />
           <AppText
             numberOfLines={1}
-            className={`text-[13px] font-semibold ${
+            className={`text-[14px] font-semibold ${
               overtime ? 'text-red-600 dark:text-red-400' : 'text-foreground-secondary'
             }`}
           >
@@ -193,7 +193,7 @@ export function WaitingBar({
 
         <AppText
           style={{ fontVariant: ['tabular-nums'] }}
-          className={`text-[15px] font-black ${timerColorClass}`}
+          className={`text-[16px] font-bold ${timerColorClass}`}
         >
           {overtime ? mmss(overtimeSeconds) : mmss(freeLeftSeconds)}
         </AppText>
@@ -220,7 +220,7 @@ export function WaitingBar({
 
       {ratePerMinute != null && ratePerMinute > 0 ? (
         <AppText
-          className={`${overtime ? 'mt-1.5' : 'mt-2'} text-[11px] font-medium ${
+          className={`${overtime ? 'mt-1.5' : 'mt-2'} text-[12px] font-medium ${
             overtime ? 'text-red-600/80 dark:text-red-400/80' : 'text-muted'
           }`}
         >

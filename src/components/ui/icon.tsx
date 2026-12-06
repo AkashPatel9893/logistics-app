@@ -26,6 +26,7 @@ const ICON_REGISTRY = {
   pencil: 'pencil',
   location: 'map-pin',
   scope: 'locate-fixed',
+  'location.north': 'navigation',
   star: 'star',
   'star.fill': 'star-fill',
   person: 'user',

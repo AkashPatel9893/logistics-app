@@ -1,40 +1,39 @@
 import { useState } from 'react';
 
-import { FocusAwareStatusBar, ScreenHeader } from '@/components/layout';
+import { FocusAwareStatusBar, useAppSafeAreaInsets } from '@/components/layout';
 import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
-import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
+import { goBack, useIsFocused, useLocalSearchParams, useRouter } from '@/services/navigation';
 
 import { OrderDetails } from '../components/order-details';
 import { TrackingMap } from '../components/tracking-map';
 import { TrackingSheet, useTrackingSheetHeight } from '../components/tracking-sheet';
-import { TrackingSheetContent } from '../components/tracking-sheet-content';
+import { activePickupPin, TrackingSheetContent } from '../components/tracking-sheet-content';
 import {
   TrackingErrorState,
   TrackingNotFoundState,
   TrackingSkeleton,
 } from '../components/tracking-status-fallback';
-import {
-  BookingCancelledSheet,
-  CancelTripSheet,
-  ShareStopSheet,
-  TripDetailsSheet,
-} from '../components/trip-sheets';
+import { CancelTripSheet } from '../components/cancel-trip-sheet';
+import { TripDetailsSheet } from '../components/trip-details-sheet';
+import { BookingCancelledSheet, ShareStopSheet } from '../components/trip-sheets';
 import { useOrderTracking } from '../hooks/use-order-tracking';
 import { useOrderTrackingActions } from '../hooks/use-order-tracking-actions';
-import {
-  isCancellableOrder,
-  isFinishedOrder,
-  isOnTheRoadOrder,
-  ORDER_STAGE_LABEL,
-} from '../order-stage-labels';
+import { canRebook, useRebook } from '../hooks/use-rebook';
+import { isCancellableOrder, isFinishedOrder, isOnTheRoadOrder } from '../order-stage-labels';
+
+/** The map's floating buttons sit in this band under the status bar. */
+const FLOATING_BAR = 64;
 
 export function OrderTrackingScreen() {
+  const isFocused = useIsFocused();
   const router = useRouter();
   const { orderId } = useLocalSearchParams<{ orderId?: string }>();
   const { orderQuery, order, map, liveEta, locationStale } = useOrderTracking(orderId);
   const [sheet, setSheet] = useState<'details' | 'cancel' | 'share' | null>(null);
   const [showCancelled, setShowCancelled] = useState(false);
   const sheetHeight = useTrackingSheetHeight();
+  const insets = useAppSafeAreaInsets();
+  const { rebook, rebookingId } = useRebook();
   const actions = useOrderTrackingActions(order, {
     onCancelled: () => {
       setSheet(null);
@@ -67,6 +66,9 @@ export function OrderTrackingScreen() {
           onBack={() => goBack(router)}
           onHelp={() => router.push({ pathname: '/support', params: { orderId: order.id } })}
           onRate={actions.handleRate}
+          onRebook={canRebook(order) ? () => void rebook(order) : undefined}
+          isRebooking={rebookingId === order.id}
+          routePaused={!isFocused}
         />
         <BookingCancelledSheet
           visible={showCancelled}
@@ -91,28 +93,12 @@ export function OrderTrackingScreen() {
     }
   };
 
+  const openSupport = () => router.push({ pathname: '/support', params: { orderId: order.id } });
+  const isCancellable = isCancellableOrder(order.status) && !order.noDriverFound;
+
   return (
     <AppView className="flex-1 bg-canvas">
       <FocusAwareStatusBar />
-      <AppView className="z-10 rounded-b-[24px] bg-canvas shadow-header-bar">
-        <ScreenHeader
-          title={order.noDriverFound ? 'No driver found' : ORDER_STAGE_LABEL[order.status]}
-          onBack={() => goBack(router)}
-          className="pb-3"
-          right={
-            <AppPressable
-              onPress={handleHeaderShare}
-              disabled={actions.isSharing}
-              accessibilityRole="button"
-              accessibilityLabel="Share trip"
-              className="flex-row items-center gap-1.5 rounded-full border border-brand px-3.5 py-2"
-            >
-              <Icon name="square.and.arrow.up" size={14} tone="brand" />
-              <AppText className="text-[13px] font-bold text-brand-strong">Share</AppText>
-            </AppPressable>
-          }
-        />
-      </AppView>
       <TrackingMap
         map={map}
         vehicleName={order.vehicle.name}
@@ -120,8 +106,35 @@ export function OrderTrackingScreen() {
           point,
           done: order.stops[i]?.status === 'completed',
         }))}
+        topInset={insets.top + FLOATING_BAR}
         bottomInset={sheetHeight}
+        routePaused={!isFocused}
       />
+
+      <AppView
+        row
+        pointerEvents="box-none"
+        className="absolute inset-x-0 top-0 z-10 items-center justify-between px-4 pt-safe-offset-2"
+      >
+        <AppPressable
+          onPress={() => goBack(router)}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          className="size-12 items-center justify-center rounded-full bg-surface shadow-card"
+        >
+          <Icon name="chevron.down" size={20} tone="foreground" />
+        </AppPressable>
+        <AppPressable
+          onPress={handleHeaderShare}
+          disabled={actions.isSharing}
+          accessibilityRole="button"
+          accessibilityLabel="Share trip"
+          className="h-12 flex-row items-center gap-2 rounded-full bg-surface px-4 shadow-card"
+        >
+          <Icon name="square.and.arrow.up" size={16} tone="foreground" />
+          <AppText className="text-[16px] font-medium text-foreground">Share trip</AppText>
+        </AppPressable>
+      </AppView>
 
       <TrackingSheet>
         <TrackingSheetContent
@@ -130,16 +143,12 @@ export function OrderTrackingScreen() {
           locationStale={locationStale}
           isRefetchError={orderQuery.isRefetchError}
           isSharing={actions.isSharing}
-          isCancelling={actions.isCancelling}
-          isCancellable={isCancellableOrder(order.status) && !order.noDriverFound}
           isOnTheRoad={isOnTheRoadOrder(order.status)}
           onRetryRefresh={() => void orderQuery.refetch()}
           onContactDriver={actions.handleContactDriver}
           onChat={() => router.push({ pathname: '/order-chat', params: { orderId: order.id } })}
           onOpenDetails={() => setSheet('details')}
           onShare={(stopId, code) => void actions.handleShare(stopId, code)}
-          onOpenSupport={() => router.push({ pathname: '/support', params: { orderId: order.id } })}
-          onOpenCancel={() => setSheet('cancel')}
         />
       </TrackingSheet>
 
@@ -147,6 +156,19 @@ export function OrderTrackingScreen() {
         visible={sheet === 'details'}
         onClose={() => setSheet(null)}
         order={order}
+        pin={activePickupPin(order)}
+        isCancellable={isCancellable}
+        isCancelling={actions.isCancelling}
+        isSharing={actions.isSharing}
+        onCancel={() => setSheet('cancel')}
+        onShare={() => {
+          setSheet(null);
+          handleHeaderShare();
+        }}
+        onHelp={() => {
+          setSheet(null);
+          openSupport();
+        }}
       />
       <CancelTripSheet
         visible={sheet === 'cancel'}

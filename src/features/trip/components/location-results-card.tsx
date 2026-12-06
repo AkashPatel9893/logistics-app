@@ -1,8 +1,9 @@
-import { AppSpinner, EmptyState } from '@/components/feedback';
+import { EmptyState, Skeleton } from '@/components/feedback';
 import { AnimatedView } from '@/components/layout';
 import { AppView, Divider } from '@/components/ui';
 import { useLayoutTransition } from '@/hooks/use-layout-transition';
 import { fadeEnter, staggerDelay } from '@/theme/motion';
+import { distanceKm, type GeoPoint } from '@/utils/geo';
 
 import { type DisplayAddress } from '../hooks/use-address-search';
 import { LocationListItem } from './location-list-item';
@@ -16,6 +17,8 @@ interface LocationResultsCardProps {
   trimmedQuery: string;
   onSelect: (item: DisplayAddress) => void;
   onToggleFavorite: (item: DisplayAddress) => void;
+  /** Where distances are measured from (the pickup, or you); none hides them. */
+  distanceFrom?: GeoPoint | null;
 }
 
 export function LocationResultsCard({
@@ -27,6 +30,7 @@ export function LocationResultsCard({
   trimmedQuery,
   onSelect,
   onToggleFavorite,
+  distanceFrom,
 }: LocationResultsCardProps) {
   const resultsLayout = useLayoutTransition();
 
@@ -61,13 +65,19 @@ export function LocationResultsCard({
   }
 
   return (
-    <AnimatedView
-      layout={resultsLayout}
-      className="mx-4 overflow-hidden rounded-2xl border border-border/40 bg-surface shadow-xs"
-    >
-      {isLoading ? (
-        <AppView className="p-6">
-          <AppSpinner tone="brand" />
+    <AnimatedView layout={resultsLayout} className="mx-1">
+      {isLoading && results.length === 0 ? (
+        // Shimmer rows shaped like results, so the list doesn't jump when they arrive.
+        <AppView className="gap-1 px-3 py-2">
+          {[0, 1, 2].map((row) => (
+            <AppView key={row} row className="items-center py-3">
+              <Skeleton className="mr-4 size-9 rounded-full" />
+              <AppView className="flex-1 gap-2">
+                <Skeleton className="h-4 w-3/5 rounded-md" />
+                <Skeleton className="h-3 w-4/5 rounded-md" />
+              </AppView>
+            </AppView>
+          ))}
         </AppView>
       ) : null}
 
@@ -79,10 +89,13 @@ export function LocationResultsCard({
           <LocationListItem
             item={item}
             isSelected={currentLabel === item.name}
+            distanceKm={
+              distanceFrom && item.location ? distanceKm(distanceFrom, item.location) : null
+            }
             onPress={onSelect}
             onToggleFavorite={onToggleFavorite}
           />
-          {index < results.length - 1 ? <Divider insetClassName="ml-[64px]" /> : null}
+          {index < results.length - 1 ? <Divider insetClassName="ml-[72px]" /> : null}
         </AnimatedView>
       ))}
     </AnimatedView>

@@ -4,6 +4,7 @@ export * from './app-text-input';
 export * from './app-view';
 export * from './button';
 export * from './card';
+export * from './close-button';
 export * from './divider';
 export * from './icon';
 export * from './icon-badge';

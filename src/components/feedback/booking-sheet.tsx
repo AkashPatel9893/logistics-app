@@ -6,7 +6,8 @@ import { AppScrollView } from '@/components/layout/app-scroll-view';
 import { AppPressable } from '@/components/ui/app-pressable';
 import { AppText } from '@/components/ui/app-text';
 import { AppView } from '@/components/ui/app-view';
-import { Icon, type IconName } from '@/components/ui/icon';
+import { CloseButton } from '@/components/ui/close-button';
+import type { IconName } from '@/components/ui/icon';
 import { IconBadge } from '@/components/ui/icon-badge';
 import { cn } from '@/utils/cn';
 import { useWindowDimensions } from '@/services/native/native';
@@ -51,21 +52,10 @@ export function BookingSheet({
                 {title}
               </AppText>
               {subtitle ? (
-                <AppText className="mt-0.5 text-[13px] text-muted">{subtitle}</AppText>
+                <AppText className="mt-0.5 text-[14px] text-muted">{subtitle}</AppText>
               ) : null}
             </AppView>
-            <AppPressable
-              onPress={onClose}
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-              hitSlop={8}
-              className="size-9 items-center justify-center rounded-full bg-surface-muted"
-            >
-              {/* A plain X (the icon font has no bare "x": a plus turned 45°); the button is the circle. */}
-              <AppView style={{ transform: [{ rotate: '45deg' }] }}>
-                <Icon name="plus" size={20} tone="icon" />
-              </AppView>
-            </AppPressable>
+            <CloseButton variant="filled" onPress={onClose} />
           </AppView>
           <AppScrollView
             flex={size === 'full'}
@@ -99,23 +89,23 @@ export function SheetOption({ label, subtitle, icon, selected, onPress }: SheetO
       pressScale={0.98}
       className={cn(
         'flex-row items-center rounded-2xl border px-3 py-3',
-        selected ? 'border-brand bg-brand-soft' : 'border-border bg-surface',
+        selected ? 'border-inverse bg-surface' : 'border-border bg-surface',
       )}
     >
       <IconBadge
         name={icon}
-        tone={selected ? 'brand-foreground' : 'foreground'}
-        className={cn('mr-3 rounded-xl', selected ? 'bg-brand' : 'bg-surface-muted')}
+        tone={selected ? 'inverse-foreground' : 'foreground'}
+        className={cn('mr-3 rounded-xl', selected ? 'bg-inverse' : 'bg-surface-muted')}
       />
       <AppView className="flex-1">
-        <AppText className="text-[15px] font-semibold text-foreground">{label}</AppText>
+        <AppText className="text-[16px] font-semibold text-foreground">{label}</AppText>
         {subtitle ? <AppText className="mt-0.5 text-[12px] text-muted">{subtitle}</AppText> : null}
       </AppView>
       <AppView
         center
         className={cn(
           'size-5 rounded-full border-2',
-          selected ? 'border-brand bg-brand' : 'border-border-strong',
+          selected ? 'border-inverse bg-inverse' : 'border-border-strong',
         )}
       >
         {selected ? <AppView className="size-2 rounded-full bg-surface" /> : null}

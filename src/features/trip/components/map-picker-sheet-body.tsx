@@ -59,6 +59,8 @@ export interface MapPickerSheetBodyProps {
   mode: MapPickerMode['mode'];
   kind: 'pickup' | 'drop';
   bottomInset: number;
+  /** Caps the details form's scroll height (set while the keyboard is up). */
+  scrollMaxHeight?: number;
   pin: MapPickerPinProps;
   place: MapPickerPlaceProps;
   editForm: MapPickerEditFormProps;
@@ -70,6 +72,7 @@ export function MapPickerSheetBody({
   mode,
   kind,
   bottomInset,
+  scrollMaxHeight,
   pin,
   place,
   editForm,
@@ -118,13 +121,13 @@ export function MapPickerSheetBody({
   return (
     <LocationDetailsPanel
       title={place.label || PINNED_FALLBACK_LABEL}
-      subtitle={place.address}
+      hideHeading
       stop={kind}
       submitLabel={detailsForm.contactForm.isValid ? 'Confirm and continue' : 'Add contact details'}
       loading={detailsForm.isSaving}
       onSubmit={detailsForm.onSave}
-      onChangeLocation={place.onChangeLocation}
       bottomInset={bottomInset}
+      scrollMaxHeight={scrollMaxHeight}
     >
       {detailsForm.showHouseNumber ? (
         <TextField
@@ -145,10 +148,10 @@ export function MapPickerSheetBody({
         variant="outlined"
         value={detailsForm.instruction}
         onChangeText={detailsForm.onChangeInstruction}
-        placeholder="Instructions for the driver (optional)"
+        placeholder="Note for the driver (optional), e.g. call at gate"
         accessibilityLabel="Instructions for the driver (optional)"
         maxLength={1000}
-        className="mt-3"
+        className="mt-5"
       />
       {detailsForm.hasSavedAddress ? null : (
         <SaveAsChips

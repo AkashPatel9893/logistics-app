@@ -52,7 +52,7 @@ export function LocationPromptHost() {
 
           <AppText
             accessibilityRole="header"
-            className="text-center text-[21px] font-bold text-foreground"
+            className="text-center text-[20px] font-bold text-foreground"
           >
             {content.title}
           </AppText>
@@ -65,7 +65,7 @@ export function LocationPromptHost() {
             variant="brand"
             onPress={() => answerLocationPrompt('primary')}
             className="mt-6 h-auto py-3.5"
-            textClassName="text-[15px]"
+            textClassName="text-[16px]"
           />
           <Button
             label={content.secondary}

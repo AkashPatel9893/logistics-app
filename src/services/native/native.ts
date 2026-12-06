@@ -1,5 +1,6 @@
 import {
   AppState,
+  BackHandler,
   Easing as NativeEasing,
   Keyboard,
   Linking,
@@ -24,6 +25,7 @@ import { Alert } from './app-alert';
 export {
   Alert,
   AppState,
+  BackHandler,
   Keyboard,
   Linking,
   NativeEasing,

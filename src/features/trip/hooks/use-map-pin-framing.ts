@@ -9,7 +9,7 @@ import {
   peekLastKnownPosition,
   reverseGeocodePlace,
 } from '@/services/location/geocoding';
-import type { MapPickerMode } from '@/services/navigation/map-picker-route';
+import type { ActivePickerMode } from '@/services/navigation/map-picker-route';
 import { alertNotServiceable, isServiceable } from '@/services/location/serviceability';
 import { framePath, useMapCamera } from './use-map-camera';
 import { usePickerLocation } from './use-picker-location';
@@ -19,7 +19,7 @@ const DEFAULT_CENTER: GeoPoint = { latitude: 28.6139, longitude: 77.209 };
 const PADDING_SETTLE_MS = 80;
 
 interface UseMapPinFramingOptions {
-  picker: MapPickerMode;
+  picker: ActivePickerMode;
   isPickup: boolean;
   stopKind: 'pickup' | 'drop' | 'stop';
   dropRegion: GeoPoint | null;
@@ -30,6 +30,11 @@ interface UseMapPinFramingOptions {
   onAddressResolved: (point: GeoPoint) => void;
   onSaveLocation: (region: GeoPoint, place: { label: string; address: string }) => void;
   onPickupLocated?: () => void;
+  /**
+   * Frame the opened spot together with the blue dot once both are known. Off when the page
+   * opened on the address list: a place chosen there is centred by the list's own handler.
+   */
+  frameOnOpen?: boolean;
 }
 
 export function useMapPinFraming({
@@ -44,6 +49,7 @@ export function useMapPinFraming({
   onAddressResolved,
   onSaveLocation,
   onPickupLocated,
+  frameOnOpen = true,
 }: UseMapPinFramingOptions) {
   const screen = useWindowDimensions();
   const initialRegion =
@@ -106,6 +112,19 @@ export function useMapPinFraming({
     animateToRef.current = animateTo;
   });
 
+  // "Select on map" with no saved spot: put the pin exactly where the blue dot is, and keep
+  // following better fixes until the user touches the map. One source for both, so a rough
+  // first fix can't leave the pin 100+ m from the dot.
+  const isPinMode = picker.mode === 'pin';
+  const userLat = userPoint?.latitude;
+  const userLng = userPoint?.longitude;
+  useEffect(() => {
+    if (!isPinMode || userLat === undefined || userLng === undefined) return;
+    if (userMovedRef.current) return;
+    setPinOffset({ x: 0, y: 0 });
+    animateToRef.current({ latitude: userLat, longitude: userLng }, 450);
+  }, [isPinMode, userLat, userLng]);
+
   useEffect(() => {
     if (!pendingFrame) return;
     const timer = setTimeout(() => {
@@ -142,6 +161,7 @@ export function useMapPinFraming({
 
   useEffect(() => {
     if (
+      !frameOnOpen ||
       hasFramedRef.current ||
       openedAtLat === undefined ||
       openedAtLng === undefined ||
@@ -154,7 +174,7 @@ export function useMapPinFraming({
     hasFramedRef.current = true;
     if (userMovedRef.current) return;
     frameLineRef.current({ latitude: openedAtLat, longitude: openedAtLng }, userPoint, 500);
-  }, [openedAtLat, openedAtLng, userPoint, sheetHeight, location.hasPermission]);
+  }, [frameOnOpen, openedAtLat, openedAtLng, userPoint, sheetHeight, location.hasPermission]);
 
   const handleUseCurrentLocation = async () => {
     const position = await location.locateUser();

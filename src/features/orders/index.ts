@@ -1,6 +1,7 @@
 export { ActiveRidesDock, useActiveRidesInset } from './components/active-rides-dock';
 export { DriverInfo } from './components/driver-info';
 export { OrderCard, OrderCardSkeleton } from './components/order-card';
+export { HelpTripList, HelpTripListSkeleton } from './components/help-trip-card';
 export { TrackingHeader } from './components/tracking-header';
 export { TrackingMap } from './components/tracking-map';
 export { TrackingSheet, useTrackingSheetHeight } from './components/tracking-sheet';

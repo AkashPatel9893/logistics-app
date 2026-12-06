@@ -1,0 +1,76 @@
+import { Path, Svg } from '@/components/media/app-svg';
+import { useThemeColor, type ThemeColor } from '@/theme/use-theme-color';
+import { cn } from '@/utils/cn';
+
+import { AppPressable } from './app-pressable';
+
+/** A plain thin ×, drawn (the icon font only has an ×-in-a-circle). */
+export function XMarkIcon({
+  size = 20,
+  tone = 'foreground',
+}: {
+  size?: number;
+  tone?: ThemeColor;
+}) {
+  const color = useThemeColor(tone);
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M6 6 L18 18 M18 6 L6 18" stroke={color} strokeWidth={2.2} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+/**
+ * The one close (×) button, in three sizes by where it sits:
+ * - `plain`: a screen header or a row action. 44 pt target, bare 22 pt ×, grey circle on press.
+ *   Same size as the back chevron.
+ * - `filled`: a sheet header or over content. 36 pt grey circle with a 16 pt ×.
+ * - `clear`: inside a text field. 20 pt grey circle with a white ×, like iOS search.
+ */
+export interface CloseButtonProps {
+  onPress: () => void;
+  variant?: 'plain' | 'filled' | 'clear';
+  /** For screen readers; defaults to "Close". */
+  label?: string;
+  tone?: ThemeColor;
+  className?: string;
+}
+
+export function CloseButton({
+  onPress,
+  variant = 'plain',
+  label = 'Close',
+  tone,
+  className,
+}: CloseButtonProps) {
+  if (variant === 'clear') {
+    return (
+      <AppPressable
+        onPress={onPress}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        className={cn('size-5 items-center justify-center rounded-full bg-icon-subtle', className)}
+      >
+        <XMarkIcon size={12} tone="surface" />
+      </AppPressable>
+    );
+  }
+  const filled = variant === 'filled';
+  return (
+    <AppPressable
+      onPress={onPress}
+      hitSlop={filled ? 8 : 4}
+      pressScale={0.92}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      className={cn(
+        'items-center justify-center rounded-full',
+        filled ? 'size-9 bg-surface-muted active:opacity-70' : 'size-11 active:bg-surface-muted',
+        className,
+      )}
+    >
+      <XMarkIcon size={filled ? 16 : 22} tone={tone ?? 'foreground'} />
+    </AppPressable>
+  );
+}

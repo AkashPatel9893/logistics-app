@@ -81,8 +81,8 @@ function StepRow({ index, icon, title, body, progress }: StepRowProps) {
         )}
       </AppView>
       <AnimatedView className={isLast ? 'flex-1' : 'flex-1 pb-6'} style={textStyle}>
-        <AppText className="mt-0.5 text-[15.5px] font-bold text-foreground">{title}</AppText>
-        <AppText className="mt-0.5 text-[13px] leading-[19px] text-muted">{body}</AppText>
+        <AppText className="mt-0.5 text-[16px] font-bold text-foreground">{title}</AppText>
+        <AppText className="mt-0.5 text-[14px] leading-[19px] text-muted">{body}</AppText>
       </AnimatedView>
     </AppView>
   );
@@ -119,7 +119,7 @@ export function HowItWorksSheet() {
             <AppView className="h-1 w-10 rounded-full bg-border-strong" />
           </AppView>
 
-          <AppText accessibilityRole="header" className="text-[22px] font-bold text-foreground">
+          <AppText accessibilityRole="header" className="text-[24px] font-bold text-foreground">
             How it works
           </AppText>
           <AppText className="mb-6 mt-1 text-[14px] leading-[21px] text-muted">
@@ -142,7 +142,7 @@ export function HowItWorksSheet() {
             variant="brand"
             onPress={close}
             className="mt-7 h-auto py-3.5"
-            textClassName="text-[15px]"
+            textClassName="text-[16px]"
           />
         </AppView>
       ) : null}
