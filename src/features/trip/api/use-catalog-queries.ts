@@ -1,7 +1,6 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 
 import { catalogApi, type QuoteInput } from '@/services/api/catalog';
-import type { GeoPoint } from '@/utils/geo';
 
 import { queryKeys } from '@/constants/query-keys';
 
@@ -31,18 +30,6 @@ export function useRideQuote(input: QuoteInput) {
     queryFn: ({ signal }) => catalogApi.getQuote(input, signal),
     placeholderData: keepPreviousData,
     staleTime: QUOTE_STALE_MS,
-  });
-}
-
-export function useNearbyEtas(pickup: GeoPoint | null) {
-  const lat = pickup ? Math.round(pickup.latitude * 1000) / 1000 : null;
-  const lng = pickup ? Math.round(pickup.longitude * 1000) / 1000 : null;
-  return useQuery({
-    queryKey: queryKeys.nearbyEtas(lat, lng),
-    queryFn: ({ signal }) => catalogApi.getNearbyEtas({ latitude: lat!, longitude: lng! }, signal),
-    enabled: lat !== null && lng !== null,
-    staleTime: 30_000,
-    refetchInterval: 30_000,
   });
 }
 

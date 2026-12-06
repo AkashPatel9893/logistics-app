@@ -7,7 +7,6 @@ export const queryKeys = {
   offerBanners: ['offers', 'banners'] as const,
   coupons: ['offers', 'coupons'] as const,
   quote: (input: QuoteInput) => ['rides', 'quote', input] as const,
-  nearbyEtas: (lat: number | null, lng: number | null) => ['rides', 'nearby', lat, lng] as const,
   placeSearch: (q: string) => ['places', 'search', q] as const,
   addresses: ['me', 'addresses'] as const,
   orders: ['orders'] as const,

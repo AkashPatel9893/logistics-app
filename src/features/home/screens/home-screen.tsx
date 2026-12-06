@@ -11,10 +11,9 @@ import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { useActiveRidesInset, useOrders } from '@/features/orders';
 import { Animated } from '@/theme/motion';
 
-import { useNearbyEtas, useOfferBanners } from '@/features/trip';
+import { useOfferBanners } from '@/features/trip';
 import { useVehicleCatalog } from '@/queries/use-vehicle-catalog';
 import { catalogApi } from '@/services/api/catalog';
-import { useTripStore } from '@/store';
 
 import { HomeFooter } from '../components/home-footer';
 import { HowItWorksSheet } from '../components/how-it-works-sheet';
@@ -38,8 +37,6 @@ export function HomeScreen() {
   const bannersQuery = useOfferBanners();
   const ordersQuery = useOrders();
   const catalog = catalogQuery.data;
-  const pickupRegion = useTripStore((s) => s.draft.pickupRegion);
-  const etasQuery = useNearbyEtas(pickupRegion);
   const banners = bannersQuery.data ?? [];
   const { refreshing, refresh } = usePullToRefresh();
   const onRefresh = () =>
@@ -78,11 +75,7 @@ export function HomeScreen() {
           <LocationOffBanner reason={locationIssue} onPress={() => fixLocation(refreshLocation)} />
         ) : null}
         <RecentActivity recentDrops={recentDrops} onSelectDrop={selectRecentDrop} />
-        <VehicleSelectionGrid
-          catalog={catalog}
-          etas={etasQuery.data}
-          onSelectVehicle={selectVehicle}
-        />
+        <VehicleSelectionGrid catalog={catalog} onSelectVehicle={selectVehicle} />
         <OfferBannerCarousel
           banners={banners}
           onSelectBanner={selectOfferBanner}
