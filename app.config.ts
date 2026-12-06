@@ -21,7 +21,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: 'com.ryno.app',
     googleServicesFile: './google-services.json',
     adaptiveIcon: {
-      backgroundColor: '#000000',
+      backgroundColor: '#FF5A1F',
       foregroundImage: './assets/images/android-icon-foreground.png',
     },
     predictiveBackGestureEnabled: false,
@@ -37,11 +37,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-splash-screen',
       {
         // Same colour as the app background, so the splash fades straight into the first screen.
-        image: './assets/images/icon.png',
+        image: './assets/images/splash-icon.png',
         imageWidth: 120,
         resizeMode: 'contain',
         backgroundColor: '#f9f8f5',
-        dark: { image: './assets/images/icon.png', backgroundColor: '#0a0a0a' },
+        dark: { image: './assets/images/splash-icon.png', backgroundColor: '#0a0a0a' },
       },
     ],
     ['./plugins/with-dark-window-background', { color: '#0a0a0a' }],

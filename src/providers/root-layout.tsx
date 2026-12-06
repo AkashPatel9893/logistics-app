@@ -16,7 +16,7 @@ import { LocationPromptHost } from '@/features/trip/location-prompt';
 import { useScreenTransitions } from '@/hooks/use-stack-animation';
 import { useThemeColor } from '@/theme/use-theme-color';
 import { GestureHandlerRootView } from '@/services/native/gesture';
-import { hideSplashUnlessHeld } from '@/services/native/splash';
+import { hideSplash } from '@/services/native/splash';
 import { Stack, ThemeProvider } from '@/services/navigation';
 import { APIProvider } from '@/providers/query-provider';
 import { hydrateAuth } from '@/store';
@@ -29,6 +29,12 @@ hydrateAuth();
 
 function Providers({ children }: { children: ReactNode }) {
   const navigationTheme = useThemeConfig();
+
+  // Fonts are loaded once this mounts: drop the native splash after the first frame, no animation.
+  useEffect(() => {
+    const frame = requestAnimationFrame(hideSplash);
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   return (
     <GestureHandlerRootView className="flex-1">
@@ -92,12 +98,6 @@ export function RootLayout() {
     PlusJakartaSans_700Bold,
     PlusJakartaSans_800ExtraBold,
   });
-
-  useEffect(() => {
-    if (fontsLoaded || fontError) {
-      requestAnimationFrame(hideSplashUnlessHeld);
-    }
-  }, [fontsLoaded, fontError]);
 
   if (!fontsLoaded && !fontError) return null;
 

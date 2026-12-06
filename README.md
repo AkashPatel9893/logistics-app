@@ -90,8 +90,8 @@ What was built and tested in this app. The open task list for all three apps is
   AppMapView draws only direct `AppMapMarker` children and marked layers inside the map, and any
   other child as an overlay outside it (where it showed nothing until 2 December).
 - **Launch splash:** `expo-splash-screen` (plugin in `app.config.ts`, app background colour) keeps
-  the native splash up until the first screen has drawn (`src/lib/splash.ts`, hidden from the root
-  layout, at most 4 s). Without it the app showed a blank screen for 2–3 s after the splash.
+  the native splash up until the first screen has drawn (`src/services/native/splash.ts`, hidden from the root
+  layout after the first frame, at most 4 s; no animated logo after it). Without it the app showed a blank screen for 2–3 s after the splash.
   Changing the splash needs a native rebuild.
 - **Booking redesign (11–12 November):** checked on the Android emulator only. Still to do: place
   one test order with a goods type and check it on AWS and in the CMS; fix the first quote failing
