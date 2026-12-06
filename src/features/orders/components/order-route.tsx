@@ -1,6 +1,8 @@
 import { PinGlyph } from '@/components/media/map-pin';
-import { AppText, AppView } from '@/components/ui';
+import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { openExternalUrl } from '@/services/native/native';
 import type { Order } from '@/types/api-models';
+import type { GeoPoint } from '@/utils/geo';
 import { cn } from '@/utils/cn';
 
 type StopKind = 'pickup' | 'stop' | 'drop';
@@ -11,6 +13,15 @@ interface RouteStop {
   who: string;
   place: string;
   note: string | null;
+  location: GeoPoint | null;
+}
+
+/** A plain Google Maps link: opens the Maps app (or the website) at the spot. No key, no charge. */
+function openInGoogleMaps(point: GeoPoint) {
+  openExternalUrl(
+    `https://www.google.com/maps/search/?api=1&query=${point.latitude},${point.longitude}`,
+    'Google Maps could not be opened on this phone.',
+  );
 }
 
 function contactLine(contact: { name: string; phone: string } | null | undefined): string {
@@ -25,6 +36,7 @@ function routeStops(order: Order): RouteStop[] {
       who: contactLine(order.pickup.contact),
       place: order.pickup.label,
       note: order.pickup.instruction ?? null,
+      location: order.pickup.location,
     },
     ...middle.map((stop) => ({
       kind: 'stop' as const,
@@ -32,12 +44,14 @@ function routeStops(order: Order): RouteStop[] {
       who: contactLine({ name: stop.contactName, phone: stop.contactPhone }),
       place: stop.label,
       note: stop.instruction,
+      location: null,
     })),
     {
       kind: 'drop',
       who: contactLine(order.drop.contact),
       place: order.drop.label,
       note: order.drop.instruction ?? null,
+      location: order.drop.location,
     },
   ];
 }
@@ -78,12 +92,27 @@ export function OrderRoute({ order, compact = false, collapseStops = false }: Or
               {isLast ? null : <AppView className="my-1 w-0.5 flex-1 rounded-full bg-border" />}
             </AppView>
             <AppView className={cn('flex-1', isLast ? '' : 'pb-3')}>
-              <AppText
-                numberOfLines={compact ? 1 : 2}
-                className="text-[14px] font-bold leading-[19px] text-foreground"
-              >
-                {stop.place || (stop.kind === 'pickup' ? 'Pickup' : 'Drop')}
-              </AppText>
+              <AppView className="flex-row items-start">
+                <AppView className="flex-1">
+                  <AppText
+                    numberOfLines={compact ? 1 : 2}
+                    className="text-[14px] font-bold leading-[19px] text-foreground"
+                  >
+                    {stop.place || (stop.kind === 'pickup' ? 'Pickup' : 'Drop')}
+                  </AppText>
+                </AppView>
+                {stop.location && !compact ? (
+                  <AppPressable
+                    onPress={() => stop.location && openInGoogleMaps(stop.location)}
+                    accessibilityRole="link"
+                    accessibilityLabel={`Open ${stop.kind === 'pickup' ? 'pickup' : 'drop'} in Google Maps`}
+                    hitSlop={8}
+                    className="ml-2 size-8 items-center justify-center rounded-full bg-surface-muted"
+                  >
+                    <Icon name="map-pin" size={15} tone="foreground" />
+                  </AppPressable>
+                ) : null}
+              </AppView>
               {stop.who ? (
                 <AppText numberOfLines={1} className="mt-0.5 text-[12px] text-muted">
                   {stop.who}

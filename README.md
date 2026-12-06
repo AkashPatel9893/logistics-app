@@ -89,6 +89,19 @@ What was built and tested in this app. The open task list for all three apps is
   heading (`GlidingDriverMarker` in `tracking-map.tsx`). It is wrapped with `asMapLayer`:
   AppMapView draws only direct `AppMapMarker` children and marked layers inside the map, and any
   other child as an overlay outside it (where it showed nothing until 2 December).
+- **Free Google Maps features (no paid API calls):** all on the map SDK the app already shows
+  (`components/media/app-map-view.tsx`):
+  - **Ryno light map style** (`LIGHT_MAP_STYLE` in `theme/map-style.ts`): soft grey land, white
+    roads, muted business icons, so routes and pins stand out. Dark mode keeps
+    `DARK_MAP_STYLE`.
+  - **3D buildings and indoor maps** are on; the floor picker is hidden.
+  - **Tap a place to set the pin** (`onPlaceTap`): in the location picker, tapping a shop, mall or
+    station on the map moves the pin onto it. The address then comes from the phone's own
+    geocoder (`expo-location`), which is free, like all the app's reverse geocoding.
+  - **Follow driver** on tracking: a button above Recenter rides along with the driver, close in,
+    tilted and turned to their direction. Touching the map or Recenter returns to the whole route.
+  - **Open in Google Maps** on the pickup and drop rows of order details: a plain Maps URL, with no
+    key and no charge.
 - **Login (phone number):** `features/auth/screens/login-screen.tsx` opens with the same orange
   hero as Home (`components/login-hero.tsx`: "Welcome to Ryno", "Send anything, anywhere today."
   and the truck) and the phone form in a white card overlapping its bottom edge, like Home's

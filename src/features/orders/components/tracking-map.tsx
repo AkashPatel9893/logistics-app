@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   AnimatedRoutePolyline,
   AppMapCamera,
   type AppMapCameraRef,
   AppMapMarker,
+  type AppMapViewRef,
   AppMapPolyline,
   AppMapView,
   asMapLayer,
@@ -19,6 +20,10 @@ import type { TrackingMapState } from '../tracking-geometry';
 import { DropMarker, PickupMarker, VehicleMarker } from './map-markers';
 
 const MAP_PADDING = { top: 28, left: 20, right: 20, bottom: 24 };
+/** Follow view: close in, tilted, turned to the driver's direction (like a navigation view). */
+const FOLLOW_ZOOM = 17;
+const FOLLOW_PITCH = 45;
+const FOLLOW_MS = 900;
 
 // asMapLayer: AppMapView draws it inside the map (an unmarked child is an overlay outside it).
 const GlidingDriverMarker = asMapLayer(function GlidingDriverMarker({
@@ -85,6 +90,25 @@ export function TrackingMap({
   const mutedColor = useThemeColor('subtle');
   const bounds = useStableMapBounds(map);
   const cameraRef = useRef<AppMapCameraRef>(null);
+  const mapRef = useRef<AppMapViewRef>(null);
+  // Follow the driver: the camera rides along, tilted and turned to their direction. Any touch on
+  // the map, or Recenter, goes back to the whole-route view.
+  const [isFollowing, setIsFollowing] = useState(false);
+  const driverPosition = map?.driverPosition ?? null;
+  const driverHeading = map?.driverHeading ?? null;
+  const canFollow = Boolean(driverPosition) && !map?.arrived;
+  const following = isFollowing && canFollow;
+
+  useEffect(() => {
+    if (!following || !driverPosition) return;
+    void mapRef.current?.setCameraPosition({
+      coordinates: driverPosition,
+      zoom: FOLLOW_ZOOM,
+      pitch: FOLLOW_PITCH,
+      heading: driverHeading ?? undefined,
+      duration: FOLLOW_MS,
+    });
+  }, [following, driverPosition, driverHeading]);
 
   if (!map) {
     return (
@@ -104,8 +128,15 @@ export function TrackingMap({
 
   return (
     <AppView className="flex-1 overflow-hidden">
-      <AppMapView className="flex-1 overflow-hidden">
-        {bounds ? <AppMapCamera ref={cameraRef} bounds={bounds} padding={padding} /> : null}
+      <AppMapView
+        ref={mapRef}
+        className="flex-1 overflow-hidden"
+        onUserGesture={() => setIsFollowing(false)}
+      >
+        {/* No route framing while following, or each refit would pull the camera off the driver. */}
+        {bounds && !following ? (
+          <AppMapCamera ref={cameraRef} bounds={bounds} padding={padding} />
+        ) : null}
         {showRoute && !routeMuted ? (
           // A live route keeps a faint track with a bright stroke sweeping along it, so the trip
           // reads as moving; keyed by leg so the sweep restarts when the trip moves from pickup to drop.
@@ -154,18 +185,41 @@ export function TrackingMap({
           vehicleName={vehicleName}
         />
       </AppMapView>
-      <AppPressable
-        onPress={() => {
-          const target = map.bounds ?? bounds;
-          if (target) void cameraRef.current?.setStop({ bounds: target, padding });
-        }}
-        accessibilityLabel="Recenter map"
-        hitSlop={8}
+      <AppView
+        pointerEvents="box-none"
         style={{ bottom: bottomInset + 12 }}
-        className="absolute right-3 size-11 items-center justify-center rounded-full bg-surface shadow-md"
+        className="absolute right-3 gap-2.5"
       >
-        <Icon name="location.north.fill" size={18} tone="brand" />
-      </AppPressable>
+        {canFollow ? (
+          <AppPressable
+            onPress={() => setIsFollowing((on) => !on)}
+            accessibilityRole="button"
+            accessibilityLabel={following ? 'Stop following driver' : 'Follow driver'}
+            accessibilityState={{ selected: following }}
+            hitSlop={8}
+            className={`size-11 items-center justify-center rounded-full shadow-md ${following ? 'bg-inverse' : 'bg-surface'}`}
+          >
+            <Icon
+              name="location.north.fill"
+              size={18}
+              tone={following ? 'inverse-foreground' : 'brand'}
+            />
+          </AppPressable>
+        ) : null}
+        <AppPressable
+          onPress={() => {
+            setIsFollowing(false);
+            const target = map.bounds ?? bounds;
+            if (target) void mapRef.current?.setStop({ bounds: target, padding });
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Show the whole route"
+          hitSlop={8}
+          className="size-11 items-center justify-center rounded-full bg-surface shadow-md"
+        >
+          <Icon name="locate-fixed" size={18} tone="foreground" />
+        </AppPressable>
+      </AppView>
     </AppView>
   );
 }

@@ -2,6 +2,7 @@ import { useUniwind } from 'uniwind';
 
 import { THEME_PALETTE } from '@/theme';
 import { useAnimatedStyle, useSharedValue } from '@/theme/motion';
+import { haptics } from '@/services/native/haptics';
 import { useWindowDimensions } from '@/services/native/native';
 import { AnimatedView, FocusAwareStatusBar } from '@/components/layout';
 import { AppMapCamera, AppMapView, UserLocationMarker } from '@/components/media';
@@ -241,6 +242,18 @@ export function SelectLocationMapScreen() {
               className="absolute inset-0"
               compass={false}
               zoomAroundCenter
+              // Tapping one of the map's own places (a shop, mall, station) moves the pin onto it.
+              onPlaceTap={
+                isSearchStep
+                  ? undefined
+                  : (place) => {
+                      haptics.tap();
+                      void cameraRef.current?.setCameraPosition({
+                        coordinates: place.coordinates,
+                        duration: 400,
+                      });
+                    }
+              }
               onDidFinishLoadingMap={handleMapReady}
               contentInset={cameraPadding}
               onMoveStart={() => setIsMoving(true)}

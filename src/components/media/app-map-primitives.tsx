@@ -19,6 +19,10 @@ export interface AppMapCameraRef {
   setCameraPosition: (config?: {
     coordinates?: AppMapCoordinate;
     zoom?: number;
+    /** Compass direction the top of the map faces, in degrees (0 = north). */
+    heading?: number;
+    /** Camera tilt in degrees (0 = straight down). */
+    pitch?: number;
     duration?: number;
   }) => Promise<void>;
   setStop: (options: {

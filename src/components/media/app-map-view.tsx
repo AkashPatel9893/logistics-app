@@ -12,7 +12,7 @@ import type { View } from 'react-native';
 import MapView, { Polyline, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
 import { useUniwind, withUniwind } from 'uniwind';
 
-import { DARK_MAP_STYLE } from '@/theme';
+import { DARK_MAP_STYLE, LIGHT_MAP_STYLE } from '@/theme';
 import { cn } from '@/utils/cn';
 import type { GeoBounds } from '@/utils/geo';
 import type { StyleProp, ViewStyle } from '@/services/native/native';
@@ -149,6 +149,8 @@ export interface AppMapViewProps extends ComponentPropsWithoutRef<typeof View> {
    */
   zoomAroundCenter?: boolean;
   onMapClick?: (event: { coordinates: AppMapCoordinate }) => void;
+  /** A tap on one of the map's own places (a shop, mall, station), with its name. */
+  onPlaceTap?: (place: { name: string; placeId: string; coordinates: AppMapCoordinate }) => void;
   children?: ReactNode;
 }
 
@@ -170,6 +172,7 @@ export const AppMapView = forwardRef<AppMapViewRef, AppMapViewProps>(function Ap
     contentInset,
     zoomAroundCenter = false,
     onMapClick,
+    onPlaceTap,
     children,
     ...viewProps
   },
@@ -185,6 +188,8 @@ export const AppMapView = forwardRef<AppMapViewRef, AppMapViewProps>(function Ap
   const boundsKey = bounds ? bounds.map((n) => n.toFixed(3)).join(',') : '';
 
   const fit = (target: GeoBounds, pad?: CameraPadding, animated = true) => {
+    // Flat and north-up first, in case a follow view left the camera tilted or turned.
+    mapRef.current?.animateCamera({ heading: 0, pitch: 0 }, { duration: 0 });
     mapRef.current?.fitToCoordinates(boundsCorners(target), {
       edgePadding: toEdgePadding(pad),
       animated,
@@ -229,11 +234,14 @@ export const AppMapView = forwardRef<AppMapViewRef, AppMapViewProps>(function Ap
   const createCameraController = (): AppMapCameraRef => ({
     setCameraPosition: async (config) => {
       if (!config?.coordinates) return;
-      // Leave zoom out unless given, so the camera keeps the current zoom.
+      // Leave zoom, heading and tilt out unless given, so the camera keeps the current ones.
       mapRef.current?.animateCamera(
-        config.zoom === undefined
-          ? { center: config.coordinates }
-          : { center: config.coordinates, zoom: config.zoom },
+        {
+          center: config.coordinates,
+          ...(config.zoom === undefined ? {} : { zoom: config.zoom }),
+          ...(config.heading === undefined ? {} : { heading: config.heading }),
+          ...(config.pitch === undefined ? {} : { pitch: config.pitch }),
+        },
         { duration: config.duration ?? 300 },
       );
     },
@@ -302,14 +310,16 @@ export const AppMapView = forwardRef<AppMapViewRef, AppMapViewProps>(function Ap
       <StyledMapView
         ref={mapRef}
         provider={PROVIDER_GOOGLE}
-        customMapStyle={theme === 'dark' ? DARK_MAP_STYLE : undefined}
+        customMapStyle={theme === 'dark' ? DARK_MAP_STYLE : LIGHT_MAP_STYLE}
         userInterfaceStyle={theme === 'dark' ? 'dark' : 'light'}
         initialRegion={initialRegion}
         showsUserLocation={parsed.userLocation}
         showsMyLocationButton={false}
         showsCompass={compass}
         showsScale={false}
-        showsTraffic={false}
+        showsBuildings
+        showsIndoors
+        showsIndoorLevelPicker={false}
         toolbarEnabled={false}
         scrollEnabled={dragPan}
         zoomEnabled={touchZoom}
@@ -324,6 +334,19 @@ export const AppMapView = forwardRef<AppMapViewRef, AppMapViewProps>(function Ap
           onMapClick
             ? (event: { nativeEvent: { coordinate: AppMapCoordinate } }) =>
                 onMapClick({ coordinates: event.nativeEvent.coordinate })
+            : undefined
+        }
+        onPoiClick={
+          onPlaceTap
+            ? (event: {
+                nativeEvent: { name: string; placeId: string; coordinate: AppMapCoordinate };
+              }) =>
+                onPlaceTap({
+                  // Google puts the place's name over its address lines; keep the first line.
+                  name: event.nativeEvent.name.split('\n')[0],
+                  placeId: event.nativeEvent.placeId,
+                  coordinates: event.nativeEvent.coordinate,
+                })
             : undefined
         }
         className="absolute inset-0"
