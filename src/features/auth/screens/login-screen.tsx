@@ -9,17 +9,18 @@ import {
 import { AppText, AppView, TextField } from '@/components/ui';
 import { haptics } from '@/services/native/haptics';
 import { useRouter } from '@/services/navigation';
-import { openWebsitePage } from '@/services/navigation/website';
 import { enterFromBelow } from '@/theme/motion';
 
 import { AuthStepFooter } from '../components/auth-step-footer';
 import { LoginHero } from '../components/login-hero';
 import { TermsAgreementCheckbox } from '../components/terms-agreement-checkbox';
+import { useOpenLegal } from '../hooks/use-open-legal';
 import { useLoginForm } from '../hooks/use-login-form';
 
 export function LoginScreen() {
   const form = useLoginForm();
   const router = useRouter();
+  const openLegal = useOpenLegal();
 
   const handleBackToWelcome = useCallback(() => {
     router.replace('/welcome');
@@ -96,11 +97,8 @@ export function LoginScreen() {
               haptics.tap();
               form.toggleTermsAgreed();
             }}
-            onOpenTerms={() => {
-              // The website's Terms page; the app's own summary when no website is set.
-              if (!openWebsitePage('terms'))
-                router.push({ pathname: '/legal', params: { doc: 'terms' } });
-            }}
+            onOpenTerms={() => openLegal('terms')}
+            onOpenPrivacy={() => openLegal('privacy')}
           />
           <AuthStepFooter
             onBack={handleBackToWelcome}

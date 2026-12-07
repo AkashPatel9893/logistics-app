@@ -88,6 +88,7 @@ function RootNavigator() {
       <Stack.Screen name="edit-profile" />
       <Stack.Screen name="saved-addresses" />
       <Stack.Screen name="legal" options={{ animation: transitions.modal }} />
+      <Stack.Screen name="web-page" options={{ animation: transitions.modal }} />
       <Stack.Screen name="track/[token]" options={{ animation: transitions.modal }} />
     </Stack>
   );

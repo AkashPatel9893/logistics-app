@@ -6,3 +6,4 @@ export * from './avatar';
 export * from './map-pin';
 export * from './vehicle-image';
 export * from './user-location-marker';
+export * from './app-web-view';

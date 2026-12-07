@@ -138,11 +138,16 @@ What was built and tested in this app. The open task list for all three apps is
   first). Set `EXPO_PUBLIC_BUSINESS_URL` to the production page before release; only the `www.`
   host serves it.
 - **Website pages (8 December):** `EXPO_PUBLIC_WEBSITE_URL` (now
-  `https://www.54-252-167-25.sslip.io`) is the Ryno website. Account lists Terms of use, Privacy
-  policy, Refunds & cancellations and About Ryno, each opening `/terms`, `/privacy`, `/refunds`,
-  `/about` in the in-app browser (`services/navigation/website.ts`). The login and onboarding Terms
-  link opens `/terms` too. With no website set, the rows are hidden and the Terms link shows the
-  app's own summary (`/legal`). Set the production site before release.
+  `https://www.54-252-167-25.sslip.io`) is the Ryno website. Account lists Terms of use (scroll
+  icon), Privacy policy (shield), Refunds & cancellations (₹ receipt) and About Ryno (info), each
+  opening `/terms`, `/privacy`, `/refunds`, `/about` on a Ryno screen (`/web-page`,
+  `web-page-screen.tsx`): × and the page title on top, a thin loading bar, the page below with no
+  browser address bar, and "Try again" / "Open in browser" if it fails. Links to other sites, phone
+  numbers and email open outside the app. The login and onboarding checkbox reads "I agree to
+  Ryno's Terms & Conditions and Privacy Policy", the two links opening the same screen
+  (`use-open-legal.ts`). With no website set, the rows are hidden and the links show the app's own
+  summary (`/legal`). Uses `react-native-webview` (needs a rebuild; an older build opens the page
+  in the browser instead). Set the production site before release.
 - **Tracking:** the marker glides along the road, the passed route greys out, the ETA counts down
   steadily, stillness badges ("Loading at pickup · 6 min"), a weak-signal note instead of a frozen
   map, titles from "Finding driver" to "Delivered".

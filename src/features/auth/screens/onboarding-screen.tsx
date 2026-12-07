@@ -8,12 +8,11 @@ import {
 } from '@/components/layout';
 import { AppText, AppView, TextField } from '@/components/ui';
 import { haptics } from '@/services/native/haptics';
-import { useRouter } from '@/services/navigation';
-import { openWebsitePage } from '@/services/navigation/website';
 import { enterFromBelow } from '@/theme/motion';
 
 import { AuthStepFooter } from '../components/auth-step-footer';
 import { TermsAgreementCheckbox } from '../components/terms-agreement-checkbox';
+import { useOpenLegal } from '../hooks/use-open-legal';
 import { useOnboardingForm } from '../hooks/use-onboarding-form';
 
 /**
@@ -22,7 +21,7 @@ import { useOnboardingForm } from '../hooks/use-onboarding-form';
  * a session from an older build.
  */
 export function OnboardingScreen() {
-  const router = useRouter();
+  const openLegal = useOpenLegal();
   const form = useOnboardingForm();
   const [needsTerms] = useState(() => !form.isAdultConfirmed);
 
@@ -71,11 +70,8 @@ export function OnboardingScreen() {
                   haptics.tap();
                   form.toggleAdultConfirmed();
                 }}
-                onOpenTerms={() => {
-                  // The website's Terms page; the app's own summary when no website is set.
-                  if (!openWebsitePage('terms'))
-                    router.push({ pathname: '/legal', params: { doc: 'terms' } });
-                }}
+                onOpenTerms={() => openLegal('terms')}
+                onOpenPrivacy={() => openLegal('privacy')}
               />
             ) : null}
           </AnimatedView>

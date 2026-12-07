@@ -69,6 +69,9 @@ const ICON_REGISTRY = {
   'hand.raised.fill': 'hand',
   'exclamationmark.bubble.fill': 'circle-alert',
   'person.2.fill': 'users',
+  'info.circle': 'info',
+  receipt: 'receipt-indian-rupee',
+  scroll: 'scroll-text',
 } as const satisfies Record<string, LucideIconName>;
 
 type LegacyIconName = keyof typeof ICON_REGISTRY;

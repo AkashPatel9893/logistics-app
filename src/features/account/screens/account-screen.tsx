@@ -7,7 +7,7 @@ import { useActiveRidesInset } from '@/features/orders';
 import { formatFare } from '@/utils/format';
 import { enterFromBelow } from '@/theme/motion';
 import { useRouter } from '@/services/navigation';
-import { openWebsitePage, websiteUrl, type WebsitePage } from '@/services/navigation/website';
+import { websitePageHref, websiteUrl, type WebsitePage } from '@/services/navigation/website';
 
 import { AccountFooter } from '../components/account-footer';
 import {
@@ -19,10 +19,10 @@ import {
 import { useAccountOverview } from '../hooks/use-account-overview';
 
 const WEBSITE_LINKS: { page: WebsitePage; title: string; icon: IconName }[] = [
-  { page: 'terms', title: 'Terms of use', icon: 'doc.text.fill' },
+  { page: 'terms', title: 'Terms of use', icon: 'scroll' },
   { page: 'privacy', title: 'Privacy policy', icon: 'checkmark.shield.fill' },
-  { page: 'refunds', title: 'Refunds & cancellations', icon: 'indianrupeesign.circle.fill' },
-  { page: 'about', title: 'About Ryno', icon: 'globe' },
+  { page: 'refunds', title: 'Refunds & cancellations', icon: 'receipt' },
+  { page: 'about', title: 'About Ryno', icon: 'info.circle' },
 ];
 
 function initials(name: string): string {
@@ -138,7 +138,10 @@ export function AccountScreen() {
                 key={link.page}
                 icon={link.icon}
                 title={link.title}
-                onPress={() => openWebsitePage(link.page)}
+                onPress={() => {
+                  const href = websitePageHref(link.page);
+                  if (href) router.push(href);
+                }}
               />
             ))}
           </AnimatedView>

@@ -6,14 +6,16 @@ interface TermsAgreementCheckboxProps {
   onToggle: () => void;
   /** Opens the Terms & Conditions, whose first point is "You must be 18 years or older". */
   onOpenTerms: () => void;
+  onOpenPrivacy: () => void;
   className?: string;
 }
 
-/** "☐ I agree to Ryno's Terms & Conditions", the link opening the terms. */
+/** "☐ I agree to Ryno's Terms & Conditions and Privacy Policy", each link opening its page. */
 export function TermsAgreementCheckbox({
   checked,
   onToggle,
   onOpenTerms,
+  onOpenPrivacy,
   className,
 }: TermsAgreementCheckboxProps) {
   return (
@@ -23,7 +25,7 @@ export function TermsAgreementCheckbox({
         hitSlop={10}
         accessibilityRole="checkbox"
         accessibilityState={{ checked }}
-        accessibilityLabel="I agree to Ryno's Terms & Conditions"
+        accessibilityLabel="I agree to Ryno's Terms & Conditions and Privacy Policy"
       >
         <AppView
           center
@@ -44,6 +46,15 @@ export function TermsAgreementCheckbox({
           className="text-[14px] font-semibold text-brand underline"
         >
           Terms &amp; Conditions
+        </AppText>{' '}
+        and{' '}
+        <AppText
+          onPress={onOpenPrivacy}
+          accessibilityRole="link"
+          accessibilityHint="Opens the Privacy Policy"
+          className="text-[14px] font-semibold text-brand underline"
+        >
+          Privacy Policy
         </AppText>
       </AppText>
     </AppView>
