@@ -65,13 +65,28 @@ export function HomeHeaderBanner({
             <AppText numberOfLines={1} className="text-[14px] font-medium text-brand-foreground/85">
               {greeting(userName)}
             </AppText>
-            {/* Line height well above the size so descenders ("y", ",") aren't clipped on Android. */}
-            <AppText
+            {/* Two lines set tight: each is its own text at the font's full 34 px line, so Android
+                never trims the "y" and "g" tails, and the second is pulled up 5 px so the lines sit
+                29 px apart. A single text with a 29 px line height clips them. */}
+            <AppView
+              accessible
               accessibilityRole="header"
-              className="mt-1.5 text-[26px] font-bold leading-[34px] tracking-[-0.3px] text-brand-foreground"
+              accessibilityLabel="Send anything, anywhere today."
+              className="mt-1"
             >
-              {'Send anything,\nanywhere today.'}
-            </AppText>
+              {['Send anything,', 'anywhere today.'].map((line, i) => (
+                <AppText
+                  key={line}
+                  importantForAccessibility="no"
+                  className={cn(
+                    'text-[26px] font-bold leading-[34px] tracking-[-0.3px] text-brand-foreground',
+                    i > 0 && '-mt-[5px]',
+                  )}
+                >
+                  {line}
+                </AppText>
+              ))}
+            </AppView>
           </AnimatedView>
           <AnimatedView
             center
