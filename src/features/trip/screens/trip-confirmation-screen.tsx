@@ -13,8 +13,10 @@ import { cn } from '@/utils/cn';
 import { ApiError, getErrorMessage } from '@/utils/error';
 import { formatFare } from '@/utils/format';
 import { useRoadRoute } from '@/queries/use-road-route';
+import { useTripStore } from '@/store';
 
 import { RideOptionRow, RideOptionsSkeleton } from '../components/ride-option-row';
+import { RouteSummaryCard } from '../components/route-summary-card';
 import { TripRouteMap } from '../components/trip-route-map';
 import { useVehicleOptionsQuote } from '../hooks/use-vehicle-options-quote';
 
@@ -43,6 +45,7 @@ export function TripConfirmationScreen() {
     midStopPoints,
   );
   const canAddStop = draft.midStops.length + 1 < maxDrops;
+  const swapPickupAndDrop = useTripStore((s) => s.swapPickupAndDrop);
 
   const [headerHeight, setHeaderHeight] = useState(SHEET_CHROME_ESTIMATE);
   const [rowsHeight, setRowsHeight] = useState<number | null>(null);
@@ -128,18 +131,35 @@ export function TripConfirmationScreen() {
         drop={draft.dropRegion}
         midStops={midStopPoints}
         roadRoute={road.data}
-        pickupLabel={draft.pickupLabel}
-        dropLabel={draft.dropLabel}
-        stopCount={draft.midStops.length}
         bottomInset={activeSheetHeight}
         sheetPosition={sheetPosition}
         routePaused={!isFocused}
         onBack={() => goBack(router)}
-        onEditLocations={() => router.push({ pathname: '/add-stops', params: { mode: 'edit' } })}
-        onAddStop={
-          canAddStop
-            ? () => router.push({ pathname: '/add-stops', params: { mode: 'add' } })
-            : undefined
+        topContent={
+          <RouteSummaryCard
+            pickup={{
+              label: draft.pickupLabel,
+              address: draft.pickupAddress,
+              contactName: draft.pickupDetails?.contactName,
+              contactPhone: draft.pickupDetails?.contactPhone,
+            }}
+            drop={{
+              label: draft.dropLabel,
+              address: draft.dropAddress,
+              contactName: draft.dropDetails?.contactName,
+              contactPhone: draft.dropDetails?.contactPhone,
+            }}
+            stopCount={draft.midStops.length}
+            onSwap={swapPickupAndDrop}
+            onEditLocations={() =>
+              router.push({ pathname: '/add-stops', params: { mode: 'edit' } })
+            }
+            onAddStop={
+              canAddStop
+                ? () => router.push({ pathname: '/add-stops', params: { mode: 'add' } })
+                : undefined
+            }
+          />
         }
       />
 
@@ -290,7 +310,9 @@ export function TripConfirmationScreen() {
           pressScale={0.98}
           accessibilityRole="button"
           accessibilityLabel={
-            selected ? `Choose ${selected.name}, ${formatFare(selected.breakdown.total)}` : 'Next'
+            selected
+              ? `Proceed with ${selected.name}, ${formatFare(selected.breakdown.total)}`
+              : 'Next'
           }
           className="h-14 flex-row items-center justify-between rounded-2xl bg-inverse pl-5 pr-2.5"
         >
@@ -298,7 +320,7 @@ export function TripConfirmationScreen() {
             numberOfLines={1}
             className="shrink text-[18px] font-bold text-inverse-foreground"
           >
-            {selected ? `Choose ${selected.name}` : 'Next'}
+            {selected ? `Proceed with ${selected.name}` : 'Next'}
           </AppText>
           <AppView center className="size-9 rounded-full bg-inverse-foreground/20">
             <Icon name="arrow.right" size={18} tone="inverse-foreground" />

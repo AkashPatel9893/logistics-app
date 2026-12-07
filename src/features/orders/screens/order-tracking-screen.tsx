@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { FocusAwareStatusBar, useAppSafeAreaInsets } from '@/components/layout';
 import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { ONLINE_PAYMENTS_ENABLED } from '@/constants/env';
 import { goBack, useIsFocused, useLocalSearchParams, useRouter } from '@/services/navigation';
 
 import { OrderDetails } from '../components/order-details';
@@ -94,7 +95,8 @@ export function OrderTrackingScreen() {
   };
 
   const openSupport = () => router.push({ pathname: '/support', params: { orderId: order.id } });
-  const isCancellable = isCancellableOrder(order.status) && !order.noDriverFound;
+  // A "no driver found" order is still cancellable by the customer (backend CUSTOMER_CANCELLABLE).
+  const isCancellable = isCancellableOrder(order.status);
 
   return (
     <AppView className="flex-1 bg-canvas">
@@ -148,7 +150,18 @@ export function OrderTrackingScreen() {
           onContactDriver={actions.handleContactDriver}
           onChat={() => router.push({ pathname: '/order-chat', params: { orderId: order.id } })}
           onOpenDetails={() => setSheet('details')}
+          onCancel={isCancellable && !order.driver ? () => setSheet('cancel') : undefined}
+          isCancelling={actions.isCancelling}
           onShare={(stopId, code) => void actions.handleShare(stopId, code)}
+          onPayOnline={
+            ONLINE_PAYMENTS_ENABLED
+              ? () =>
+                  router.push({
+                    pathname: '/checkout',
+                    params: { for: 'order', orderId: order.id },
+                  })
+              : undefined
+          }
         />
       </TrackingSheet>
 

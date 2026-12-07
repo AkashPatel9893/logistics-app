@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { useFloatingTabBarInset } from '@/components/layout/floating-tab-bar';
 import { AppRefreshControl, EmptyState } from '@/components/feedback';
 import { AnimatedView, AppFlatList, AppScrollView, FocusAwareStatusBar } from '@/components/layout';
@@ -5,12 +7,24 @@ import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
 import type { Order } from '@/types/api-models';
 import { fadeEnter } from '@/theme/motion';
 import { useRouter } from '@/services/navigation';
+import { Alert } from '@/services/native/native';
+import { haptics } from '@/services/native/haptics';
+import { getErrorMessage } from '@/utils/error';
+import { useCancelOrder } from '@/features/orders/api/use-order-queries';
 
 import { useActiveRidesInset } from '../components/active-rides-dock';
+import { CancelOrderButton } from '../components/cancel-order-button';
+import { CancelTripSheet } from '../components/cancel-trip-sheet';
 import { OrderHistoryRow, OrderHistoryRowSkeleton } from '../components/order-history-row';
 import { RebookButton } from '../components/rebook-button';
 import { useOrderHistoryRows } from '../hooks/use-order-history-rows';
 import { canRebook, useRebook } from '../hooks/use-rebook';
+import { isCancellableOrder } from '../order-stage-labels';
+
+/** Still looking for a driver (or ran out of drivers): cancellable straight from the list. */
+function canCancelFromList(order: Order): boolean {
+  return order.status === 'searching' && !order.driver && isCancellableOrder(order.status);
+}
 
 function OrdersListFooter({
   isLoadError,
@@ -82,6 +96,22 @@ export function OrdersScreen() {
   const activeRidesInset = useActiveRidesInset();
   const { rows, ordersQuery } = useOrderHistoryRows();
   const { rebook, rebookingId } = useRebook();
+  const cancelOrder = useCancelOrder();
+  const [cancelTarget, setCancelTarget] = useState<Order | null>(null);
+
+  const submitCancel = ({ code, text }: { code: string; text: string }) => {
+    if (!cancelTarget) return;
+    cancelOrder.mutate(
+      { id: cancelTarget.id, reasonCode: code, reasonText: text },
+      {
+        onSuccess: () => {
+          haptics.success();
+          setCancelTarget(null);
+        },
+        onError: (error) => Alert.alert('Something went wrong', getErrorMessage(error)),
+      },
+    );
+  };
 
   const openOrder = (order: Order) => {
     router.push({ pathname: '/order-tracking', params: { orderId: order.id } });
@@ -203,6 +233,11 @@ export function OrdersScreen() {
                             isBusy={rebookingId === item.order.id}
                             onPress={() => void rebook(item.order)}
                           />
+                        ) : !item.isPast && canCancelFromList(item.order) ? (
+                          <CancelOrderButton
+                            isBusy={cancelOrder.isPending && cancelTarget?.id === item.order.id}
+                            onPress={() => setCancelTarget(item.order)}
+                          />
                         ) : undefined
                       }
                     />
@@ -221,6 +256,13 @@ export function OrdersScreen() {
           />
         </AnimatedView>
       )}
+      <CancelTripSheet
+        visible={cancelTarget !== null}
+        onClose={() => setCancelTarget(null)}
+        hasDriver={false}
+        isCancelling={cancelOrder.isPending}
+        onSubmit={submitCancel}
+      />
     </AppView>
   );
 }

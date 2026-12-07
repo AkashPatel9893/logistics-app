@@ -4,7 +4,7 @@ import { DURATION, ENTER_EASE_OUT, FadeInDown } from '@/theme/motion';
 
 import { useEmailVerification } from '../hooks/use-email-verification';
 
-export function EmailVerification() {
+export function EmailVerification({ autoFocus = false }: { autoFocus?: boolean }) {
   const email = useEmailVerification();
 
   return (
@@ -12,6 +12,7 @@ export function EmailVerification() {
       <TextField
         variant="outlined"
         label="Email"
+        autoFocus={autoFocus && !email.isSavedAndVerified}
         value={email.value}
         onChangeText={email.handleEmailChange}
         keyboardType="email-address"

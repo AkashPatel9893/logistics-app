@@ -62,10 +62,13 @@ Join our community of developers creating universal apps.
 What was built and tested in this app. The open task list for all three apps is
 [../FRONTEND_TODO.md](../FRONTEND_TODO.md); backend needs are in [../BACKEND_TODO.md](../BACKEND_TODO.md).
 
-- **Sign-up (29 November):** Login → OTP → Complete your profile (name, read-only phone, and a
-  required "I confirm I am 18 years or older" checkbox) → Home. "Complete Profile & Continue"
-  stays disabled until the box is ticked; it is sent as `age_confirmed: true` with
-  `PUT /customers/me`.
+- **Sign-up (29 November; terms moved 8 December):** Login → OTP → "What's your name?" → Home.
+  The terms are a bottom section of the phone-number screen, not a step of their own: a required
+  "I agree to Ryno's [Terms & Conditions]" checkbox (the link opens the Terms & Conditions, whose
+  first point is "You must be 18 years or older to use Ryno.") over an "Agree & Continue" button,
+  which sends the OTP. The tick is remembered (`STORAGE_KEYS.TERMS_AGREED`), and onboarding still
+  sends it as `age_confirmed: true` with `PUT /customers/me`. Onboarding shows the checkbox itself
+  only when that agreement is missing (a session from an older build).
 - **Stop instructions:** the pickup, drop and stop details sheet has an optional "Instructions for
   the driver" field (up to 1000 characters), sent as each stop's `instruction` and shown in
   quotes under that stop on the order.
@@ -134,6 +137,12 @@ What was built and tested in this app. The open task list for all three apps is
 - **Business enquiries (17 November):** opens the website's business page in a web view (rebuild
   first). Set `EXPO_PUBLIC_BUSINESS_URL` to the production page before release; only the `www.`
   host serves it.
+- **Website pages (8 December):** `EXPO_PUBLIC_WEBSITE_URL` (now
+  `https://www.54-252-167-25.sslip.io`) is the Ryno website. Account lists Terms of use, Privacy
+  policy, Refunds & cancellations and About Ryno, each opening `/terms`, `/privacy`, `/refunds`,
+  `/about` in the in-app browser (`services/navigation/website.ts`). The login and onboarding Terms
+  link opens `/terms` too. With no website set, the rows are hidden and the Terms link shows the
+  app's own summary (`/legal`). Set the production site before release.
 - **Tracking:** the marker glides along the road, the passed route greys out, the ETA counts down
   steadily, stillness badges ("Loading at pickup · 6 min"), a weak-signal note instead of a frozen
   map, titles from "Finding driver" to "Delivered".
@@ -152,8 +161,12 @@ What was built and tested in this app. The open task list for all three apps is
   - Help & support lists "Your requests" with status. Each opens the replies and a reply box;
     closed requests can't be answered.
   - Trip details on a delivered or failed trip: "Goods damaged or lost?" files a claim and then
-    shows its status and agreed amount. Photos are not sent yet: the app has no photo picker, and
-    adding `expo-image-picker` needs a native rebuild. Refund status shows when the order has one.
+    shows its status and agreed amount. Since 8 December the claim takes up to 5 photos
+    (`claim-photos-field.tsx`): the system photo picker (no permission prompt) via
+    `expo-image-picker`, each photo sent to `POST /uploads` (kind `CLAIM_PHOTO`) before the claim,
+    and a retry doesn't upload a photo twice. **Needs a native rebuild**; an older build shows
+    "Update the app to add photos" and the claim still files without them. Refund status shows
+    when the order has one.
   - Offer banners count views (once per banner per app run) and taps for the CMS.
   - Fares show one total on the vehicle list, tracking and trip details. Booking review shows
     the fare lines too (see "Video feedback, 3 December"). Tips and priority are counted into
@@ -169,7 +182,7 @@ What was built and tested in this app. The open task list for all three apps is
   the driver's plate is drawn as a number plate; the drop/pickup details sheet has a light header;
   recent addresses no longer repeat the city; place search is biased to Bengaluru when the phone's
   location is unknown; vehicles with no driver ETA say "No drivers nearby"; `NO_DRIVER_FOUND` shows
-  "No driver found" with "Search again" instead of waiting.
+  "No driver found" with "Search again" instead of waiting, and can be cancelled (8 December).
 - **Live-trip strip (2 December):** while an order is live, screens outside the tabs (Select
   vehicle, Review booking, Offers, Payments, Saved addresses, Help & support, a support request)
   show `TripStatusStrip` under the header: the stage and the ETA or destination, tap to track (or
@@ -238,7 +251,16 @@ What was built and tested in this app. The open task list for all three apps is
   draws as dots, so it no longer uses one. The line hides while the map is being dragged and
   comes back when it settles, because a map line can't be redrawn in step with a fast drag (it
   trailed behind the pin). A zoom leaves it in place.
-- **Address list is a sheet on the map page (5 December):** the separate `location-select`
+- **Address list is its own page again (8 December):** every entry point (Home, Add stops,
+  booking, the pickup row) opens `/location-select` (`locationSearchHref`,
+  `location-select-screen.tsx`): a full page with back and a centred title ("Drop location"),
+  the route box, the chips, saved / recent / searched places and "Set location on map", the same
+  list parts as before (`LocationSearchBody`). Picking a place replaces the page with the map
+  page in confirm mode, its details form already open; "On map" / "Set location on map" replaces
+  it with the pin step (a pickup opens confirm without a spot, so it starts on the pin). Because
+  the list is replaced, finishing the details or going back from the map never lands on the list.
+  The map page still supports `target=search` (below), but nothing opens it now.
+- **Address list was a sheet on the map page (5 December, replaced 8 December):** the separate `location-select`
   screen is gone. Every entry point (Home, Add stops, booking) opens `/select-location-map` with
   `target=search` (`locationSearchHref`), which shows the list as a tall sheet over the map:
   centred title, route box, chips, saved / recent / searched places, "Set location on map".
@@ -271,30 +293,34 @@ What was built and tested in this app. The open task list for all three apps is
   the confirm button ("Select vehicle", "Done" when editing). Rows are 60 px
   (`STOP_ROW_HEIGHT`). Once every stop has details, the road route draws with the same animation
   as Trip confirmation's map (`AnimatedRoutePolyline`).
-- **Choose a vehicle (6 December):** laid out like Uber's ride list. The top bar is a back
-  button and a full-width route pill ("● pickup → ■ drop" on one line, "+N stops" between,
-  "+" at its end to add a stop). The sheet has a left-aligned "Choose a vehicle" with
+- **Choose a vehicle (6 December; route card 8 December):** laid out like Uber's ride list. At the
+  top, beside a round back button, a white route card (`route-summary-card.tsx`) lists the route as
+  line items: the pickup row (green dot, "name · phone" over the address) and the drop row (red pin,
+  "name · phone" over "place · address") joined by a dashed line ("+N stops" on it), a swap button
+  on the right (`swapPickupAndDrop`, the quote refreshes), and "Add Stop" / "Edit Locations" under
+  a divider ("Add Stop" hidden at the stop limit). The map stays behind it; `TripRouteMap` measures
+  the card (`topContent`) and fits the route under it. The sheet has a left-aligned "Choose a vehicle" with
   "0.9 km · 5 min trip" on the right (quote `distanceKm`, the option's `tripMinutes`); rows show
   the vehicle, capacity, "4:18 AM drop-off · 5 min away" and the price, with "Best fit" under
-  the price and a dark outline on the selected row. The button reads "Choose Tata Ace" with an
-  arrow. It opens at the middle snap once the quote loads (it used to stay on the one-card snap).
+  the price and a dark outline on the selected row. The button reads "Proceed with Tata Ace" with an
+  arrow (same type as before; the vehicle is already chosen by then). It opens at the middle snap once the quote loads (it used to stay on the one-card snap).
 - **Home (6 December):** top to bottom:
-  - **Hero:** the orange hero, with a greeting by time of day ("Good morning", 14 medium) over "Send anything, anywhere today." (26 bold, 34 line height so the descenders aren't clipped on Android) and the truck.
+  - **Hero:** the orange hero, with a greeting by time of day and the first word of your name ("Good evening, Pavan", 14 medium; plain "Good evening" with no name) over "Send anything, anywhere today." (26 bold, 34 line height so the descenders aren't clipped on Android) and the truck.
   - **Booking card:** a left rail with the map's markers (green dot, dark square) joined by a line. The "Pickup" row shows the address and a chevron. Under it, a grey "Where is it going?" field with a black arrow button.
   - **Recent drops:** up to 3 rows right under the card (clock icon, name, address); one tap starts a trip to that place.
   - **Choose a vehicle:** each vehicle is its own white card (rounded 22, hairline border, soft shadow, 10 px apart). Each card has the picture (no background), the name, "Up to N kg · what it suits" and a chevron. No "N min away" on Home (it was a rough straight-line hint from `/vehicles/nearby`, polled every 30 s); the driver ETA shows once there's a quote, on Choose a vehicle and Review booking.
   - **Offers for you:** the banner carousel, under its own header.
-  - **Footer:** unchanged.
+  - **Footer:** "Proudly made / in India ♥" over the skyline, in Plus Jakarta Sans Bold 32 with normal letter spacing (was ExtraBold 44 with tight tracking, which the team found hard to like), heart 26.
 - **Tab bar (6 December):** the floating pill dock is gone. The bar (`FloatingTabBar`, name kept) is now docked to the bottom edge across the full width: surface background, hairline top border, each tab an icon over its label. The active tab is drawn in the foreground colour (semibold label, a small pop on the icon); the others are muted. `useFloatingTabBarInset` still returns the bar plus home-indicator inset plus an 8 px gap, so screens and the active-rides dock keep their spacing.
 - **Account (6 December):** laid out like Uber's Account, with one way into each place (no tile, row and card all going to the same screen).
   - **Top:** your name in large type with your phone in a chip, and an orange initials avatar with a pencil badge on the right. The avatar is the way into Edit profile.
   - **Tiles:** three grey tiles in a row, icon over label: Help, Wallet (black badge with the credits when there are some) and Saved (black badge with the count).
-  - **Cards:** "Add/Verify your email" only until it's verified (a task, so it also opens Edit profile), and "Ship often? Go business" (the only business enquiry entry).
+  - **Cards:** "Add/Verify your email" only until it's verified (a task, so it also opens Edit profile), and "Ship often? Go business" (the only business enquiry entry). It opens `EXPO_PUBLIC_BUSINESS_URL` (https://www.54-252-167-25.sslip.io/business, set in `.env` and `.env.development` on 8 December) in the phone's own browser, not inside the app; with the variable unset it says business enquiry is unavailable.
   - **Then:** Log out in red (`LogoutRow`) and the footer. The parts live in `account-parts.tsx`.
 - **Review booking (6 December):** restyled to match the other pages.
   - **Header:** a plain back button over a large "Review booking" title.
   - **Trip card:** the vehicle (no tinted tile behind it), its capacity and "Arrives in N min"; the route as the map's green dot and dark square joined by a line, with "+N stops"; then a "View address details" row.
-  - **Sections:** each card has its heading above it: "Offers" (Apply coupon row; no fare breakdown, only the total in the bottom bar, with a "Fare" card just for the loading, error and vehicle-gone states), "What are you sending?" (one card: the goods row with "Change", and under a divider a "Restricted items · 7 things we can't carry ›" line that opens the full list), and "Before you book" (the rules as a plain, small dotted list with no card).
+  - **Sections:** each card has its heading above it: "Offers" (Apply coupon row; no fare breakdown, only the total in the bottom bar, with a "Fare" card just for the loading, error and vehicle-gone states), "What are you sending?" (one card: the goods row with "Change", and under a divider a "Restricted items · 7 things we can't carry ›" line that opens the full list), and a "Read before Booking" card (heading inside the card, the rules as a small dotted list; the selected quote's `booking_notes` win, then `/config`, then the built-in list).
   - **Bottom bar:** a compact payment pill ("💵 Cash ▾", opens the payment sheet) on the left and the total with "incl. taxes" on the right. Under them, a full-width orange "Book {vehicle}" button that shows a spinner and "Booking…" while booking.
   - **Unchanged:** the logic, sheets and booking.
 - **Offers (6 December):** restyled like the other pages.
@@ -311,23 +337,26 @@ What was built and tested in this app. The open task list for all three apps is
   - **Header:** an × button and a "Messages" pill that scrolls down to Your requests, then a large "Help" title.
   - **Select a trip:** the latest three trips as cards (vehicle, drop place, "2 Dec · 10:42 PM", "₹425 · Delivered"), with "View all" opening Orders. Opened from a trip, it shows only "This trip". Tapping a trip opens the report-issue sheet for it.
   - **Your requests:** the support tickets list in the shared white card style.
+  - **A request's messages (8 December):** live over `wss://…/api/v1/ws/support/chats/{ticket id}` while the screen is open (`support-chat-socket.ts` on the shared `authed-socket.ts`: auth message within 10 s, then a snapshot that replaces the list and "message" events that are appended; internal notes skipped). It polls every 30 s only while the socket is down.
   - **Get in touch:** two-up tiles (icon, label, chevron) for Call us, Email us, WhatsApp and Help centre, each shown only when the backend gives it.
 - **Live trip tracking (6 December):** restyled after Uber's trip screen (`order-tracking-screen.tsx`, `tracking-sheet-content.tsx`, `tracking-cards.tsx`).
   - **Map:** full screen, with no top bar. A round ⌄ button (back) and a "Share trip" pill float over it.
   - **Sheet:** a centred headline ("Pickup in 3 min" / "Trip requested · Finding drivers nearby") with the progress bar. Then, in order:
     - the pickup PIN in a big brand card, while the driver heads to or waits at pickup
     - a trip card ("Tata Ace details · Meet at the pickup point" with a "···" button)
+    - while no driver is assigned (searching or no driver found), a "Cancel trip" button right under the headline, so cancelling isn't hidden behind "···" (8 December)
+    - at a pickup or drop while the driver waits, the loading / unloading timer (`waiting-bar.tsx`, 8 December): the time waited as HH:MM:SS (HR/MIN/SEC), a bar filling up to the free limit (green, amber in the last 5 min, red once paid), and "₹6/min after free 130 min", all from the trip stop's `waiting_started_at`, `free_waiting_until` and `waiting_rate_per_minute`. Hidden when the stop has no free-until time (nothing invented)
     - "Add extra to get a faster pickup" (three quick extras, the current price, "100% goes to your driver"), only while searching
     - the driver card: initials over the vehicle picture, rating, plate large on the right, then Message, Call and "···"
     - the receiver's code card, or the stops list
-  - **Trip details sheet** ("···"): the route, the PIN, the total with how you'll pay (total only), Share trip status, Get help, then "Cancel trip" (red on grey) and "Close". Payment, help and cancel moved here from the main sheet.
+  - **Trip details sheet** ("···"): the route, the PIN, the total with how you'll pay (total only), Share trip status, Get help, then "Cancel trip" (red on grey, also for a "no driver found" order since 8 December) and "Close". Payment, help and cancel moved here from the main sheet.
   - **Cancel:** step one is "Cancel trip? · Why do you want to cancel?", a plain reason list ("Other" asks for a note), with "Keep my trip". Step two is a confirm: "Your driver is already on the way.", then "Yes, cancel" or "No, keep my trip".
   - **Route animation and fit:** the live route (and the Trip details map) draws a faint track with a bright orange stroke sweeping along it (`AnimatedRoutePolyline`); delivered trips keep a plain muted line. The camera fits the route almost edge to edge (about 40 m margin and 20 px side padding, instead of 1 km and 40 px) and keeps clear of the floating buttons and status bar.
   - **Other route maps:** Trip confirmation (`trip-route-map.tsx`: about 65 m margin, 28 px sides; the Pickup/Drop labels flip inward near an edge) and Add stops (`use-stops-route-map.ts`: about 55 m margin, 24 px sides) fit the same way; both already had the sweeping route.
 - **Booking cancelled sheet (6 December):** `BookingCancelledSheet` on live tracking has no big red ×. The title says "Booking cancelled", the subtitle says whether it cost anything ("No charge applies" or "A ₹40 cancellation charge applies"), and a grey card lists the booking number (selectable, shortened in the middle if long) and the charge. One black "Done" button closes it.
 - **Alerts (6 December):** every `showAppAlert` dialog (`AppAlertHost`) is drawn like Uber's: a white card with a left-aligned title and message, no icon, then full-width buttons stacked with the main action on top (black, or red when destructive) and Cancel underneath as a plain text button. The card fades in with a slight grow (`DIALOG_ENTER` in `@/theme/motion`), skipped when Reduce Motion is on.
 - **Close buttons (6 December):** every × is the shared `CloseButton` (`@/components/ui`) in one of three sizes: `plain` (44 pt, bare ×, same as the back chevron) in screen headers (Trip details, Pay with, Offers, Help) and for row actions (remove a stop, delete a saved address, close map search); `filled` (36 pt grey circle) in bottom-sheet headers (`BookingSheet`); `clear` (20 pt grey circle with a white ×) inside the search field. The icon font has only an ×-in-a-circle, so the × is drawn (`XMarkIcon`).
-- **Orders list (6 December):** past orders sit under plain day headings ("Today", "Yesterday", "2 Dec") on a timeline: the time ("5:14 / AM") and a black dot on a grey line on the left, the line joining that day's trips and stopping at the last. Each trip is a soft grey card (`bg-grouped`) with the vehicle picture (no tile behind it, as everywhere in the app), the drop place with the price on the right (no ₹0 for a free cancellation), the vehicle name, then the status as a tinted pill (green delivered, red cancelled or failed, orange live) and a white "↻ Rebook" pill on the right. In-progress cards also show the date. Help's trip picker uses the same card without the timeline, with the date and time and a chevron. The list API sends only the vehicle name, so `useOrderVehicle` matches the catalog (`useVehicleCatalog` from `@/queries`, shared so orders doesn't import trip) by id, then by name, and falls back to the name for the bundled picture (see `../BACKEND_TODO.md`).
+- **Orders list (6 December):** past orders sit under plain day headings ("Today", "Yesterday", "2 Dec") on a timeline: the time ("5:14 / AM") and a black dot on a grey line on the left, the line joining that day's trips and stopping at the last. Each trip is a soft grey card (`bg-grouped`) with the vehicle picture (no tile behind it, as everywhere in the app), the drop place with the price on the right (no ₹0 for a free cancellation), the vehicle name, then the status as a tinted pill (green delivered, red cancelled or failed, orange live) and a white "↻ Rebook" pill on the right. An in-progress order still looking for a driver has a red "Cancel" pill there instead, opening the same cancel sheet on the Orders page, and its status pill says "No driver found" (red) once the search has run out (8 December). In-progress cards also show the date. Help's trip picker uses the same card without the timeline, with the date and time and a chevron. The list API sends only the vehicle name, so `useOrderVehicle` matches the catalog (`useVehicleCatalog` from `@/queries`, shared so orders doesn't import trip) by id, then by name, and falls back to the name for the bundled picture (see `../BACKEND_TODO.md`).
 - **Type and shape scale (6 December), after Uber Base:** text uses only Base's sizes: 12, 14, 16 and 18 for labels and paragraphs; 20, 24, 28, 32 and 36 for headings (page titles 36); 40 for display numbers. Weights are regular, medium and semibold for text, and bold for headings and amounts (no extra-bold or black). Large cards use `rounded-3xl` (24 px), tiles `rounded-2xl`, and pills `rounded-full`. One font family (Plus Jakarta Sans) everywhere, text fields included. Orders and Help share one trip row (`OrderHistoryRow`) and one amount rule (`orderAmountLabel`: a free cancellation shows "Cancelled", never "₹0").
 - **Uber-style theme (6 December):** pages are pure white (`--color-background`), with light grey fills (`surface-muted` #f3f3f3, `grouped` #f6f6f6), hairline borders (#e8e8e8) and very soft shadows. Main actions are black (`bg-inverse` + `text-inverse-foreground`, also the `Button` `brand` variant); orange is kept for brand moments only: the Home banner, map routes and pins, the PIN card, trip progress, status words and badges. Rules used everywhere:
   - Selected chips are solid black; selected option rows get a black outline; a selected list row is light grey.
@@ -341,9 +370,43 @@ What was built and tested in this app. The open task list for all three apps is
   - **Header:** an × button, then a large "Pay with" title.
   - **Payment methods:** UPI Scan and Pay (dark tile) and Cash (green tile), each with its hint. A filled check marks the current method and an empty ring the other.
   - **Choosing:** tapping one saves it (the same stored choice as before) and closes the page. Review booking reads it back when it's in front again.
-  - **Note:** a line at the bottom says you pay after delivery.
+  - **Note:** a line at the bottom says when you pay (see "Online payments with Easebuzz" for the
+    Pay now group).
   - **Left out:** credits, vouchers and "add payment method", because the app can't pay with them.
   - **Replaced:** the old payment bottom sheet. Its storage helpers moved to `payment-mode.ts`.
+- **Online payments with Easebuzz (7 December):** our own Uber-style screens drive Easebuzz's
+  seamless (custom UI) flow; Easebuzz's hosted checkout is not used. Feature: `src/features/payments/`.
+  - **Behind a flag:** `EXPO_PUBLIC_ONLINE_PAYMENTS` (`ONLINE_PAYMENTS_ENABLED` in `constants/env.ts`).
+    It is on in dev builds and off in release builds until the backend endpoints in
+    `../BACKEND_TODO.md` ("Easebuzz") exist. When it is off, everything is as before.
+  - **Pay with:** two groups, "Pay now" (Pay online now: UPI, netbanking or wallet) and "Pay after
+    delivery" (UPI Scan and Pay, Cash). Pay now books with `payment_method: ONLINE` (prepaid), then
+    opens Checkout over tracking. Until it's paid, tracking says "Waiting for payment" with a "Pay
+    to confirm your trip" card and no tip card.
+  - **After delivery:** while an order is awaiting payment, tracking shows a "Pay online" card
+    (`pay-online-card.tsx`). The driver can still take cash or show the UPI QR.
+  - **Wallet:** "Add money" on the credits card opens `/add-money` (presets ₹200–₹2,000 or a whole
+    amount from ₹10 to ₹10,000), then Checkout for a top-up. "Pay online" is listed under Payment methods.
+  - **Checkout (`/checkout`):** "Pay ₹total" (the total only, never a breakdown), then UPI (Any UPI
+    app, or UPI ID with an inline name@bank field), Netbanking (popular banks as tiles, "All banks"
+    with search), Wallets, and Cards ("Coming soon", disabled). The bank and wallet lists come from
+    `GET /payments/easebuzz/options`. If that fails, Checkout says online payment isn't available.
+    A sticky "Pay ₹X" bar sits at the bottom, with "Secured by Easebuzz".
+  - **Pay:** `POST /payments` (order) or `POST /wallet/topups/online` (top-up) with an
+    Idempotency-Key, then `POST /payments/{id}/easebuzz/start` with the method. The backend
+    answers with one next step: open the `upi://` link (Android's UPI app chooser), wait for a
+    UPI collect request, or open a bank or wallet page in the in-app browser
+    (`openAuthSession`, which returns on `ryno://payments/return`).
+  - **Status (`/payment-status`):** "Finish in your UPI app" / "Approve the request" (with a
+    countdown) / "Confirming", then Paid, Failed ("Try another method") or "Still waiting for the
+    bank" after 5 minutes. It calls `POST /payments/{id}/sync` on arrival and whenever the app comes
+    back to the front, and polls `GET /payments/{id}` every 3 s. Only the server's answer counts as
+    paid. When a payment settles, the order, orders list and wallet queries are refreshed.
+  - **Secrets stay on the server:** the app never has the Easebuzz key, salt, hash or access key,
+    and never talks to Easebuzz directly. Easebuzz's RN SDKs are not used: `react-native-easebuzz-sdk`
+    is the hosted checkout, and `react-native-easebuzz-customsdk` (cards) needs the salt in the app.
+  - **JS-only:** this uses `expo-web-browser` and `Linking`, so there are no new packages and it is OTA-safe.
+    Cards need a WebView rebuild (for 3-D Secure) and a PCI-DSS scope check first.
 - **Saved addresses (6 December):**
   - **Header:** a plain back button over a large "Saved addresses" title and a one-line hint.
   - **Sections:** places are grouped under "Favourites" (hearted) and "Saved".
@@ -364,6 +427,10 @@ What was built and tested in this app. The open task list for all three apps is
     - "Rebook" and "Get help" pills
     - the stops, then rows for the driver, payment (Cash/UPI and the km) and rating (stars to rate once delivered)
     - the fare card
+    - "Trip timeline" (8 December, `order-status-timeline.tsx`): every status from
+      `GET /orders/{id}/history` with its time, oldest first; "Cancelled by you / by the driver /
+      by Ryno" with the reason for cancelled and failed deliveries (other statuses' reasons stay
+      hidden, they can hold internal notes)
     - "Help & safety" with "Get help with this trip" and the goods-claim card
   - **Unchanged:** Support still uses `OrderCard`.
 - **Blue dot and locate button:** kept as they were before (blue dot with a white ring and soft

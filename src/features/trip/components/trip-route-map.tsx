@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { AnimatedView, useAppSafeAreaInsets } from '@/components/layout';
 import {
@@ -12,21 +12,20 @@ import {
   DROP_PIN_COLOR,
   LinearGradient,
   MapPin,
-  PinGlyph,
   PICKUP_PIN_COLOR,
   Rect,
   Stop,
   StopPin,
   Svg,
 } from '@/components/media';
-import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { AppPressable, AppView, Icon } from '@/components/ui';
 import { useWindowDimensions } from '@/services/native/native';
 import { Extrapolation, interpolate, useAnimatedStyle, type SharedValue } from '@/theme/motion';
 import { useThemeColor } from '@/theme/use-theme-color';
 import { computeBounds, type GeoBounds, type GeoPoint } from '@/utils/geo';
 
-// Android adds font padding above the letters, which sat the route text lower than its icons.
-const ROUTE_TEXT_STYLE = { includeFontPadding: false, lineHeight: 18 } as const;
+/** Height of the floating top content before it has been measured (the route card). */
+const TOP_CONTENT_ESTIMATE = 132;
 
 function pickCalloutPlacement(
   point: GeoPoint,
@@ -68,14 +67,11 @@ export interface TripRouteMapProps {
   drop: GeoPoint | null;
   midStops: GeoPoint[];
   roadRoute?: GeoPoint[] | null;
-  pickupLabel: string;
-  dropLabel: string;
-  stopCount: number;
   bottomInset?: number;
   sheetPosition?: SharedValue<number>;
   onBack: () => void;
-  onEditLocations: () => void;
-  onAddStop?: () => void;
+  /** Floats beside the back button at the top (the route card); measured so the route fits under it. */
+  topContent: ReactNode;
   /** Pause the route sweep, e.g. while another screen covers this one. */
   routePaused?: boolean;
 }
@@ -85,14 +81,10 @@ export function TripRouteMap({
   drop,
   midStops,
   roadRoute,
-  pickupLabel,
-  dropLabel,
-  stopCount,
   bottomInset = 0,
   sheetPosition,
   onBack,
-  onEditLocations,
-  onAddStop,
+  topContent,
   routePaused = false,
 }: TripRouteMapProps) {
   const insets = useAppSafeAreaInsets();
@@ -101,7 +93,8 @@ export function TripRouteMap({
   const surfaceColor = useThemeColor('surface');
   const cameraRef = useRef<AppMapCameraRef>(null);
   const topOffset = Math.max(insets.top, 12) + 8;
-  const topScrimHeight = topOffset + 76;
+  const [topContentHeight, setTopContentHeight] = useState(TOP_CONTENT_ESTIMATE);
+  const topScrimHeight = topOffset + topContentHeight + 20;
 
   const anchorPoints = [pickup, ...midStops, drop].filter((p): p is GeoPoint => p !== null);
   const hasRoadRoute = Boolean(roadRoute && roadRoute.length > anchorPoints.length);
@@ -109,7 +102,12 @@ export function TripRouteMap({
     roadRoute && roadRoute.length >= 2 ? roadRoute : anchorPoints.length >= 2 ? anchorPoints : null;
   const boundsPoints = linePoints ? [...anchorPoints, ...linePoints] : anchorPoints;
   const bounds = boundsPoints.length >= 2 ? computeBounds(boundsPoints, 0.0006) : undefined;
-  const padding = { top: topOffset + 76, bottom: bottomInset + 28, left: 28, right: 28 };
+  const padding = {
+    top: topOffset + topContentHeight + 36,
+    bottom: bottomInset + 28,
+    left: 28,
+    right: 28,
+  };
 
   const fitRef = useRef({ bounds, padding });
   useEffect(() => {
@@ -222,7 +220,7 @@ export function TripRouteMap({
         row
         pointerEvents="box-none"
         style={{ top: topOffset }}
-        className="absolute inset-x-4 z-10 items-center gap-2"
+        className="absolute inset-x-4 z-10 items-start gap-2"
       >
         <AppPressable
           onPress={onBack}
@@ -236,54 +234,13 @@ export function TripRouteMap({
         </AppPressable>
 
         <AppView
-          row
-          className="h-11 flex-1 items-center rounded-full border border-black/5 bg-surface pl-4 pr-1 shadow-search"
+          className="flex-1"
+          onLayout={(event) => {
+            const h = Math.round(event.nativeEvent.layout.height);
+            if (h > 0 && h !== topContentHeight) setTopContentHeight(h);
+          }}
         >
-          <AppPressable
-            onPress={onEditLocations}
-            pressScale={0.985}
-            accessibilityRole="button"
-            accessibilityLabel={`Route from ${pickupLabel} to ${dropLabel}. Tap to edit locations.`}
-            className="h-full flex-1 flex-row items-center gap-1.5 pr-2"
-          >
-            <PinGlyph kind="pickup" size={14} />
-            <AppText
-              numberOfLines={1}
-              style={ROUTE_TEXT_STYLE}
-              className="shrink text-[14px] font-semibold text-foreground"
-            >
-              {pickupLabel || 'Pickup'}
-            </AppText>
-            <Icon name="arrow.right" size={13} tone="muted" />
-            {stopCount > 0 ? (
-              <AppView className="rounded-full bg-surface-muted px-1.5 py-0.5">
-                <AppText className="text-[12px] font-bold text-foreground">
-                  +{stopCount} stop{stopCount > 1 ? 's' : ''}
-                </AppText>
-              </AppView>
-            ) : null}
-            <PinGlyph kind="drop" size={14} />
-            <AppText
-              numberOfLines={1}
-              style={ROUTE_TEXT_STYLE}
-              className="shrink text-[14px] font-semibold text-foreground"
-            >
-              {dropLabel || 'Drop'}
-            </AppText>
-          </AppPressable>
-
-          {onAddStop ? (
-            <AppPressable
-              onPress={onAddStop}
-              pressScale={0.9}
-              hitSlop={6}
-              accessibilityRole="button"
-              accessibilityLabel="Add stop"
-              className="size-9 items-center justify-center rounded-full bg-surface-muted active:bg-border"
-            >
-              <Icon name="plus" size={18} tone="foreground" />
-            </AppPressable>
-          ) : null}
+          {topContent}
         </AppView>
       </AppView>
 

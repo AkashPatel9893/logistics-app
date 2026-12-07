@@ -1,3 +1,4 @@
+import { chosenMethodLabel } from '../order-stage-labels';
 import type { ReactNode } from 'react';
 
 import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
@@ -55,11 +56,7 @@ export function OrderReceiptCard({ order }: { order: Order }) {
         : null;
   const rawMethod = order.payment.methodLabel.trim();
   const method =
-    rawMethod && rawMethod !== '—'
-      ? rawMethod
-      : order.payment.chosenMethod === 'UPI'
-        ? 'UPI'
-        : 'Cash';
+    rawMethod && rawMethod !== '—' ? rawMethod : chosenMethodLabel(order.payment.chosenMethod);
   const isCash = /^cash$/i.test(method);
   const deliveredTo = placeLine(order.drop.label, order.drop.street) || order.drop.label;
 

@@ -1,16 +1,29 @@
 import { useFloatingTabBarInset } from '@/components/layout/floating-tab-bar';
 import { AppRefreshControl } from '@/components/feedback';
 import { AnimatedView, AppScrollView, FocusAwareStatusBar } from '@/components/layout';
-import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { AppPressable, AppText, AppView, Icon, type IconName } from '@/components/ui';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { useActiveRidesInset } from '@/features/orders';
 import { formatFare } from '@/utils/format';
 import { enterFromBelow } from '@/theme/motion';
 import { useRouter } from '@/services/navigation';
+import { openWebsitePage, websiteUrl, type WebsitePage } from '@/services/navigation/website';
 
 import { AccountFooter } from '../components/account-footer';
-import { AccountPromoCard, AccountTile, LogoutRow } from '../components/account-parts';
+import {
+  AccountLinkRow,
+  AccountPromoCard,
+  AccountTile,
+  LogoutRow,
+} from '../components/account-parts';
 import { useAccountOverview } from '../hooks/use-account-overview';
+
+const WEBSITE_LINKS: { page: WebsitePage; title: string; icon: IconName }[] = [
+  { page: 'terms', title: 'Terms of use', icon: 'doc.text.fill' },
+  { page: 'privacy', title: 'Privacy policy', icon: 'checkmark.shield.fill' },
+  { page: 'refunds', title: 'Refunds & cancellations', icon: 'indianrupeesign.circle.fill' },
+  { page: 'about', title: 'About Ryno', icon: 'globe' },
+];
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -105,7 +118,7 @@ export function AccountScreen() {
               icon="envelope.fill"
               tone="brand"
               tint="bg-brand-soft"
-              onPress={() => router.push('/edit-profile')}
+              onPress={() => router.push({ pathname: '/edit-profile', params: { focus: 'email' } })}
             />
           ) : null}
           <AccountPromoCard
@@ -118,7 +131,20 @@ export function AccountScreen() {
           />
         </AnimatedView>
 
-        <AnimatedView entering={enterFromBelow(3)} className="mt-5">
+        {websiteUrl('terms') ? (
+          <AnimatedView entering={enterFromBelow(3)} className="mt-5">
+            {WEBSITE_LINKS.map((link) => (
+              <AccountLinkRow
+                key={link.page}
+                icon={link.icon}
+                title={link.title}
+                onPress={() => openWebsitePage(link.page)}
+              />
+            ))}
+          </AnimatedView>
+        ) : null}
+
+        <AnimatedView entering={enterFromBelow(4)} className="mt-3 border-t border-divider pt-2">
           <LogoutRow onPress={handleLogout} />
         </AnimatedView>
 

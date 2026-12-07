@@ -14,15 +14,20 @@ import {
 
 const HERO_TRUCK_IMAGE = require('@/assets/images/HeroTruck.webp');
 
-/** "Good morning" / "Good afternoon" / "Good evening" by the phone's clock. */
-function greeting(): string {
+/**
+ * "Good evening, Pavan" by the phone's clock, with the first word of the signed-in user's name;
+ * the plain "Good evening" when there is no name yet.
+ */
+function greeting(userName: string | undefined): string {
   const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
+  const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const firstName = userName?.trim().split(/\s+/)[0];
+  return firstName ? `${hello}, ${firstName}` : hello;
 }
 
 export interface HomeHeaderBannerProps {
+  /** The signed-in user's name, for "Good evening, {name}". */
+  userName?: string;
   pickupLabel?: string;
   pickupAddress?: string;
   isLoadingLocation?: boolean;
@@ -32,6 +37,7 @@ export interface HomeHeaderBannerProps {
 }
 
 export function HomeHeaderBanner({
+  userName,
   pickupLabel,
   pickupAddress,
   isLoadingLocation = false,
@@ -56,8 +62,8 @@ export function HomeHeaderBanner({
       >
         <AppView row className="min-h-[112px] items-center justify-between">
           <AnimatedView entering={fadeEnter(0)} className="z-10 flex-1 justify-center pr-2">
-            <AppText className="text-[14px] font-medium text-brand-foreground/85">
-              {greeting()}
+            <AppText numberOfLines={1} className="text-[14px] font-medium text-brand-foreground/85">
+              {greeting(userName)}
             </AppText>
             {/* Line height well above the size so descenders ("y", ",") aren't clipped on Android. */}
             <AppText

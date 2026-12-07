@@ -48,7 +48,10 @@ export function SelectLocationMapScreen() {
     requestSearchFocus,
     handleSheetCollapsed,
     reopenSheet,
-  } = useMapSheetSearchFocus();
+  } = useMapSheetSearchFocus(
+    // A place picked on the address list page: show its details form straight away.
+    map.picker.mode === 'confirm' && map.step === 'details' && !map.startedInSearch,
+  );
   // Picked from the search list: the details sheet over a dim backdrop, with no map.
   const isDetailsOnly =
     map.picker.mode === 'confirm' && Boolean(map.picker.noMap) && map.step === 'details';
@@ -309,6 +312,8 @@ export function SelectLocationMapScreen() {
                 near={center}
                 onSelect={handleSearchSelect}
                 onFocusChange={setIsSearchFocused}
+                // The open sheet hides the results; tapping the bar collapses it and brings them back.
+                hideResults={!isSheetCollapsed && !isSearchFocused}
               />
               {isSearchFocused ? null : (
                 <LocateMeButton

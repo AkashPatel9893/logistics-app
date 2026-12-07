@@ -14,6 +14,7 @@ import { Animated } from '@/theme/motion';
 import { useOfferBanners } from '@/features/trip';
 import { useVehicleCatalog } from '@/queries/use-vehicle-catalog';
 import { catalogApi } from '@/services/api/catalog';
+import { useAuthStore } from '@/store';
 
 import { HomeFooter } from '../components/home-footer';
 import { HowItWorksSheet } from '../components/how-it-works-sheet';
@@ -36,6 +37,7 @@ export function HomeScreen() {
   const catalogQuery = useVehicleCatalog();
   const bannersQuery = useOfferBanners();
   const ordersQuery = useOrders();
+  const userName = useAuthStore((s) => s.user?.name ?? '');
   const catalog = catalogQuery.data;
   const banners = bannersQuery.data ?? [];
   const { refreshing, refresh } = usePullToRefresh();
@@ -64,6 +66,7 @@ export function HomeScreen() {
         scrollEventThrottle={16}
       >
         <HomeHeaderBanner
+          userName={userName}
           pickupLabel={pickupLabel}
           pickupAddress={pickupAddress}
           isLoadingLocation={isLocating}

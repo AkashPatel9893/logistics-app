@@ -43,7 +43,7 @@ function mapTicket(row: RawSupportTicket): SupportTicketSummary {
   };
 }
 
-function mapMessage(row: RawSupportMessage): SupportMessage {
+export function mapMessage(row: RawSupportMessage): SupportMessage {
   return {
     id: String(row.id),
     sender: String(row.sender_type ?? ''),

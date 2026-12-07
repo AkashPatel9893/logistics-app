@@ -39,12 +39,17 @@ export interface OrderHistoryRowProps {
   pressHint?: string;
 }
 
+/** "Finding driver", or "No driver found" once the search has run out. */
+function statusLabel(order: Order): string {
+  return order.noDriverFound ? 'No driver found' : ORDER_STAGE_LABEL[order.status];
+}
+
 function StatusPill({ order }: { order: Order }) {
-  const style = STATUS_PILL[statusTone(order.status)];
+  const style = STATUS_PILL[order.noDriverFound ? 'danger' : statusTone(order.status)];
   return (
     <AppView className={cn('rounded-full px-2.5 py-1', style.box)}>
       <AppText className={cn('text-[12px] font-semibold', style.text)}>
-        {ORDER_STAGE_LABEL[order.status]}
+        {statusLabel(order)}
       </AppText>
     </AppView>
   );
@@ -94,7 +99,7 @@ export function OrderHistoryRow({
   const clock = orderClock(order.createdAt);
   const amount = orderAmountLabel(order);
   const place = order.drop.label || order.pickup.label || `Order #${order.number}`;
-  const status = ORDER_STAGE_LABEL[order.status];
+  const status = statusLabel(order);
   const dayText = day ? `${day.day} ${day.month}` : null;
   const date = [dayText, clock].filter(Boolean).join(' · ');
   // On a timeline the time is on the rail, so the card only needs the day (when not under a heading).

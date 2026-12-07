@@ -1,234 +1,138 @@
-import { useEffect } from 'react';
-import { AppState, type LayoutChangeEvent } from 'react-native';
-import {
-  cancelAnimation,
-  Easing,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
-
-import { AnimatedView } from '@/components/layout';
-import { AppText, AppView } from '@/components/ui';
+import { AppText, AppView, Icon } from '@/components/ui';
 import { useNow } from '@/hooks/use-now';
+import { cn } from '@/utils/cn';
 import { formatFare } from '@/utils/format';
 
-const FALLBACK_FREE_WAIT_SECONDS = 10 * 60;
-const LOW_TIME_SECONDS = 60;
-const SHIMMER_WIDTH = 72;
+const LOW_TIME_SECONDS = 5 * 60;
 
-function mmss(totalSeconds: number): string {
-  const s = Math.max(0, totalSeconds);
-  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+function clockParts(totalSeconds: number): [string, string, string] {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return [pad(Math.floor(s / 3600)), pad(Math.floor((s % 3600) / 60)), pad(s % 60)];
 }
 
+function TimerDigits({ seconds, toneClass }: { seconds: number; toneClass: string }) {
+  const parts = clockParts(seconds);
+  const units = ['HR', 'MIN', 'SEC'];
+  return (
+    <AppView row className="items-start">
+      {parts.map((part, i) => (
+        <AppView key={units[i]} row className="items-start">
+          {i > 0 ? (
+            <AppText className={cn('px-1 text-[20px] font-bold leading-[24px]', toneClass)}>
+              :
+            </AppText>
+          ) : null}
+          <AppView className="items-center">
+            <AppText
+              style={{ fontVariant: ['tabular-nums'] }}
+              className={cn('text-[20px] font-bold leading-[24px]', toneClass)}
+            >
+              {part}
+            </AppText>
+            <AppText className="text-[10px] font-semibold text-muted">{units[i]}</AppText>
+          </AppView>
+        </AppView>
+      ))}
+    </AppView>
+  );
+}
+
+export interface WaitingBarProps {
+  /** When the waiting at this stop started (driver arrived). */
+  arrivedAt: string;
+  /** Free time ends here; charging starts after it. */
+  freeWaitingUntil: string;
+  ratePerMinute?: number | null;
+  stopType?: 'pickup' | 'drop';
+  className?: string;
+}
+
+/**
+ * The loading / unloading timer while the driver waits at a stop: the time waited so far as
+ * HH:MM:SS, a bar that fills up to the free limit (amber near the end, red once paid time starts),
+ * and "₹6/min after free 130 min" under it. Every number comes from the trip's own waiting data.
+ */
 export function WaitingBar({
   arrivedAt,
   freeWaitingUntil,
   ratePerMinute,
   stopType,
   className,
-}: {
-  arrivedAt: string;
-  freeWaitingUntil?: string | null;
-  ratePerMinute?: number | null;
-  stopType?: 'pickup' | 'drop';
-  className?: string;
-}) {
+}: WaitingBarProps) {
   const now = useNow(1_000);
-  const reducedMotion = useReducedMotion();
-
   const startMs = Date.parse(arrivedAt);
-  const freeEndMs = freeWaitingUntil
-    ? Date.parse(freeWaitingUntil)
-    : startMs + FALLBACK_FREE_WAIT_SECONDS * 1_000;
-  const totalMs = Math.max(1_000, freeEndMs - startMs);
+  const freeEndMs = Date.parse(freeWaitingUntil);
+  if (!Number.isFinite(startMs) || !Number.isFinite(freeEndMs)) return null;
 
-  const remainingMs = freeEndMs - now;
-  const overtime = remainingMs <= 0;
-  const freeLeftSeconds = Math.max(0, Math.ceil(remainingMs / 1_000));
-  const overtimeSeconds = Math.max(0, Math.floor(-remainingMs / 1_000));
-  const lowTime = !overtime && freeLeftSeconds <= LOW_TIME_SECONDS;
+  const freeMs = Math.max(0, freeEndMs - startMs);
+  const elapsedSeconds = Math.max(0, (now - startMs) / 1_000);
+  const leftSeconds = (freeEndMs - now) / 1_000;
+  const overtime = leftSeconds <= 0;
+  const lowTime = !overtime && leftSeconds <= LOW_TIME_SECONDS;
+  const progress = freeMs > 0 ? Math.min(1, (now - startMs) / freeMs) : 1;
+  const freeMinutes = Math.round(freeMs / 60_000);
 
-  const trackWidth = useSharedValue(0);
-  const remaining = useSharedValue(Math.min(1, Math.max(0, remainingMs / totalMs)));
-  const shimmer = useSharedValue(1);
-  const dotOpacity = useSharedValue(1);
-
-  useEffect(() => {
-    const syncDrain = () => {
-      cancelAnimation(remaining);
-      const leftMs = Math.max(0, freeEndMs - Date.now());
-      const ratio = Math.min(1, Math.max(0, leftMs / totalMs));
-      remaining.set(ratio);
-      if (leftMs > 0 && !reducedMotion) {
-        remaining.set(withTiming(0, { duration: leftMs, easing: Easing.linear }));
-      }
-    };
-
-    syncDrain();
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') syncDrain();
-    });
-
-    return () => {
-      sub.remove();
-      cancelAnimation(remaining);
-    };
-  }, [freeEndMs, totalMs, reducedMotion, remaining]);
-
-  useEffect(() => {
-    if (!reducedMotion) return;
-    remaining.set(Math.min(1, Math.max(0, remainingMs / totalMs)));
-  }, [reducedMotion, remainingMs, totalMs, remaining]);
-
-  useEffect(() => {
-    if (reducedMotion) {
-      cancelAnimation(shimmer);
-      cancelAnimation(dotOpacity);
-      dotOpacity.set(1);
-      return;
-    }
-
-    dotOpacity.set(
-      withRepeat(
-        withSequence(
-          withTiming(0.35, { duration: 900, easing: Easing.inOut(Easing.ease) }),
-          withTiming(1, { duration: 900, easing: Easing.inOut(Easing.ease) }),
-        ),
-        -1,
-        false,
-      ),
-    );
-
-    if (!overtime) {
-      shimmer.set(1);
-      shimmer.set(
-        withRepeat(
-          withSequence(
-            withTiming(-0.35, { duration: 1_500, easing: Easing.inOut(Easing.quad) }),
-            withDelay(900, withTiming(1, { duration: 0 })),
-          ),
-          -1,
-          false,
-        ),
-      );
-    } else {
-      cancelAnimation(shimmer);
-    }
-
-    return () => {
-      cancelAnimation(shimmer);
-      cancelAnimation(dotOpacity);
-    };
-  }, [overtime, reducedMotion, shimmer, dotOpacity]);
-
-  const handleTrackLayout = (e: LayoutChangeEvent) => {
-    trackWidth.set(e.nativeEvent.layout.width);
-  };
-
-  const barStyle = useAnimatedStyle(() => {
-    const w = trackWidth.value;
-    if (w <= 0) {
-      return { opacity: 0, transform: [{ translateX: 0 }] };
-    }
-    return {
-      opacity: remaining.value > 0.001 ? 1 : 0,
-      transform: [{ translateX: -(1 - remaining.value) * w }],
-    };
-  });
-
-  const shimmerStyle = useAnimatedStyle(() => {
-    const w = trackWidth.value;
-    return {
-      transform: [{ translateX: shimmer.value * w }],
-    };
-  });
-
-  const dotStyle = useAnimatedStyle(() => ({
-    opacity: dotOpacity.value,
-  }));
-
-  const freeLabel =
+  const title =
     stopType === 'pickup'
-      ? 'Free loading time'
+      ? 'Loading time'
       : stopType === 'drop'
-        ? 'Free unloading time'
-        : 'Free waiting';
-  const paidLabel =
-    stopType === 'pickup'
-      ? 'Paid loading time'
-      : stopType === 'drop'
-        ? 'Paid unloading time'
-        : 'Waiting charges';
-
-  const dotColorClass = overtime ? 'bg-red-500' : lowTime ? 'bg-amber-500' : 'bg-brand';
-  const barColorClass = lowTime ? 'bg-amber-500' : 'bg-brand';
-  const timerColorClass = overtime
-    ? 'text-red-600 dark:text-red-400'
+        ? 'Unloading time'
+        : 'Waiting time';
+  const toneClass = overtime
+    ? 'text-danger'
     : lowTime
       ? 'text-amber-600 dark:text-amber-400'
-      : 'text-foreground';
+      : 'text-success';
+  const barClass = overtime ? 'bg-danger' : lowTime ? 'bg-amber-500' : 'bg-success';
+  const hasRate = ratePerMinute != null && ratePerMinute > 0;
+  const footer = hasRate
+    ? freeMinutes > 0
+      ? `${formatFare(ratePerMinute)}/min after free ${freeMinutes} min`
+      : `${formatFare(ratePerMinute)}/min waiting charge`
+    : freeMinutes > 0
+      ? `${freeMinutes} min free`
+      : null;
 
   return (
     <AppView
-      className={`rounded-2xl px-4 py-3 ${overtime ? 'bg-red-500/10' : 'bg-surface-muted'} ${className ?? ''}`}
+      accessible
+      accessibilityRole="timer"
+      accessibilityLabel={`${title}: ${Math.floor(elapsedSeconds / 60)} minutes so far. ${
+        overtime ? 'Free time is over.' : `${Math.ceil(leftSeconds / 60)} free minutes left.`
+      } ${footer ?? ''}`}
+      className={cn('rounded-2xl border border-border/60 bg-surface', className)}
     >
-      <AppView row className="items-center justify-between gap-3">
-        <AppView row className="flex-1 items-center gap-2">
-          <AnimatedView style={dotStyle} className={`size-2 rounded-full ${dotColorClass}`} />
-          <AppText
-            numberOfLines={1}
-            className={`text-[14px] font-semibold ${
-              overtime ? 'text-red-600 dark:text-red-400' : 'text-foreground-secondary'
-            }`}
-          >
-            {overtime ? paidLabel : freeLabel}
+      <AppView row className="items-center justify-between px-4 pb-2.5 pt-3">
+        <AppView row className="flex-1 items-center gap-2 pr-3">
+          <Icon name="clock" size={18} tone={overtime ? 'danger' : 'success'} />
+          <AppText numberOfLines={1} className="text-[16px] font-semibold text-foreground">
+            {title}
           </AppText>
         </AppView>
-
-        <AppText
-          style={{ fontVariant: ['tabular-nums'] }}
-          className={`text-[16px] font-bold ${timerColorClass}`}
-        >
-          {overtime ? mmss(overtimeSeconds) : mmss(freeLeftSeconds)}
-        </AppText>
+        <TimerDigits seconds={elapsedSeconds} toneClass={toneClass} />
       </AppView>
 
-      {!overtime ? (
+      <AppView className="mx-4 h-1.5 overflow-hidden rounded-full bg-border">
         <AppView
-          onLayout={handleTrackLayout}
-          className="mt-2.5 h-2 overflow-hidden rounded-full bg-border"
-        >
-          <AnimatedView
-            style={barStyle}
-            className={`h-full w-full overflow-hidden rounded-full ${barColorClass}`}
-          >
-            {!reducedMotion ? (
-              <AnimatedView
-                style={[shimmerStyle, { width: SHIMMER_WIDTH }]}
-                className="h-full rounded-full bg-white/30"
-              />
-            ) : null}
-          </AnimatedView>
-        </AppView>
-      ) : null}
+          className={cn('h-full rounded-full', barClass)}
+          style={{ width: `${progress * 100}%` }}
+        />
+      </AppView>
 
-      {ratePerMinute != null && ratePerMinute > 0 ? (
+      {footer ? (
         <AppText
-          className={`${overtime ? 'mt-1.5' : 'mt-2'} text-[12px] font-medium ${
-            overtime ? 'text-red-600/80 dark:text-red-400/80' : 'text-muted'
-          }`}
+          className={cn(
+            'px-4 pb-3 pt-2 text-center text-[13px] font-medium',
+            overtime ? 'text-danger' : 'text-foreground-secondary',
+          )}
         >
-          {overtime
-            ? `${formatFare(ratePerMinute)}/min waiting charge`
-            : `${formatFare(ratePerMinute)}/min after free time`}
+          {overtime && hasRate ? 'Paid time · ' : null}
+          {footer}
         </AppText>
-      ) : null}
+      ) : (
+        <AppView className="h-3" />
+      )}
     </AppView>
   );
 }

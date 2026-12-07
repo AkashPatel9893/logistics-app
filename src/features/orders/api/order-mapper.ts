@@ -151,6 +151,10 @@ export interface RawSharedTrackingResponse {
   route?: ({ latitude?: number | string; longitude?: number | string } | null)[];
 }
 
+/** Raw order statuses in which the customer can pay the fare online (Easebuzz checkout). */
+const ONLINE_DUE_STATUSES = new Set(['PAYMENT_PENDING', 'PAYMENT_FAILED', 'AWAITING_PAYMENT']);
+const PAID_PAYMENT_STATUSES = new Set(['SUCCESS', 'PARTIALLY_REFUNDED', 'REFUNDED']);
+
 export function mapFastApiStatus(status: string): OrderStatus {
   switch (status) {
     case 'PENDING':
@@ -298,7 +302,18 @@ export function mapFastApiOrder(
     payment: {
       methodLabel: res.payment?.method ?? res.payment?.paid_via ?? res.payment_method ?? '—',
       status: res.payment?.status ?? null,
-      chosenMethod: res.chosen_payment_method === 'UPI' ? 'UPI' : 'CASH',
+      chosenMethod:
+        res.chosen_payment_method === 'UPI' || res.chosen_payment_method === 'ONLINE'
+          ? res.chosen_payment_method
+          : 'CASH',
+      dueOnline:
+        (status === 'awaiting_payment' || ONLINE_DUE_STATUSES.has(res.status ?? '')) &&
+        !PAID_PAYMENT_STATUSES.has(res.payment?.status ?? ''),
+      prepaymentDue:
+        res.payment_timing === 'PRE_DISPATCH' &&
+        ONLINE_DUE_STATUSES.has(res.status ?? '') &&
+        res.status !== 'AWAITING_PAYMENT' &&
+        !PAID_PAYMENT_STATUSES.has(res.payment?.status ?? ''),
       timing:
         res.payment_timing === 'PRE_DISPATCH'
           ? 'on-pickup'

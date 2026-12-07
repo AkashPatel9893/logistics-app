@@ -91,3 +91,30 @@ export function LogoutRow({ onPress }: { onPress: () => void }) {
     </AppPressable>
   );
 }
+
+/** A plain row for a website page under Account: icon, title and an outward chevron. */
+export function AccountLinkRow({
+  icon,
+  title,
+  onPress,
+}: {
+  icon: IconName;
+  title: string;
+  onPress: () => void;
+}) {
+  return (
+    <AppPressable
+      onPress={onPress}
+      accessibilityRole="link"
+      accessibilityLabel={title}
+      accessibilityHint="Opens the Ryno website"
+      className="min-h-[52px] flex-row items-center rounded-2xl py-2 active:bg-surface-muted"
+    >
+      <AppView className="w-12 items-start pl-1">
+        <Icon name={icon} size={20} tone="foreground" />
+      </AppView>
+      <AppText className="flex-1 text-[16px] text-foreground">{title}</AppText>
+      <Icon name="chevron.right" size={14} tone="icon-subtle" />
+    </AppPressable>
+  );
+}

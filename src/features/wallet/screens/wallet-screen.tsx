@@ -15,6 +15,7 @@ import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { getErrorMessage } from '@/utils/error';
 import { formatFare } from '@/utils/format';
 import { enterFromBelow, listItemEnter } from '@/theme/motion';
+import { ONLINE_PAYMENTS_ENABLED } from '@/constants/env';
 import { goBack, useRouter } from '@/services/navigation';
 import { useWallet } from '@/features/wallet/api/use-wallet-queries';
 
@@ -53,10 +54,16 @@ function PaymentMethodRow({
 }
 
 /**
- * The top of Wallet: a dark credits card, the payment methods trips accept (cash or UPI, chosen
- * when booking), then the "Transactions" heading.
+ * The top of Wallet: a dark credits card (with Add money when online payment is on), the payment
+ * methods trips accept (chosen when booking), then the "Transactions" heading.
  */
-function WalletBalanceHeader({ balance }: { balance: number }) {
+function WalletBalanceHeader({
+  balance,
+  onAddMoney,
+}: {
+  balance: number;
+  onAddMoney?: () => void;
+}) {
   return (
     <>
       <AnimatedView entering={enterFromBelow(0)}>
@@ -67,14 +74,24 @@ function WalletBalanceHeader({ balance }: { balance: number }) {
               {formatFare(balance)}
             </AppText>
           </AppView>
-          <AppView
-            row
-            className="mt-6 items-center gap-2 self-start rounded-full bg-background/15 px-3.5 py-2"
-          >
-            <Icon name="arrow.clockwise" size={14} tone="background" />
-            <AppText className="text-[14px] font-semibold text-background">
-              Refunds and rewards land here
-            </AppText>
+          <AppView row className="mt-6 flex-wrap items-center gap-2">
+            {onAddMoney ? (
+              <AppPressable
+                onPress={onAddMoney}
+                accessibilityRole="button"
+                accessibilityLabel="Add money to Ryno credits"
+                className="flex-row items-center gap-1.5 rounded-full bg-background px-3.5 py-2 active:opacity-80"
+              >
+                <Icon name="plus" size={14} tone="foreground" />
+                <AppText className="text-[14px] font-semibold text-foreground">Add money</AppText>
+              </AppPressable>
+            ) : null}
+            <AppView row className="items-center gap-2 rounded-full bg-background/15 px-3.5 py-2">
+              <Icon name="arrow.clockwise" size={14} tone="background" />
+              <AppText className="text-[14px] font-semibold text-background">
+                Refunds and rewards land here
+              </AppText>
+            </AppView>
           </AppView>
         </AppView>
       </AnimatedView>
@@ -86,6 +103,15 @@ function WalletBalanceHeader({ balance }: { balance: number }) {
         >
           Payment methods
         </AppText>
+        {onAddMoney ? (
+          <PaymentMethodRow
+            icon="smartphone"
+            tone="foreground"
+            tint="bg-surface-muted"
+            label="Pay online"
+            subtitle="UPI, netbanking or wallet, before or after the trip"
+          />
+        ) : null}
         <PaymentMethodRow
           icon="banknote"
           tone="success"
@@ -118,6 +144,7 @@ export function WalletScreen() {
   const walletQuery = useWallet();
 
   const wallet = walletQuery.data;
+  const onAddMoney = ONLINE_PAYMENTS_ENABLED ? () => router.push('/add-money') : undefined;
   const { refreshing, refresh } = usePullToRefresh();
   const onRefresh = () =>
     void refresh(() => Promise.all([walletQuery.refetch({ throwOnError: true })]));
@@ -161,7 +188,7 @@ export function WalletScreen() {
           refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           contentContainerClassName="p-4 pb-safe-offset-6"
         >
-          <WalletBalanceHeader balance={wallet.balance} />
+          <WalletBalanceHeader balance={wallet.balance} onAddMoney={onAddMoney} />
           <AppView className="flex-1 justify-center pb-16">
             <EmptyState
               illustration="wallet"
@@ -176,7 +203,9 @@ export function WalletScreen() {
           data={wallet.transactions}
           keyExtractor={(item) => item.id}
           contentContainerClassName="p-4 pb-safe-offset-6"
-          ListHeaderComponent={<WalletBalanceHeader balance={wallet.balance} />}
+          ListHeaderComponent={
+            <WalletBalanceHeader balance={wallet.balance} onAddMoney={onAddMoney} />
+          }
           renderItem={({ item: transaction, index }) => (
             <AnimatedView entering={listItemEnter(index + 1)}>
               <TransactionRow transaction={transaction} />

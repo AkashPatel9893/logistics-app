@@ -1,0 +1,57 @@
+/**
+ * Online payments through Easebuzz's seamless (custom UI) flow. The app never talks to Easebuzz:
+ * it sends the chosen method to our backend, which holds the key and salt, makes the hash and the
+ * access key, and answers with one next step for the app (see BACKEND_TODO.md, "Easebuzz").
+ */
+
+/** The methods our own checkout offers. Cards come later (PCI scope and a WebView rebuild). */
+export type CheckoutMethod =
+  | { kind: 'UPI_INTENT' }
+  | { kind: 'UPI_COLLECT'; vpa: string }
+  | { kind: 'NETBANKING'; bankCode: string; label: string }
+  | { kind: 'WALLET'; bankCode: string; label: string };
+
+export type CheckoutMethodKind = CheckoutMethod['kind'];
+
+/** What the app does after the backend started the Easebuzz payment. */
+export type NextAction =
+  | { type: 'upi_intent'; upiUri: string }
+  | { type: 'upi_collect'; expiresAt: string | null }
+  | { type: 'redirect'; url: string };
+
+/** What the money is for: an order (prepaid or after delivery) or Ryno credits. */
+export type CheckoutTarget = { kind: 'order'; orderId: string } | { kind: 'topup'; amount: number };
+
+export type PaymentState = 'open' | 'paid' | 'failed';
+
+export interface PaymentRecord {
+  id: string;
+  orderId: string | null;
+  amount: number;
+  status: string;
+  state: PaymentState;
+  failureCode: string | null;
+}
+
+export interface CheckoutOption {
+  code: string;
+  label: string;
+  popular: boolean;
+}
+
+export interface CheckoutOptions {
+  upiIntent: boolean;
+  upiCollect: boolean;
+  netbanking: CheckoutOption[];
+  wallets: CheckoutOption[];
+}
+
+/** Ryno's deep link the backend's success/failure page sends the in-app browser to. */
+export const PAYMENT_RETURN_URL = 'ryno://payments/return';
+
+/** A UPI ID: name@handle (letters, digits, dot, dash, underscore; handle of letters). */
+export const VPA_PATTERN = /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9.-]{1,63}$/;
+
+export const TOPUP_PRESETS = [200, 500, 1000, 2000] as const;
+export const TOPUP_MIN = 10;
+export const TOPUP_MAX = 10000;

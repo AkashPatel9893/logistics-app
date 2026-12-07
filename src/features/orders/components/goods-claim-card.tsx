@@ -7,7 +7,9 @@ import { getErrorMessage } from '@/utils/error';
 import type { GoodsClaim, Order } from '@/types/api-models';
 import { formatFare, formatShortDate } from '@/utils/format';
 import { Alert } from '@/services/native/native';
-import { useFileGoodsClaim, useGoodsClaim } from '../hooks/use-order-actions';
+import type { PickedImage } from '@/services/native/image-picker';
+import { useFileGoodsClaim, useGoodsClaim, useUploadClaimPhoto } from '../hooks/use-order-actions';
+import { ClaimPhotosField } from './claim-photos-field';
 
 const CLAIM_STATUS: Record<string, string> = {
   SUBMITTED: 'We are checking your claim.',
@@ -111,12 +113,27 @@ function ClaimStatus({ claim }: { claim: GoodsClaim }) {
 
 function ClaimSheet({ order, onClose }: { order: Order | null; onClose: () => void }) {
   const file = useFileGoodsClaim();
+  const upload = useUploadClaimPhoto();
+  const [photos, setPhotos] = useState<PickedImage[]>([]);
+  // Photos already sent, by local uri, so a retry after a failed claim doesn't upload them again.
+  const [uploaded, setUploaded] = useState<Record<string, string>>({});
   const [type, setType] = useState<'DAMAGED' | 'LOST' | null>(null);
   const [details, setDetails] = useState('');
   const [amount, setAmount] = useState('');
   const [error, setError] = useState<string>();
 
-  const submit = () => {
+  const uploadPhotos = async (): Promise<string[]> => {
+    const ids: string[] = [];
+    const done = { ...uploaded };
+    for (const photo of photos) {
+      done[photo.uri] ??= await upload.mutateAsync(photo);
+      ids.push(done[photo.uri]!);
+      setUploaded({ ...done });
+    }
+    return ids;
+  };
+
+  const submit = async () => {
     if (!order || !type) return;
     const description = details.trim();
     if (description.length < 10)
@@ -125,14 +142,22 @@ function ClaimSheet({ order, onClose }: { order: Order | null; onClose: () => vo
     if (value !== undefined && !(value > 0))
       return setError('Enter the amount in rupees, or leave it empty.');
     setError(undefined);
+    let photoUploadIds: string[];
+    try {
+      photoUploadIds = await uploadPhotos();
+    } catch (e) {
+      return setError(`A photo could not be uploaded. ${getErrorMessage(e)}`);
+    }
     file.mutate(
-      { orderId: order.id, type, description, claimedAmount: value },
+      { orderId: order.id, type, description, claimedAmount: value, photoUploadIds },
       {
         onSuccess: (claim) => {
           onClose();
           setType(null);
           setDetails('');
           setAmount('');
+          setPhotos([]);
+          setUploaded({});
           Alert.alert('Claim filed', `Claim ${claim.number}. Our team will review it.`);
         },
         onError: (e) => setError(getErrorMessage(e)),
@@ -152,8 +177,8 @@ function ClaimSheet({ order, onClose }: { order: Order | null; onClose: () => vo
           label="File claim"
           className="h-14"
           disabled={!type}
-          loading={file.isPending}
-          onPress={submit}
+          loading={file.isPending || upload.isPending}
+          onPress={() => void submit()}
         />
       }
     >
@@ -190,6 +215,11 @@ function ClaimSheet({ order, onClose }: { order: Order | null; onClose: () => vo
         keyboardType="decimal-pad"
         maxLength={10}
         accessibilityLabel="Value of the goods in rupees"
+      />
+      <ClaimPhotosField
+        photos={photos}
+        onChange={setPhotos}
+        disabled={file.isPending || upload.isPending}
       />
       {error ? <AppText className="mt-2 text-[14px] text-error">{error}</AppText> : null}
     </BookingSheet>

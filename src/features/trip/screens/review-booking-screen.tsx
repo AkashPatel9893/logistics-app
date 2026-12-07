@@ -46,8 +46,6 @@ export function ReviewBookingScreen() {
     priority: draft.priority,
   });
   const appRules = useAppRules();
-  const bookingRules = pickNotice(appRules.bookingRules, DEFAULT_BOOKING_RULES);
-  const restrictedItems = pickNotice(appRules.restrictedItems, DEFAULT_RESTRICTED_ITEMS);
   const [goods, setGoods] = useState<GoodsType | null>(loadLastGoodsType);
   const [paymentMode, setPaymentMode] = useState(loadLastPaymentMode);
   // Pay with saves the choice; pick it up whenever this screen is back in front.
@@ -63,6 +61,15 @@ export function ReviewBookingScreen() {
 
   const options = quote.data?.options ?? [];
   const selected = options.find((o) => o.vehicleId === draft.selectedVehicleId) ?? null;
+  // The quote's notes carry this fare card's numbers (free minutes, ₹/min), so they win over /config.
+  const bookingRules = pickNotice(
+    selected?.bookingNotes,
+    pickNotice(appRules.bookingRules, DEFAULT_BOOKING_RULES),
+  );
+  const restrictedItems = pickNotice(
+    selected?.restrictedItems,
+    pickNotice(appRules.restrictedItems, DEFAULT_RESTRICTED_ITEMS),
+  );
   const fallbackSender = user ? { name: user.name ?? '', phone: user.phone ?? '' } : null;
   const { data: pastOrders } = useOrders();
   const goodsRequired = pastOrders !== undefined && pastOrders.length === 0;
@@ -146,8 +153,7 @@ export function ReviewBookingScreen() {
           />
         </AnimatedView>
 
-        <ReviewSectionTitle>Before you book</ReviewSectionTitle>
-        <AnimatedView entering={enterFromBelow(5)}>
+        <AnimatedView entering={enterFromBelow(5)} className="mt-6">
           <ReviewRulesCard rules={bookingRules} />
         </AnimatedView>
       </AppScrollView>

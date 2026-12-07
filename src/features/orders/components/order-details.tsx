@@ -11,13 +11,14 @@ import { enterFromBelow } from '@/theme/motion';
 
 import { useOrderVehicle } from '../hooks/use-order-vehicle';
 import { orderDateTime } from '../order-dates';
-import { ORDER_STAGE_LABEL } from '../order-stage-labels';
+import { ORDER_STAGE_LABEL, chosenMethodLabel } from '../order-stage-labels';
 import { DeliveryRating } from './delivery-rating';
 import { GoodsClaimCard } from './goods-claim-card';
 import { statusTone } from './order-card';
 import { OrderFareCard } from './order-fare-card';
 import { OrderReceiptCard } from './order-receipt-card';
 import { OrderRoute } from './order-route';
+import { OrderStatusTimeline } from './order-status-timeline';
 import { TripRoutePreview } from './trip-route-preview';
 
 export interface OrderDetailsProps {
@@ -37,7 +38,7 @@ export interface OrderDetailsProps {
 /**
  * A finished trip, laid out like Uber's Trip details: close button and centred title, a still
  * map of the route, "{vehicle} trip" with the date, fare and status, action pills, the stops,
- * info rows (driver, payment, rating), the fare breakdown, then Help & safety.
+ * info rows (driver, payment, rating), the fare breakdown, the trip timeline, then Help & safety.
  */
 export function OrderDetails({
   order,
@@ -58,11 +59,7 @@ export function OrderDetails({
   const when = orderDateTime(order.createdAt) ?? `Order #${order.number}`;
   const rawMethod = order.payment.methodLabel.trim();
   const paymentLabel =
-    rawMethod && rawMethod !== '—'
-      ? rawMethod
-      : order.payment.chosenMethod === 'UPI'
-        ? 'UPI'
-        : 'Cash';
+    rawMethod && rawMethod !== '—' ? rawMethod : chosenMethodLabel(order.payment.chosenMethod);
   const driver = order.driver
     ? [order.driver.name, order.driver.vehiclePlate].filter(Boolean).join(' · ')
     : 'No driver assigned';
@@ -156,6 +153,8 @@ export function OrderDetails({
         <AnimatedView entering={enterFromBelow(1)} className="mt-6">
           {isDelivered ? <OrderReceiptCard order={order} /> : <OrderFareCard order={order} />}
         </AnimatedView>
+
+        <OrderStatusTimeline orderId={order.id} />
 
         <AppText
           accessibilityRole="header"

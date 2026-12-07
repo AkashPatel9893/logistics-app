@@ -1,0 +1,155 @@
+import { request } from '@/services/api/client';
+
+import {
+  PAYMENT_RETURN_URL,
+  type CheckoutMethod,
+  type CheckoutOption,
+  type CheckoutOptions,
+  type NextAction,
+  type PaymentRecord,
+  type PaymentState,
+} from '../payment-types';
+
+interface RawPayment {
+  id: string;
+  order_id?: string | null;
+  amount: number | string;
+  status: string;
+  failure_code?: string | null;
+}
+
+interface RawOption {
+  code: string;
+  label?: string | null;
+  popular?: boolean | null;
+}
+
+interface RawOptions {
+  upi_intent?: boolean | null;
+  upi_collect?: boolean | null;
+  netbanking?: RawOption[] | null;
+  wallets?: RawOption[] | null;
+}
+
+interface RawStart {
+  next_action?: {
+    type?: string;
+    upi_uri?: string | null;
+    url?: string | null;
+    expires_at?: string | null;
+  } | null;
+}
+
+const PAID = new Set(['SUCCESS', 'PARTIALLY_REFUNDED', 'REFUNDED']);
+const FAILED = new Set(['FAILED', 'CANCELLED']);
+
+function stateOf(status: string): PaymentState {
+  if (PAID.has(status)) return 'paid';
+  if (FAILED.has(status)) return 'failed';
+  return 'open';
+}
+
+function mapPayment(raw: RawPayment): PaymentRecord {
+  return {
+    id: String(raw.id),
+    orderId: raw.order_id ? String(raw.order_id) : null,
+    amount: Number(raw.amount) || 0,
+    status: raw.status,
+    state: stateOf(raw.status),
+    failureCode: raw.failure_code ?? null,
+  };
+}
+
+function mapOptions(list: RawOption[] | null | undefined): CheckoutOption[] {
+  return (list ?? [])
+    .filter((o) => typeof o.code === 'string' && o.code.length > 0)
+    .map((o) => ({ code: o.code, label: o.label?.trim() || o.code, popular: o.popular === true }));
+}
+
+function mapNextAction(raw: RawStart): NextAction {
+  const action = raw.next_action;
+  if (action?.type === 'upi_intent' && action.upi_uri) {
+    return { type: 'upi_intent', upiUri: action.upi_uri };
+  }
+  if (action?.type === 'upi_collect') {
+    return { type: 'upi_collect', expiresAt: action.expires_at ?? null };
+  }
+  if (action?.type === 'redirect' && action.url) return { type: 'redirect', url: action.url };
+  throw new Error('The payment could not be started. Please try another method.');
+}
+
+/** Easebuzz's `payment_mode` family for each of our methods, as the backend expects it. */
+function methodBody(method: CheckoutMethod): Record<string, string> {
+  switch (method.kind) {
+    case 'UPI_INTENT':
+      return { method: 'UPI_INTENT' };
+    case 'UPI_COLLECT':
+      return { method: 'UPI_COLLECT', vpa: method.vpa.trim() };
+    case 'NETBANKING':
+      return { method: 'NETBANKING', bank_code: method.bankCode };
+    case 'WALLET':
+      return { method: 'WALLET', bank_code: method.bankCode };
+  }
+}
+
+/** Our backend's `payment_method_type` for a gateway payment (cash and Ryno credits are not here). */
+function methodType(method: CheckoutMethod): 'UPI' | 'NETBANKING' {
+  return method.kind === 'UPI_INTENT' || method.kind === 'UPI_COLLECT' ? 'UPI' : 'NETBANKING';
+}
+
+export const paymentsApi = {
+  options: async (signal?: AbortSignal): Promise<CheckoutOptions> => {
+    const raw = await request<RawOptions>({ url: '/payments/easebuzz/options', signal });
+    return {
+      upiIntent: raw.upi_intent !== false,
+      upiCollect: raw.upi_collect !== false,
+      netbanking: mapOptions(raw.netbanking),
+      wallets: mapOptions(raw.wallets),
+    };
+  },
+
+  /** One live payment per order: the backend returns the open one instead of charging twice. */
+  createForOrder: async (
+    orderId: string,
+    method: CheckoutMethod,
+    idempotencyKey: string,
+  ): Promise<PaymentRecord> =>
+    mapPayment(
+      await request<RawPayment>({
+        method: 'POST',
+        url: '/payments',
+        headers: { 'Idempotency-Key': idempotencyKey },
+        data: { order_id: orderId, payment_method_type: methodType(method) },
+      }),
+    ),
+
+  createTopup: async (
+    amount: number,
+    method: CheckoutMethod,
+    idempotencyKey: string,
+  ): Promise<PaymentRecord> =>
+    mapPayment(
+      await request<RawPayment>({
+        method: 'POST',
+        url: '/wallet/topups/online',
+        headers: { 'Idempotency-Key': idempotencyKey },
+        data: { amount, payment_method_type: methodType(method) },
+      }),
+    ),
+
+  start: async (paymentId: string, method: CheckoutMethod): Promise<NextAction> =>
+    mapNextAction(
+      await request<RawStart>({
+        method: 'POST',
+        url: `/payments/${paymentId}/easebuzz/start`,
+        data: { ...methodBody(method), return_url: PAYMENT_RETURN_URL },
+      }),
+    ),
+
+  /** Asks the server to check with Easebuzz. The app's own "paid" is never trusted. */
+  sync: async (paymentId: string): Promise<PaymentRecord> =>
+    mapPayment(await request<RawPayment>({ method: 'POST', url: `/payments/${paymentId}/sync` })),
+
+  get: async (paymentId: string, signal?: AbortSignal): Promise<PaymentRecord> =>
+    mapPayment(await request<RawPayment>({ url: `/payments/${paymentId}`, signal })),
+};

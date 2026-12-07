@@ -7,6 +7,7 @@ import { DURATION, FadeIn } from '@/theme/motion';
 import { useRebook } from '../hooks/use-rebook';
 import { type LiveEta } from '../tracking-geometry';
 import { liveEtaCopy, ORDER_STAGE_HEADLINE } from '../order-stage-labels';
+import { PayOnlineCard } from './pay-online-card';
 import { ShareTrackingCard } from './share-tracking-card';
 import { StopProgressList } from './stop-progress-list';
 import { TipCard } from './tip-card';
@@ -42,13 +43,19 @@ interface TrackingSheetContentProps {
   onChat: () => void;
   onOpenDetails: () => void;
   onShare: (stopId?: string, code?: string) => void;
+  /** Set while the order can be cancelled with no driver yet: shows "Cancel trip" in the sheet. */
+  onCancel?: () => void;
+  isCancelling?: boolean;
+  /** Set when online payment is on: opens Checkout for this order. */
+  onPayOnline?: () => void;
 }
 
 /**
  * The live trip sheet: a centred headline ("Pickup in 3 min"), the PIN in a brand card, the
  * extra-for-a-faster-pickup card while searching, the trip card and the driver card (both with
  * "···" for Trip details, which holds the payment, share, help and cancel), then the receiver's
- * code or the stops.
+ * code or the stops. While no driver is assigned (searching, or no driver found) "Cancel trip"
+ * also sits right under the headline, so it is never hidden behind "···".
  */
 export function TrackingSheetContent({
   order,
@@ -62,6 +69,9 @@ export function TrackingSheetContent({
   onChat,
   onOpenDetails,
   onShare,
+  onCancel,
+  isCancelling = false,
+  onPayOnline,
 }: TrackingSheetContentProps) {
   const { status } = order;
   const isSearching = status === 'searching';
@@ -72,18 +82,23 @@ export function TrackingSheetContent({
   const pin = activePickupPin(order);
   const driverName = order.driver?.name;
 
-  const headline = order.noDriverFound
-    ? 'No driver found'
-    : isSearching
-      ? 'Trip requested'
-      : (etaCopy?.headline ?? ORDER_STAGE_HEADLINE[status]);
-  const detail = order.noDriverFound
-    ? 'All nearby drivers are busy. You have not been charged.'
-    : isSearching
-      ? 'Finding drivers nearby'
-      : status === 'heading_to_pickup' && driverName
-        ? `${driverName} is on the way to meet you`
-        : (etaCopy?.detail ?? `Booking #${order.number}`);
+  const prepaymentDue = order.payment.prepaymentDue;
+  const headline = prepaymentDue
+    ? 'Waiting for payment'
+    : order.noDriverFound
+      ? 'No driver found'
+      : isSearching
+        ? 'Trip requested'
+        : (etaCopy?.headline ?? ORDER_STAGE_HEADLINE[status]);
+  const detail = prepaymentDue
+    ? `Booking #${order.number}`
+    : order.noDriverFound
+      ? 'All nearby drivers are busy. You have not been charged.'
+      : isSearching
+        ? 'Finding drivers nearby'
+        : status === 'heading_to_pickup' && driverName
+          ? `${driverName} is on the way to meet you`
+          : (etaCopy?.detail ?? `Booking #${order.number}`);
 
   return (
     <>
@@ -126,9 +141,21 @@ export function TrackingSheetContent({
         <TrackingProgressBar stage={status} />
       )}
 
+      {onCancel ? (
+        <Button
+          label="Cancel trip"
+          variant="secondary"
+          size="md"
+          className="mt-3"
+          textClassName="text-danger"
+          loading={isCancelling}
+          accessibilityHint="Asks why, then confirms before cancelling"
+          onPress={onCancel}
+        />
+      ) : null}
+
       {(status === 'arrived_at_pickup' || status === 'arrived_at_drop') &&
-      order.activeWaiting &&
-      (order.activeWaiting.freeWaitingUntil || order.activeWaiting.ratePerMinute != null) ? (
+      order.activeWaiting?.freeWaitingUntil ? (
         <WaitingBar
           className="mt-4"
           arrivedAt={order.activeWaiting.startedAt}
@@ -140,11 +167,15 @@ export function TrackingSheetContent({
 
       {locationStale ? <StaleLocationBanner recordedAt={order.driverLocationRecordedAt} /> : null}
 
+      {onPayOnline && order.payment.dueOnline ? (
+        <PayOnlineCard amount={order.pricing.payable} prepaid={prepaymentDue} onPay={onPayOnline} />
+      ) : null}
+
       {pin ? <PinCard pin={pin} /> : null}
 
       <TripSummaryCard order={order} onOpenDetails={onOpenDetails} />
 
-      {isSearching && !order.noDriverFound ? <TipCard order={order} /> : null}
+      {isSearching && !order.noDriverFound && !prepaymentDue ? <TipCard order={order} /> : null}
 
       {order.driver || !isSearching ? (
         <DriverCard

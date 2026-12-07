@@ -12,6 +12,7 @@ import type {
   CreateOrderInput,
   GoodsClaim,
   GoodsClaimInput,
+  OrderHistoryEvent,
   Order,
   SharedTracking,
   TrackingShare,
@@ -25,6 +26,14 @@ import {
 } from './order-mapper';
 
 type PendingOrder = { input: string; key: string; data: unknown };
+
+interface RawOrderHistoryItem {
+  from_status?: string | null;
+  to_status: string;
+  actor_type?: string | null;
+  reason?: string | null;
+  created_at: string;
+}
 
 interface RawChatMessage {
   id: string | number;
@@ -439,10 +448,44 @@ export const ordersApi = {
           claim_type: input.type,
           description: input.description,
           claimed_amount: input.claimedAmount ?? null,
-          photo_upload_ids: [],
+          photo_upload_ids: input.photoUploadIds ?? [],
         },
       }),
     ),
+
+  /** Uploads one claim photo and returns its upload id, for `fileGoodsClaim`. */
+  uploadClaimPhoto: async (photo: {
+    uri: string;
+    mimeType: string;
+    fileName: string;
+  }): Promise<string> => {
+    const form = new FormData();
+    // React Native's file part: the native client streams the file from `uri`.
+    form.append('file', {
+      uri: photo.uri,
+      name: photo.fileName,
+      type: photo.mimeType,
+    } as unknown as Blob);
+    form.append('kind', 'CLAIM_PHOTO');
+    const res = await request<{ upload_id: string }>({
+      method: 'POST',
+      url: '/uploads',
+      data: form,
+    });
+    return res.upload_id;
+  },
+
+  history: async (id: string, signal?: AbortSignal): Promise<OrderHistoryEvent[]> => {
+    const res = await request<RawOrderHistoryItem[]>({ url: `/orders/${id}/history`, signal });
+    return (Array.isArray(res) ? res : [])
+      .filter((item) => typeof item?.to_status === 'string' && item.to_status)
+      .map((item) => ({
+        toStatus: item.to_status,
+        actorType: item.actor_type ?? 'SYSTEM',
+        reason: item.reason?.trim() || null,
+        createdAt: item.created_at,
+      }));
+  },
 
   getSharedTracking: async (token: string, signal?: AbortSignal): Promise<SharedTracking> =>
     mapFastApiSharedTracking(

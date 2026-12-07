@@ -53,6 +53,8 @@ interface RawPricingQuote {
   is_priority?: boolean;
   priority_amount?: number | string | null;
   components?: RawQuoteComponent[];
+  booking_notes?: unknown;
+  restricted_items?: unknown;
 }
 
 interface QuoteWithRejection extends RawPricingQuote {
@@ -144,6 +146,8 @@ function mapRideQuoteOption(
     etaMinutes: etaByType.get(String(vtype.id)) ?? null,
     tripMinutes: tripMinutes(res),
     isRecommended: vtype.is_recommended === true,
+    bookingNotes: toTextList(res.booking_notes),
+    restrictedItems: toTextList(res.restricted_items),
     ...quoteAmounts(res, couponCode, res.couponRejection),
     priority: {
       available: Boolean(res.priority_available),

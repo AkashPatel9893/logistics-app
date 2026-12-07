@@ -67,6 +67,7 @@ function RootNavigator() {
     >
       <Stack.Screen name="(auth)" options={{ animation: transitions.fade }} />
       <Stack.Screen name="(tabs)" options={{ animation: transitions.fade }} />
+      <Stack.Screen name="location-select" />
       <Stack.Screen name="select-location-map" options={{ animation: transitions.push }} />
       <Stack.Screen name="add-stops" options={{ animation: transitions.map }} />
       <Stack.Screen name="trip-confirmation" />
@@ -76,6 +77,12 @@ function RootNavigator() {
       <Stack.Screen name="order-tracking" options={{ animation: transitions.tracking }} />
       <Stack.Screen name="order-chat" />
       <Stack.Screen name="wallet" />
+      <Stack.Screen name="add-money" options={{ animation: transitions.modal }} />
+      <Stack.Screen name="checkout" options={{ animation: transitions.modal }} />
+      <Stack.Screen
+        name="payment-status"
+        options={{ animation: transitions.fade, gestureEnabled: false }}
+      />
       <Stack.Screen name="support" />
       <Stack.Screen name="support-ticket" />
       <Stack.Screen name="edit-profile" />

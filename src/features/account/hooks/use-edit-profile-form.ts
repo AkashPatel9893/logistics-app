@@ -13,7 +13,9 @@ export function useEditProfileForm() {
   const [draftName, setDraftName] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string>();
 
-  const name = draftName ?? currentUser?.name ?? user?.name ?? '';
+  const savedName = currentUser?.name ?? user?.name ?? '';
+  const name = draftName ?? savedName;
+  const isNameChanged = name.trim() !== savedName.trim();
   const phone = currentUser?.phone ?? user?.phone ?? '';
 
   const handleNameChange = (value: string) => {
@@ -37,6 +39,7 @@ export function useEditProfileForm() {
     name,
     phone,
     nameError,
+    isNameChanged,
     isSaving: updateName.isPending,
     handleNameChange,
     handleSave,

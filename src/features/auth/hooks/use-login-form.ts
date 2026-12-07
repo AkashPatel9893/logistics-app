@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { getErrorMessage } from '@/utils/error';
 import { useRouter } from '@/services/navigation';
-import { STORAGE_KEYS, useStorageString } from '@/services/storage';
+import { STORAGE_KEYS, useStorageBoolean, useStorageString } from '@/services/storage';
 import { useSendOtp } from '@/features/auth/api/use-auth-queries';
 
 import { phoneLoginSchema } from '../schema';
@@ -13,6 +13,8 @@ export function useLoginForm() {
   const [cachedPhone, setCachedPhone] = useStorageString(STORAGE_KEYS.CACHED_PHONE);
   const [phone, setPhone] = useState(() => cachedPhone ?? '');
   const [validationError, setValidationError] = useState<string | null>(null);
+  // Remembered so onboarding can send the backend's 18+ confirmation (the terms' first point).
+  const [termsAgreed = false, setTermsAgreed] = useStorageBoolean(STORAGE_KEYS.TERMS_AGREED);
 
   const sendOtp = useSendOtp();
   const isPhoneValid = phoneLoginSchema.safeParse({ phone }).success;
@@ -34,7 +36,7 @@ export function useLoginForm() {
   };
 
   const handleContinue = () => {
-    if (sendOtp.isPending) return;
+    if (sendOtp.isPending || !termsAgreed) return;
     const parsed = phoneLoginSchema.safeParse({ phone });
     if (!parsed.success) {
       setValidationError(parsed.error.issues[0]?.message ?? 'Enter a valid 10-digit mobile number');
@@ -61,6 +63,8 @@ export function useLoginForm() {
     isLoading: sendOtp.isPending,
     validationError: validationError ?? formatError,
     isPhoneValid,
+    termsAgreed,
+    toggleTermsAgreed: () => setTermsAgreed(!termsAgreed),
     handlePhoneChange,
     handleContinue,
   };

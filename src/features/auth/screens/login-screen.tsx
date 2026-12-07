@@ -7,11 +7,14 @@ import {
   FocusAwareStatusBar,
 } from '@/components/layout';
 import { AppText, AppView, TextField } from '@/components/ui';
+import { haptics } from '@/services/native/haptics';
 import { useRouter } from '@/services/navigation';
+import { openWebsitePage } from '@/services/navigation/website';
 import { enterFromBelow } from '@/theme/motion';
 
 import { AuthStepFooter } from '../components/auth-step-footer';
 import { LoginHero } from '../components/login-hero';
+import { TermsAgreementCheckbox } from '../components/terms-agreement-checkbox';
 import { useLoginForm } from '../hooks/use-login-form';
 
 export function LoginScreen() {
@@ -84,14 +87,30 @@ export function LoginScreen() {
           </AnimatedView>
         </AppScrollView>
 
-        <AuthStepFooter
-          onBack={handleBackToWelcome}
-          backAccessibilityLabel="Back to introduction"
-          nextLabel="Next"
-          onNext={form.handleContinue}
-          nextDisabled={!form.isPhoneValid}
-          loading={form.isLoading}
-        />
+        {/* The terms as a bottom section, not a screen of their own: tick, then Agree & Continue. */}
+        <AppView className="border-t border-divider bg-surface pt-4">
+          <TermsAgreementCheckbox
+            className="px-6"
+            checked={form.termsAgreed}
+            onToggle={() => {
+              haptics.tap();
+              form.toggleTermsAgreed();
+            }}
+            onOpenTerms={() => {
+              // The website's Terms page; the app's own summary when no website is set.
+              if (!openWebsitePage('terms'))
+                router.push({ pathname: '/legal', params: { doc: 'terms' } });
+            }}
+          />
+          <AuthStepFooter
+            onBack={handleBackToWelcome}
+            backAccessibilityLabel="Back to introduction"
+            nextLabel="Agree & Continue"
+            onNext={form.handleContinue}
+            nextDisabled={!form.isPhoneValid || !form.termsAgreed}
+            loading={form.isLoading}
+          />
+        </AppView>
       </AppKeyboardAvoidingView>
     </AppView>
   );

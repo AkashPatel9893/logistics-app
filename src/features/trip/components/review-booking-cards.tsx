@@ -271,16 +271,21 @@ export function ReviewGoodsCard({
   );
 }
 
-/** The booking rules as a quiet list under their heading, no card. */
+/** "Read before Booking": the booking rules as a dotted list in a card with its heading inside. */
 export function ReviewRulesCard({ rules }: { rules: readonly string[] }) {
   return (
-    <AppView className="gap-2 px-1">
-      {rules.map((rule) => (
-        <AppView key={rule} row className="items-start">
-          <AppView className="mr-2.5 mt-[7px] size-1 rounded-full bg-subtle" />
-          <AppText className="flex-1 text-[14px] leading-[19px] text-muted">{rule}</AppText>
-        </AppView>
-      ))}
+    <AppView className={cn(CARD, 'px-4 pb-4 pt-3.5')}>
+      <AppText accessibilityRole="header" className="mb-3 text-[16px] font-bold text-foreground">
+        Read before Booking
+      </AppText>
+      <AppView className="gap-2">
+        {rules.map((rule) => (
+          <AppView key={rule} row className="items-start">
+            <AppView className="mr-2.5 mt-[7px] size-1 rounded-full bg-subtle" />
+            <AppText className="flex-1 text-[13px] leading-[18px] text-muted">{rule}</AppText>
+          </AppView>
+        ))}
+      </AppView>
     </AppView>
   );
 }

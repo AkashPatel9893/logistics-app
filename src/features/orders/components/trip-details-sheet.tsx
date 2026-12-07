@@ -1,3 +1,4 @@
+import { chosenMethodLabel } from '../order-stage-labels';
 import type { ReactNode } from 'react';
 
 import { AppSpinner } from '@/components/feedback';
@@ -123,11 +124,7 @@ export function TripDetailsSheet({
 }: TripDetailsSheetProps) {
   const rawMethod = order.payment.methodLabel.trim();
   const method =
-    rawMethod && rawMethod !== '—'
-      ? rawMethod
-      : order.payment.chosenMethod === 'UPI'
-        ? 'UPI'
-        : 'Cash';
+    rawMethod && rawMethod !== '—' ? rawMethod : chosenMethodLabel(order.payment.chosenMethod);
   const timing =
     order.payment.timing === 'on-pickup'
       ? 'pay at pickup'

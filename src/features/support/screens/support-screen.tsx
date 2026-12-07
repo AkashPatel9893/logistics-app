@@ -41,7 +41,7 @@ function SectionHeader({
 }
 
 /**
- * Help: a close button with a "Messages" pill (jumps to your requests), a large title, then
+ * Help: a close button with a "Messages" pill (jumps to your requests, shown once there are any), a large title, then
  * "Select a trip" (the latest three, or the trip it was opened from; tapping one reports an issue
  * with it), your requests, and two-up tiles to reach us or open the help centre.
  */
@@ -74,15 +74,18 @@ export function SupportScreen() {
       <FocusAwareStatusBar />
       <AppView row className="h-14 items-center justify-between px-2">
         <CloseButton onPress={() => goBack(router)} />
-        <AppPressable
-          onPress={() => scrollRef.current?.scrollTo({ y: requestsY.current, animated: true })}
-          accessibilityRole="button"
-          accessibilityLabel={`Messages${openTickets ? `, ${openTickets} requests` : ''}`}
-          className="mr-2 flex-row items-center gap-2 rounded-full bg-surface-muted px-4 py-2.5"
-        >
-          <Icon name="envelope.fill" size={16} tone="foreground" />
-          <AppText className="text-[16px] font-medium text-foreground">Messages</AppText>
-        </AppPressable>
+        {/* Jumps to your requests; with none there is nothing to jump to. */}
+        {openTickets > 0 ? (
+          <AppPressable
+            onPress={() => scrollRef.current?.scrollTo({ y: requestsY.current, animated: true })}
+            accessibilityRole="button"
+            accessibilityLabel={`Messages, ${openTickets} request${openTickets > 1 ? 's' : ''}`}
+            className="mr-2 flex-row items-center gap-2 rounded-full bg-surface-muted px-4 py-2.5"
+          >
+            <Icon name="envelope.fill" size={16} tone="foreground" />
+            <AppText className="text-[16px] font-medium text-foreground">Messages</AppText>
+          </AppPressable>
+        ) : null}
       </AppView>
 
       <AppScrollView

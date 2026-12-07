@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { getErrorMessage } from '@/utils/error';
 import { Alert } from '@/services/native/native';
 import { useRouter } from '@/services/navigation';
+import { STORAGE_KEYS, useStorageBoolean } from '@/services/storage';
 import { useUpdateProfile } from '@/features/auth/api/use-auth-queries';
 import { logOut, useAuthStore } from '@/store';
 
@@ -17,7 +18,9 @@ export function useOnboardingForm() {
   const [name, setName] = useState(user?.name ?? '');
   const phone = (user?.phone ?? '').replace(/\D/g, '').slice(-10);
   const [validationErrors, setValidationErrors] = useState<FieldErrors>({});
-  const [isAdultConfirmed, setIsAdultConfirmed] = useState(false);
+  // Ticked on the phone screen ("I agree to Ryno's Terms & Conditions", 18+ is their first point).
+  const [termsAgreed = false, setTermsAgreed] = useStorageBoolean(STORAGE_KEYS.TERMS_AGREED);
+  const isAdultConfirmed = termsAgreed;
 
   const updateProfile = useUpdateProfile();
 
@@ -66,7 +69,7 @@ export function useOnboardingForm() {
     phone,
     isLoading: updateProfile.isPending,
     isAdultConfirmed,
-    toggleAdultConfirmed: () => setIsAdultConfirmed((v) => !v),
+    toggleAdultConfirmed: () => setTermsAgreed(!termsAgreed),
     isFormValid: name.trim().length >= 2 && phone.trim().length >= 10 && isAdultConfirmed,
     validationErrors,
     handleNameChange,

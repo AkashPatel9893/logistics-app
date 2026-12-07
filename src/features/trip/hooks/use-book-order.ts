@@ -149,6 +149,10 @@ export function useBookOrder({
         useTripStore.getState().setCouponCode(null);
         router.dismissAll();
         router.push({ pathname: '/order-tracking', params: { orderId: order.id } });
+        // Pay now: Checkout opens over tracking, so closing it leaves "Pay to confirm" there.
+        if (paymentMethod === 'ONLINE' && order.payment.dueOnline) {
+          router.push({ pathname: '/checkout', params: { for: 'order', orderId: order.id } });
+        }
       },
       onError: (error) =>
         Alert.alert(

@@ -22,7 +22,7 @@ interface LegalSection {
 const TERMS_SECTIONS: readonly LegalSection[] = [
   {
     heading: '1. Eligibility & Account',
-    body: 'You must be at least 18 years old to create a Ryno account and book deliveries. You are responsible for keeping your mobile number and account details accurate and secure.',
+    body: 'You must be 18 years or older to use Ryno. You are responsible for keeping your mobile number and account details accurate and secure.',
   },
   {
     heading: '2. Booking & Upfront Fares',
@@ -72,7 +72,7 @@ export function LegalScreen() {
   const [activeDoc, setActiveDoc] = useState<LegalDoc>(initialDoc);
 
   const sections = activeDoc === 'privacy' ? PRIVACY_SECTIONS : TERMS_SECTIONS;
-  const title = activeDoc === 'privacy' ? 'Privacy Policy' : 'Terms of Service';
+  const title = activeDoc === 'privacy' ? 'Privacy Policy' : 'Terms & Conditions';
 
   return (
     <AppView className="flex-1 bg-background">
@@ -83,7 +83,7 @@ export function LegalScreen() {
         <AppView row className="rounded-full bg-surface-muted p-1">
           {(
             [
-              { id: 'terms', label: 'Terms of Service' },
+              { id: 'terms', label: 'Terms & Conditions' },
               { id: 'privacy', label: 'Privacy Policy' },
             ] as const
           ).map((tab) => {

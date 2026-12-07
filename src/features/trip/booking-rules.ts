@@ -1,8 +1,9 @@
 export const DEFAULT_BOOKING_RULES: readonly string[] = [
-  "Fare doesn't include labour charges for loading and unloading.",
-  'Fare may change if the route, stops or locations change.',
-  'Parking charges are paid by the customer.',
-  "We don't allow overloading beyond the vehicle's capacity.",
+  'Fare includes free time for loading and unloading; extra time is charged per minute.',
+  'Fare may change if the route or location changes.',
+  'Parking charges are to be paid by the customer.',
+  'Fare includes toll and permit charges, if any.',
+  "We don't allow overloading.",
 ];
 
 export const DEFAULT_RESTRICTED_ITEMS: readonly string[] = [

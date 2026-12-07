@@ -68,6 +68,10 @@ export interface RideQuoteOption {
   etaMinutes: number | null;
   tripMinutes: number | null;
   isRecommended: boolean;
+  /** "Read before booking" notes priced from this quote's fare card; undefined = use the app's own. */
+  bookingNotes?: string[];
+  /** Items this vehicle can't carry; undefined = use the app's own list. */
+  restrictedItems?: string[];
   fare: number;
   coupon: CouponCheck | null;
 }
@@ -192,7 +196,11 @@ export interface Order {
     methodLabel: string;
     timing: PaymentTiming | null;
     status: string | null;
-    chosenMethod: 'CASH' | 'UPI';
+    chosenMethod: 'CASH' | 'UPI' | 'ONLINE';
+    /** The fare can be paid online now: before dispatch (prepaid) or once delivered. */
+    dueOnline: boolean;
+    /** Prepaid and not paid yet: no driver is searched for until it is. */
+    prepaymentDue: boolean;
   };
   etaMinutes: number | null;
   driverAssignAt: string | null;
@@ -234,6 +242,18 @@ export interface GoodsClaimInput {
   type: 'DAMAGED' | 'LOST';
   description: string;
   claimedAmount?: number;
+  /** From `POST /uploads` (kind CLAIM_PHOTO), at most 5. */
+  photoUploadIds?: string[];
+}
+
+/** One step in an order's status history (`GET /orders/{id}/history`), oldest first. */
+export interface OrderHistoryEvent {
+  /** Raw backend status, e.g. DRIVER_ASSIGNED. */
+  toStatus: string;
+  /** CUSTOMER, DRIVER, ADMIN or SYSTEM. */
+  actorType: string;
+  reason: string | null;
+  createdAt: string;
 }
 
 export interface CreateOrderInput {
@@ -245,7 +265,7 @@ export interface CreateOrderInput {
   priority?: boolean;
   couponCode: string | null;
   goods?: { category: string; description: string } | null;
-  paymentMethod?: 'CASH' | 'UPI';
+  paymentMethod?: 'CASH' | 'UPI' | 'ONLINE';
 }
 
 export interface DriverLocation {

@@ -147,6 +147,19 @@ export function useGoodsClaim(orderId: string, enabled: boolean) {
   });
 }
 
+/** The order's status steps, oldest first. */
+export function useOrderStatusHistory(orderId: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.orderHistory(orderId),
+    queryFn: ({ signal }) => ordersApi.history(orderId, signal),
+    enabled,
+  });
+}
+
+export function useUploadClaimPhoto() {
+  return useMutation({ mutationFn: ordersApi.uploadClaimPhoto });
+}
+
 export function useFileGoodsClaim() {
   const queryClient = useQueryClient();
   return useMutation({

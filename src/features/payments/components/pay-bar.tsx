@@ -1,0 +1,42 @@
+import { AppText, AppView, Button, Icon } from '@/components/ui';
+import { formatFare } from '@/utils/format';
+
+/** The sticky bottom of Checkout: the total only (never a breakdown) and the black Pay button. */
+export function PayBar({
+  amount,
+  disabled,
+  loading,
+  error,
+  onPay,
+}: {
+  amount: number;
+  disabled: boolean;
+  loading: boolean;
+  error: string | null;
+  onPay: () => void;
+}) {
+  return (
+    <AppView className="border-t border-divider bg-background px-5 pb-safe-offset-3 pt-3">
+      {error ? (
+        <AppView row className="mb-3 items-start rounded-2xl bg-danger-soft p-3">
+          <Icon name="circle-alert" size={18} tone="danger" />
+          <AppText className="ml-2 flex-1 text-[14px] leading-[19px] text-foreground">
+            {error}
+          </AppText>
+        </AppView>
+      ) : null}
+      <Button
+        label={`Pay ${formatFare(amount)}`}
+        variant="brand"
+        size="lg"
+        loading={loading}
+        disabled={disabled || loading}
+        onPress={onPay}
+      />
+      <AppView row className="mt-3 items-center justify-center">
+        <Icon name="lock" size={13} tone="muted" />
+        <AppText className="ml-1.5 text-[12px] text-muted">Secured by Easebuzz</AppText>
+      </AppView>
+    </AppView>
+  );
+}

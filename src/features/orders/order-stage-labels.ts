@@ -87,3 +87,8 @@ export const TRACKING_STEPS: { id: OrderStatus; label: string }[] = [
   { id: 'pickup_complete', label: 'Pickup complete' },
   { id: 'delivered', label: 'Delivered' },
 ];
+
+/** How the customer chose to pay at booking, for receipts and trip details. */
+export function chosenMethodLabel(method: 'CASH' | 'UPI' | 'ONLINE'): string {
+  return method === 'UPI' ? 'UPI' : method === 'ONLINE' ? 'Paid online' : 'Cash';
+}

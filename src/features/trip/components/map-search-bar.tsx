@@ -44,6 +44,8 @@ export interface MapSearchBarProps {
   placeholder?: string;
   inputRef?: RefObject<AppTextInputInstance | null>;
   onRequestFocus?: () => void;
+  /** Hide the results list (the query is kept), e.g. while the details sheet is open over it. */
+  hideResults?: boolean;
 }
 
 /** A plain cross (the icon font only has the circled one). */
@@ -112,6 +114,7 @@ export function MapSearchBar({
   placeholder = 'Search a place',
   inputRef,
   onRequestFocus,
+  hideResults = false,
 }: MapSearchBarProps) {
   const [isFocused, setIsFocused] = useState(false);
   const ownInputRef = useRef<AppTextInputInstance>(null);
@@ -285,7 +288,7 @@ export function MapSearchBar({
         </AnimatedView>
       ) : null}
 
-      {isOpen && (results.length > 0 || showEmpty) ? (
+      {!hideResults && isOpen && (results.length > 0 || showEmpty) ? (
         <AnimatedView
           entering={FadeIn.duration(DURATION.small)}
           exiting={FadeOut.duration(DURATION.small)}

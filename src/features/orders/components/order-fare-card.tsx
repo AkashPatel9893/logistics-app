@@ -1,3 +1,4 @@
+import { chosenMethodLabel } from '../order-stage-labels';
 import { AppText, AppView, Card } from '@/components/ui';
 import type { Order } from '@/types/api-models';
 import { formatFare } from '@/utils/format';
@@ -6,9 +7,7 @@ function getPaymentLabel(order: Order): string {
   const method =
     order.payment.methodLabel !== '—'
       ? order.payment.methodLabel
-      : order.payment.chosenMethod === 'UPI'
-        ? 'UPI'
-        : 'Cash';
+      : chosenMethodLabel(order.payment.chosenMethod);
   return [
     method,
     order.payment.timing === 'on-pickup'

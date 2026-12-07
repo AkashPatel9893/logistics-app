@@ -135,21 +135,33 @@ export function parseMapPickerParams(raw: RawSearchParams): MapPickerMode {
   return { mode: 'pin', stopIndex };
 }
 
+export interface LocationSearchOptions {
+  kind: 'pickup' | 'drop';
+  stopIndex?: number;
+  returnTo?: 'home' | 'add-stops';
+}
+
 /**
- * Opens the map page with the address list sheet (search, saved places, "set on map").
- * Replaces the old separate location-select screen.
+ * Opens the address list as its own page (`/location-select`: search, saved places, "Set
+ * location on map"). Picking a place opens the map page for the pin and details.
  */
-export function locationSearchHref(
-  options: {
-    kind?: 'pickup' | 'drop';
-    stopIndex?: number;
-    returnTo?: 'home' | 'add-stops';
-  } = {},
-): Href {
-  return mapPickerHref({
-    mode: 'search',
-    kind: options.kind ?? 'drop',
-    stopIndex: options.stopIndex,
-    returnTo: options.returnTo,
-  });
+export function locationSearchHref(options: Partial<LocationSearchOptions> = {}): Href {
+  return {
+    pathname: '/location-select',
+    params: {
+      ...(options.kind === 'pickup' ? { kind: 'pickup' } : {}),
+      ...(options.stopIndex !== undefined ? { stopIndex: String(options.stopIndex) } : {}),
+      ...(options.returnTo ? { returnTo: options.returnTo } : {}),
+    },
+  };
+}
+
+export function parseLocationSearchParams(raw: RawSearchParams): LocationSearchOptions {
+  const params = toMapPickerParams(raw);
+  return {
+    kind: params.kind === 'pickup' ? 'pickup' : 'drop',
+    stopIndex: params.stopIndex !== undefined ? Number(params.stopIndex) : undefined,
+    returnTo:
+      params.returnTo === 'home' || params.returnTo === 'add-stops' ? params.returnTo : undefined,
+  };
 }
