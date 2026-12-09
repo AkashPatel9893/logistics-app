@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { getErrorMessage } from '@/utils/error';
+import { ApiError, getErrorMessage } from '@/utils/error';
 import type { Order } from '@/types/api-models';
 import { Alert, openExternalUrl, shareText } from '@/services/native/native';
 import {
@@ -46,11 +46,18 @@ export function useOrderTrackingActions(
       { id: order.id, rating },
       {
         onSuccess: () => setUserRating(rating),
-        onError: () =>
+        onError: (error) => {
+          // The order response doesn't say whether it was rated, so a second visit can try again.
+          if (error instanceof ApiError && error.code === 'ALREADY_RATED') {
+            setUserRating(rating);
+            Alert.alert('Already rated', 'You rated this trip earlier. Thank you!');
+            return;
+          }
           Alert.alert(
             'Rating not saved',
             'We could not save your rating right now. Please try again later.',
-          ),
+          );
+        },
       },
     );
   };

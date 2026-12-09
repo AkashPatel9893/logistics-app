@@ -133,6 +133,9 @@ export function OrderDetails({
               order.pricing.distanceKm != null ? `${order.pricing.distanceKm} km trip` : undefined
             }
           />
+          {order.goodsLabel ? (
+            <InfoRow icon="shippingbox.fill" title={order.goodsLabel} subtitle="What you sent" />
+          ) : null}
           {isDelivered ? (
             <AppView className="border-t border-divider pt-3">
               <AppText className="ml-12 text-[16px] font-semibold text-foreground">
@@ -145,9 +148,7 @@ export function OrderDetails({
                 onRate={onRate}
               />
             </AppView>
-          ) : (
-            <InfoRow icon="star" title="No rating" />
-          )}
+          ) : null}
         </AppView>
 
         <AnimatedView entering={enterFromBelow(1)} className="mt-6">

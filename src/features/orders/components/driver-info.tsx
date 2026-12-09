@@ -3,7 +3,11 @@ import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
 import type { Driver } from '@/types/api-models';
 
 export interface DriverInfoProps {
-  driver: Pick<Driver, 'name' | 'rating' | 'vehicleLabel' | 'vehiclePlate'> | null;
+  driver:
+    | (Pick<Driver, 'name' | 'rating' | 'vehicleLabel' | 'vehiclePlate'> & {
+        photoUrl?: string | null;
+      })
+    | null;
   searching?: boolean;
   onCall?: () => void;
   onChat?: () => void;
@@ -32,7 +36,7 @@ export function DriverInfo({ driver, onCall, onChat, searching = false }: Driver
 
   return (
     <AppView row className="mt-4 rounded-2xl bg-surface-muted p-3">
-      <Avatar name={driver.name || 'Driver'} size="md" />
+      <Avatar name={driver.name || 'Driver'} source={driver.photoUrl ?? undefined} size="md" />
       <AppView className="ml-3 flex-1">
         <AppView row className="gap-1.5">
           <AppText numberOfLines={1} className="shrink text-[16px] font-bold text-foreground">
@@ -42,7 +46,7 @@ export function DriverInfo({ driver, onCall, onChat, searching = false }: Driver
             <>
               <Icon name="star.fill" size={12} tone="brand" />
               <AppText className="text-[14px] font-semibold text-foreground-secondary">
-                {driver.rating}
+                {driver.rating.toFixed(1)}
               </AppText>
             </>
           ) : null}

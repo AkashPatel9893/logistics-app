@@ -4,7 +4,7 @@ import { useNow } from '@/hooks/use-now';
 import { type Order } from '@/types/api-models';
 import { DURATION, FadeIn } from '@/theme/motion';
 
-import { useRebook } from '../hooks/use-rebook';
+import { canRebook, useRebook } from '../hooks/use-rebook';
 import { type LiveEta } from '../tracking-geometry';
 import { liveEtaCopy, ORDER_STAGE_HEADLINE } from '../order-stage-labels';
 import { PayOnlineCard } from './pay-online-card';
@@ -12,7 +12,7 @@ import { ShareTrackingCard } from './share-tracking-card';
 import { StopProgressList } from './stop-progress-list';
 import { TipCard } from './tip-card';
 import { DriverCard, PinCard, TripSummaryCard } from './tracking-cards';
-import { TrackingProgressBar } from './tracking-timeline';
+import { SearchProgressBar, TrackingProgressBar } from './tracking-timeline';
 import { WaitingBar } from './waiting-bar';
 
 const CHAT_STATUSES = new Set<Order['status']>([
@@ -43,9 +43,6 @@ interface TrackingSheetContentProps {
   onChat: () => void;
   onOpenDetails: () => void;
   onShare: (stopId?: string, code?: string) => void;
-  /** Set while the order can be cancelled with no driver yet: shows "Cancel trip" in the sheet. */
-  onCancel?: () => void;
-  isCancelling?: boolean;
   /** Set when online payment is on: opens Checkout for this order. */
   onPayOnline?: () => void;
 }
@@ -54,8 +51,9 @@ interface TrackingSheetContentProps {
  * The live trip sheet: a centred headline ("Pickup in 3 min"), the PIN in a brand card, the
  * extra-for-a-faster-pickup card while searching, the trip card and the driver card (both with
  * "···" for Trip details, which holds the payment, share, help and cancel), then the receiver's
- * code or the stops. While no driver is assigned (searching, or no driver found) "Cancel trip"
- * also sits right under the headline, so it is never hidden behind "···".
+ * code or the stops. While searching it reads only "Looking for drivers", also after the first
+ * round finds nobody: the backend keeps re-offering the trip until the search window ends, then
+ * cancels it. Cancelling is in "···" (Trip details).
  */
 export function TrackingSheetContent({
   order,
@@ -69,14 +67,12 @@ export function TrackingSheetContent({
   onChat,
   onOpenDetails,
   onShare,
-  onCancel,
-  isCancelling = false,
   onPayOnline,
 }: TrackingSheetContentProps) {
   const { status } = order;
   const isSearching = status === 'searching';
   const { rebook, rebookingId } = useRebook();
-  const canSearchAgain = order.noDriverFound && order.stops.length <= 1;
+  const isAutoCancelled = status === 'cancelled' && order.cancelReasonCode === 'NO_DRIVER_FOUND';
   const canChat = Boolean(order.driver) && CHAT_STATUSES.has(status);
   const etaCopy = liveEta ? liveEtaCopy(status, liveEta, order.stops.length > 1) : null;
   const pin = activePickupPin(order);
@@ -85,17 +81,17 @@ export function TrackingSheetContent({
   const prepaymentDue = order.payment.prepaymentDue;
   const headline = prepaymentDue
     ? 'Waiting for payment'
-    : order.noDriverFound
+    : isAutoCancelled
       ? 'No driver found'
       : isSearching
-        ? 'Trip requested'
+        ? 'Looking for drivers'
         : (etaCopy?.headline ?? ORDER_STAGE_HEADLINE[status]);
   const detail = prepaymentDue
     ? `Booking #${order.number}`
-    : order.noDriverFound
-      ? 'All nearby drivers are busy. You have not been charged.'
+    : isAutoCancelled
+      ? 'Nobody accepted in time, so we cancelled this trip. You have not been charged.'
       : isSearching
-        ? 'Finding drivers nearby'
+        ? null
         : status === 'heading_to_pickup' && driverName
           ? `${driverName} is on the way to meet you`
           : (etaCopy?.detail ?? `Booking #${order.number}`);
@@ -126,33 +122,24 @@ export function TrackingSheetContent({
         >
           {headline}
         </AppText>
-        <AppText className="mt-1 text-center text-[16px] text-muted">{detail}</AppText>
+        {detail ? (
+          <AppText className="mt-1 text-center text-[16px] text-muted">{detail}</AppText>
+        ) : null}
       </AnimatedView>
 
-      {canSearchAgain ? (
+      {isAutoCancelled && canRebook(order) ? (
         <Button
-          label="Search again"
-          variant="brand"
+          label="Book again"
+          variant="secondary"
           className="mt-4 h-12 rounded-2xl"
           loading={rebookingId === order.id}
           onPress={() => void rebook(order)}
         />
+      ) : isSearching && !prepaymentDue && order.requestedAt && order.searchExpiresAt ? (
+        <SearchProgressBar startedAt={order.requestedAt} endsAt={order.searchExpiresAt} />
       ) : (
         <TrackingProgressBar stage={status} />
       )}
-
-      {onCancel ? (
-        <Button
-          label="Cancel trip"
-          variant="secondary"
-          size="md"
-          className="mt-3"
-          textClassName="text-danger"
-          loading={isCancelling}
-          accessibilityHint="Asks why, then confirms before cancelling"
-          onPress={onCancel}
-        />
-      ) : null}
 
       {(status === 'arrived_at_pickup' || status === 'arrived_at_drop') &&
       order.activeWaiting?.freeWaitingUntil ? (
@@ -175,7 +162,7 @@ export function TrackingSheetContent({
 
       <TripSummaryCard order={order} onOpenDetails={onOpenDetails} />
 
-      {isSearching && !order.noDriverFound && !prepaymentDue ? <TipCard order={order} /> : null}
+      {isSearching && !prepaymentDue ? <TipCard order={order} /> : null}
 
       {order.driver || !isSearching ? (
         <DriverCard

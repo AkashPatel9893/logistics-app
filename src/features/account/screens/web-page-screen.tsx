@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { AppSpinner } from '@/components/feedback';
 import { FocusAwareStatusBar } from '@/components/layout';
-import { AppWebView, isWebViewAvailable } from '@/components/media';
+import { AppWebView, isWebViewAvailable, type AppWebViewInstance } from '@/components/media';
 import { AppText, AppView, Button, CloseButton } from '@/components/ui';
 import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
 import { openInAppBrowser } from '@/services/navigation/browser';
 import { WEBSITE_PAGE_TITLES, isWebsitePage, websiteUrl } from '@/services/navigation/website';
-import { openExternalUrl } from '@/services/native/native';
+import { BackHandler, openExternalUrl } from '@/services/native/native';
 
 function hostOf(url: string): string | null {
   const match = /^https?:\/\/([^/?#]+)/i.exec(url);
@@ -32,6 +32,18 @@ export function WebPageScreen() {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const canEmbed = isWebViewAvailable();
+  const webViewRef = useRef<AppWebViewInstance>(null);
+  // After a link inside the page, Android back steps back through the page first, then closes.
+  const [canGoBackInPage, setCanGoBackInPage] = useState(false);
+
+  useEffect(() => {
+    if (!canGoBackInPage || failed) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      webViewRef.current?.goBack();
+      return true;
+    });
+    return () => sub.remove();
+  }, [canGoBackInPage, failed]);
 
   useEffect(() => {
     if (!url) {
@@ -45,7 +57,7 @@ export function WebPageScreen() {
   }, [canEmbed, router, url]);
 
   return (
-    <AppView className="flex-1 bg-background pt-safe">
+    <AppView className="flex-1 bg-background pb-safe pt-safe">
       <FocusAwareStatusBar />
       <AppView row className="h-14 items-center px-2">
         <CloseButton onPress={() => goBack(router)} />
@@ -82,6 +94,7 @@ export function WebPageScreen() {
               onPress={() => {
                 setFailed(false);
                 setProgress(0);
+                setCanGoBackInPage(false);
                 setAttempt((n) => n + 1);
               }}
             />
@@ -95,6 +108,7 @@ export function WebPageScreen() {
         ) : (
           <AppWebView
             key={attempt}
+            ref={webViewRef}
             source={{ uri: url }}
             style={{ flex: 1 }}
             startInLoadingState
@@ -104,6 +118,7 @@ export function WebPageScreen() {
               </AppView>
             )}
             onLoadProgress={({ nativeEvent }) => setProgress(nativeEvent.progress)}
+            onNavigationStateChange={(state) => setCanGoBackInPage(state.canGoBack)}
             onError={() => setFailed(true)}
             onHttpError={({ nativeEvent }) => {
               if (nativeEvent.statusCode >= 500) setFailed(true);

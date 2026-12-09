@@ -39,13 +39,13 @@ export interface OrderHistoryRowProps {
   pressHint?: string;
 }
 
-/** "Finding driver", or "No driver found" once the search has run out. */
+/** "Finding driver" also while Ryno keeps re-offering a trip nobody took yet. */
 function statusLabel(order: Order): string {
-  return order.noDriverFound ? 'No driver found' : ORDER_STAGE_LABEL[order.status];
+  return ORDER_STAGE_LABEL[order.status];
 }
 
 function StatusPill({ order }: { order: Order }) {
-  const style = STATUS_PILL[order.noDriverFound ? 'danger' : statusTone(order.status)];
+  const style = STATUS_PILL[statusTone(order.status)];
   return (
     <AppView className={cn('rounded-full px-2.5 py-1', style.box)}>
       <AppText className={cn('text-[12px] font-semibold', style.text)}>

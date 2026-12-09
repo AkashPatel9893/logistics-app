@@ -6,6 +6,7 @@ import { LegacyLocation, type LocationGeocodedAddress } from '@/services/locatio
 import { storage } from '@/services/storage';
 
 import { ApiError } from '@/utils/error';
+import { formatFare } from '@/utils/format';
 import { catalogApi } from '@/services/api/catalog';
 import { request, refreshSessionToken } from '@/services/api/client';
 import type {
@@ -137,6 +138,42 @@ const STALE_QUOTE_CODES = new Set(['QUOTE_EXPIRED', 'QUOTE_NOT_FOUND', 'QUOTE_RO
 
 let creatingOrder = false;
 
+/** An earlier booking with no order on the server after this long never went through. */
+const PENDING_SETTLE_MS = 60_000;
+
+/**
+ * A different booking is waiting on an earlier attempt whose answer never came (no network, a
+ * timeout). The customer's orders say how it ended: one created since that attempt means it went
+ * through, so say so rather than book twice. None, and the attempt is over a minute old, means it
+ * never landed: forget it and go on with the new booking. The earlier request is never re-sent
+ * here, as that could book the old trip.
+ */
+async function settlePendingOrder(storageKey: string, pending: PendingOrder): Promise<void> {
+  const startedAt = Number(pending.key.split('-')[0]);
+  const res = await request<RawOrderResponse[] | RawOrdersPage>({ url: '/orders' });
+  const orders = (Array.isArray(res) ? res : (res.items ?? [])).map((o) => mapFastApiOrder(o));
+  // A few seconds of slack for the phone's clock against the server's.
+  const placed = Number.isFinite(startedAt)
+    ? orders.find((o) => o.createdAt && Date.parse(o.createdAt) >= startedAt - 5_000)
+    : undefined;
+  if (placed) {
+    storage.remove(storageKey);
+    throw new ApiError(
+      `Your earlier booking went through (#${placed.number}). Check Orders before booking again.`,
+      'unknown',
+      undefined,
+      'PREVIOUS_BOOKING_PLACED',
+    );
+  }
+  if (Number.isFinite(startedAt) && Date.now() - startedAt < PENDING_SETTLE_MS) {
+    throw new ApiError(
+      'Your last booking is still being confirmed. Try again in a minute.',
+      'unknown',
+    );
+  }
+  storage.remove(storageKey);
+}
+
 function addressLine(stop: CreateOrderInput['pickup']): string {
   const street = stop.street?.trim() || stop.label;
   const line = stop.houseNumber ? `${stop.houseNumber}, ${street}` : street;
@@ -171,16 +208,14 @@ export const ordersApi = {
       const user = getUser();
       if (!user?.id) throw new ApiError('Please sign in again before booking.', 'unknown');
       const storageKey = `pending_order:${user.id}`;
-      const inputJson = JSON.stringify({ ...input, quoteId: undefined });
+      const inputJson = JSON.stringify({ ...input, quoteId: undefined, expectedTotal: undefined });
       const saved = storage.getString(storageKey);
       const pending = saved ? (JSON.parse(saved) as PendingOrder) : null;
       if (pending) {
-        if (pending.input !== inputJson)
-          throw new ApiError(
-            'A previous booking has an unknown status. Retry that booking or contact support before placing another.',
-            'unknown',
-          );
-        return await submitPendingOrder(storageKey, pending, input);
+        // The same trip again: re-send with the same key, so the server returns it if it was placed.
+        if (pending.input === inputJson)
+          return await submitPendingOrder(storageKey, pending, input);
+        await settlePendingOrder(storageKey, pending);
       }
       const toStop = async (stopType: 'PICKUP' | 'DROP', stop: CreateOrderInput['pickup']) => {
         const who = stopType === 'PICKUP' ? 'sender' : 'receiver';
@@ -236,6 +271,15 @@ export const ordersApi = {
         });
         const chosen = quote.options.find((o) => o.vehicleId === input.vehicleId);
         if (!chosen) throw new Error('This vehicle is no longer available. Choose another.');
+        // Never book at a higher price than the customer agreed to without asking them first.
+        if (input.expectedTotal != null && chosen.breakdown.total > input.expectedTotal) {
+          throw new ApiError(
+            `The price is now ${formatFare(chosen.breakdown.total)}. Check the new fare and book again.`,
+            'unknown',
+            undefined,
+            'PRICE_CHANGED',
+          );
+        }
         return chosen.quoteId;
       };
 

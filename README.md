@@ -137,12 +137,28 @@ What was built and tested in this app. The open task list for all three apps is
 - **Business enquiries (17 November):** opens the website's business page in a web view (rebuild
   first). Set `EXPO_PUBLIC_BUSINESS_URL` to the production page before release; only the `www.`
   host serves it.
+- **Order data fixes (8 December):** the driver's rating arrives as a decimal string and is shown
+  as "4.8 (120)" with `rating_count`; the driver's `photo_url` replaces the initials when set;
+  `ALREADY_RATED` shows "Already rated" (the order response doesn't carry the customer's rating
+  yet, see `../BACKEND_TODO.md`); if a quote expired and the fresh quote costs more than the total
+  the customer saw, booking stops with "Price updated" and the fares refresh instead of booking
+  at the higher price (`expectedTotal` in `ordersApi.create`). Audit: `../qa-screens/API-DATA-AUDIT.md`.
+- **Booking that got no answer (8 December):** each booking is saved with its `Idempotency-Key`
+  until the server answers. Booking the same trip again re-sends it with the same key. Booking a
+  different trip used to stop for good with "A previous booking has an unknown status"; now
+  `settlePendingOrder` checks the customer's orders. If one was created since that attempt, it
+  says "You already have this booking (#ORD-…)" and refreshes Orders. If none was and the attempt
+  is over a minute old, it forgets it and books the new trip. Within that minute it asks the
+  customer to try again shortly. The earlier request is never re-sent for a different trip, so the
+  old trip can't be booked by accident.
 - **Website pages (8 December):** `EXPO_PUBLIC_WEBSITE_URL` (now
   `https://www.54-252-167-25.sslip.io`) is the Ryno website. Account lists Terms of use (scroll
   icon), Privacy policy (shield), Refunds & cancellations (₹ receipt) and About Ryno (info), each
   opening `/terms`, `/privacy`, `/refunds`, `/about` on a Ryno screen (`/web-page`,
   `web-page-screen.tsx`): × and the page title on top, a thin loading bar, the page below with no
-  browser address bar, and "Try again" / "Open in browser" if it fails. Links to other sites, phone
+  browser address bar (kept above Android's button bar), and "Try again" / "Open in browser" if it
+  fails. Android back steps back through the page's own links before closing. "Ship often? Go
+  business" opens the business page (`EXPO_PUBLIC_BUSINESS_URL`) on the same screen. Links to other sites, phone
   numbers and email open outside the app. The login and onboarding checkbox reads "I agree to
   Ryno's Terms & Conditions and Privacy Policy", the two links opening the same screen
   (`use-open-legal.ts`). With no website set, the rows are hidden and the links show the app's own
@@ -186,8 +202,16 @@ What was built and tested in this app. The open task list for all three apps is
   the tracking title is the trip stage ("Driver on the way"), the booking number stays in the sheet;
   the driver's plate is drawn as a number plate; the drop/pickup details sheet has a light header;
   recent addresses no longer repeat the city; place search is biased to Bengaluru when the phone's
-  location is unknown; vehicles with no driver ETA say "No drivers nearby"; `NO_DRIVER_FOUND` shows
-  "No driver found" with "Search again" instead of waiting, and can be cancelled (8 December).
+  location is unknown; vehicles with no driver ETA say "No drivers nearby"; while searching the
+  sheet shows only the headline "Looking for drivers", also for `NO_DRIVER_FOUND` (no "Search
+  again", no countdown: the backend re-offers the trip every 15 s until `search_expires_at`, 5 min,
+  then cancels it); the progress bar under it fills from `requested_at` to `search_expires_at`,
+  ticking every second; the trip card adds the drop and chips for distance, drive time
+  (`estimated_duration_seconds`), the total with payment method (no breakdown) and the goods
+  (`searching-trip-facts.tsx`); the Orders list and live strip say "Finding driver" for both. The app polls
+  every 5 s while searching, every 30 s once no driver was found, and once more just after the
+  window ends. An order Ryno cancelled that way (`cancellation.reason_code` `NO_DRIVER_FOUND`) shows
+  "No driver found · You have not been charged" with "Book again" (8 December).
 - **Live-trip strip (2 December):** while an order is live, screens outside the tabs (Select
   vehicle, Review booking, Offers, Payments, Saved addresses, Help & support, a support request)
   show `TripStatusStrip` under the header: the stage and the ETA or destination, tap to track (or
@@ -226,6 +250,8 @@ What was built and tested in this app. The open task list for all three apps is
     location" is highlighted on the pickup list, and the pickup map has a labelled "Use current
     location" button instead of a bare icon.
   - The details sheet without a map has no collapse chevron.
+  - Android back on the map with the details sheet open lowers the sheet first; a second press
+    leaves the page (8 December).
 - **Search and map restyle (5 December):**
   - Pickup and drop sit in one route box joined by a line, with "+" (add stops) outside it.
     Current location, Saved and On map are chips under the box. Results are a flat list with
@@ -349,19 +375,19 @@ What was built and tested in this app. The open task list for all three apps is
   - **Sheet:** a centred headline ("Pickup in 3 min" / "Trip requested · Finding drivers nearby") with the progress bar. Then, in order:
     - the pickup PIN in a big brand card, while the driver heads to or waits at pickup
     - a trip card ("Tata Ace details · Meet at the pickup point" with a "···" button)
-    - while no driver is assigned (searching or no driver found), a "Cancel trip" button right under the headline, so cancelling isn't hidden behind "···" (8 December)
+    - cancelling is only in "···" (Trip details); the sheet itself has no Cancel button (8 December)
     - at a pickup or drop while the driver waits, the loading / unloading timer (`waiting-bar.tsx`, 8 December): the time waited as HH:MM:SS (HR/MIN/SEC), a bar filling up to the free limit (green, amber in the last 5 min, red once paid), and "₹6/min after free 130 min", all from the trip stop's `waiting_started_at`, `free_waiting_until` and `waiting_rate_per_minute`. Hidden when the stop has no free-until time (nothing invented)
     - "Add extra to get a faster pickup" (three quick extras, the current price, "100% goes to your driver"), only while searching
     - the driver card: initials over the vehicle picture, rating, plate large on the right, then Message, Call and "···"
     - the receiver's code card, or the stops list
-  - **Trip details sheet** ("···"): the route, the PIN, the total with how you'll pay (total only), Share trip status, Get help, then "Cancel trip" (red on grey, also for a "no driver found" order since 8 December) and "Close". Payment, help and cancel moved here from the main sheet.
+  - **Trip details sheet** ("···"): the route, the PIN, the total with how you'll pay (total only), "What you're sending" (goods from the order's `items`, with quantity and weight, 8 December), Share trip status, Get help, then "Cancel trip" (red on grey, also for a "no driver found" order since 8 December) and "Close". Payment, help and cancel moved here from the main sheet.
   - **Cancel:** step one is "Cancel trip? · Why do you want to cancel?", a plain reason list ("Other" asks for a note), with "Keep my trip". Step two is a confirm: "Your driver is already on the way.", then "Yes, cancel" or "No, keep my trip".
   - **Route animation and fit:** the live route (and the Trip details map) draws a faint track with a bright orange stroke sweeping along it (`AnimatedRoutePolyline`); delivered trips keep a plain muted line. The camera fits the route almost edge to edge (about 40 m margin and 20 px side padding, instead of 1 km and 40 px) and keeps clear of the floating buttons and status bar.
   - **Other route maps:** Trip confirmation (`trip-route-map.tsx`: about 65 m margin, 28 px sides; the Pickup/Drop labels flip inward near an edge) and Add stops (`use-stops-route-map.ts`: about 55 m margin, 24 px sides) fit the same way; both already had the sweeping route.
 - **Booking cancelled sheet (6 December):** `BookingCancelledSheet` on live tracking has no big red ×. The title says "Booking cancelled", the subtitle says whether it cost anything ("No charge applies" or "A ₹40 cancellation charge applies"), and a grey card lists the booking number (selectable, shortened in the middle if long) and the charge. One black "Done" button closes it.
 - **Alerts (6 December):** every `showAppAlert` dialog (`AppAlertHost`) is drawn like Uber's: a white card with a left-aligned title and message, no icon, then full-width buttons stacked with the main action on top (black, or red when destructive) and Cancel underneath as a plain text button. The card fades in with a slight grow (`DIALOG_ENTER` in `@/theme/motion`), skipped when Reduce Motion is on.
 - **Close buttons (6 December):** every × is the shared `CloseButton` (`@/components/ui`) in one of three sizes: `plain` (44 pt, bare ×, same as the back chevron) in screen headers (Trip details, Pay with, Offers, Help) and for row actions (remove a stop, delete a saved address, close map search); `filled` (36 pt grey circle) in bottom-sheet headers (`BookingSheet`); `clear` (20 pt grey circle with a white ×) inside the search field. The icon font has only an ×-in-a-circle, so the × is drawn (`XMarkIcon`).
-- **Orders list (6 December):** past orders sit under plain day headings ("Today", "Yesterday", "2 Dec") on a timeline: the time ("5:14 / AM") and a black dot on a grey line on the left, the line joining that day's trips and stopping at the last. Each trip is a soft grey card (`bg-grouped`) with the vehicle picture (no tile behind it, as everywhere in the app), the drop place with the price on the right (no ₹0 for a free cancellation), the vehicle name, then the status as a tinted pill (green delivered, red cancelled or failed, orange live) and a white "↻ Rebook" pill on the right. An in-progress order still looking for a driver has a red "Cancel" pill there instead, opening the same cancel sheet on the Orders page, and its status pill says "No driver found" (red) once the search has run out (8 December). In-progress cards also show the date. Help's trip picker uses the same card without the timeline, with the date and time and a chevron. The list API sends only the vehicle name, so `useOrderVehicle` matches the catalog (`useVehicleCatalog` from `@/queries`, shared so orders doesn't import trip) by id, then by name, and falls back to the name for the bundled picture (see `../BACKEND_TODO.md`).
+- **Orders list (6 December):** past orders sit under plain day headings ("Today", "Yesterday", "2 Dec") on a timeline: the time ("5:14 / AM") and a black dot on a grey line on the left, the line joining that day's trips and stopping at the last. Each trip is a soft grey card (`bg-grouped`) with the vehicle picture (no tile behind it, as everywhere in the app), the drop place with the price on the right (no ₹0 for a free cancellation), the vehicle name, then the status as a tinted pill (green delivered, red cancelled or failed, orange live) and a white "↻ Rebook" pill on the right. An in-progress order still looking for a driver has a red "Cancel" pill there instead, opening the same cancel sheet on the Orders page; its status pill stays "Finding driver" while Ryno keeps searching (8 December). In-progress cards also show the date. Help's trip picker uses the same card without the timeline, with the date and time and a chevron. The list API sends only the vehicle name, so `useOrderVehicle` matches the catalog (`useVehicleCatalog` from `@/queries`, shared so orders doesn't import trip) by id, then by name, and falls back to the name for the bundled picture (see `../BACKEND_TODO.md`).
 - **Type and shape scale (6 December), after Uber Base:** text uses only Base's sizes: 12, 14, 16 and 18 for labels and paragraphs; 20, 24, 28, 32 and 36 for headings (page titles 36); 40 for display numbers. Weights are regular, medium and semibold for text, and bold for headings and amounts (no extra-bold or black). Large cards use `rounded-3xl` (24 px), tiles `rounded-2xl`, and pills `rounded-full`. One font family (Plus Jakarta Sans) everywhere, text fields included. Orders and Help share one trip row (`OrderHistoryRow`) and one amount rule (`orderAmountLabel`: a free cancellation shows "Cancelled", never "₹0").
 - **Uber-style theme (6 December):** pages are pure white (`--color-background`), with light grey fills (`surface-muted` #f3f3f3, `grouped` #f6f6f6), hairline borders (#e8e8e8) and very soft shadows. Main actions are black (`bg-inverse` + `text-inverse-foreground`, also the `Button` `brand` variant); orange is kept for brand moments only: the Home banner, map routes and pins, the PIN card, trip progress, status words and badges. Rules used everywhere:
   - Selected chips are solid black; selected option rows get a black outline; a selected list row is light grey.
@@ -430,12 +456,16 @@ What was built and tested in this app. The open task list for all three apps is
     - a still map of the route with the pickup and drop markers (`TripRoutePreview`)
     - "{vehicle} trip" with the vehicle picture, the date, the fare and a filled status chip
     - "Rebook" and "Get help" pills
-    - the stops, then rows for the driver, payment (Cash/UPI and the km) and rating (stars to rate once delivered)
+    - the stops, then rows for the driver, payment (Cash/UPI and the km), the goods ("Building
+      materials · What you sent", from the order's `items`) and rating (stars to rate once
+      delivered; no rating row on a cancelled or failed trip)
     - the fare card
-    - "Trip timeline" (8 December, `order-status-timeline.tsx`): every status from
-      `GET /orders/{id}/history` with its time, oldest first; "Cancelled by you / by the driver /
-      by Ryno" with the reason for cancelled and failed deliveries (other statuses' reasons stay
-      hidden, they can hold internal notes)
+    - "Trip timeline" (8 December, `order-status-timeline.tsx`): the statuses from
+      `GET /orders/{id}/history`, oldest first, **without times** (the date is at the top). The
+      search retries (Finding a driver ↔ No driver found every 15 s) show as one "Finding a
+      driver" step. "Cancelled by you / by the driver / by Ryno" with the reason in words
+      ("Booked by mistake", never the raw code) for cancelled and failed deliveries (other
+      statuses' reasons stay hidden, they can hold internal notes)
     - "Help & safety" with "Get help with this trip" and the goods-claim card
   - **Unchanged:** Support still uses `OrderCard`.
 - **Blue dot and locate button:** kept as they were before (blue dot with a white ring and soft

@@ -1,3 +1,5 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/constants/query-keys';
 import { ApiError, getErrorMessage } from '@/utils/error';
 import type { RideQuoteOption } from '@/types/api-models';
 import type { GeoPoint } from '@/utils/geo';
@@ -85,6 +87,7 @@ function buildOrderPayload(
     ),
     vehicleId: selected.vehicleId,
     quoteId: selected.quoteId,
+    expectedTotal: selected.breakdown.total,
     priority: selected.priority.active,
     couponCode: selected.coupon?.valid ? draft.couponCode : null,
     goods: goods ? { category: goods.category, description: goods.label } : null,
@@ -109,6 +112,7 @@ export function useBookOrder({
   const draft = useTripStore((s) => s.draft);
   const user = useAuthStore((s) => s.user);
   const createOrder = useCreateOrder();
+  const queryClient = useQueryClient();
 
   const fallbackContact = user?.name && user.phone ? { name: user.name, phone: user.phone } : null;
 
@@ -154,11 +158,24 @@ export function useBookOrder({
           router.push({ pathname: '/checkout', params: { for: 'order', orderId: order.id } });
         }
       },
-      onError: (error) =>
+      onError: (error) => {
+        if (error instanceof ApiError && error.code === 'PRICE_CHANGED') {
+          // Fetch the new fares so the screen shows the price they'd now pay.
+          void queryClient.invalidateQueries({ queryKey: ['rides', 'quote'] });
+          Alert.alert('Price updated', error.message);
+          return;
+        }
+        if (error instanceof ApiError && error.code === 'PREVIOUS_BOOKING_PLACED') {
+          // Show the trip that went through in Orders and the live-trip bar.
+          void queryClient.invalidateQueries({ queryKey: queryKeys.orders });
+          Alert.alert('You already have this booking', error.message);
+          return;
+        }
         Alert.alert(
           'Could not place order',
           error instanceof ApiError ? error.message : getErrorMessage(error),
-        ),
+        );
+      },
     });
   };
 

@@ -37,6 +37,9 @@ export function SelectLocationMapScreen() {
     saveLocation: map.saveLocation,
     returnTo: map.returnTo,
   });
+  // Picked from the search list: the details sheet over a dim backdrop, with no map.
+  const isDetailsOnly =
+    map.picker.mode === 'confirm' && Boolean(map.picker.noMap) && map.step === 'details';
   const {
     isSheetCollapsed,
     setIsSheetCollapsed,
@@ -51,10 +54,8 @@ export function SelectLocationMapScreen() {
   } = useMapSheetSearchFocus(
     // A place picked on the address list page: show its details form straight away.
     map.picker.mode === 'confirm' && map.step === 'details' && !map.startedInSearch,
+    !map.startedInSearch && !isDetailsOnly,
   );
-  // Picked from the search list: the details sheet over a dim backdrop, with no map.
-  const isDetailsOnly =
-    map.picker.mode === 'confirm' && Boolean(map.picker.noMap) && map.step === 'details';
   // The map is always framed above the pill: the pin is centred over the pill and slides up
   // with the sheet by transform (see mapShiftStyle), so the map padding never changes.
   const PILL_HEIGHT = 64;

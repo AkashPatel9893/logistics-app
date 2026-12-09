@@ -79,7 +79,7 @@ interface SlideCardProps {
  */
 function SlideCard({ slide, index, imageSize, position }: SlideCardProps) {
   const artworkStyle = useAnimatedStyle(() => {
-    const d = stepDistance(position.value, index);
+    const d = stepDistance(position.get(), index);
     return {
       opacity: interpolate(d, [0, 0.42], [1, 0], Extrapolation.CLAMP),
       transform: [{ scale: interpolate(d, [0, 0.45], [1, 0.95], Extrapolation.CLAMP) }],
@@ -88,7 +88,7 @@ function SlideCard({ slide, index, imageSize, position }: SlideCardProps) {
   });
 
   const textStyle = useAnimatedStyle(() => {
-    const d = stepDistance(position.value, index);
+    const d = stepDistance(position.get(), index);
     return {
       opacity: interpolate(d, [0, 0.25], [1, 0], Extrapolation.CLAMP),
       transform: [{ translateY: interpolate(d, [0, 0.3], [0, 8], Extrapolation.CLAMP) }],
@@ -132,7 +132,7 @@ function SlideCard({ slide, index, imageSize, position }: SlideCardProps) {
 
 function PaginationDot({ index, position }: { index: number; position: SharedValue<number> }) {
   const dotStyle = useAnimatedStyle(() => {
-    const d = Math.min(stepDistance(position.value, index), 1);
+    const d = Math.min(stepDistance(position.get(), index), 1);
     return {
       width: interpolate(d, [0, 1], [24, 6]),
       opacity: interpolate(d, [0, 1], [1, 0.2]),

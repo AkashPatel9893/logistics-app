@@ -4,6 +4,7 @@ import type { Order } from '@/types/api-models';
 import { cn } from '@/utils/cn';
 
 import { useOrderVehicle } from '../hooks/use-order-vehicle';
+import { SearchingTripFacts } from './searching-trip-facts';
 
 const CARD = 'mt-4 rounded-3xl border border-border/60 bg-surface p-4 shadow-card-subtle';
 
@@ -69,32 +70,33 @@ export function TripSummaryCard({
     order.status,
   );
   const place = beforePickup ? order.pickup.label : order.drop.label;
-  const line = order.noDriverFound
-    ? 'Your pickup point'
-    : beforePickup
-      ? order.status === 'arrived_at_pickup'
-        ? 'Driver is at the pickup'
-        : 'Meet at the pickup point'
-      : order.stops.length > 1
-        ? 'On the way to your stops'
-        : 'On the way to the drop';
+  const line = beforePickup
+    ? order.status === 'arrived_at_pickup'
+      ? 'Driver is at the pickup'
+      : 'Meet at the pickup point'
+    : order.stops.length > 1
+      ? 'On the way to your stops'
+      : 'On the way to the drop';
 
   return (
-    <AppView row className={cn(CARD, 'items-center')}>
-      <AppView className="flex-1 pr-3">
-        <AppText numberOfLines={1} className="text-[14px] text-muted">
-          {vehicle.name} details
-        </AppText>
-        <AppText numberOfLines={1} className="mt-0.5 text-[20px] font-bold text-foreground">
-          {line}
-        </AppText>
-        {place ? (
-          <AppText numberOfLines={1} className="mt-0.5 text-[14px] text-muted">
-            {place}
+    <AppView className={CARD}>
+      <AppView row className="items-center">
+        <AppView className="flex-1 pr-3">
+          <AppText numberOfLines={1} className="text-[14px] text-muted">
+            {vehicle.name} details
           </AppText>
-        ) : null}
+          <AppText numberOfLines={1} className="mt-0.5 text-[20px] font-bold text-foreground">
+            {line}
+          </AppText>
+          {place ? (
+            <AppText numberOfLines={1} className="mt-0.5 text-[14px] text-muted">
+              {place}
+            </AppText>
+          ) : null}
+        </AppView>
+        <MoreButton onPress={onOpenDetails} accessibilityLabel="Trip details" />
       </AppView>
-      <MoreButton onPress={onOpenDetails} accessibilityLabel="Trip details" />
+      {order.status === 'searching' && !order.driver ? <SearchingTripFacts order={order} /> : null}
     </AppView>
   );
 }
@@ -141,7 +143,11 @@ export function DriverCard({
         <AppView>
           <AppView row className="items-center">
             <AppView className="z-10 rounded-full border-[3px] border-surface">
-              <Avatar name={driver.name || 'Driver'} size="lg" />
+              <Avatar
+                name={driver.name || 'Driver'}
+                source={driver.photoUrl ?? undefined}
+                size="lg"
+              />
             </AppView>
             <AppView className="-ml-4">
               <VehicleImage
@@ -154,7 +160,14 @@ export function DriverCard({
           {driver.rating !== null ? (
             <AppView row className="ml-3 mt-1 items-center gap-1">
               <Icon name="star.fill" size={12} tone="foreground" />
-              <AppText className="text-[14px] font-medium text-foreground">{driver.rating}</AppText>
+              <AppText className="text-[14px] font-medium text-foreground">
+                {driver.rating.toFixed(1)}
+                {driver.ratingCount ? (
+                  <AppText className="text-[13px] font-normal text-muted">
+                    {` (${driver.ratingCount})`}
+                  </AppText>
+                ) : null}
+              </AppText>
             </AppView>
           ) : null}
         </AppView>

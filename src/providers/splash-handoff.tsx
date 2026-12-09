@@ -35,7 +35,7 @@ export function SplashHandoff({ ready }: { ready: boolean }) {
     );
   }, [opacity, ready]);
 
-  const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  const style = useAnimatedStyle(() => ({ opacity: opacity.get() }));
 
   if (!visible) return null;
 

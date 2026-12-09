@@ -90,11 +90,24 @@ export interface RawOrderResponse {
   driver?: {
     name?: string | null;
     phone?: string | null;
-    rating?: number | null;
+    // Decimal on the backend: arrives as a string ("4.80").
+    rating?: number | string | null;
+    rating_count?: number | null;
+    photo_url?: string | null;
   } | null;
   rating?: number | null;
   cancelled_at?: string | null;
-  cancellation?: { fee_amount?: number | string | null } | null;
+  search_expires_at?: string | null;
+  requested_at?: string | null;
+  items?:
+    | {
+        description?: string | null;
+        category?: string | null;
+        quantity?: number | null;
+        weight_kg?: number | string | null;
+      }[]
+    | null;
+  cancellation?: { fee_amount?: number | string | null; reason_code?: string | null } | null;
   refund?: {
     status: string;
     amount: number | string;
@@ -154,6 +167,15 @@ export interface RawSharedTrackingResponse {
 /** Raw order statuses in which the customer can pay the fare online (Easebuzz checkout). */
 const ONLINE_DUE_STATUSES = new Set(['PAYMENT_PENDING', 'PAYMENT_FAILED', 'AWAITING_PAYMENT']);
 const PAID_PAYMENT_STATUSES = new Set(['SUCCESS', 'PARTIALLY_REFUNDED', 'REFUNDED']);
+
+/** "Building materials", "Boxes × 3 · 40 kg": the first item that has a description. */
+function goodsLabel(items: RawOrderResponse['items']): string | null {
+  const item = items?.find((it) => it.description?.trim());
+  if (!item?.description) return null;
+  const quantity = item.quantity && item.quantity > 1 ? ` × ${item.quantity}` : '';
+  const weight = Number(item.weight_kg);
+  return `${item.description.trim()}${quantity}${weight > 0 ? ` · ${weight} kg` : ''}`;
+}
 
 export function mapFastApiStatus(status: string): OrderStatus {
   switch (status) {
@@ -330,7 +352,12 @@ export function mapFastApiOrder(
           id: String(res.assigned_driver_id),
           name: res.driver?.name ?? '',
           phone: res.driver?.phone ?? null,
-          rating: res.driver?.rating ?? null,
+          rating:
+            res.driver?.rating != null && Number.isFinite(Number(res.driver.rating))
+              ? Number(res.driver.rating)
+              : null,
+          ratingCount: res.driver?.rating_count ?? null,
+          photoUrl: res.driver?.photo_url ?? null,
           vehicleLabel: res.vehicle?.model ?? '',
           vehiclePlate: res.vehicle?.registration_number ?? '',
         }
@@ -398,6 +425,10 @@ export function mapFastApiOrder(
       : null,
     rating: res.rating ?? null,
     cancelledAt: res.cancelled_at ?? null,
+    cancelReasonCode: res.cancellation?.reason_code ?? null,
+    searchExpiresAt: res.search_expires_at ?? null,
+    requestedAt: res.requested_at ?? null,
+    goodsLabel: goodsLabel(res.items),
     cancellationFee:
       res.cancellation?.fee_amount != null ? Number(res.cancellation.fee_amount) : null,
     refund: res.refund

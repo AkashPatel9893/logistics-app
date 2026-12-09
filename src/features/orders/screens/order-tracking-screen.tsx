@@ -150,8 +150,6 @@ export function OrderTrackingScreen() {
           onContactDriver={actions.handleContactDriver}
           onChat={() => router.push({ pathname: '/order-chat', params: { orderId: order.id } })}
           onOpenDetails={() => setSheet('details')}
-          onCancel={isCancellable && !order.driver ? () => setSheet('cancel') : undefined}
-          isCancelling={actions.isCancelling}
           onShare={(stopId, code) => void actions.handleShare(stopId, code)}
           onPayOnline={
             ONLINE_PAYMENTS_ENABLED

@@ -1,7 +1,9 @@
+import type { ComponentRef, Ref } from 'react';
 import { TurboModuleRegistry } from 'react-native';
 import { WebView, type WebViewProps } from 'react-native-webview';
 
-export type AppWebViewProps = WebViewProps;
+export type AppWebViewInstance = ComponentRef<typeof WebView>;
+export type AppWebViewProps = WebViewProps & { ref?: Ref<AppWebViewInstance> };
 
 /**
  * True when this build has the native web view. A build made before `react-native-webview` was

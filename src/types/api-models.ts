@@ -150,6 +150,9 @@ export interface Driver {
   id: string;
   name: string;
   rating: number | null;
+  /** How many ratings the average is from. */
+  ratingCount: number | null;
+  photoUrl: string | null;
   phone: string | null;
   vehicleLabel: string;
   vehiclePlate: string;
@@ -217,6 +220,14 @@ export interface Order {
   activeWaiting: ActiveStopWaiting | null;
   rating: number | null;
   cancelledAt: string | null;
+  /** Why it was cancelled ("NO_DRIVER_FOUND" when the search ran out and Ryno cancelled it). */
+  cancelReasonCode: string | null;
+  /** While searching: when Ryno stops looking for a driver and cancels the order. */
+  searchExpiresAt: string | null;
+  /** When the search started: the search window runs from here to `searchExpiresAt`. */
+  requestedAt: string | null;
+  /** What is being sent ("Building materials"), from the first item. */
+  goodsLabel: string | null;
   cancellationFee: number | null;
   refund: OrderRefund | null;
 }
@@ -262,6 +273,8 @@ export interface CreateOrderInput {
   stops?: OrderStop[];
   vehicleId: string;
   quoteId?: string;
+  /** The total the customer saw; a fresh quote above it stops the booking (PRICE_CHANGED). */
+  expectedTotal?: number;
   priority?: boolean;
   couponCode: string | null;
   goods?: { category: string; description: string } | null;

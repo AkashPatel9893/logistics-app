@@ -179,6 +179,13 @@ export function TripDetailsSheet({
         subtitle={[method, timing].filter(Boolean).join(' · ')}
         className={pin ? 'border-t-0' : undefined}
       />
+      {order.goodsLabel ? (
+        <DetailRow
+          icon="shippingbox.fill"
+          title={order.goodsLabel}
+          subtitle="What you're sending"
+        />
+      ) : null}
       <DetailRow
         icon="square.and.arrow.up"
         title="Share trip status"

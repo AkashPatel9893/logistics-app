@@ -19,7 +19,7 @@ export function useActiveOrders(): ActiveOrderSummary[] {
     id: order.id,
     orderNumber: `Order #${order.number}`,
     stage: order.status,
-    status: order.noDriverFound ? 'No driver found' : ORDER_STAGE_LABEL[order.status],
+    status: ORDER_STAGE_LABEL[order.status],
     destination: order.drop.label,
     estimatedTime: order.etaMinutes !== null ? `${order.etaMinutes} min` : '',
   }));

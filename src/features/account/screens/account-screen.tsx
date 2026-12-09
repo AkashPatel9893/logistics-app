@@ -127,7 +127,11 @@ export function AccountScreen() {
             icon="storefront.fill"
             tone="foreground"
             tint="bg-surface-muted"
-            onPress={handleBusinessEnquiry}
+            onPress={() => {
+              const href = websitePageHref('business');
+              if (href) router.push(href);
+              else handleBusinessEnquiry();
+            }}
           />
         </AnimatedView>
 

@@ -22,12 +22,21 @@ export function isActiveOrder(order: Order): boolean {
 
 const ORDER_LIST_POLL_MS = 30_000;
 const ORDER_SEARCHING_POLL_MS = 5_000;
+// After the first round finds nobody, Ryno keeps re-offering the trip on its own until the search
+// window ends, so the app only checks in now and then.
+const ORDER_NO_DRIVER_POLL_MS = 30_000;
 const ORDER_ON_TRIP_POLL_MS = 20_000;
 const SHARED_TRACKING_POLL_MS = 15_000;
 
 function orderPollMs(order: Order | undefined): number | false {
   if (!order || !isActiveOrder(order)) return false;
-  return order.tripId ? ORDER_ON_TRIP_POLL_MS : ORDER_SEARCHING_POLL_MS;
+  if (order.tripId) return ORDER_ON_TRIP_POLL_MS;
+  if (!order.noDriverFound) return ORDER_SEARCHING_POLL_MS;
+  // Check again just after the search window closes, so the auto-cancel shows without a long wait.
+  const untilExpiry = order.searchExpiresAt
+    ? Date.parse(order.searchExpiresAt) - Date.now() + 2_000
+    : Number.NaN;
+  return untilExpiry > 0 ? Math.min(ORDER_NO_DRIVER_POLL_MS, untilExpiry) : ORDER_NO_DRIVER_POLL_MS;
 }
 
 export function useOrders() {
