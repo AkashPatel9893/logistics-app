@@ -13,6 +13,8 @@ export interface RouteSummaryStop {
 }
 
 export interface RouteSummaryCardProps {
+  /** The screen's back arrow, at the card's left so the top of the map is one card. */
+  onBack: () => void;
   pickup: RouteSummaryStop;
   drop: RouteSummaryStop;
   /** Stops between pickup and drop. */
@@ -62,11 +64,12 @@ function StopLine({ kind, stop }: { kind: 'pickup' | 'drop'; stop: RouteSummaryS
 }
 
 /**
- * The route as plain line items: the pickup row (green dot, contact, address) and the drop row
+ * The route as plain line items, with the back arrow at the left: the pickup row (green dot, contact, address) and the drop row
  * (red pin, contact, place · address) joined by a dashed line, a swap button on the right, and
  * "Add Stop" / "Edit Locations" under a divider. Tapping the rows also edits the locations.
  */
 export function RouteSummaryCard({
+  onBack,
   pickup,
   drop,
   stopCount,
@@ -76,7 +79,17 @@ export function RouteSummaryCard({
 }: RouteSummaryCardProps) {
   return (
     <AppView className="overflow-hidden rounded-2xl border border-black/5 bg-surface shadow-search">
-      <AppView row className="items-center py-3 pl-3 pr-2">
+      <AppView row className="items-center py-3 pl-1 pr-2">
+        <AppPressable
+          onPress={onBack}
+          pressScale={0.92}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+          className="mr-1 size-11 items-center justify-center rounded-full active:bg-surface-muted"
+        >
+          <Icon name="chevron.left" size={20} tone="foreground" />
+        </AppPressable>
         <AppPressable
           onPress={onEditLocations}
           pressScale={0.99}

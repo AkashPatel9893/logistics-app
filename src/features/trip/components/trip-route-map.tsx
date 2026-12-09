@@ -69,8 +69,7 @@ export interface TripRouteMapProps {
   roadRoute?: GeoPoint[] | null;
   bottomInset?: number;
   sheetPosition?: SharedValue<number>;
-  onBack: () => void;
-  /** Floats beside the back button at the top (the route card); measured so the route fits under it. */
+  /** Floats at the top (the route card, which holds the back button); measured so the route fits under it. */
   topContent: ReactNode;
   /** Pause the route sweep, e.g. while another screen covers this one. */
   routePaused?: boolean;
@@ -83,7 +82,6 @@ export function TripRouteMap({
   roadRoute,
   bottomInset = 0,
   sheetPosition,
-  onBack,
   topContent,
   routePaused = false,
 }: TripRouteMapProps) {
@@ -217,24 +215,11 @@ export function TripRouteMap({
       </AppView>
 
       <AppView
-        row
         pointerEvents="box-none"
         style={{ top: topOffset }}
-        className="absolute inset-x-4 z-10 items-start gap-2"
+        className="absolute inset-x-4 z-10"
       >
-        <AppPressable
-          onPress={onBack}
-          pressScale={0.92}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          className="size-11 items-center justify-center rounded-full border border-black/5 bg-surface shadow-search"
-        >
-          <Icon name="chevron.left" size={20} tone="foreground" />
-        </AppPressable>
-
         <AppView
-          className="flex-1"
           onLayout={(event) => {
             const h = Math.round(event.nativeEvent.layout.height);
             if (h > 0 && h !== topContentHeight) setTopContentHeight(h);

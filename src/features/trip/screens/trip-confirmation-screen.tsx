@@ -134,9 +134,9 @@ export function TripConfirmationScreen() {
         bottomInset={activeSheetHeight}
         sheetPosition={sheetPosition}
         routePaused={!isFocused}
-        onBack={() => goBack(router)}
         topContent={
           <RouteSummaryCard
+            onBack={() => goBack(router)}
             pickup={{
               label: draft.pickupLabel,
               address: draft.pickupAddress,
