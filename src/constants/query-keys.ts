@@ -3,6 +3,7 @@ import type { QuoteInput } from '@/services/api/catalog';
 export const queryKeys = {
   me: ['me'] as const,
   appRules: ['config', 'rules'] as const,
+  content: (key: string, language: string) => ['content', key, language] as const,
   vehicles: ['vehicles'] as const,
   offerBanners: ['offers', 'banners'] as const,
   coupons: ['offers', 'coupons'] as const,
@@ -19,6 +20,7 @@ export const queryKeys = {
   sharedTracking: (token: string) => ['tracking', token] as const,
   roadRoute: (id: string) => ['road-route', id] as const,
   wallet: ['me', 'wallet'] as const,
+  referral: ['me', 'referral'] as const,
   checkoutOptions: ['payments', 'checkout-options'] as const,
   payment: (id: string) => ['payments', id] as const,
   identity: ['me', 'identity'] as const,

@@ -1,8 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { AnimatedView, AppScrollView, FocusAwareStatusBar } from '@/components/layout';
+import {
+  AnimatedView,
+  FocusAwareStatusBar,
+  LargeTitle,
+  LargeTitleBar,
+  LargeTitleScrollView,
+  useLargeTitle,
+} from '@/components/layout';
 import { AppSpinner } from '@/components/feedback';
-import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { AppPressable, AppText, AppView } from '@/components/ui';
 import { cn } from '@/utils/cn';
 import { formatFare } from '@/utils/format';
 import { enterFromBelow } from '@/theme/motion';
@@ -36,6 +43,7 @@ type Sheet = 'addresses' | 'goods' | 'restricted' | null;
 
 export function ReviewBookingScreen() {
   const router = useRouter();
+  const { scrollY, scrollRef, onScroll } = useLargeTitle();
   const draft = useTripStore((s) => s.draft);
   const user = useAuthStore((s) => s.user);
   const quote = useRideQuote({
@@ -88,26 +96,15 @@ export function ReviewBookingScreen() {
   return (
     <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
-      <AppView className="h-14 justify-center px-2">
-        <AppPressable
-          onPress={() => goBack(router)}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          className="size-11 items-center justify-center rounded-full active:bg-surface-muted"
-        >
-          <Icon name="chevron.left" size={24} tone="foreground" />
-        </AppPressable>
-      </AppView>
-      <TripStatusStrip />
+      <LargeTitleBar title="Review booking" scrollY={scrollY} onBack={() => goBack(router)} />
 
-      <AppScrollView contentContainerClassName="px-4 pb-8">
-        <AppText
-          accessibilityRole="header"
-          className="mb-4 px-1 text-[36px] font-bold tracking-tight text-foreground"
-        >
-          Review booking
-        </AppText>
+      <LargeTitleScrollView
+        scrollRef={scrollRef}
+        onScroll={onScroll}
+        contentContainerClassName="px-4 pb-8"
+      >
+        <LargeTitle title="Review booking" className="mb-4 px-1" />
+        <TripStatusStrip className="-mx-4" />
         <AnimatedView entering={enterFromBelow(0)}>
           <ReviewVehicleCard
             selected={selected}
@@ -156,7 +153,7 @@ export function ReviewBookingScreen() {
         <AnimatedView entering={enterFromBelow(5)} className="mt-6">
           <ReviewRulesCard rules={bookingRules} />
         </AnimatedView>
-      </AppScrollView>
+      </LargeTitleScrollView>
 
       <AppView className="border-t border-divider bg-surface px-4 pb-safe-offset-3 pt-3">
         <AppView row className="mb-3 items-center justify-between">

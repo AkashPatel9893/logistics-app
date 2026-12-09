@@ -1,5 +1,5 @@
 import { type IconName } from '@/components/ui';
-import { ONLINE_PAYMENTS_ENABLED } from '@/constants/env';
+import { PREPAID_ONLINE_ENABLED } from '@/constants/env';
 import { STORAGE_KEYS } from '@/constants/storage-keys';
 import { kvStorage } from '@/services/storage';
 
@@ -37,7 +37,7 @@ export const PAYMENT_MODES: readonly PaymentMode[] = [
     icon: 'iphone',
     when: 'after',
   },
-  ...(ONLINE_PAYMENTS_ENABLED ? [ONLINE_MODE] : []),
+  ...(PREPAID_ONLINE_ENABLED ? [ONLINE_MODE] : []),
 ];
 
 const LAST_PAYMENT_MODE_KEY = STORAGE_KEYS.LAST_PAYMENT_MODE;

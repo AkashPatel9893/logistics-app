@@ -2,14 +2,24 @@ import { useState } from 'react';
 
 import { useFloatingTabBarInset } from '@/components/layout/floating-tab-bar';
 import { AppRefreshControl, EmptyState } from '@/components/feedback';
-import { AnimatedView, AppFlatList, AppScrollView, FocusAwareStatusBar } from '@/components/layout';
+import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+
+import {
+  AnimatedView,
+  AppFlatList,
+  AppScrollView,
+  FocusAwareStatusBar,
+  LargeTitle,
+  LargeTitleBar,
+} from '@/components/layout';
 import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
 import type { Order } from '@/types/api-models';
-import { fadeEnter } from '@/theme/motion';
+import { fadeEnter, useSharedValue } from '@/theme/motion';
 import { useRouter } from '@/services/navigation';
 import { Alert } from '@/services/native/native';
 import { haptics } from '@/services/native/haptics';
 import { getErrorMessage } from '@/utils/error';
+import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { useCancelOrder } from '@/features/orders/api/use-order-queries';
 
 import { useActiveRidesInset } from '../components/active-rides-dock';
@@ -117,30 +127,31 @@ export function OrdersScreen() {
     router.push({ pathname: '/order-tracking', params: { orderId: order.id } });
   };
 
+  // A long, paged list stays a list; its scroll position drives the title (no snapping).
+  const scrollY = useSharedValue(0);
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) =>
+    scrollY.set(event.nativeEvent.contentOffset.y);
+
+  // The spinner shows only for a pull: background refetches (focus, polling) must not set it,
+  // or iOS leaves it stuck on screen with the list pushed down after coming back from a trip.
+  const { refreshing, refresh } = usePullToRefresh();
+  const onRefresh = () => void refresh(() => ordersQuery.refetch({ throwOnError: true }));
+
   const isAllEmpty = !ordersQuery.isPending && rows.length === 1 && rows[0].kind === 'empty-all';
 
   return (
     <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
+      <LargeTitleBar title="Orders" scrollY={scrollY} />
       {isAllEmpty ? (
         <AppScrollView
-          contentContainerClassName="px-5 pt-4"
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          contentContainerClassName="px-5"
           contentContainerStyle={{ paddingBottom: tabBarInset + 24 + activeRidesInset }}
-          refreshControl={
-            <AppRefreshControl
-              refreshing={ordersQuery.isRefetching}
-              onRefresh={() => {
-                void ordersQuery.refetch();
-              }}
-            />
-          }
+          refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
-          <AppText
-            accessibilityRole="header"
-            className="mb-5 text-[36px] font-bold tracking-tight text-foreground"
-          >
-            Orders
-          </AppText>
+          <LargeTitle title="Orders" className="mb-5" />
           <AppView className="flex-1 justify-center pb-12">
             <EmptyState
               illustration="orders"
@@ -160,27 +171,15 @@ export function OrdersScreen() {
           className="flex-1"
         >
           <AppFlatList
+            onScroll={onScroll}
+            scrollEventThrottle={16}
             data={rows}
             keyExtractor={(item) => item.id}
             getItemType={(item) => item.kind}
-            contentContainerClassName="px-5 pt-4"
+            contentContainerClassName="px-5"
             contentContainerStyle={{ paddingBottom: tabBarInset + 24 + activeRidesInset }}
-            refreshControl={
-              <AppRefreshControl
-                refreshing={ordersQuery.isRefetching}
-                onRefresh={() => {
-                  void ordersQuery.refetch();
-                }}
-              />
-            }
-            ListHeaderComponent={
-              <AppText
-                accessibilityRole="header"
-                className="mb-5 text-[36px] font-bold tracking-tight text-foreground"
-              >
-                Orders
-              </AppText>
-            }
+            refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+            ListHeaderComponent={<LargeTitle title="Orders" className="mb-5" />}
             renderItem={({ item }) => {
               switch (item.kind) {
                 case 'section':

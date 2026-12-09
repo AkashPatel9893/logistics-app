@@ -68,7 +68,9 @@ export function MethodRow({
             <AppText className="mt-0.5 text-[14px] text-muted">{subtitle}</AppText>
           </AppView>
           {disabled ? null : selected ? (
-            <Icon name="checkmark.circle.fill" size={24} tone="foreground" />
+            <AppView center className="size-6 rounded-full bg-foreground">
+              <Icon name="checkmark" size={14} tone="background" />
+            </AppView>
           ) : (
             <AppView className="size-6 rounded-full border-2 border-border" />
           )}

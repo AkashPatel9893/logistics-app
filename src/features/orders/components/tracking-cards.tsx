@@ -108,11 +108,14 @@ export function TripSummaryCard({
 export function DriverCard({
   order,
   onChat,
+  chatUnread = 0,
   onCall,
   onMore,
 }: {
   order: Order;
   onChat?: () => void;
+  /** Driver messages not read yet: shown as a count on Message. */
+  chatUnread?: number;
   onCall?: () => void;
   onMore: () => void;
 }) {
@@ -196,11 +199,22 @@ export function DriverCard({
           <AppPressable
             onPress={onChat}
             accessibilityRole="button"
-            accessibilityLabel="Message driver"
+            accessibilityLabel={
+              chatUnread > 0
+                ? `Message driver, ${chatUnread} unread ${chatUnread === 1 ? 'message' : 'messages'}`
+                : 'Message driver'
+            }
             className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-2xl bg-surface-muted"
           >
             <Icon name="message.fill" size={17} tone="foreground" />
             <AppText className="text-[16px] font-medium text-foreground">Message</AppText>
+            {chatUnread > 0 ? (
+              <AppView center className="h-5 min-w-5 rounded-full bg-brand px-1.5">
+                <AppText className="text-[12px] font-bold tabular-nums text-brand-foreground">
+                  {chatUnread > 9 ? '9+' : chatUnread}
+                </AppText>
+              </AppView>
+            ) : null}
           </AppPressable>
         ) : (
           <AppView className="flex-1" />

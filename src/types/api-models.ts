@@ -335,6 +335,8 @@ export interface OfferBanner {
   imageUrl: string;
   altText: string;
   couponCode: string | null;
+  /** Where the banner leads, set in the CMS: an app path (`ryno://wallet`, `/offers`) or a web page. */
+  deepLink: string | null;
 }
 
 export interface SupportInfo {

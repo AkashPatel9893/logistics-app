@@ -1,5 +1,12 @@
 import { AppRefreshControl, EmptyState, SkeletonCardList } from '@/components/feedback';
-import { AnimatedView, AppFlatList, FocusAwareStatusBar } from '@/components/layout';
+import {
+  AnimatedView,
+  FocusAwareStatusBar,
+  LargeTitle,
+  LargeTitleBar,
+  LargeTitleScrollView,
+  useLargeTitle,
+} from '@/components/layout';
 import {
   AppPressable,
   AppText,
@@ -129,15 +136,12 @@ export function SavedAddressesScreen() {
   const { refreshing, refresh } = usePullToRefresh();
   const onRefresh = () => void refresh(() => refetch({ throwOnError: true }));
   const rows = buildRows(addresses);
+  const { scrollY, scrollRef, onScroll } = useLargeTitle();
 
   const title = (
     <AppView className="mb-2 px-1">
-      <AppText
-        accessibilityRole="header"
-        className="text-[36px] font-bold tracking-tight text-foreground"
-      >
-        Saved addresses
-      </AppText>
+      <LargeTitle title="Saved addresses" />
+      <TripStatusStrip className="-mx-5" />
       <AppText className="mt-1 text-[14px] text-muted">
         Places you send from or to often, one tap away when booking
       </AppText>
@@ -147,18 +151,7 @@ export function SavedAddressesScreen() {
   return (
     <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
-      <AppView className="h-14 justify-center px-2">
-        <AppPressable
-          onPress={() => goBack(router)}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          className="size-11 items-center justify-center rounded-full active:bg-surface-muted"
-        >
-          <Icon name="chevron.left" size={24} tone="foreground" />
-        </AppPressable>
-      </AppView>
-      <TripStatusStrip />
+      <LargeTitleBar title="Saved addresses" scrollY={scrollY} onBack={() => goBack(router)} />
       {isPending ? (
         <AppView className="px-4">
           {title}
@@ -184,40 +177,39 @@ export function SavedAddressesScreen() {
           </AppView>
         </AppView>
       ) : (
-        <AppFlatList
+        <LargeTitleScrollView
+          scrollRef={scrollRef}
+          onScroll={onScroll}
           refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-          data={rows}
-          keyExtractor={(item) => item.id}
-          getItemType={(item) => item.kind}
           contentContainerClassName="px-4 pb-safe-offset-8"
-          ListHeaderComponent={title}
-          ListFooterComponent={
-            <AppView row className="mt-3 items-center justify-center gap-1.5 px-6">
-              <Icon name="heart" size={13} tone="subtle" />
-              <AppText className="text-center text-[12px] text-subtle">
-                Tap the heart next to a place while searching to save it
-              </AppText>
-            </AppView>
-          }
-          renderItem={({ item }) =>
+        >
+          {title}
+          {rows.map((item) =>
             item.kind === 'section' ? (
               <AppText
+                key={item.id}
                 accessibilityRole="header"
                 className="mb-2.5 mt-5 px-1 text-[18px] font-bold text-foreground"
               >
                 {item.title}
               </AppText>
             ) : (
-              <AnimatedView entering={listItemEnter(item.index)} className="mb-2.5">
+              <AnimatedView key={item.id} entering={listItemEnter(item.index)} className="mb-2.5">
                 <AddressCard
                   address={item.address}
                   onToggleFavorite={() => toggleFavorite(item.address)}
                   onDelete={() => confirmDelete(item.address)}
                 />
               </AnimatedView>
-            )
-          }
-        />
+            ),
+          )}
+          <AppView row className="mt-3 items-center justify-center gap-1.5 px-6">
+            <Icon name="heart" size={13} tone="subtle" />
+            <AppText className="text-center text-[12px] text-subtle">
+              Tap the heart next to a place while searching to save it
+            </AppText>
+          </AppView>
+        </LargeTitleScrollView>
       )}
     </AppView>
   );

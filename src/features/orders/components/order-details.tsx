@@ -1,6 +1,13 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 
-import { AnimatedView, AppScrollView, FocusAwareStatusBar } from '@/components/layout';
+import {
+  AnimatedView,
+  FocusAwareStatusBar,
+  LargeTitle,
+  LargeTitleBar,
+  LargeTitleScrollView,
+  useLargeTitle,
+} from '@/components/layout';
 import { VehicleImage } from '@/components/media/vehicle-image';
 import { AppSpinner } from '@/components/feedback';
 import { AppPressable, AppText, AppView, Icon, type IconName, CloseButton } from '@/components/ui';
@@ -52,7 +59,15 @@ export function OrderDetails({
   routePaused = false,
 }: OrderDetailsProps) {
   const isDelivered = order.status === 'delivered';
+  const { scrollY, titleY, scrollRef, onScroll } = useLargeTitle(-1);
   const vehicle = useOrderVehicle(order);
+  const title = `${vehicle.name} trip`;
+  // Where the title row sits in the page, and the title within it (centred beside the picture).
+  const titleRow = useRef({ y: -1, inner: -1 });
+  const placeTitle = () => {
+    const { y, inner } = titleRow.current;
+    if (y >= 0 && inner >= 0) titleY.set(y + inner);
+  };
   const tone = statusTone(order.status);
   const amount =
     order.status === 'cancelled' ? (order.cancellationFee ?? 0) : order.pricing.payable;
@@ -67,26 +82,44 @@ export function OrderDetails({
   return (
     <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
-      <AppView row className="h-14 items-center px-2">
-        <CloseButton onPress={onBack} />
-        <AppText
-          accessibilityRole="header"
-          className="flex-1 text-center text-[18px] font-semibold text-foreground"
-        >
-          Trip details
-        </AppText>
-        <AppView className="size-11" />
-      </AppView>
+      {/* One title, "{vehicle} trip": it scrolls with the page below the map, then moves into the
+          bar and shrinks there (no separate "Trip details" label). */}
+      <LargeTitleBar
+        title={title}
+        scrollY={scrollY}
+        titleY={titleY}
+        titleInsetLeft={16}
+        titleInsetRight={16 + 84 + 12}
+        leading={<CloseButton onPress={onBack} />}
+      />
 
-      <AppScrollView contentContainerClassName="px-4 pb-safe-offset-8">
+      <LargeTitleScrollView
+        scrollRef={scrollRef}
+        onScroll={onScroll}
+        contentContainerClassName="px-4 pb-safe-offset-8"
+      >
         <AnimatedView entering={enterFromBelow(0)}>
           <TripRoutePreview order={order} routePaused={routePaused} />
         </AnimatedView>
 
-        <AppView row className="mt-6 items-center">
-          <AppText className="flex-1 pr-3 text-[28px] font-bold leading-[36px] tracking-tight text-foreground">
-            {vehicle.name} trip
-          </AppText>
+        <AppView
+          row
+          // The visible title is drawn by the bar; this row tells it where the title rests.
+          onLayout={(event) => {
+            titleRow.current.y = event.nativeEvent.layout.y;
+            placeTitle();
+          }}
+          className="mt-6 items-center"
+        >
+          <AppView
+            onLayout={(event) => {
+              titleRow.current.inner = event.nativeEvent.layout.y;
+              placeTitle();
+            }}
+            className="flex-1 pr-3"
+          >
+            <LargeTitle title={title} className="mt-0" />
+          </AppView>
           <VehicleImage
             imageUrl={vehicle.imageUrl}
             code={vehicle.code}
@@ -173,7 +206,7 @@ export function OrderDetails({
         <AppView className="mt-3">
           <GoodsClaimCard order={order} />
         </AppView>
-      </AppScrollView>
+      </LargeTitleScrollView>
     </AppView>
   );
 }

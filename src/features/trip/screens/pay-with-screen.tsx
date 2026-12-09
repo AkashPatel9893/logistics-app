@@ -1,4 +1,11 @@
-import { AnimatedView, AppScrollView, FocusAwareStatusBar } from '@/components/layout';
+import {
+  AnimatedView,
+  FocusAwareStatusBar,
+  LargeTitle,
+  LargeTitleBar,
+  LargeTitleScrollView,
+  useLargeTitle,
+} from '@/components/layout';
 import { AppPressable, AppText, AppView, Icon, IconBadge, CloseButton } from '@/components/ui';
 import { cn } from '@/utils/cn';
 import { enterFromBelow } from '@/theme/motion';
@@ -63,7 +70,9 @@ function MethodOption({
             <AppText className="mt-0.5 text-[14px] text-muted">{mode.hint}</AppText>
           </AppView>
           {selected ? (
-            <Icon name="checkmark.circle.fill" size={24} tone="foreground" />
+            <AppView center className="size-6 rounded-full bg-foreground">
+              <Icon name="checkmark" size={14} tone="background" />
+            </AppView>
           ) : (
             <AppView className="size-6 rounded-full border-2 border-border" />
           )}
@@ -80,6 +89,7 @@ function MethodOption({
  */
 export function PayWithScreen() {
   const router = useRouter();
+  const { scrollY, scrollRef, onScroll } = useLargeTitle();
   const current = loadLastPaymentMode();
   const hasOnline = PAYMENT_MODES.some((mode) => mode.when === 'now');
   // UPI before cash, like the reference.
@@ -94,17 +104,18 @@ export function PayWithScreen() {
   return (
     <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
-      <AppView className="h-14 justify-center px-2">
-        <CloseButton onPress={() => goBack(router)} />
-      </AppView>
+      <LargeTitleBar
+        title="Pay with"
+        scrollY={scrollY}
+        leading={<CloseButton onPress={() => goBack(router)} />}
+      />
 
-      <AppScrollView contentContainerClassName="px-5 pb-safe-offset-8">
-        <AppText
-          accessibilityRole="header"
-          className="mt-2 text-[36px] font-bold tracking-tight text-foreground"
-        >
-          Pay with
-        </AppText>
+      <LargeTitleScrollView
+        scrollRef={scrollRef}
+        onScroll={onScroll}
+        contentContainerClassName="px-5 pb-safe-offset-8"
+      >
+        <LargeTitle title="Pay with" />
 
         {GROUPS.map((group) => {
           const modes = sorted.filter((mode) => mode.when === group.when);
@@ -139,7 +150,7 @@ export function PayWithScreen() {
               : 'You pay after the delivery is done, in cash to the driver or by scanning their UPI QR code.'}
           </AppText>
         </AppView>
-      </AppScrollView>
+      </LargeTitleScrollView>
     </AppView>
   );
 }

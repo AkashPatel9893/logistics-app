@@ -1,5 +1,12 @@
 import { AppRefreshControl, EmptyState, SkeletonCardList } from '@/components/feedback';
-import { AnimatedView, AppFlatList, AppScrollView, FocusAwareStatusBar } from '@/components/layout';
+import {
+  AnimatedView,
+  FocusAwareStatusBar,
+  LargeTitle,
+  LargeTitleBar,
+  LargeTitleScrollView,
+  useLargeTitle,
+} from '@/components/layout';
 import {
   AppPressable,
   AppText,
@@ -74,24 +81,21 @@ function WalletBalanceHeader({
               {formatFare(balance)}
             </AppText>
           </AppView>
-          <AppView row className="mt-6 flex-wrap items-center gap-2">
+          <AppView className="mt-6">
+            <AppText className="text-[14px] text-background/70">
+              {onAddMoney ? 'Refunds and rewards land here too' : 'Refunds and rewards land here'}
+            </AppText>
             {onAddMoney ? (
               <AppPressable
                 onPress={onAddMoney}
                 accessibilityRole="button"
                 accessibilityLabel="Add money to Ryno credits"
-                className="flex-row items-center gap-1.5 rounded-full bg-background px-3.5 py-2 active:opacity-80"
+                className="mt-4 h-11 flex-row items-center justify-center gap-1.5 self-start rounded-full bg-background px-5 active:opacity-80"
               >
-                <Icon name="plus" size={14} tone="foreground" />
-                <AppText className="text-[14px] font-semibold text-foreground">Add money</AppText>
+                <Icon name="plus" size={16} tone="foreground" />
+                <AppText className="text-[15px] font-semibold text-foreground">Add money</AppText>
               </AppPressable>
             ) : null}
-            <AppView row className="items-center gap-2 rounded-full bg-background/15 px-3.5 py-2">
-              <Icon name="arrow.clockwise" size={14} tone="background" />
-              <AppText className="text-[14px] font-semibold text-background">
-                Refunds and rewards land here
-              </AppText>
-            </AppView>
           </AppView>
         </AppView>
       </AnimatedView>
@@ -105,7 +109,7 @@ function WalletBalanceHeader({
         </AppText>
         {onAddMoney ? (
           <PaymentMethodRow
-            icon="smartphone"
+            icon="globe"
             tone="foreground"
             tint="bg-surface-muted"
             label="Pay online"
@@ -144,6 +148,7 @@ export function WalletScreen() {
   const walletQuery = useWallet();
 
   const wallet = walletQuery.data;
+  const { scrollY, scrollRef, onScroll } = useLargeTitle();
   const onAddMoney = ONLINE_PAYMENTS_ENABLED ? () => router.push('/add-money') : undefined;
   const { refreshing, refresh } = usePullToRefresh();
   const onRefresh = () =>
@@ -152,25 +157,13 @@ export function WalletScreen() {
   return (
     <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
-      {/* The same back arrow and large title as Saved addresses, Review booking and Pay with. */}
-      <AppView className="h-14 justify-center px-2">
-        <AppPressable
-          onPress={() => goBack(router)}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          className="size-11 items-center justify-center rounded-full active:bg-surface-muted"
-        >
-          <Icon name="chevron.left" size={24} tone="foreground" />
-        </AppPressable>
-      </AppView>
-      <AppText
-        accessibilityRole="header"
-        className="mb-2 px-5 text-[36px] font-bold tracking-tight text-foreground"
-      >
-        Wallet
-      </AppText>
-      <TripStatusStrip />
+      <LargeTitleBar title="Wallet" scrollY={scrollY} onBack={() => goBack(router)} />
+      {walletQuery.isPending || walletQuery.isError || !wallet ? (
+        <AppView className="px-5">
+          <LargeTitle title="Wallet" className="mb-2" />
+          <TripStatusStrip className="-mx-5" />
+        </AppView>
+      ) : null}
 
       {walletQuery.isPending ? (
         <AppView className="p-4">
@@ -183,35 +176,34 @@ export function WalletScreen() {
           </AppText>
           <Button label="Try again" size="md" onPress={() => walletQuery.refetch()} />
         </AppView>
-      ) : wallet.transactions.length === 0 ? (
-        <AppScrollView
-          refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-          contentContainerClassName="p-4 pb-safe-offset-6"
-        >
-          <WalletBalanceHeader balance={wallet.balance} onAddMoney={onAddMoney} />
-          <AppView className="flex-1 justify-center pb-16">
-            <EmptyState
-              illustration="wallet"
-              title="No transactions yet"
-              subtitle="Your Ryno credit additions, refunds, and trip payments will appear here."
-            />
-          </AppView>
-        </AppScrollView>
       ) : (
-        <AppFlatList
+        <LargeTitleScrollView
+          scrollRef={scrollRef}
+          onScroll={onScroll}
           refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-          data={wallet.transactions}
-          keyExtractor={(item) => item.id}
-          contentContainerClassName="p-4 pb-safe-offset-6"
-          ListHeaderComponent={
+          contentContainerClassName="px-4 pb-safe-offset-6"
+        >
+          <LargeTitle title="Wallet" className="mb-2 px-1" />
+          <TripStatusStrip className="-mx-4" />
+          <AppView className="pt-2">
             <WalletBalanceHeader balance={wallet.balance} onAddMoney={onAddMoney} />
-          }
-          renderItem={({ item: transaction, index }) => (
-            <AnimatedView entering={listItemEnter(index + 1)}>
-              <TransactionRow transaction={transaction} />
-            </AnimatedView>
+          </AppView>
+          {wallet.transactions.length === 0 ? (
+            <AppView className="flex-1 justify-center pb-16">
+              <EmptyState
+                illustration="wallet"
+                title="No transactions yet"
+                subtitle="Your Ryno credit additions, refunds, and trip payments will appear here."
+              />
+            </AppView>
+          ) : (
+            wallet.transactions.map((transaction, index) => (
+              <AnimatedView key={transaction.id} entering={listItemEnter(index + 1)}>
+                <TransactionRow transaction={transaction} />
+              </AnimatedView>
+            ))
           )}
-        />
+        </LargeTitleScrollView>
       )}
     </AppView>
   );

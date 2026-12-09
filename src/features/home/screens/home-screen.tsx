@@ -17,6 +17,7 @@ import { catalogApi } from '@/services/api/catalog';
 import { useAuthStore } from '@/store';
 
 import { HomeFooter } from '../components/home-footer';
+import { useHowItWorksContent } from '../api/use-content-queries';
 import { HowItWorksSheet } from '../components/how-it-works-sheet';
 import { HomeHeaderBanner } from '../components/home-header-banner';
 import { LocationOffBanner } from '../components/location-off-banner';
@@ -35,6 +36,7 @@ export function HomeScreen() {
   const tabBarInset = useFloatingTabBarInset();
   const scrim = useStatusBarScrim();
   const catalogQuery = useVehicleCatalog();
+  const howItWorks = useHowItWorksContent();
   const bannersQuery = useOfferBanners();
   const ordersQuery = useOrders();
   const userName = useAuthStore((s) => s.user?.name ?? '');
@@ -87,7 +89,7 @@ export function HomeScreen() {
         <HomeFooter />
       </AnimatedAppScrollView>
       <StatusBarScrim scrollY={scrim.scrollY} fadeDistance={scrim.fadeDistance} />
-      <HowItWorksSheet />
+      <HowItWorksSheet content={howItWorks.data ?? null} contentPending={howItWorks.isPending} />
     </AppView>
   );
 }

@@ -1,6 +1,13 @@
 import { useState } from 'react';
 
-import { AppKeyboardAvoidingView, AppScrollView, FocusAwareStatusBar } from '@/components/layout';
+import {
+  AppKeyboardAvoidingView,
+  FocusAwareStatusBar,
+  LargeTitle,
+  LargeTitleBar,
+  LargeTitleScrollView,
+  useLargeTitle,
+} from '@/components/layout';
 import { AppPressable, AppText, AppView, Button, CloseButton, TextField } from '@/components/ui';
 import { cn } from '@/utils/cn';
 import { formatFare } from '@/utils/format';
@@ -11,6 +18,7 @@ import { TOPUP_MAX, TOPUP_MIN, TOPUP_PRESETS } from '@/features/payments';
 export function AddMoneyScreen() {
   const router = useRouter();
   const [text, setText] = useState('');
+  const { scrollY, scrollRef, onScroll } = useLargeTitle();
   const amount = Number(text);
   const valid = Number.isInteger(amount) && amount >= TOPUP_MIN && amount <= TOPUP_MAX;
   const error =
@@ -21,17 +29,18 @@ export function AddMoneyScreen() {
   return (
     <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
-      <AppView className="h-14 justify-center px-2">
-        <CloseButton onPress={() => goBack(router)} />
-      </AppView>
+      <LargeTitleBar
+        title="Add money"
+        scrollY={scrollY}
+        leading={<CloseButton onPress={() => goBack(router)} />}
+      />
       <AppKeyboardAvoidingView className="flex-1">
-        <AppScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="px-5 pb-8">
-          <AppText
-            accessibilityRole="header"
-            className="mt-2 text-[36px] font-bold tracking-tight text-foreground"
-          >
-            Add money
-          </AppText>
+        <LargeTitleScrollView
+          scrollRef={scrollRef}
+          onScroll={onScroll}
+          contentContainerClassName="px-5 pb-8"
+        >
+          <LargeTitle title="Add money" />
           <AppText className="mt-1 text-[16px] text-muted">
             To your Ryno credits, for trips and tips
           </AppText>
@@ -43,9 +52,9 @@ export function AddMoneyScreen() {
             placeholder="Amount"
             accessibilityLabel="Amount in rupees"
             keyboardType="number-pad"
-            leading={
-              <AppText className="mr-2 text-[18px] font-semibold text-foreground">₹</AppText>
-            }
+            autoFocus
+            inputClassName="text-[28px] font-bold tabular-nums"
+            leading={<AppText className="mr-2 text-[28px] font-bold text-foreground">₹</AppText>}
             error={error}
             className="mt-8"
           />
@@ -76,7 +85,7 @@ export function AddMoneyScreen() {
               );
             })}
           </AppView>
-        </AppScrollView>
+        </LargeTitleScrollView>
 
         <AppView className="border-t border-divider px-5 pb-safe-offset-3 pt-3">
           <Button

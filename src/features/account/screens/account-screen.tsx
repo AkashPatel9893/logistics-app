@@ -1,6 +1,13 @@
 import { useFloatingTabBarInset } from '@/components/layout/floating-tab-bar';
 import { AppRefreshControl } from '@/components/feedback';
-import { AnimatedView, AppScrollView, FocusAwareStatusBar } from '@/components/layout';
+import {
+  AnimatedView,
+  FocusAwareStatusBar,
+  LargeTitle,
+  LargeTitleBar,
+  LargeTitleScrollView,
+  useLargeTitle,
+} from '@/components/layout';
 import { AppPressable, AppText, AppView, Icon, type IconName } from '@/components/ui';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { useActiveRidesInset } from '@/features/orders';
@@ -30,6 +37,9 @@ function initials(name: string): string {
   return (parts[0]?.[0] ?? '') + (parts.length > 1 ? (parts.at(-1)?.[0] ?? '') : '');
 }
 
+/** Page padding (16) + avatar (76) + gap (12): the resting name stays clear of the avatar. */
+const AVATAR_CLEARANCE = 16 + 76 + 12;
+
 export function AccountScreen() {
   const router = useRouter();
   const tabBarInset = useFloatingTabBarInset();
@@ -48,25 +58,24 @@ export function AccountScreen() {
   const { refreshing, refresh } = usePullToRefresh();
   const onRefresh = () => void refresh(refetchAll);
 
+  const { scrollY, scrollRef, onScroll } = useLargeTitle();
   const emailUnverified = Boolean(identity && (!identity.email || !identity.emailVerified));
 
   return (
     <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
-      <AppScrollView
+      {/* Your name is the page's title: big beside the avatar, and it moves into the bar on scroll. */}
+      <LargeTitleBar title={name} scrollY={scrollY} titleInsetRight={AVATAR_CLEARANCE} />
+      <LargeTitleScrollView
+        scrollRef={scrollRef}
+        onScroll={onScroll}
         refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-        contentContainerClassName="px-4 pt-5"
+        contentContainerClassName="px-4"
         contentContainerStyle={{ paddingBottom: tabBarInset + 16 + activeRidesInset }}
       >
-        <AnimatedView entering={enterFromBelow(0)} className="flex-row items-center">
+        <AnimatedView entering={enterFromBelow(0)} className="flex-row items-start px-1">
           <AppView className="flex-1 pr-3">
-            <AppText
-              accessibilityRole="header"
-              numberOfLines={2}
-              className="text-[36px] font-bold leading-[40px] tracking-tight text-foreground"
-            >
-              {name}
-            </AppText>
+            <LargeTitle title={name} />
             {phone ? (
               <AppView className="mt-2 self-start rounded-lg bg-surface-muted px-2.5 py-1">
                 <AppText className="text-[14px] font-medium text-foreground">{phone}</AppText>
@@ -122,6 +131,14 @@ export function AccountScreen() {
             />
           ) : null}
           <AccountPromoCard
+            title="Refer friends"
+            subtitle="Share your code and earn Ryno credits when friends book"
+            icon="gift.fill"
+            tone="brand"
+            tint="bg-brand-soft"
+            onPress={() => router.push('/refer-friends')}
+          />
+          <AccountPromoCard
             title="Ship often? Go business"
             subtitle="Monthly billing and a dedicated team for your deliveries"
             icon="storefront.fill"
@@ -156,7 +173,7 @@ export function AccountScreen() {
         </AnimatedView>
 
         <AccountFooter version={version} />
-      </AppScrollView>
+      </LargeTitleScrollView>
     </AppView>
   );
 }

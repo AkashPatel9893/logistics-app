@@ -1,0 +1,104 @@
+import { AppRefreshControl, SkeletonCardList } from '@/components/feedback';
+import {
+  AnimatedView,
+  FocusAwareStatusBar,
+  LargeTitle,
+  LargeTitleBar,
+  LargeTitleScrollView,
+  useLargeTitle,
+} from '@/components/layout';
+import { AppText, AppView, Button } from '@/components/ui';
+import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
+import { shareText } from '@/services/native/native';
+import { goBack, useRouter } from '@/services/navigation';
+import { enterFromBelow } from '@/theme/motion';
+import { getErrorMessage } from '@/utils/error';
+
+import { useReferral } from '../api/use-referral-query';
+import {
+  ReferralCodeCard,
+  ReferralEarnedRow,
+  ReferralFriendRow,
+  ReferralHero,
+  ReferralSteps,
+} from '../components/referral-parts';
+
+/**
+ * Refer friends (`GET /customers/me/referral`): the reward per friend, your code with Share invite
+ * (the backend's share message, with the code and link), what you've earned, and the friends who
+ * used your code.
+ */
+export function ReferFriendsScreen() {
+  const router = useRouter();
+  const referral = useReferral();
+  const { refreshing, refresh } = usePullToRefresh();
+  const onRefresh = () => void refresh(() => referral.refetch({ throwOnError: true }));
+  const info = referral.data;
+  const { scrollY, scrollRef, onScroll } = useLargeTitle();
+
+  return (
+    <AppView className="flex-1 bg-background pt-safe">
+      <FocusAwareStatusBar />
+      <LargeTitleBar title="Refer friends" scrollY={scrollY} onBack={() => goBack(router)} />
+      {referral.isPending || referral.isError || !info?.code ? (
+        <LargeTitle title="Refer friends" className="mb-2 px-5" />
+      ) : null}
+
+      {referral.isPending ? (
+        <AppView className="p-4">
+          <SkeletonCardList count={3} />
+        </AppView>
+      ) : referral.isError || !info?.code ? (
+        <AppView className="flex-1 items-center justify-center px-8">
+          <AppText className="mb-4 text-center text-[14px] text-muted">
+            {referral.isError
+              ? getErrorMessage(referral.error)
+              : 'Your referral code is not ready yet.'}
+          </AppText>
+          <Button label="Try again" size="md" onPress={() => void referral.refetch()} />
+        </AppView>
+      ) : (
+        <LargeTitleScrollView
+          scrollRef={scrollRef}
+          onScroll={onScroll}
+          refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+          contentContainerClassName="px-5 pb-safe-offset-8"
+        >
+          <LargeTitle title="Refer friends" className="mb-4" />
+          <AnimatedView entering={enterFromBelow(0)}>
+            <ReferralHero rewardPerFriend={info.rewardPerFriend} />
+            <ReferralCodeCard code={info.code} onShare={() => void shareText(info.shareMessage)} />
+            {info.totalEarned > 0 ? (
+              <ReferralEarnedRow amount={info.totalEarned} onPress={() => router.push('/wallet')} />
+            ) : null}
+          </AnimatedView>
+
+          <AnimatedView entering={enterFromBelow(1)}>
+            <ReferralSteps />
+          </AnimatedView>
+
+          <AnimatedView entering={enterFromBelow(2)} className="mt-8">
+            <AppText accessibilityRole="header" className="text-[20px] font-bold text-foreground">
+              Your friends
+            </AppText>
+            {info.friends.length === 0 ? (
+              <AppText className="mt-2 text-[16px] leading-6 text-muted">
+                No one has joined with your code yet. Friends show up here when they sign up.
+              </AppText>
+            ) : (
+              <AppView className="mt-1">
+                {info.friends.map((friend, index) => (
+                  <ReferralFriendRow
+                    key={`${friend.name}-${friend.joinedAt}-${index}`}
+                    friend={friend}
+                    isLast={index === info.friends.length - 1}
+                  />
+                ))}
+              </AppView>
+            )}
+          </AnimatedView>
+        </LargeTitleScrollView>
+      )}
+    </AppView>
+  );
+}

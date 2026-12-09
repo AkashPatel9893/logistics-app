@@ -31,6 +31,34 @@ interface RawCustomerProfile {
   phone?: string | null;
   phone_masked?: string | null;
   preferred_language?: string | null;
+  /** Only on the first PUT /customers/me with a `referral_code`. */
+  referral?: { applied?: boolean; error_code?: string | null } | null;
+}
+
+/** Why a friend's code was not linked at sign-up (sign-up itself always goes through). */
+export type ReferralCodeError =
+  'REFERRAL_CODE_INVALID' | 'REFERRAL_SELF' | 'REFERRAL_TOO_LATE' | 'OTHER';
+
+export interface ProfileSaveResult {
+  user: User;
+  /** Null when no code was sent. */
+  referral: { applied: true } | { applied: false; error: ReferralCodeError } | null;
+}
+
+const REFERRAL_ERRORS = new Set<ReferralCodeError>([
+  'REFERRAL_CODE_INVALID',
+  'REFERRAL_SELF',
+  'REFERRAL_TOO_LATE',
+]);
+
+function referralResult(
+  raw: RawCustomerProfile['referral'],
+  sent: boolean,
+): ProfileSaveResult['referral'] {
+  if (!sent) return null;
+  if (raw?.applied) return { applied: true };
+  const code = String(raw?.error_code ?? '') as ReferralCodeError;
+  return { applied: false, error: REFERRAL_ERRORS.has(code) ? code : 'OTHER' };
 }
 
 interface RawAuthIdentity {
@@ -139,7 +167,10 @@ export const authApi = {
     phone?: string;
     usageType?: UsageType;
     ageConfirmed?: boolean;
-  }): Promise<User> => {
+    /** A friend's referral code; only counts on the first save (sign-up). */
+    referralCode?: string;
+  }): Promise<ProfileSaveResult> => {
+    const referralCode = input.referralCode?.trim().toUpperCase() || undefined;
     const res = await request<RawCustomerProfile>({
       method: 'PUT',
       url: '/customers/me',
@@ -147,15 +178,19 @@ export const authApi = {
         display_name: input.name,
         preferred_language: 'en',
         ...(input.ageConfirmed ? { age_confirmed: true } : {}),
+        ...(referralCode ? { referral_code: referralCode } : {}),
       },
     });
     return {
-      id: res.id,
-      email: res.email ?? '',
-      name: res.display_name ?? input.name ?? '',
-      phone: res.phone ?? input.phone ?? null,
-      usageType: 'personal',
-      isOnboarded: true,
+      user: {
+        id: res.id,
+        email: res.email ?? '',
+        name: res.display_name ?? input.name ?? '',
+        phone: res.phone ?? input.phone ?? null,
+        usageType: 'personal',
+        isOnboarded: true,
+      },
+      referral: referralResult(res.referral, Boolean(referralCode)),
     };
   },
 

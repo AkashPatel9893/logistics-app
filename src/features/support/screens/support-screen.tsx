@@ -1,7 +1,14 @@
 import { useRef } from 'react';
 
 import { AppRefreshControl, Skeleton } from '@/components/feedback';
-import { AnimatedView, AppScrollView, FocusAwareStatusBar } from '@/components/layout';
+import {
+  AnimatedView,
+  FocusAwareStatusBar,
+  LargeTitle,
+  LargeTitleBar,
+  LargeTitleScrollView,
+  useLargeTitle,
+} from '@/components/layout';
 import { AppPressable, AppText, AppView, Icon, CloseButton } from '@/components/ui';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { HelpTripList, HelpTripListSkeleton } from '@/features/orders';
@@ -65,40 +72,40 @@ export function SupportScreen() {
   const tickets = useSupportTickets();
   const { refreshing, refresh } = usePullToRefresh();
   const onRefresh = () => void refresh(refetchAll);
-  const scrollRef = useRef<React.ComponentRef<typeof AppScrollView>>(null);
+  const { scrollY, scrollRef, onScroll } = useLargeTitle();
   const requestsY = useRef(0);
   const openTickets = (tickets.data ?? []).length;
 
   return (
     <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
-      <AppView row className="h-14 items-center justify-between px-2">
-        <CloseButton onPress={() => goBack(router)} />
-        {/* Jumps to your requests; with none there is nothing to jump to. */}
-        {openTickets > 0 ? (
-          <AppPressable
-            onPress={() => scrollRef.current?.scrollTo({ y: requestsY.current, animated: true })}
-            accessibilityRole="button"
-            accessibilityLabel={`Messages, ${openTickets} request${openTickets > 1 ? 's' : ''}`}
-            className="mr-2 flex-row items-center gap-2 rounded-full bg-surface-muted px-4 py-2.5"
-          >
-            <Icon name="envelope.fill" size={16} tone="foreground" />
-            <AppText className="text-[16px] font-medium text-foreground">Messages</AppText>
-          </AppPressable>
-        ) : null}
-      </AppView>
+      <LargeTitleBar
+        title="Help"
+        scrollY={scrollY}
+        leading={<CloseButton onPress={() => goBack(router)} />}
+        right={
+          // Jumps to your requests; with none there is nothing to jump to.
+          openTickets > 0 ? (
+            <AppPressable
+              onPress={() => scrollRef.current?.scrollTo({ y: requestsY.current, animated: true })}
+              accessibilityRole="button"
+              accessibilityLabel={`Messages, ${openTickets} request${openTickets > 1 ? 's' : ''}`}
+              className="mr-2 flex-row items-center gap-2 rounded-full bg-surface-muted px-4 py-2.5"
+            >
+              <Icon name="envelope.fill" size={16} tone="foreground" />
+              <AppText className="text-[16px] font-medium text-foreground">Messages</AppText>
+            </AppPressable>
+          ) : undefined
+        }
+      />
 
-      <AppScrollView
-        ref={scrollRef}
+      <LargeTitleScrollView
+        scrollRef={scrollRef}
+        onScroll={onScroll}
         refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         contentContainerClassName="px-5 pb-safe-offset-8"
       >
-        <AppText
-          accessibilityRole="header"
-          className="mt-2 text-[36px] font-bold tracking-tight text-foreground"
-        >
-          Help
-        </AppText>
+        <LargeTitle title="Help" />
 
         {orderPending ? (
           <AppView>
@@ -172,7 +179,7 @@ export function SupportScreen() {
             </AppPressable>
           )}
         </AnimatedView>
-      </AppScrollView>
+      </LargeTitleScrollView>
 
       <ReportIssueSheet order={reportFor} onClose={() => setReportFor(null)} />
     </AppView>

@@ -60,6 +60,7 @@ interface RawOrdersPage {
 interface RawChatResponse {
   items?: RawChatMessage[];
   chat_open?: boolean;
+  unread_count?: number | null;
 }
 
 export interface ChatMessage {
@@ -72,6 +73,8 @@ export interface ChatMessage {
 export interface ChatThread {
   messages: ChatMessage[];
   open: boolean;
+  /** Messages from the driver you have not read yet. */
+  unreadCount: number;
 }
 
 function mapChatMessage(row: RawChatMessage): ChatMessage {
@@ -456,7 +459,11 @@ export const ordersApi = {
       signal,
     });
     const items = Array.isArray(res?.items) ? res.items : [];
-    return { messages: items.map(mapChatMessage), open: Boolean(res?.chat_open) };
+    return {
+      messages: items.map(mapChatMessage),
+      open: Boolean(res?.chat_open),
+      unreadCount: Math.max(0, Number(res?.unread_count) || 0),
+    };
   },
 
   sendChat: async ({ id, body }: { id: string; body: string }): Promise<ChatMessage> =>
@@ -468,8 +475,13 @@ export const ordersApi = {
       }),
     ),
 
-  markChatRead: async (id: string): Promise<void> => {
-    await request<unknown>({ method: 'POST', url: `/orders/${id}/chat/read` });
+  /** Marks every message up to `messageId` as read; the backend needs the newest one seen. */
+  markChatRead: async (id: string, messageId: string): Promise<void> => {
+    await request<unknown>({
+      method: 'POST',
+      url: `/orders/${id}/chat/read`,
+      data: { message_id: messageId },
+    });
   },
 
   getGoodsClaim: async (id: string, signal?: AbortSignal): Promise<GoodsClaim | null> => {

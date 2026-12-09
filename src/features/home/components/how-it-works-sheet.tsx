@@ -18,7 +18,18 @@ import { usePromptStore } from '@/store/prompt-store';
 
 const SEEN_KEY = 'how_it_works_seen';
 
-const STEPS: readonly { icon: IconName; title: string; body: string }[] = [
+interface Step {
+  key: string;
+  /** Built-in steps have an icon; CMS steps show their number instead. */
+  icon: IconName | null;
+  title: string;
+  body: string | null;
+}
+
+const BUILT_IN_TITLE = 'How it works';
+const BUILT_IN_INTRO = 'Send anything across the city in three steps.';
+
+const BUILT_IN_STEPS: readonly Omit<Step, 'key'>[] = [
   {
     icon: 'mappin',
     title: 'Set pickup and drop',
@@ -36,21 +47,37 @@ const STEPS: readonly { icon: IconName; title: string; body: string }[] = [
   },
 ];
 
-const STEP_COUNT = STEPS.length;
 const TRAVEL_MS = 2400;
 
 interface StepRowProps {
   index: number;
-  icon: IconName;
-  title: string;
-  body: string;
+  count: number;
+  step: Step;
   progress: SharedValue<number>;
 }
 
-function StepRow({ index, icon, title, body, progress }: StepRowProps) {
-  const isLast = index === STEP_COUNT - 1;
-  const from = index / (STEP_COUNT - 1);
-  const to = (index + 1) / (STEP_COUNT - 1);
+function StepBadge({ step, index, active }: { step: Step; index: number; active: boolean }) {
+  if (step.icon) {
+    return <Icon name={step.icon} size={20} tone={active ? 'brand-foreground' : 'icon-subtle'} />;
+  }
+  return (
+    <AppText
+      className={
+        active
+          ? 'text-[16px] font-bold text-brand-foreground'
+          : 'text-[16px] font-bold text-icon-subtle'
+      }
+    >
+      {index + 1}
+    </AppText>
+  );
+}
+
+function StepRow({ index, count, step, progress }: StepRowProps) {
+  const isLast = index === count - 1;
+  const span = Math.max(count - 1, 1);
+  const from = index / span;
+  const to = (index + 1) / span;
 
   const dotStyle = useAnimatedStyle(() => ({
     opacity: interpolate(progress.get(), [from - 0.08, from], [0, 1], 'clamp'),
@@ -66,9 +93,9 @@ function StepRow({ index, icon, title, body, progress }: StepRowProps) {
     <AppView className="flex-row">
       <AppView className="mr-4 items-center">
         <AppView center className="size-11 rounded-full bg-surface-muted">
-          <Icon name={icon} size={20} tone="icon-subtle" />
+          <StepBadge step={step} index={index} active={false} />
           <AnimatedView center className="absolute inset-0 rounded-full bg-brand" style={dotStyle}>
-            <Icon name={icon} size={20} tone="brand-foreground" />
+            <StepBadge step={step} index={index} active />
           </AnimatedView>
         </AppView>
         {isLast ? null : (
@@ -81,14 +108,29 @@ function StepRow({ index, icon, title, body, progress }: StepRowProps) {
         )}
       </AppView>
       <AnimatedView className={isLast ? 'flex-1' : 'flex-1 pb-6'} style={textStyle}>
-        <AppText className="mt-0.5 text-[16px] font-bold text-foreground">{title}</AppText>
-        <AppText className="mt-0.5 text-[14px] leading-[19px] text-muted">{body}</AppText>
+        {step.body ? (
+          <>
+            <AppText className="mt-0.5 text-[16px] font-bold text-foreground">{step.title}</AppText>
+            <AppText className="mt-0.5 text-[14px] leading-[19px] text-muted">{step.body}</AppText>
+          </>
+        ) : (
+          <AppText className="mt-2.5 text-[16px] font-medium leading-[22px] text-foreground">
+            {step.title}
+          </AppText>
+        )}
       </AnimatedView>
     </AppView>
   );
 }
 
-export function HowItWorksSheet() {
+export interface HowItWorksSheetProps {
+  /** CMS text, or null to keep the built-in steps. */
+  content: { title: string; steps: readonly string[] } | null;
+  /** True while the CMS text is still loading: the sheet waits so it never swaps text. */
+  contentPending: boolean;
+}
+
+export function HowItWorksSheet({ content, contentPending }: HowItWorksSheetProps) {
   const [seen, setSeen] = useStorageBoolean(SEEN_KEY);
   const locationPromptOpen = usePromptStore((s) => s.kind !== null);
   const reducedMotion = useReducedMotion();
@@ -100,7 +142,14 @@ export function HowItWorksSheet() {
     return () => clearTimeout(timer);
   }, [seen]);
 
-  const open = !seen && ready && !locationPromptOpen;
+  const fromCms = content;
+  const title = fromCms?.title ?? BUILT_IN_TITLE;
+  const intro = fromCms ? null : BUILT_IN_INTRO;
+  const steps: Step[] = fromCms
+    ? fromCms.steps.map((text, i) => ({ key: `cms-${i}`, icon: null, title: text, body: null }))
+    : BUILT_IN_STEPS.map((step) => ({ ...step, key: step.title }));
+
+  const open = !seen && ready && !locationPromptOpen && !contentPending;
   useEffect(() => {
     if (!open || reducedMotion) return;
     progress.set(0);
@@ -120,19 +169,20 @@ export function HowItWorksSheet() {
           </AppView>
 
           <AppText accessibilityRole="header" className="text-[24px] font-bold text-foreground">
-            How it works
+            {title}
           </AppText>
-          <AppText className="mb-6 mt-1 text-[14px] leading-[21px] text-muted">
-            Send anything across the city in three steps.
-          </AppText>
+          {intro ? (
+            <AppText className="mb-6 mt-1 text-[14px] leading-[21px] text-muted">{intro}</AppText>
+          ) : (
+            <AppView className="mb-6" />
+          )}
 
-          {STEPS.map((step, index) => (
+          {steps.map((step, index) => (
             <StepRow
-              key={step.title}
+              key={step.key}
               index={index}
-              icon={step.icon}
-              title={step.title}
-              body={step.body}
+              count={steps.length}
+              step={step}
               progress={progress}
             />
           ))}

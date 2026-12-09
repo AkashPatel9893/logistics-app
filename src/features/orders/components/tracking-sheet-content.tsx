@@ -23,6 +23,11 @@ const CHAT_STATUSES = new Set<Order['status']>([
   'awaiting_payment',
 ]);
 
+/** Chat with the driver is open from pickup until the order is paid. */
+export function canChatOnOrder(order: Order): boolean {
+  return Boolean(order.driver) && CHAT_STATUSES.has(order.status);
+}
+
 /** The pickup PIN, shown only while the driver is heading to or waiting at the pickup. */
 export function activePickupPin(order: Order): string | null {
   return order.pickupOtp &&
@@ -45,6 +50,8 @@ interface TrackingSheetContentProps {
   onShare: (stopId?: string, code?: string) => void;
   /** Set when online payment is on: opens Checkout for this order. */
   onPayOnline?: () => void;
+  /** Unread driver messages, for the count on Message. */
+  chatUnread?: number;
 }
 
 /**
@@ -68,12 +75,13 @@ export function TrackingSheetContent({
   onOpenDetails,
   onShare,
   onPayOnline,
+  chatUnread = 0,
 }: TrackingSheetContentProps) {
   const { status } = order;
   const isSearching = status === 'searching';
   const { rebook, rebookingId } = useRebook();
   const isAutoCancelled = status === 'cancelled' && order.cancelReasonCode === 'NO_DRIVER_FOUND';
-  const canChat = Boolean(order.driver) && CHAT_STATUSES.has(status);
+  const canChat = canChatOnOrder(order);
   const etaCopy = liveEta ? liveEtaCopy(status, liveEta, order.stops.length > 1) : null;
   const pin = activePickupPin(order);
   const driverName = order.driver?.name;
@@ -169,6 +177,7 @@ export function TrackingSheetContent({
           order={order}
           onCall={order.driver?.phone ? onContactDriver : undefined}
           onChat={canChat ? onChat : undefined}
+          chatUnread={chatUnread}
           onMore={onOpenDetails}
         />
       ) : null}

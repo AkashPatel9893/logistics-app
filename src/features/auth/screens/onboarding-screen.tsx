@@ -6,7 +6,7 @@ import {
   AppScrollView,
   FocusAwareStatusBar,
 } from '@/components/layout';
-import { AppText, AppView, TextField } from '@/components/ui';
+import { AppPressable, AppText, AppView, TextField } from '@/components/ui';
 import { haptics } from '@/services/native/haptics';
 import { enterFromBelow } from '@/theme/motion';
 
@@ -61,6 +61,36 @@ export function OnboardingScreen() {
                 inputClassName="text-[16px]"
               />
             </AppView>
+
+            {form.showReferral ? (
+              <AnimatedView entering={enterFromBelow(0)} className="mt-4">
+                <TextField
+                  variant="outlined"
+                  value={form.referralCode}
+                  onChangeText={form.handleReferralChange}
+                  placeholder="Referral code (optional)"
+                  accessibilityLabel="Referral code, optional"
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  autoCorrect={false}
+                  autoFocus
+                  returnKeyType="done"
+                  onSubmitEditing={form.handleSubmit}
+                  inputClassName="text-[16px] tracking-[2px]"
+                />
+              </AnimatedView>
+            ) : (
+              <AppPressable
+                onPress={form.openReferral}
+                hitSlop={8}
+                accessibilityRole="button"
+                className="mt-4 self-start py-1"
+              >
+                <AppText className="text-[16px] font-medium text-foreground underline">
+                  Have a referral code?
+                </AppText>
+              </AppPressable>
+            )}
 
             {needsTerms ? (
               <TermsAgreementCheckbox

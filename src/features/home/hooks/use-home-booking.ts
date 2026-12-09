@@ -1,8 +1,13 @@
 import type { DisplayAddress } from '@/features/trip';
 import type { OfferBanner, VehicleType } from '@/types/api-models';
+import type { Href } from 'expo-router';
+
 import { useRouter } from '@/services/navigation';
+import { openInAppBrowser } from '@/services/navigation/browser';
 import { useTripStore } from '@/store';
 import { locationSearchHref } from '@/services/navigation/map-picker-route';
+
+import { bannerTarget } from '../banner-link';
 
 export interface UseHomeBookingOptions {
   isPickupUnavailable?: boolean;
@@ -53,9 +58,11 @@ export function useHomeBooking({ isPickupUnavailable = false }: UseHomeBookingOp
       const trip = startDraft();
       trip.setCouponCode(banner.couponCode);
       router.push(locationSearchHref());
-    } else {
-      router.push('/offers');
+      return;
     }
+    const target = bannerTarget(banner.deepLink);
+    if (target?.kind === 'web') void openInAppBrowser(target.url);
+    else router.push(target?.kind === 'app' ? (target.path as Href) : '/offers');
   };
 
   return {

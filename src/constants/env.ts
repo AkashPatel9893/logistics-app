@@ -13,6 +13,7 @@ const envSchema = z.object({
   BUSINESS_ENQUIRY_URL: optionalUrl,
   WEBSITE_URL: optionalUrl,
   ONLINE_PAYMENTS: z.boolean(),
+  PREPAID_ONLINE: z.boolean(),
 });
 
 export const env = envSchema.parse({
@@ -26,6 +27,9 @@ export const env = envSchema.parse({
   ONLINE_PAYMENTS: process.env.EXPO_PUBLIC_ONLINE_PAYMENTS
     ? process.env.EXPO_PUBLIC_ONLINE_PAYMENTS === 'true'
     : __DEV__,
+  // Pay now at booking (payment_method ONLINE). Off until the backend accepts ONLINE on a new
+  // order (BACKEND_TODO.md); top-up and paying online after delivery don't need it.
+  PREPAID_ONLINE: process.env.EXPO_PUBLIC_PREPAID_ONLINE === 'true',
 });
 
 export const API_BASE_URL = env.API_BASE_URL;
@@ -33,6 +37,8 @@ export const API_BASE_URL = env.API_BASE_URL;
 export const WS_URL = env.WS_URL;
 
 export const ONLINE_PAYMENTS_ENABLED = env.ONLINE_PAYMENTS;
+
+export const PREPAID_ONLINE_ENABLED = env.ONLINE_PAYMENTS && env.PREPAID_ONLINE;
 
 export const REQUEST_TIMEOUT_MS = 15_000;
 

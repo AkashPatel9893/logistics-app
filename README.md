@@ -178,7 +178,12 @@ What was built and tested in this app. The open task list for all three apps is
 - **Added 28 November (checked on the Android emulator with real reads; nothing sent):**
   - Log out also ends the session on the server (`POST /auth/logout`, 5 s limit).
   - Chat with the driver: a chat button next to Call on the live trip, from driver assigned until
-    payment. Text only; checks for new messages every 5 s.
+    payment. Text only; checks for new messages every 10 s on the chat screen.
+    - **Since 9 December:** opening the chat marks it read up to the newest message
+      (`POST /orders/{id}/chat/read` with `message_id`; before, the call had no body and the
+      backend refused it with 422, so the driver never saw messages as read). The trip's Message
+      button shows the number of unread driver messages (`unread_count`, checked every 20 s while
+      the trip is open).
   - Help & support lists "Your requests" with status. Each opens the replies and a reply box;
     closed requests can't be answered.
   - Trip details on a delivered or failed trip: "Goods damaged or lost?" files a claim and then
@@ -189,6 +194,13 @@ What was built and tested in this app. The open task list for all three apps is
     "Update the app to add photos" and the claim still files without them. Refund status shows
     when the order has one.
   - Offer banners count views (once per banner per app run) and taps for the CMS.
+    - **Since 9 December, tapping a banner:** a banner with a coupon starts a booking with it
+      applied (as before). Otherwise the banner's CMS `deep_link` is followed: an `https://` page
+      opens in the in-app browser, and an app path (`ryno://wallet` or `/wallet`) opens that screen
+      if it is one of Home, Orders, Account, Offers, Wallet, Add money, Support or Saved addresses
+      (`features/home/banner-link.ts`). An empty or unknown link opens Offers.
+  - Order history cards show the vehicle's picture from `vehicle_type_image_url` on the list
+    (9 December; before, only the order detail had it).
   - Fares show one total on the vehicle list, tracking and trip details. Booking review shows
     the fare lines too (see "Video feedback, 3 December"). Tips and priority are counted into
     the total, not shown as "+₹X". The invoice PDF has the full breakdown.
@@ -408,8 +420,11 @@ What was built and tested in this app. The open task list for all three apps is
 - **Online payments with Easebuzz (7 December):** our own Uber-style screens drive Easebuzz's
   seamless (custom UI) flow; Easebuzz's hosted checkout is not used. Feature: `src/features/payments/`.
   - **Behind a flag:** `EXPO_PUBLIC_ONLINE_PAYMENTS` (`ONLINE_PAYMENTS_ENABLED` in `constants/env.ts`).
-    It is on in dev builds and off in release builds until the backend endpoints in
-    `../BACKEND_TODO.md` ("Easebuzz") exist. When it is off, everything is as before.
+    It is on in dev builds and off in release builds. When it is off, everything is as before.
+    The backend (#28, #29) has checkout, top-up and paying after delivery.
+  - **Pay now needs a second flag:** `EXPO_PUBLIC_PREPAID_ONLINE=true` (`PREPAID_ONLINE_ENABLED`),
+    off by default, because the backend doesn't accept `payment_method: ONLINE` on a new order
+    yet (`../BACKEND_TODO.md`). With it off, Pay with shows only "Pay after delivery".
   - **Pay with:** two groups, "Pay now" (Pay online now: UPI, netbanking or wallet) and "Pay after
     delivery" (UPI Scan and Pay, Cash). Pay now books with `payment_method: ONLINE` (prepaid), then
     opens Checkout over tracking. Until it's paid, tracking says "Waiting for payment" with a "Pay
@@ -487,8 +502,45 @@ What was built and tested in this app. The open task list for all three apps is
 - **Select on map no longer re-centres in a loop:** the map padding under the pin uses a fixed
   height while placing the pin, not the measured sheet, whose height changed as the address
   loaded and moved the pin into another lookup.
+- **Large title that moves into the bar (9 December):** every page with a back/close arrow and a
+  big title uses `components/layout/large-title-header.tsx`: Review booking, Pay with, Checkout,
+  Help, Refer friends, Wallet, Saved addresses, Offers, Edit profile, Add money, the Orders tab, Account (your name, beside the avatar) and
+  Trip details for a past order ("Tata Ace trip", which rests below the map: it scrolls with the
+  page until it reaches the bar, then moves in; there is no separate "Trip details" label).
+  On a tab page with no buttons the bar is 44 pt instead of 56. A title lower in the page passes its position to `useLargeTitle(-1)`'s `titleY` from
+  `onLayout`; `titleInsetLeft/Right` keep the resting title clear of an avatar or picture. The title
+  rests big under the bar; as the page scrolls, the same text moves up into the bar and shrinks to
+  bar size, centred between the buttons, and a hairline appears under the bar. Scrolling back
+  reverses it. Pulling down past the top makes the title follow and grow a little, as on iOS. It
+  runs on the UI thread from the scroll position (Reanimated), and a release half-way snaps fully
+  open or closed. Use `useLargeTitle()` + `LargeTitleBar` + `LargeTitleScrollView` + `LargeTitle`
+  (a spacer that holds the title's place; content side padding must be 20). Wallet, Saved
+  addresses and Offers render their short lists inside the scroll view instead of a FlatList.
+  Edit profile (keyboard-aware scroll) and Orders (long paged list) keep their own scroll views and
+  feed `onScroll` into a shared value (no snapping there).
+- **Refer friends (9 December):** Account → "Refer friends" opens `refer-friends-screen.tsx`
+  (`GET /customers/me/referral`; the backend creates the code on the first call). It shows the
+  reward per friend (the backend's "Per friend" line; a plain invite when there is none), your
+  code (long-press to select) with **Share invite** (the system share sheet with the backend's
+  `share_message`, which holds the code and link), "Earned so far" when above ₹0 (opens Wallet),
+  three "How it works" steps, and the friends who used your code with their state (joined and
+  waiting, "You got ₹X", or expired). Pull to refresh.
+  - **At sign-up:** the name screen has "Have a referral code?", which opens an optional field
+    (letters and digits, up to 16, upper-cased). The code goes as `referral_code` on the first
+    `PUT /customers/me`. Sign-up never fails because of it: if the backend didn't link it
+    (`REFERRAL_CODE_INVALID`, `REFERRAL_SELF`, `REFERRAL_TOO_LATE`), Home opens and an alert says
+    why.
+  - No separate copy button (`expo-clipboard` would need a native rebuild): the share sheet has
+    the system's Copy. The share link isn't opened by the app yet, so a friend types the code.
+    Checked on the iOS simulator 9 December with real data (₹100 per friend, no friends yet).
 - **How it works, once (3 December):** the three steps (set pickup and drop, choose a vehicle,
   track and share the code) open as a bottom sheet over Home the first time Home is shown on the
   phone, after the location prompt if that is up. "Got it" or closing it sets `how_it_works_seen`
   in MMKV (per phone, not per account), so it never shows again; clearing app data brings it
   back. The section is no longer on Home itself (`how-it-works-sheet.tsx`).
+  - **Text from the CMS (9 December):** Home loads `GET /content/how_it_works?language=en`
+    (`useHowItWorksContent`, cached for an hour). When the CMS has text, the sheet shows its title
+    and each step as one line with its number in the circle. When the backend has none
+    (404 `CONTENT_NOT_FOUND`, as today) or the call fails, the built-in three steps stay. The sheet
+    waits for the call so the text never changes while it is open. English only until the app has
+    a language setting.

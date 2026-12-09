@@ -57,7 +57,7 @@ export function useCheckout(target: CheckoutTarget) {
         showStatus(payment.id, 'verify');
         return;
       }
-      const next = await paymentsApi.start(payment.id, method);
+      const next = await paymentsApi.start(payment.id, method, `${attempt.current.key}-start`);
       if (next.type === 'upi_intent') {
         try {
           await Linking.openURL(next.upiUri);

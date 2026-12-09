@@ -1,7 +1,13 @@
-import { AnimatedView, AppKeyboardAwareScrollView, FocusAwareStatusBar } from '@/components/layout';
-import { AppPressable, AppText, AppView, Button, Icon, TextField } from '@/components/ui';
+import {
+  AnimatedView,
+  AppKeyboardAwareScrollView,
+  FocusAwareStatusBar,
+  LargeTitle,
+  LargeTitleBar,
+} from '@/components/layout';
+import { AppText, AppView, Button, TextField } from '@/components/ui';
 import { useLocalSearchParams } from '@/services/navigation';
-import { enterFromBelow } from '@/theme/motion';
+import { enterFromBelow, useSharedValue } from '@/theme/motion';
 
 import { EmailVerification } from '../components/email-verification';
 import { useEditProfileForm } from '../hooks/use-edit-profile-form';
@@ -10,34 +16,23 @@ export function EditProfileScreen() {
   const form = useEditProfileForm();
   // "Add your email" on Account opens this page with focus=email.
   const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const scrollY = useSharedValue(0);
 
   return (
-    <AppView className="flex-1 bg-background">
+    <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
+      <LargeTitleBar title="Edit profile" scrollY={scrollY} onBack={form.navigateBack} />
       <AppKeyboardAwareScrollView
         bottomOffset={120}
-        className="flex-1 pt-safe-offset-2"
+        // This scroll view keeps the focused field above the keyboard, so the title follows its
+        // scroll events instead of `LargeTitleScrollView`.
+        onScroll={(event) => scrollY.set(event.nativeEvent.contentOffset.y)}
+        scrollEventThrottle={16}
+        className="flex-1"
         contentContainerClassName="px-5 pb-12"
       >
-        {/* The same plain back arrow as the other Account pages. */}
-        <AppView className="-ml-3 mb-2 h-14 justify-center">
-          <AppPressable
-            onPress={form.navigateBack}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Back"
-            className="size-11 items-center justify-center rounded-full active:bg-surface-muted"
-          >
-            <Icon name="chevron.left" size={24} tone="foreground" />
-          </AppPressable>
-        </AppView>
+        <LargeTitle title="Edit profile" />
         <AnimatedView entering={enterFromBelow(0)}>
-          <AppText
-            accessibilityRole="header"
-            className="text-[36px] font-bold tracking-tight text-foreground"
-          >
-            Edit profile
-          </AppText>
           <AppText className="mt-1.5 text-[14px] text-muted">
             Your name, phone number and email.
           </AppText>

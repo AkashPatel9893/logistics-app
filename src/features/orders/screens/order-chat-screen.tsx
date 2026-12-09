@@ -4,9 +4,8 @@ import { ChatThread } from '@/components/layout/chat-thread';
 import { FocusAwareStatusBar, ScreenHeader } from '@/components/layout';
 import { AppView } from '@/components/ui';
 import { ApiError } from '@/utils/error';
-import { ordersApi } from '@/features/orders/api/orders-api';
 import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
-import { useOrderChat, useSendChat } from '@/features/orders/api/use-order-chat';
+import { useMarkChatRead, useOrderChat, useSendChat } from '@/features/orders/api/use-order-chat';
 import { useOrder } from '@/features/orders/api/use-order-queries';
 
 export function OrderChatScreen() {
@@ -15,6 +14,7 @@ export function OrderChatScreen() {
   const order = useOrder(orderId);
   const chat = useOrderChat(orderId);
   const send = useSendChat(orderId);
+  const markRead = useMarkChatRead(orderId);
   const [error, setError] = useState<string>();
 
   const messages = chat.data?.messages ?? [];
@@ -22,8 +22,8 @@ export function OrderChatScreen() {
   const lastId = messages.at(-1)?.id;
 
   useEffect(() => {
-    if (lastId && !closed) ordersApi.markChatRead(orderId).catch(() => undefined);
-  }, [lastId, closed, orderId]);
+    if (lastId && !closed) markRead(lastId);
+  }, [lastId, closed, markRead]);
 
   const handleSend = async (body: string) => {
     setError(undefined);

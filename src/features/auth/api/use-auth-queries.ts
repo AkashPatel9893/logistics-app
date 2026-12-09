@@ -33,10 +33,11 @@ export function useUpdateProfile() {
       phone?: string;
       usageType?: UsageType;
       ageConfirmed?: boolean;
+      referralCode?: string;
     }) => authApi.updateProfile(input),
-    onSuccess: (updated) => {
-      useAuthStore.getState().setUser(updated);
-      queryClient.setQueryData(queryKeys.me, updated);
+    onSuccess: ({ user }) => {
+      useAuthStore.getState().setUser(user);
+      queryClient.setQueryData(queryKeys.me, user);
     },
   });
 }

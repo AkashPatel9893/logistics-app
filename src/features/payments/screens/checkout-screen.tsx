@@ -1,7 +1,14 @@
 import { useState } from 'react';
 
 import { SkeletonCardList } from '@/components/feedback';
-import { AnimatedView, AppScrollView, FocusAwareStatusBar } from '@/components/layout';
+import {
+  AnimatedView,
+  FocusAwareStatusBar,
+  LargeTitle,
+  LargeTitleBar,
+  LargeTitleScrollView,
+  useLargeTitle,
+} from '@/components/layout';
 import { AppText, AppView, Button, CloseButton, TextField } from '@/components/ui';
 import { enterFromBelow } from '@/theme/motion';
 import { formatFare } from '@/utils/format';
@@ -59,6 +66,7 @@ function toMethod(choice: Choice | null, vpa: string): CheckoutMethod | null {
  */
 export function CheckoutScreen() {
   const router = useRouter();
+  const { scrollY, scrollRef, onScroll } = useLargeTitle();
   const params = useLocalSearchParams<{ for?: string; orderId?: string; amount?: string }>();
   const target: CheckoutTarget =
     params.for === 'topup'
@@ -86,25 +94,24 @@ export function CheckoutScreen() {
   const options = optionsQuery.data;
   const selectedBank = choice?.kind === 'NETBANKING' ? choice.option.code : null;
   const selectedWallet = choice?.kind === 'WALLET' ? choice.option.code : null;
+  const title = amount !== null ? `Pay ${formatFare(amount)}` : 'Pay';
 
   return (
     <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
-      <AppView className="h-14 justify-center px-2">
-        <CloseButton onPress={() => goBack(router)} />
-      </AppView>
+      <LargeTitleBar
+        title={title}
+        scrollY={scrollY}
+        leading={<CloseButton onPress={() => goBack(router)} />}
+      />
 
-      <AppScrollView
+      <LargeTitleScrollView
+        scrollRef={scrollRef}
+        onScroll={onScroll}
         keyboardShouldPersistTaps="handled"
         contentContainerClassName="px-5 pb-8"
-        className="flex-1"
       >
-        <AppText
-          accessibilityRole="header"
-          className="mt-2 text-[36px] font-bold tracking-tight text-foreground"
-        >
-          {amount !== null ? `Pay ${formatFare(amount)}` : 'Pay'}
-        </AppText>
+        <LargeTitle title={title} />
         <AppText className="mt-1 text-[16px] text-muted">
           {target.kind === 'topup' ? 'Added to your Ryno credits' : 'For your Ryno trip'}
         </AppText>
@@ -206,7 +213,7 @@ export function CheckoutScreen() {
             />
           </>
         )}
-      </AppScrollView>
+      </LargeTitleScrollView>
 
       {options && amount !== null ? (
         <PayBar

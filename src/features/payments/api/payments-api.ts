@@ -137,11 +137,17 @@ export const paymentsApi = {
       }),
     ),
 
-  start: async (paymentId: string, method: CheckoutMethod): Promise<NextAction> =>
+  /** The backend requires its own key here too: a retry replays the same attempt. */
+  start: async (
+    paymentId: string,
+    method: CheckoutMethod,
+    idempotencyKey: string,
+  ): Promise<NextAction> =>
     mapNextAction(
       await request<RawStart>({
         method: 'POST',
         url: `/payments/${paymentId}/easebuzz/start`,
+        headers: { 'Idempotency-Key': idempotencyKey },
         data: { ...methodBody(method), return_url: PAYMENT_RETURN_URL },
       }),
     ),

@@ -1,0 +1,144 @@
+import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { cn } from '@/utils/cn';
+import { formatFare, formatShortDate } from '@/utils/format';
+
+import type { ReferralFriend } from '../api/referral-api';
+
+/** The dark card at the top: what a friend is worth, or a plain invite when no reward is set. */
+export function ReferralHero({ rewardPerFriend }: { rewardPerFriend: number | null }) {
+  return (
+    <AppView className="rounded-3xl bg-foreground p-6">
+      <AppView center className="size-12 rounded-2xl bg-background/15">
+        <Icon name="gift.fill" size={24} tone="background" />
+      </AppView>
+      <AppText className="mt-5 text-[30px] font-bold leading-9 tracking-tight text-background">
+        {rewardPerFriend ? `Get ${formatFare(rewardPerFriend)}` : 'Invite friends to Ryno'}
+      </AppText>
+      <AppText className="mt-1.5 text-[16px] leading-6 text-background/75">
+        {rewardPerFriend
+          ? 'for every friend who joins with your code and completes their first delivery'
+          : 'Share your code with friends who send parcels'}
+      </AppText>
+    </AppView>
+  );
+}
+
+/** Your code in a dashed box (long-press selects it), with the Share invite button under it. */
+export function ReferralCodeCard({ code, onShare }: { code: string; onShare: () => void }) {
+  return (
+    <AppView className="mt-4 rounded-3xl border border-divider bg-background p-5">
+      <AppText className="text-[14px] font-medium text-muted">Your referral code</AppText>
+      <AppView className="mt-2 items-center rounded-2xl border border-dashed border-border-strong bg-surface-muted py-4">
+        <AppText
+          selectable
+          accessibilityLabel={`Your referral code ${code.split('').join(' ')}`}
+          className="text-[28px] font-bold tracking-[6px] text-foreground"
+        >
+          {code}
+        </AppText>
+      </AppView>
+      <AppPressable
+        onPress={onShare}
+        accessibilityRole="button"
+        accessibilityLabel="Share invite"
+        className="mt-4 h-14 flex-row items-center justify-center gap-2 rounded-2xl bg-inverse active:opacity-85"
+      >
+        <Icon name="square.and.arrow.up" size={18} tone="inverse-foreground" />
+        <AppText className="text-[16px] font-semibold text-inverse-foreground">
+          Share invite
+        </AppText>
+      </AppPressable>
+    </AppView>
+  );
+}
+
+/** "Earned so far": referral money already in the wallet; opens Wallet. */
+export function ReferralEarnedRow({ amount, onPress }: { amount: number; onPress: () => void }) {
+  return (
+    <AppPressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Earned so far ${formatFare(amount)}. Open wallet`}
+      className="mt-4 flex-row items-center rounded-2xl bg-surface-muted px-4 py-4 active:opacity-80"
+    >
+      <AppView className="flex-1">
+        <AppText className="text-[14px] text-muted">Earned so far</AppText>
+        <AppText className="mt-0.5 text-[20px] font-bold tabular-nums text-foreground">
+          {formatFare(amount)}
+        </AppText>
+      </AppView>
+      <AppText className="mr-1 text-[14px] font-medium text-foreground">In your wallet</AppText>
+      <Icon name="chevron.right" size={16} tone="muted" />
+    </AppPressable>
+  );
+}
+
+const STEPS = [
+  'Share your code with a friend',
+  'They enter it when they sign up for Ryno',
+  'Their first delivery is done, and your reward lands in your Ryno wallet',
+];
+
+export function ReferralSteps() {
+  return (
+    <AppView className="mt-8">
+      <AppText accessibilityRole="header" className="text-[20px] font-bold text-foreground">
+        How it works
+      </AppText>
+      {STEPS.map((step, index) => (
+        <AppView key={step} row className="mt-4 items-start">
+          <AppView center className="mr-3 size-7 rounded-full bg-surface-muted">
+            <AppText className="text-[14px] font-bold text-foreground">{index + 1}</AppText>
+          </AppView>
+          <AppText className="flex-1 pt-0.5 text-[16px] leading-6 text-foreground">{step}</AppText>
+        </AppView>
+      ))}
+    </AppView>
+  );
+}
+
+function friendStatus(friend: ReferralFriend): { text: string; done: boolean } {
+  switch (friend.status) {
+    case 'REWARDED':
+      return {
+        text: friend.rewardAmount > 0 ? `You got ${formatFare(friend.rewardAmount)}` : 'Rewarded',
+        done: true,
+      };
+    case 'EXPIRED':
+      return { text: 'Expired before their first delivery', done: false };
+    default:
+      return { text: 'Joined, waiting for their first delivery', done: false };
+  }
+}
+
+export function ReferralFriendRow({ friend, isLast }: { friend: ReferralFriend; isLast: boolean }) {
+  const status = friendStatus(friend);
+  const initial = friend.name.trim().charAt(0).toUpperCase() || '?';
+  return (
+    <AppView row className="items-center py-3">
+      <AppView center className="mr-3 size-11 rounded-full bg-surface-muted">
+        <AppText className="text-[16px] font-bold text-foreground">{initial}</AppText>
+      </AppView>
+      <AppView className={cn('flex-1 py-1', !isLast && 'border-b border-divider pb-4')}>
+        <AppView row className="items-center justify-between">
+          <AppText numberOfLines={1} className="flex-1 text-[16px] font-medium text-foreground">
+            {friend.name}
+          </AppText>
+          {friend.joinedAt ? (
+            <AppText className="ml-2 text-[14px] text-muted">
+              {formatShortDate(friend.joinedAt)}
+            </AppText>
+          ) : null}
+        </AppView>
+        <AppText
+          className={cn(
+            'mt-0.5 text-[14px]',
+            status.done ? 'font-medium text-success' : 'text-muted',
+          )}
+        >
+          {status.text}
+        </AppText>
+      </AppView>
+    </AppView>
+  );
+}

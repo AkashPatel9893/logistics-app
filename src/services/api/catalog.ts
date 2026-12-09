@@ -73,6 +73,7 @@ interface RawOfferBanner {
   image_url?: string | null;
   alt_text?: string | null;
   coupon_code?: string | null;
+  deep_link?: string | null;
 }
 
 interface RawNearbyResponse {
@@ -186,7 +187,45 @@ function toTextList(value: unknown): string[] | undefined {
   return items.length > 0 ? items : undefined;
 }
 
+interface RawContentBlock {
+  title?: string | null;
+  steps?: unknown;
+  version?: number | null;
+}
+
+/** CMS-edited app text (`GET /content/{key}`): a title and its steps. */
+export interface ContentBlock {
+  title: string;
+  steps: string[];
+  version: number;
+}
+
 export const catalogApi = {
+  /**
+   * The CMS text for `key` (English when the language has none), or null when the backend has
+   * none yet (404 CONTENT_NOT_FOUND): the app then keeps its built-in text.
+   */
+  getContent: async (
+    key: string,
+    language: string,
+    signal?: AbortSignal,
+  ): Promise<ContentBlock | null> => {
+    try {
+      const res = await request<RawContentBlock>({
+        url: `/content/${encodeURIComponent(key)}`,
+        params: { language },
+        signal,
+      });
+      const steps = toTextList(res.steps) ?? [];
+      const title = res.title?.trim() ?? '';
+      if (!title || steps.length === 0) return null;
+      return { title, steps: [...steps], version: Number(res.version) || 0 };
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null;
+      throw error;
+    }
+  },
+
   getRules: async (signal?: AbortSignal): Promise<AppRules> => {
     const res = await request<RawConfigResponse>({ url: '/config', signal });
     return {
@@ -255,6 +294,7 @@ export const catalogApi = {
             imageUrl: b.image_url,
             altText: b.alt_text ?? '',
             couponCode: b.coupon_code ?? null,
+            deepLink: b.deep_link?.trim() || null,
           }));
       }
     } catch {}

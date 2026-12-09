@@ -65,6 +65,8 @@ export interface RawOrderResponse {
   vehicle_type_id?: string | null;
   vehicle_type_name?: string | null;
   vehicle_type_code?: string | null;
+  /** Only on GET /orders list items; the order itself has `vehicle.image_url`. */
+  vehicle_type_image_url?: string | null;
   vehicle?: {
     type_name?: string | null;
     type_code?: string | null;
@@ -310,7 +312,7 @@ export function mapFastApiOrder(
       id: res.vehicle_type_id ?? '',
       name: res.vehicle_type_name ?? res.vehicle?.type_name ?? '',
       code: res.vehicle?.type_code ?? res.vehicle_type_code ?? null,
-      imageUrl: res.vehicle?.image_url ?? null,
+      imageUrl: res.vehicle?.image_url ?? res.vehicle_type_image_url ?? null,
     },
     pricing: {
       fare: optionalAmount(res.quoted_amount ?? res.total_amount),

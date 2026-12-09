@@ -8,7 +8,11 @@ import { goBack, useIsFocused, useLocalSearchParams, useRouter } from '@/service
 import { OrderDetails } from '../components/order-details';
 import { TrackingMap } from '../components/tracking-map';
 import { TrackingSheet, useTrackingSheetHeight } from '../components/tracking-sheet';
-import { activePickupPin, TrackingSheetContent } from '../components/tracking-sheet-content';
+import {
+  activePickupPin,
+  canChatOnOrder,
+  TrackingSheetContent,
+} from '../components/tracking-sheet-content';
 import {
   TrackingErrorState,
   TrackingNotFoundState,
@@ -17,10 +21,14 @@ import {
 import { CancelTripSheet } from '../components/cancel-trip-sheet';
 import { TripDetailsSheet } from '../components/trip-details-sheet';
 import { BookingCancelledSheet, ShareStopSheet } from '../components/trip-sheets';
+import { useOrderChat } from '../api/use-order-chat';
 import { useOrderTracking } from '../hooks/use-order-tracking';
 import { useOrderTrackingActions } from '../hooks/use-order-tracking-actions';
 import { canRebook, useRebook } from '../hooks/use-rebook';
 import { isCancellableOrder, isFinishedOrder, isOnTheRoadOrder } from '../order-stage-labels';
+
+/** How often the tracking screen checks for new driver messages. */
+const CHAT_UNREAD_POLL_MS = 20_000;
 
 /** The map's floating buttons sit in this band under the status bar. */
 const FLOATING_BAR = 64;
@@ -35,6 +43,10 @@ export function OrderTrackingScreen() {
   const sheetHeight = useTrackingSheetHeight();
   const insets = useAppSafeAreaInsets();
   const { rebook, rebookingId } = useRebook();
+  const chat = useOrderChat(
+    order && canChatOnOrder(order) ? order.id : undefined,
+    CHAT_UNREAD_POLL_MS,
+  );
   const actions = useOrderTrackingActions(order, {
     onCancelled: () => {
       setSheet(null);
@@ -149,6 +161,7 @@ export function OrderTrackingScreen() {
           onRetryRefresh={() => void orderQuery.refetch()}
           onContactDriver={actions.handleContactDriver}
           onChat={() => router.push({ pathname: '/order-chat', params: { orderId: order.id } })}
+          chatUnread={chat.data?.unreadCount ?? 0}
           onOpenDetails={() => setSheet('details')}
           onShare={(stopId, code) => void actions.handleShare(stopId, code)}
           onPayOnline={
