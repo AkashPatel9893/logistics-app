@@ -420,7 +420,9 @@ What was built and tested in this app. The open task list for all three apps is
 - **Online payments with Easebuzz (7 December):** our own Uber-style screens drive Easebuzz's
   seamless (custom UI) flow; Easebuzz's hosted checkout is not used. Feature: `src/features/payments/`.
   - **Behind a flag:** `EXPO_PUBLIC_ONLINE_PAYMENTS` (`ONLINE_PAYMENTS_ENABLED` in `constants/env.ts`).
-    It is on in dev builds and off in release builds. When it is off, everything is as before.
+    Unset, it is on in dev builds and off in release builds. Since 10 December `.env` and
+    `.env.development` set it to `true`, so test APKs (release builds on the test server) show Add
+    money and Pay online too. When it is off, everything is as before.
     The backend (#28, #29) has checkout, top-up and paying after delivery.
   - **Pay now needs a second flag:** `EXPO_PUBLIC_PREPAID_ONLINE=true` (`PREPAID_ONLINE_ENABLED`),
     off by default, because the backend doesn't accept `payment_method: ONLINE` on a new order
