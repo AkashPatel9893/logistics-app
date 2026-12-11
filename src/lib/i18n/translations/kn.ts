@@ -187,4 +187,47 @@ export const kn: Record<TranslationKey, string> = {
   'settings.refundWalletTitle': 'Ryno ಕ್ರೆಡಿಟ್‌ಗಳು',
   'settings.refundWalletSubtitle': 'ನಿಮ್ಮ ಮುಂದಿನ ಬುಕಿಂಗ್‌ಗೆ ತಕ್ಷಣ ಬಳಸಬಹುದಾದ ಮರುಪಾವತಿ',
   'settings.preferencesError': 'ಆದ್ಯತೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮರುಪ್ರಯತ್ನಿಸಲು ಎಳೆಯಿರಿ.',
+  'settings.accountSection': 'ಖಾತೆ',
+  'settings.deleteAccount': 'ಖಾತೆ ಅಳಿಸಿ',
+  'settings.deleteAccountSubtitle': 'ಶಾಶ್ವತ ಖಾತೆ ಅಳಿಸುವಿಕೆಯನ್ನು ನಿಗದಿಪಡಿಸಿ',
+
+  // Delete Account
+  'delete.title': 'ಖಾತೆ ಅಳಿಸಿ',
+  'delete.subtitle': 'ಮುಂದುವರಿಯುವ ಮೊದಲು, ನಿಮ್ಮ Ryno ಖಾತೆಯನ್ನು ಅಳಿಸಿದಾಗ ಏನಾಗುತ್ತದೆ ಎಂಬುದನ್ನು ಪರಿಶೀಲಿಸಿ.',
+  'delete.graceTitle': '{{days}} ದಿನಗಳ ಗ್ರೇಸ್ ಅವಧಿ',
+  'delete.graceBody':
+    'ನಿಮ್ಮ ಖಾತೆಯನ್ನು {{days}} ದಿನಗಳ ನಂತರ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲಾಗುತ್ತದೆ. ಎಲ್ಲಾ ಸಾಧನಗಳಿಂದ ನಿಮ್ಮನ್ನು ತಕ್ಷಣ ಸೈನ್ ಔಟ್ ಮಾಡಲಾಗುತ್ತದೆ, ಮತ್ತು ಗಡುವಿನ ಮೊದಲು ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ ನೀವು ಅಳಿಸುವಿಕೆಯನ್ನು ರದ್ದುಗೊಳಿಸಬಹುದು.',
+  'delete.removedTitle': 'ಏನನ್ನು ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ',
+  'delete.removedBody':
+    'ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ವಿವರಗಳು, ಉಳಿಸಿದ ವಿಳಾಸಗಳು, ಸಂಪರ್ಕಗಳು, ಅಧಿಸೂಚನೆ ಆದ್ಯತೆಗಳು ಮತ್ತು ಎಲ್ಲಾ ಸಾಧನಗಳ ಸಕ್ರಿಯ ಸೆಷನ್‌ಗಳು.',
+  'delete.retainedTitle': 'ಕಾನೂನು ಪಾಲನೆಗಾಗಿ ಉಳಿಸಿಕೊಳ್ಳುವ ಮಾಹಿತಿ',
+  'delete.retainedBody':
+    'ಭಾರತೀಯ ತೆರಿಗೆ ಮತ್ತು ಹಣಕಾಸು ಕಾನೂನಿನ ಪ್ರಕಾರ GST ಇನ್‌ವಾಯ್ಸ್‌ಗಳು, ಪಾವತಿ ದಾಖಲೆಗಳು ಮತ್ತು ಪೂರ್ಣಗೊಂಡ ಟ್ರಿಪ್ ರಸೀದಿಗಳು.',
+  'delete.blockedTitle': 'ಖಾತೆಯನ್ನು ಈಗಲೇ ಅಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ',
+  'delete.blockedSubtitle': 'ಮುಂದುವರಿಯುವ ಮೊದಲು ಇವುಗಳನ್ನು ಪರಿಹರಿಸಿ:',
+  'delete.viewOrders': 'ಆರ್ಡರ್‌ಗಳನ್ನು ನೋಡಿ',
+  'delete.viewWallet': 'ವ್ಯಾಲೆಟ್ ನೋಡಿ',
+  'delete.recheck': 'ಮತ್ತೆ ಪರಿಶೀಲಿಸಿ',
+  'delete.walletWarningTitle': '{{amount}} Ryno ಕ್ರೆಡಿಟ್‌ಗಳು ನಷ್ಟವಾಗುತ್ತವೆ',
+  'delete.walletWarningBody':
+    'ಖಾತೆ ಅಳಿಸಿದಾಗ ಬಳಸದ Ryno ಕ್ರೆಡಿಟ್‌ಗಳನ್ನು ಮರುಪಾವತಿ ಅಥವಾ ವರ್ಗಾವಣೆ ಮಾಡಲಾಗುವುದಿಲ್ಲ. ಮೊದಲು ಬಳಸಿ ಅಥವಾ ಮುಂದುವರಿಯಲು ಕೆಳಗೆ ದೃಢೀಕರಿಸಿ.',
+  'delete.walletAckLabel':
+    'ನನ್ನ {{amount}} Ryno ಕ್ರೆಡಿಟ್‌ಗಳ ಬ್ಯಾಲೆನ್ಸ್ ಶಾಶ್ವತವಾಗಿ ನಷ್ಟವಾಗುತ್ತದೆ ಎಂದು ನಾನು ಅರ್ಥಮಾಡಿಕೊಂಡಿದ್ದೇನೆ.',
+  'delete.reasonTitle': 'ನೀವು ಏಕೆ ಖಾತೆ ಅಳಿಸುತ್ತಿದ್ದೀರಿ? (ಐಚ್ಛಿಕ)',
+  'delete.reasonOtherPlaceholder': 'ಇನ್ನಷ್ಟು ತಿಳಿಸಿ (ಐಚ್ಛಿಕ)',
+  'delete.reason.notUsing': 'ಇನ್ನು Ryno ಬಳಸುತ್ತಿಲ್ಲ',
+  'delete.reason.expensive': 'ದರಗಳು ತುಂಬಾ ಹೆಚ್ಚು',
+  'delete.reason.anotherService': 'ಬೇರೆ ಸೇವೆ ಬಳಸುತ್ತಿದ್ದೇನೆ',
+  'delete.reason.privacy': 'ಗೌಪ್ಯತಾ ಕಾಳಜಿಗಳು',
+  'delete.reason.other': 'ಇತರೆ',
+  'delete.continueCta': 'ಪರಿಶೀಲನಾ ಕೋಡ್ ಕಳುಹಿಸಿ',
+  'delete.otpTitle': 'SMS ಕೋಡ್ ಮೂಲಕ ದೃಢೀಕರಿಸಿ',
+  'delete.otpSubtitle': '{{phone}} ಗೆ ಕಳುಹಿಸಿದ {{length}}-ಅಂಕಿಯ ಪರಿಶೀಲನಾ ಕೋಡ್ ನಮೂದಿಸಿ.',
+  'delete.confirmCta': 'ಖಾತೆ ಅಳಿಸುವಿಕೆಯನ್ನು ನಿಗದಿಪಡಿಸಿ',
+  'delete.loadError': 'ಖಾತೆ ಅಳಿಸುವಿಕೆಯ ಅರ್ಹತೆಯನ್ನು ಪರಿಶೀಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮರುಪ್ರಯತ್ನಿಸಲು ಎಳೆಯಿರಿ.',
+  'delete.scheduledTitle': 'ಖಾತೆ ಅಳಿಸುವಿಕೆ ನಿಗದಿಯಾಗಿದೆ',
+  'delete.scheduledBody':
+    'ನಿಮ್ಮ ಖಾತೆಯನ್ನು {{date}} ರಂದು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲು ನಿಗದಿಪಡಿಸಲಾಗಿದೆ. ಎಲ್ಲಾ ಸಾಧನಗಳಿಂದ ಸೈನ್ ಔಟ್ ಮಾಡಲಾಗಿದೆ. ರದ್ದುಗೊಳಿಸಲು {{date}} ಮೊದಲು ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ.',
+  'delete.scheduledBodyFallback':
+    'ನಿಮ್ಮ ಖಾತೆಯನ್ನು {{days}} ದಿನಗಳಲ್ಲಿ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲು ನಿಗದಿಪಡಿಸಲಾಗಿದೆ. ಎಲ್ಲಾ ಸಾಧನಗಳಿಂದ ಸೈನ್ ಔಟ್ ಮಾಡಲಾಗಿದೆ. ರದ್ದುಗೊಳಿಸಲು ಅದಕ್ಕೂ ಮೊದಲು ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ.',
 };

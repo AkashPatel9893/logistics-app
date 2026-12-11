@@ -195,6 +195,49 @@ export const en = {
   'settings.refundWalletTitle': 'Ryno credits',
   'settings.refundWalletSubtitle': 'Instant refunds ready to use on your next booking',
   'settings.preferencesError': 'Could not load preferences. Pull to retry.',
+  'settings.accountSection': 'Account',
+  'settings.deleteAccount': 'Delete account',
+  'settings.deleteAccountSubtitle': 'Schedule permanent account removal',
+
+  // Delete Account
+  'delete.title': 'Delete account',
+  'delete.subtitle': 'Before you go, please review what happens when you delete your Ryno account.',
+  'delete.graceTitle': '{{days}}-day grace period',
+  'delete.graceBody':
+    'Your account will be permanently deleted after {{days}} days. You will be signed out of all devices immediately, and you can cancel deletion anytime by signing back in before the deadline.',
+  'delete.removedTitle': 'What will be removed',
+  'delete.removedBody':
+    'Your profile details, saved addresses, contacts, notification preferences, and active sessions across all devices.',
+  'delete.retainedTitle': 'What is kept for legal compliance',
+  'delete.retainedBody':
+    'GST tax invoices, payment ledger entries, and completed trip receipts as required by Indian tax and financial law.',
+  'delete.blockedTitle': 'Cannot delete account yet',
+  'delete.blockedSubtitle': 'Resolve the following before continuing:',
+  'delete.viewOrders': 'View orders',
+  'delete.viewWallet': 'View wallet',
+  'delete.recheck': 'Check again',
+  'delete.walletWarningTitle': '{{amount}} in Ryno credits will be forfeited',
+  'delete.walletWarningBody':
+    'Unused Ryno credits are not refunded or transferred when your account is deleted. Spend your balance first or confirm below to continue.',
+  'delete.walletAckLabel':
+    'I understand I will permanently forfeit my {{amount}} Ryno credits balance.',
+  'delete.reasonTitle': 'Why are you leaving? (Optional)',
+  'delete.reasonOtherPlaceholder': 'Tell us a bit more (optional)',
+  'delete.reason.notUsing': 'Not using Ryno anymore',
+  'delete.reason.expensive': 'Prices are too high',
+  'delete.reason.anotherService': 'Using another service',
+  'delete.reason.privacy': 'Privacy concerns',
+  'delete.reason.other': 'Other',
+  'delete.continueCta': 'Send verification code',
+  'delete.otpTitle': 'Confirm with SMS code',
+  'delete.otpSubtitle': 'Enter the {{length}}-digit verification code sent to {{phone}}.',
+  'delete.confirmCta': 'Schedule account deletion',
+  'delete.loadError': 'Could not check account deletion eligibility. Pull to retry.',
+  'delete.scheduledTitle': 'Account deletion scheduled',
+  'delete.scheduledBody':
+    'Your account is scheduled for permanent deletion on {{date}}. You have been signed out of all devices. Sign in again before {{date}} to cancel.',
+  'delete.scheduledBodyFallback':
+    'Your account is scheduled for permanent deletion in {{days}} days. You have been signed out of all devices. Sign in again before then to cancel.',
 } as const;
 
 export type TranslationKey = keyof typeof en;

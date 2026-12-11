@@ -665,3 +665,36 @@
   - Placeholder parity script — PASS (170 keys × 5 locales, 0 errors)
   - Live device screenshot verification — PASS on Android (`emulator-5554`) & iOS (`iPhone 12 mini`) across Light/Dark modes and all 5 scripts.
 - **Open Blockers / Handoff Notes:** None.
+
+---
+
+## CP-20261211-019 — Implemented Self-Service Account Deletion (`/delete-account`) Across All 5 Languages (`logistics-app`)
+
+- **Timestamp:** 2026-12-11 22:28 IST
+- **Agent / API / Author:** Antigravity (Conversation `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-018`
+- **Work Summary:**
+  - Investigated `WARN Sending 'websocketMessage' with no listeners registered.` — confirmed zero files in `logistics-app/src/` use React Native's legacy `WebSocket` (`RCTWebSocketModule`); app sockets exclusively use `NitroWebSocket` (`react-native-nitro-websockets`), so the warning is a harmless dev-only Metro HMR/reload teardown artifact from `react-native/Libraries/WebSocket/WebSocket.js`.
+  - Implemented complete App Store / Play Store compliant self-service **Account Deletion (`/delete-account`)** accessible from **Settings → Account → Delete account**, wired against live backend endpoints `GET /me/deletion`, `POST /me/deletion/otp`, and `POST /me/deletion` (`Idempotency-Key`):
+    - **Step 1 (Review & Eligibility):** Fetches `GET /me/deletion`, displays dynamic `grace_days` (30-day) grace period, what is removed, and what is legally retained; displays active blocker cards (`ACTIVE_ORDER_EXISTS`, `PAYMENT_PENDING`, `REFUND_IN_PROGRESS`) with `View orders` / `View wallet` + `Check again` actions while blocking OTP send; displays wallet balance warning + mandatory `acknowledge_wallet_forfeit` checkbox whenever `wallet_ack_required` is true; provides optional reason chips + custom note (max 500 chars).
+    - **Step 2 (SMS OTP Confirmation):** Displays masked phone returned by `POST /me/deletion/otp`, `<OtpInput />` with shake on `422 OTP_*` (without signing out), 30s resend countdown, stable `Idempotency-Key` per attempt (regenerated on input change), `409` blocker/wallet-ack re-check handling, and post-schedule confirmation alert with formatted `scheduled_for` date + clean `logOut()` + `useTripStore.reset()`.
+  - Localized all 34 new deletion & Settings-account strings across all 5 languages (`en`, `kn`, `hi`, `ta`, `te`, 204 total keys).
+- **Files Touched / Created:**
+  - `src/constants/query-keys.ts` — Added `queryKeys.deletionStatus`.
+  - `src/features/account/api/deletion-api.ts`, `src/features/account/api/use-deletion-queries.ts` — Typed client & React Query hooks for `GET /me/deletion`, `POST /me/deletion/otp`, and `POST /me/deletion`.
+  - `src/features/account/components/{deletion-review-step,deletion-otp-step}.tsx` — Review disclosures/blockers/wallet-ack/reason UI & SMS OTP confirmation step.
+  - `src/features/account/screens/delete-account-screen.tsx`, `src/app/delete-account.tsx`, `src/providers/root-layout.tsx` — Coordinator screen, Expo Router route, and stack registration.
+  - `src/features/account/screens/settings-screen.tsx` — Added **Account → Delete account** destructive entry card.
+  - `src/lib/i18n/translations/{en,kn,hi,ta,te}.ts` — Added 34 deletion keys (204 total across all 5 locales).
+  - `checkpoint.md` — Appended `CP-20261211-019`.
+- **API / Schema / Contract Impact:** Wired existing `GET /me/deletion`, `POST /me/deletion/otp`, and `POST /me/deletion` (`Idempotency-Key` header, `acknowledge_wallet_forfeit`, optional `reason`). Backend strictly read-only/untouched.
+- **Verification Run:**
+  - `pnpm run arch:check:strict` — PASS (14/14, 0/0)
+  - `pnpm run typecheck` — PASS (0 errors)
+  - `pnpm run lint:strict` (`--max-warnings=0`) — PASS (0 warnings, 0 errors)
+  - `pnpm run format:check` — PASS
+  - Placeholder parity script — PASS (204 keys × 5 locales, 0 errors)
+  - Live Android (`emulator-5554`) QA — Verified Settings → Delete account navigation, live `GET /me/deletion` eligibility render (`30-day grace period`, disclosures, optional reason chips, sticky CTA clear of 3-button nav).
+- **Open Blockers / Handoff Notes:** None.

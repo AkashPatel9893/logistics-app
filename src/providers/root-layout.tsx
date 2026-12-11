@@ -91,6 +91,7 @@ function RootNavigator() {
       <Stack.Screen name="support-ticket" />
       <Stack.Screen name="edit-profile" />
       <Stack.Screen name="settings" />
+      <Stack.Screen name="delete-account" />
       <Stack.Screen name="saved-addresses" />
       <Stack.Screen name="legal" options={{ animation: transitions.modal }} />
       <Stack.Screen name="web-page" options={{ animation: transitions.modal }} />

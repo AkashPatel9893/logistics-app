@@ -186,4 +186,46 @@ export const te: Record<TranslationKey, string> = {
   'settings.refundWalletTitle': 'Ryno క్రెడిట్‌లు',
   'settings.refundWalletSubtitle': 'మీ తదుపరి బుకింగ్‌లో వెంటనే వాడుకునే తక్షణ రిఫండ్',
   'settings.preferencesError': 'ప్రాధాన్యతలను లోడ్ చేయలేకపోయాము. మళ్ళీ ప్రయత్నించడానికి లాగండి.',
+  'settings.accountSection': 'ఖాతా',
+  'settings.deleteAccount': 'ఖాతా తొలగించు',
+  'settings.deleteAccountSubtitle': 'శాశ్వత ఖాతా తొలగింపును షెడ్యూల్ చేయండి',
+
+  // Delete Account
+  'delete.title': 'ఖాతా తొలగించు',
+  'delete.subtitle': 'కొనసాగే ముందు మీ Ryno ఖాతాను తొలగించినప్పుడు ఏమి జరుగుతుందో పరిశీలించండి.',
+  'delete.graceTitle': '{{days}} రోజుల గ్రేస్ పీరియడ్',
+  'delete.graceBody':
+    'మీ ఖాతా {{days}} రోజుల తర్వాత శాశ్వతంగా తొలగించబడుతుంది. అన్ని పరికరాల నుండి మిమ్మల్ని వెంటనే సైన్ అవుట్ చేస్తాము, మరియు గడువులోపు మళ్ళీ సైన్ ఇన్ చేసి తొలగింపును రద్దు చేయవచ్చు.',
+  'delete.removedTitle': 'ఏమి తొలగించబడుతుంది',
+  'delete.removedBody':
+    'మీ ప్రొఫైల్ వివరాలు, సేవ్ చేసిన చిరునామాలు, కాంటాక్ట్‌లు, నోటిఫికేషన్ ప్రాధాన్యతలు మరియు అన్ని పరికరాల సెషన్‌లు.',
+  'delete.retainedTitle': 'చట్టపరమైన అవసరాల కోసం నిల్వ చేసే వివరాలు',
+  'delete.retainedBody':
+    'భారతీయ పన్ను మరియు ఆర్థిక చట్టాల ప్రకారం GST ఇన్‌వాయిస్‌లు, చెల్లింపు రికార్డులు మరియు పూర్తయిన ట్రిప్ రసీదులు.',
+  'delete.blockedTitle': 'ఇప్పుడు ఖాతాను తొలగించలేము',
+  'delete.blockedSubtitle': 'కొనసాగే ముందు వీటిని పరిష్కరించండి:',
+  'delete.viewOrders': 'ఆర్డర్‌లు చూడండి',
+  'delete.viewWallet': 'వాలెట్ చూడండి',
+  'delete.recheck': 'మళ్ళీ తనిఖీ చేయి',
+  'delete.walletWarningTitle': '{{amount}} Ryno క్రెడిట్‌లు కోల్పోతారు',
+  'delete.walletWarningBody':
+    'ఖాతా తొలగించినప్పుడు మిగిలిన Ryno క్రెడిట్‌లు రిఫండ్ లేదా బదిలీ చేయబడవు. ముందుగా వాటిని వాడండి లేదా కొనసాగడానికి క్రింద నిర్ధారించండి.',
+  'delete.walletAckLabel': 'నా {{amount}} Ryno క్రెడిట్‌ల బ్యాలెన్స్‌ను శాశ్వతంగా కోల్పోతానని నేను అర్థం చేసుకున్నాను.',
+  'delete.reasonTitle': 'మీరు ఎందుకు వెళ్ళిపోతున్నారు? (ఐచ్ఛికం)',
+  'delete.reasonOtherPlaceholder': 'మరింత చెప్పండి (ఐచ్ఛికం)',
+  'delete.reason.notUsing': 'ఇకపై Ryno ఉపయోగించడం లేదు',
+  'delete.reason.expensive': 'ధరలు చాలా ఎక్కువగా ఉన్నాయి',
+  'delete.reason.anotherService': 'వేరే సేవ ఉపయోగిస్తున్నాను',
+  'delete.reason.privacy': 'గోప్యతా ఆందోళనలు',
+  'delete.reason.other': 'ఇతర',
+  'delete.continueCta': 'ధృవీకరణ కోడ్ పంపు',
+  'delete.otpTitle': 'SMS కోడ్‌తో నిర్ధారించండి',
+  'delete.otpSubtitle': '{{phone}} కు పంపిన {{length}}-అంకెల ధృవీకరణ కోడ్‌ను నమోదు చేయండి.',
+  'delete.confirmCta': 'ఖాతా తొలగింపును నిర్ధారించు',
+  'delete.loadError': 'ఖాతా తొలగింపు అర్హతను తనిఖీ చేయలేకపోయాము. మళ్ళీ ప్రయత్నించడానికి లాగండి.',
+  'delete.scheduledTitle': 'ఖాతా తొలగింపు షెడ్యూల్ అయింది',
+  'delete.scheduledBody':
+    'మీ ఖాతా {{date}} న శాశ్వతంగా తొలగించడానికి షెడ్యూల్ చేయబడింది. అన్ని పరికరాల నుండి సైన్ అవుట్ చేయబడ్డారు. రద్దు చేయడానికి {{date}} ముందు మళ్ళీ సైన్ ఇన్ చేయండి.',
+  'delete.scheduledBodyFallback':
+    'మీ ఖాతా {{days}} రోజుల్లో శాశ్వతంగా తొలగించడానికి షెడ్యూల్ చేయబడింది. అన్ని పరికరాల నుండి సైన్ అవుట్ చేయబడ్డారు. రద్దు చేయడానికి అంతకు ముందు మళ్ళీ సైన్ ఇన్ చేయండి.',
 };

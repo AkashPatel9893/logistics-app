@@ -186,4 +186,47 @@ export const hi: Record<TranslationKey, string> = {
   'settings.refundWalletTitle': 'Ryno क्रेडिट्स',
   'settings.refundWalletSubtitle': 'अगली बुकिंग में तुरंत उपयोग के लिए त्वरित रिफ़ंड',
   'settings.preferencesError': 'प्राथमिकताएँ लोड नहीं हो सकीं। पुनः प्रयास के लिए नीचे खींचें।',
+  'settings.accountSection': 'खाता',
+  'settings.deleteAccount': 'खाता हटाएँ',
+  'settings.deleteAccountSubtitle': 'स्थायी खाता हटाने का अनुरोध करें',
+
+  // Delete Account
+  'delete.title': 'खाता हटाएँ',
+  'delete.subtitle': 'आगे बढ़ने से पहले कृपया देखें कि आपका Ryno खाता हटाने पर क्या होगा।',
+  'delete.graceTitle': '{{days}} दिन की ग्रेस अवधि',
+  'delete.graceBody':
+    'आपका खाता {{days}} दिनों बाद स्थायी रूप से हटा दिया जाएगा। आपको सभी डिवाइस से तुरंत साइन आउट कर दिया जाएगा, और समयसीमा से पहले फिर साइन इन करके आप इसे रद्द कर सकते हैं।',
+  'delete.removedTitle': 'क्या हटाया जाएगा',
+  'delete.removedBody':
+    'आपकी प्रोफ़ाइल जानकारी, सेव किए गए पते, कॉन्टैक्ट्स, नोटिफ़िकेशन प्राथमिकताएँ और सभी डिवाइस पर सक्रिय सेशन।',
+  'delete.retainedTitle': 'कानूनी अनुपालन के लिए सुरक्षित जानकारी',
+  'delete.retainedBody':
+    'भारतीय कर और वित्तीय कानून के अनुसार GST टैक्स इनवॉइस, भुगतान रिकॉर्ड और पूर्ण ट्रिप रसीदें।',
+  'delete.blockedTitle': 'अभी खाता हटाया नहीं जा सकता',
+  'delete.blockedSubtitle': 'आगे बढ़ने से पहले इन्हें पूरा करें:',
+  'delete.viewOrders': 'ऑर्डर देखें',
+  'delete.viewWallet': 'वॉलेट देखें',
+  'delete.recheck': 'फिर से जाँचें',
+  'delete.walletWarningTitle': '{{amount}} Ryno क्रेडिट्स समाप्त हो जाएँगे',
+  'delete.walletWarningBody':
+    'खाता हटाने पर शेष Ryno क्रेडिट्स रिफ़ंड या ट्रांसफ़र नहीं किए जाते। पहले इनका उपयोग करें या आगे बढ़ने के लिए नीचे पुष्टि करें।',
+  'delete.walletAckLabel':
+    'मैं समझता/समझती हूँ कि मेरा {{amount}} Ryno क्रेडिट्स बैलेंस स्थायी रूप से समाप्त हो जाएगा।',
+  'delete.reasonTitle': 'आप खाता क्यों हटा रहे हैं? (वैकल्पिक)',
+  'delete.reasonOtherPlaceholder': 'हमें थोड़ा और बताएँ (वैकल्पिक)',
+  'delete.reason.notUsing': 'अब Ryno का उपयोग नहीं कर रहा/रही',
+  'delete.reason.expensive': 'किराया बहुत अधिक है',
+  'delete.reason.anotherService': 'दूसरी सेवा का उपयोग कर रहा/रही हूँ',
+  'delete.reason.privacy': 'गोपनीयता संबंधी चिंताएँ',
+  'delete.reason.other': 'अन्य',
+  'delete.continueCta': 'सत्यापन कोड भेजें',
+  'delete.otpTitle': 'SMS कोड से पुष्टि करें',
+  'delete.otpSubtitle': '{{phone}} पर भेजा गया {{length}}-अंकीय सत्यापन कोड दर्ज करें।',
+  'delete.confirmCta': 'खाता हटाने की पुष्टि करें',
+  'delete.loadError': 'खाता हटाने की पात्रता की जाँच नहीं हो सकी। पुनः प्रयास के लिए नीचे खींचें।',
+  'delete.scheduledTitle': 'खाता हटाना निर्धारित हो गया',
+  'delete.scheduledBody':
+    'आपका खाता {{date}} को स्थायी रूप से हटाने के लिए निर्धारित किया गया है। आपको सभी डिवाइस से साइन आउट कर दिया गया है। रद्द करने के लिए {{date}} से पहले फिर साइन इन करें।',
+  'delete.scheduledBodyFallback':
+    'आपका खाता {{days}} दिनों में स्थायी रूप से हटाने के लिए निर्धारित किया गया है। आपको सभी डिवाइस से साइन आउट कर दिया गया है। रद्द करने के लिए उससे पहले फिर साइन इन करें।',
 };

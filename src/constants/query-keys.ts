@@ -22,6 +22,7 @@ export const queryKeys = {
   wallet: ['me', 'wallet'] as const,
   referral: ['me', 'referral'] as const,
   preferences: ['me', 'preferences'] as const,
+  deletionStatus: ['me', 'deletion'] as const,
   checkoutOptions: ['payments', 'checkout-options'] as const,
   payment: (id: string) => ['payments', id] as const,
   identity: ['me', 'identity'] as const,

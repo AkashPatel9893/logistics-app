@@ -14,6 +14,7 @@ import {
   AppText,
   AppView,
   Divider,
+  Icon,
   IconBadge,
   RadioIndicator,
   SectionLabel,
@@ -301,6 +302,33 @@ export function SettingsScreen() {
             </AppView>
           </AnimatedView>
         ) : null}
+
+        <AnimatedView entering={enterFromBelow(4)} className="mt-7">
+          <SectionLabel>{t('settings.accountSection')}</SectionLabel>
+          <AppPressable
+            onPress={() => router.push('/delete-account')}
+            pressScale={0.99}
+            accessibilityRole="button"
+            accessibilityLabel={t('settings.deleteAccount')}
+            className="mt-2.5 flex-row items-center gap-3.5 rounded-3xl border border-danger-border bg-surface p-4 shadow-card-subtle active:bg-danger-soft/50"
+          >
+            <IconBadge
+              name="circle-alert"
+              tone="danger"
+              iconSize={20}
+              className="size-11 shrink-0 rounded-2xl bg-danger-soft"
+            />
+            <AppView className="min-w-0 flex-1">
+              <AppText className="text-label-md font-bold text-danger">
+                {t('settings.deleteAccount')}
+              </AppText>
+              <AppText className="mt-0.5 text-label-xs text-muted">
+                {t('settings.deleteAccountSubtitle')}
+              </AppText>
+            </AppView>
+            <Icon name="chevron.right" size={16} tone="icon-subtle" />
+          </AppPressable>
+        </AnimatedView>
       </LargeTitleScrollView>
 
       <LanguageSheet
