@@ -490,3 +490,50 @@
   - `pnpm run lint:strict` (`--max-warnings=0`) — PASS (0 warnings, 0 errors)
   - `pnpm run format:check` — PASS
 - **Open Blockers / Handoff Notes:** None.
+
+---
+
+## CP-20261211-013 — Removed Duplicate `Cancel trip` Button From Order Tracking Searching Sheet (`logistics-app`)
+
+- **Timestamp:** 2026-12-11 21:16 IST
+- **Agent / API / Author:** Antigravity (Conversation `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-012`
+- **Work Summary:**
+  - Removed the duplicate inline `Cancel trip` button below the trip card during driver search in `TrackingSheetContent` (`tracking-sheet-content.tsx`) and its unused `onCancelTrip` prop in `OrderTrackingScreen` (`order-tracking-screen.tsx`), keeping cancellation cleanly inside the `···` (`TripDetailsSheet`) menu.
+- **Files Touched / Created:**
+  - `src/features/orders/components/tracking-sheet-content.tsx` — Removed inline `Cancel trip` button and `onCancelTrip` prop.
+  - `src/features/orders/screens/order-tracking-screen.tsx` — Stopped passing `onCancelTrip` to `TrackingSheetContent`.
+  - `checkpoint.md` — Appended `CP-20261211-013`.
+- **API / Schema / Contract Impact:** None (JS-only UI cleanup; OTA-safe).
+- **Verification Run:**
+  - `pnpm run arch:check:strict` — PASS (14/14, 0/0)
+  - `pnpm run typecheck` — PASS (0 errors)
+  - `pnpm run lint:strict` (`--max-warnings=0`) — PASS (0 warnings, 0 errors)
+  - `pnpm run format:check` — PASS
+- **Open Blockers / Handoff Notes:** None.
+
+---
+
+## CP-20261211-014 — Standardized `BookingSheet` Close Button Alignment & Upgraded `GstinSheet` UI (`logistics-app`)
+
+- **Timestamp:** 2026-12-11 21:20 IST
+- **Agent / API / Author:** Antigravity (Conversation `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-013`
+- **Work Summary:**
+  - Standardized `BookingSheet` (`booking-sheet.tsx`) header layout so the title and `CloseButton` always share a single `items-center` row with any optional `subtitle` rendered below — eliminating the vertical misalignment between sheets with subtitles (like `GstinSheet`) and sheets without subtitles (like `GoodsTypeSheet` / `AddressDetailsSheet`).
+  - Upgraded `GstinSheet` (`gstin-sheet.tsx`): added a live `0/15` character counter (turns green when valid), leading `receipt` icon, trailing valid `circle-check` + clear (`×`) button, wider character tracking (`tracking-wider`), and consolidated the two stacked grey hint paragraphs into one clean `bg-surface-muted` info callout card with `info` icon.
+- **Files Touched / Created:**
+  - `src/components/feedback/booking-sheet.tsx` — Locked `CloseButton` to the title row's centerline across all `BookingSheet` instances.
+  - `src/features/trip/components/gstin-sheet.tsx` — Redesigned input row, live counter, clear/valid indicators, and single clean info callout card.
+  - `checkpoint.md` — Appended `CP-20261211-014`.
+- **API / Schema / Contract Impact:** None (JS-only UI polish; OTA-safe).
+- **Verification Run:**
+  - `pnpm run arch:check:strict` — PASS (14/14, 0/0)
+  - `pnpm run typecheck` — PASS (0 errors)
+  - `pnpm run lint:strict` (`--max-warnings=0`) — PASS (0 warnings, 0 errors)
+  - `pnpm run format:check` — PASS
+- **Open Blockers / Handoff Notes:** None.

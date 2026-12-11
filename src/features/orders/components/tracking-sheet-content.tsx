@@ -47,7 +47,6 @@ interface TrackingSheetContentProps {
   onContactDriver: () => void;
   onChat: () => void;
   onOpenDetails: () => void;
-  onCancelTrip?: () => void;
   onShare: (stopId?: string, code?: string) => void;
   /** Set when online payment is on: opens Checkout for this order. */
   onPayOnline?: () => void;
@@ -74,7 +73,6 @@ export function TrackingSheetContent({
   onContactDriver,
   onChat,
   onOpenDetails,
-  onCancelTrip,
   onShare,
   onPayOnline,
   chatUnread = 0,
@@ -187,16 +185,6 @@ export function TrackingSheetContent({
       <TripSummaryCard order={order} onOpenDetails={onOpenDetails} />
 
       {isSearching && !prepaymentDue ? <TipCard order={order} /> : null}
-
-      {isSearching && onCancelTrip ? (
-        <Button
-          label="Cancel trip"
-          variant="destructive-soft"
-          size="md"
-          className="mt-4"
-          onPress={onCancelTrip}
-        />
-      ) : null}
 
       {order.driver || !isSearching ? (
         <DriverCard

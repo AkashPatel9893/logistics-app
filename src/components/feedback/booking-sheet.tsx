@@ -47,19 +47,19 @@ export function BookingSheet({
           <AppView className="items-center pb-2 pt-2.5">
             <AppView className="h-1 w-9 rounded-full bg-border-strong" />
           </AppView>
-          <AppView row className={cn('px-5 pb-3 pt-1', subtitle ? 'items-start' : 'items-center')}>
-            <AppView className="flex-1 pr-3">
+          <AppView className="px-5 pb-3 pt-1">
+            <AppView row className="items-center">
               <AppText
                 accessibilityRole="header"
-                className="text-heading-xs font-bold text-foreground"
+                className="flex-1 pr-3 text-heading-xs font-bold text-foreground"
               >
                 {title}
               </AppText>
-              {subtitle ? (
-                <AppText className="mt-0.5 text-label-sm text-muted">{subtitle}</AppText>
-              ) : null}
+              <CloseButton variant="filled" onPress={onClose} />
             </AppView>
-            <CloseButton variant="filled" onPress={onClose} />
+            {subtitle ? (
+              <AppText className="mt-1 pr-10 text-label-sm text-muted">{subtitle}</AppText>
+            ) : null}
           </AppView>
           <AppScrollView
             flex={size === 'full'}

@@ -181,7 +181,6 @@ export function OrderTrackingScreen() {
           onChat={() => router.push({ pathname: '/order-chat', params: { orderId: order.id } })}
           chatUnread={chat.data?.unreadCount ?? 0}
           onOpenDetails={() => setSheet('details')}
-          onCancelTrip={isCancellable ? () => setSheet('cancel') : undefined}
           onShare={(stopId, code) => void actions.handleShare(stopId, code)}
           onPayOnline={
             ONLINE_PAYMENTS_ENABLED
