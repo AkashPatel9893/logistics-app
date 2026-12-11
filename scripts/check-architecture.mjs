@@ -20,6 +20,7 @@ const BASELINES = {
   deepCrossFeature: 0,
   oversizedTsx: 0,
   hexInFeatures: 0,
+  offScaleFontSize: 0,
   unguardedConsole: 0,
   fatAppRoutes: 0,
   orphans: 0,
@@ -61,6 +62,9 @@ const IMPORT_RE =
 const RN_NAMED_IMPORT_RE = /import\s+(?!type\s)\{([^}]+)\}\s+from\s+['"]react-native['"]/gm;
 const HEX_COLOR_RE =
   /['"`](#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8}))['"`]/g;
+// Font sizes must come from the type scale (global.css: text-heading-sm, text-label-md...).
+const OFF_SCALE_FONT_RE =
+  /(?<![\w-])(?:text-\[\d+(?:\.\d+)?(?:px|rem)?\]|text-(?:xs|sm|base|lg|xl|[2-9]xl)|leading-[\w[\].-]+)(?![\w-])/g;
 const CONSOLE_RE = /\bconsole\.(log|debug|info|warn|error)\s*\(/;
 const ANY_RE = /:\s*any\b|\bas\s+any\b|<any>/g;
 const PLATFORM_EXT_RE = /\.(ios|android|native|web)\.(ts|tsx|js|jsx)$/;
@@ -177,6 +181,7 @@ const findings = {
   deepCrossFeature: [],
   oversizedTsx: [],
   hexInFeatures: [],
+  offScaleFontSize: [],
   unguardedConsole: [],
   fatAppRoutes: [],
   orphans: [],
@@ -234,6 +239,11 @@ for (const rel of files) {
     for (const m of text.matchAll(HEX_COLOR_RE)) {
       findings.hexInFeatures.push(`${rel}: ${m[1]}`);
     }
+  }
+
+  // Font sizes and line heights outside the type scale
+  for (const m of text.matchAll(OFF_SCALE_FONT_RE)) {
+    findings.offScaleFontSize.push(`${rel}: ${m[0]}`);
   }
 
   // Unguarded console.*

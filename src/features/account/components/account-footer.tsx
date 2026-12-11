@@ -13,12 +13,12 @@ export function AccountFooter({ version }: { version?: string }) {
       <AppView center className="mb-2 px-4">
         <AppView row center className="gap-1.5">
           <Icon name="box.truck.fill" size={14} tone="brand" />
-          <AppText className="text-[14px] font-bold text-foreground-secondary">
+          <AppText className="text-label-sm font-bold text-foreground-secondary">
             Always moving with you
           </AppText>
         </AppView>
         {version ? (
-          <AppText className="mt-0.5 text-[12px] text-subtle">App version {version}</AppText>
+          <AppText className="mt-0.5 text-label-xs text-subtle">App version {version}</AppText>
         ) : null}
       </AppView>
       <AppImage

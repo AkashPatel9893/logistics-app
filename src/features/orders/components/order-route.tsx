@@ -60,7 +60,7 @@ function StopBadge({ kind, number }: { kind: StopKind; number?: number }) {
   if (kind === 'stop') {
     return (
       <AppView center className="size-6 rounded-full bg-slate-600">
-        <AppText className="text-[12px] font-bold text-white">{number}</AppText>
+        <AppText className="text-label-xs font-bold text-white">{number}</AppText>
       </AppView>
     );
   }
@@ -96,7 +96,7 @@ export function OrderRoute({ order, compact = false, collapseStops = false }: Or
                 <AppView className="flex-1">
                   <AppText
                     numberOfLines={compact ? 1 : 2}
-                    className="text-[14px] font-bold leading-[19px] text-foreground"
+                    className="text-paragraph-sm font-bold text-foreground"
                   >
                     {stop.place || (stop.kind === 'pickup' ? 'Pickup' : 'Drop')}
                   </AppText>
@@ -114,18 +114,18 @@ export function OrderRoute({ order, compact = false, collapseStops = false }: Or
                 ) : null}
               </AppView>
               {stop.who ? (
-                <AppText numberOfLines={1} className="mt-0.5 text-[12px] text-muted">
+                <AppText numberOfLines={1} className="mt-0.5 text-label-xs text-muted">
                   {stop.who}
                 </AppText>
               ) : null}
               {stop.note && !compact ? (
-                <AppText className="mt-0.5 text-[12px] italic leading-[17px] text-muted">
+                <AppText className="mt-0.5 text-paragraph-xs italic text-muted">
                   “{stop.note}”
                 </AppText>
               ) : null}
               {collapseStops && index === 0 && middleCount > 0 ? (
                 <AppView className="mt-2 self-start rounded-full bg-brand-soft px-2 py-0.5">
-                  <AppText className="text-[12px] font-bold uppercase tracking-wide text-brand-strong">
+                  <AppText className="text-label-xs font-bold uppercase tracking-wide text-brand-strong">
                     {middleCount} {middleCount === 1 ? 'stop' : 'stops'}
                   </AppText>
                 </AppView>

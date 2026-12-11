@@ -19,18 +19,16 @@ function TimerDigits({ seconds, toneClass }: { seconds: number; toneClass: strin
       {parts.map((part, i) => (
         <AppView key={units[i]} row className="items-start">
           {i > 0 ? (
-            <AppText className={cn('px-1 text-[20px] font-bold leading-[24px]', toneClass)}>
-              :
-            </AppText>
+            <AppText className={cn('px-1 text-heading-xs font-bold', toneClass)}>:</AppText>
           ) : null}
           <AppView className="items-center">
             <AppText
               style={{ fontVariant: ['tabular-nums'] }}
-              className={cn('text-[20px] font-bold leading-[24px]', toneClass)}
+              className={cn('text-heading-xs font-bold', toneClass)}
             >
               {part}
             </AppText>
-            <AppText className="text-[10px] font-semibold text-muted">{units[i]}</AppText>
+            <AppText className="text-label-xs font-semibold text-muted">{units[i]}</AppText>
           </AppView>
         </AppView>
       ))}
@@ -106,7 +104,7 @@ export function WaitingBar({
       <AppView row className="items-center justify-between px-4 pb-2.5 pt-3">
         <AppView row className="flex-1 items-center gap-2 pr-3">
           <Icon name="clock" size={18} tone={overtime ? 'danger' : 'success'} />
-          <AppText numberOfLines={1} className="text-[16px] font-semibold text-foreground">
+          <AppText numberOfLines={1} className="text-label-md font-semibold text-foreground">
             {title}
           </AppText>
         </AppView>
@@ -123,7 +121,7 @@ export function WaitingBar({
       {footer ? (
         <AppText
           className={cn(
-            'px-4 pb-3 pt-2 text-center text-[13px] font-medium',
+            'px-4 pb-3 pt-2 text-center text-label-sm font-medium',
             overtime ? 'text-danger' : 'text-foreground-secondary',
           )}
         >

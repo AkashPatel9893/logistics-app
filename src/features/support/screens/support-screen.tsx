@@ -34,13 +34,13 @@ function SectionHeader({
     <AppView row className="mb-3 mt-8 items-center justify-between">
       <AppText
         accessibilityRole="header"
-        className="text-[24px] font-bold tracking-tight text-foreground"
+        className="text-heading-sm font-bold tracking-tight text-foreground"
       >
         {title}
       </AppText>
       {action && onAction ? (
         <AppPressable onPress={onAction} hitSlop={8} accessibilityRole="button" className="py-1">
-          <AppText className="text-[16px] font-medium text-foreground">{action}</AppText>
+          <AppText className="text-label-md font-medium text-foreground">{action}</AppText>
         </AppPressable>
       ) : null}
     </AppView>
@@ -93,7 +93,7 @@ export function SupportScreen() {
               className="mr-2 flex-row items-center gap-2 rounded-full bg-surface-muted px-4 py-2.5"
             >
               <Icon name="envelope.fill" size={16} tone="foreground" />
-              <AppText className="text-[16px] font-medium text-foreground">Messages</AppText>
+              <AppText className="text-label-md font-medium text-foreground">Messages</AppText>
             </AppPressable>
           ) : undefined
         }
@@ -173,7 +173,7 @@ export function SupportScreen() {
               onPress={() => refetchSupport()}
               className="rounded-3xl border border-border/60 bg-surface p-4"
             >
-              <AppText className="text-[14px] text-muted">
+              <AppText className="text-label-sm text-muted">
                 Contact details could not be loaded. Tap to retry.
               </AppText>
             </AppPressable>

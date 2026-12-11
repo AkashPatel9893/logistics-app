@@ -14,13 +14,13 @@ export function ShareTrackingCard({ deliveryOtp, isSharing, onShare }: ShareTrac
       className="mt-4 items-center rounded-3xl border border-border/60 bg-surface p-4 shadow-card-subtle"
     >
       <AppView className="flex-1">
-        <AppText className="text-[14px] text-muted">Receiver&apos;s delivery code</AppText>
+        <AppText className="text-label-sm text-muted">Receiver&apos;s delivery code</AppText>
         {deliveryOtp ? (
-          <AppText className="mt-0.5 text-[24px] font-bold tracking-[3px] text-foreground">
+          <AppText className="mt-0.5 text-heading-sm font-bold tracking-[3px] text-foreground">
             {deliveryOtp}
           </AppText>
         ) : (
-          <AppText className="text-[14px] font-medium text-subtle">
+          <AppText className="text-label-sm font-medium text-subtle">
             Shown once a driver is assigned
           </AppText>
         )}
@@ -36,7 +36,7 @@ export function ShareTrackingCard({ deliveryOtp, isSharing, onShare }: ShareTrac
         ) : (
           <Icon name="square.and.arrow.up" size={15} tone="foreground" />
         )}
-        <AppText className="text-[16px] font-medium text-foreground">Share</AppText>
+        <AppText className="text-label-md font-medium text-foreground">Share</AppText>
       </AppPressable>
     </AppView>
   );

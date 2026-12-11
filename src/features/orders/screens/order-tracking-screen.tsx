@@ -146,7 +146,7 @@ export function OrderTrackingScreen() {
           className="h-12 flex-row items-center gap-2 rounded-full bg-surface px-4 shadow-card"
         >
           <Icon name="square.and.arrow.up" size={16} tone="foreground" />
-          <AppText className="text-[16px] font-medium text-foreground">Share trip</AppText>
+          <AppText className="text-label-md font-medium text-foreground">Share trip</AppText>
         </AppPressable>
       </AppView>
 

@@ -66,8 +66,8 @@ function MethodOption({
           className={cn('flex-1 items-center py-4', !isLast && 'border-b border-divider')}
         >
           <AppView className="flex-1 pr-3">
-            <AppText className="text-[16px] font-medium text-foreground">{style.title}</AppText>
-            <AppText className="mt-0.5 text-[14px] text-muted">{mode.hint}</AppText>
+            <AppText className="text-label-md font-medium text-foreground">{style.title}</AppText>
+            <AppText className="mt-0.5 text-label-sm text-muted">{mode.hint}</AppText>
           </AppView>
           {selected ? (
             <AppView center className="size-6 rounded-full bg-foreground">
@@ -124,7 +124,7 @@ export function PayWithScreen() {
             <AppView key={group.when}>
               <AppText
                 accessibilityRole="header"
-                className="mb-2 mt-8 text-[24px] font-bold tracking-tight text-foreground"
+                className="mb-2 mt-8 text-heading-sm font-bold tracking-tight text-foreground"
               >
                 {hasOnline ? group.title : 'Payment methods'}
               </AppText>
@@ -144,7 +144,7 @@ export function PayWithScreen() {
 
         <AppView row className="mt-8 items-start rounded-2xl bg-surface-muted p-4">
           <Icon name="checkmark.shield.fill" size={18} tone="muted" />
-          <AppText className="ml-3 flex-1 text-[14px] leading-[19px] text-muted">
+          <AppText className="ml-3 flex-1 text-paragraph-sm text-muted">
             {hasOnline
               ? 'Pay now and we look for a driver once the payment is done. Or pay after the delivery, in cash to the driver or by scanning their UPI QR code.'
               : 'You pay after the delivery is done, in cash to the driver or by scanning their UPI QR code.'}

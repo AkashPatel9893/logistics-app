@@ -127,8 +127,8 @@ export function OrderDetails({
           />
         </AppView>
 
-        <AppText className="mt-3 text-[16px] text-foreground">{when}</AppText>
-        <AppText className="mt-1 text-[16px] tabular-nums text-foreground">
+        <AppText className="mt-3 text-label-md text-foreground">{when}</AppText>
+        <AppText className="mt-1 text-label-md tabular-nums text-foreground">
           {amount != null ? formatFare(amount) : '—'}
         </AppText>
         <AppView
@@ -137,7 +137,7 @@ export function OrderDetails({
             tone === 'success' ? 'bg-success' : tone === 'danger' ? 'bg-danger' : 'bg-brand',
           )}
         >
-          <AppText className="text-[14px] font-semibold text-white">
+          <AppText className="text-label-sm font-semibold text-white">
             {ORDER_STAGE_LABEL[order.status]}
           </AppText>
         </AppView>
@@ -171,7 +171,7 @@ export function OrderDetails({
           ) : null}
           {isDelivered ? (
             <AppView className="border-t border-divider pt-3">
-              <AppText className="ml-12 text-[16px] font-semibold text-foreground">
+              <AppText className="ml-12 text-label-md font-semibold text-foreground">
                 Rate your trip
               </AppText>
               <DeliveryRating
@@ -192,7 +192,7 @@ export function OrderDetails({
 
         <AppText
           accessibilityRole="header"
-          className="mb-1 mt-8 text-[24px] font-bold tracking-tight text-foreground"
+          className="mb-1 mt-8 text-heading-sm font-bold tracking-tight text-foreground"
         >
           Help & safety
         </AppText>
@@ -233,7 +233,7 @@ function Pill({
       className="h-12 flex-row items-center gap-2.5 rounded-full bg-surface-muted px-5 active:bg-border"
     >
       {busy ? <AppSpinner /> : <Icon name={icon} size={18} tone="foreground" />}
-      <AppText className="text-[16px] font-semibold text-foreground">{label}</AppText>
+      <AppText className="text-label-md font-semibold text-foreground">{label}</AppText>
     </AppPressable>
   );
 }
@@ -258,11 +258,11 @@ function InfoRow({
         <Icon name={icon} size={22} tone="foreground" />
       </AppView>
       <AppView className="flex-1 pr-2">
-        <AppText numberOfLines={2} className="text-[16px] text-foreground">
+        <AppText numberOfLines={2} className="text-label-md text-foreground">
           {title}
         </AppText>
         {subtitle ? (
-          <AppText numberOfLines={2} className="mt-0.5 text-[14px] text-muted">
+          <AppText numberOfLines={2} className="mt-0.5 text-label-sm text-muted">
             {subtitle}
           </AppText>
         ) : null}

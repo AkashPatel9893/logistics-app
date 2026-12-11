@@ -46,7 +46,7 @@ export function MethodRow({
       >
         {letter ? (
           <AppView center className={cn('mr-4 size-11 rounded-xl', tint)}>
-            <AppText className="text-[17px] font-bold text-foreground">{letter}</AppText>
+            <AppText className="text-label-md font-bold text-foreground">{letter}</AppText>
           </AppView>
         ) : (
           <IconBadge
@@ -64,8 +64,8 @@ export function MethodRow({
           )}
         >
           <AppView className="flex-1 pr-3">
-            <AppText className="text-[16px] font-medium text-foreground">{title}</AppText>
-            <AppText className="mt-0.5 text-[14px] text-muted">{subtitle}</AppText>
+            <AppText className="text-label-md font-medium text-foreground">{title}</AppText>
+            <AppText className="mt-0.5 text-label-sm text-muted">{subtitle}</AppText>
           </AppView>
           {disabled ? null : selected ? (
             <AppView center className="size-6 rounded-full bg-foreground">

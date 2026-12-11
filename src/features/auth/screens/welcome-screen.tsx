@@ -119,10 +119,10 @@ function SlideCard({ slide, index, imageSize, position }: SlideCardProps) {
       </AppView>
 
       <AnimatedView style={textStyle} className="h-[148px] w-full max-w-[340px] items-center">
-        <AppText className="text-center text-[30px] font-bold leading-[36px] tracking-[-0.8px] text-foreground">
+        <AppText className="text-center text-heading-md font-bold tracking-[-0.8px] text-foreground">
           {slide.title}
         </AppText>
-        <AppText className="mt-3 text-center text-[15px] leading-[22px] text-muted">
+        <AppText className="mt-3 text-center text-paragraph-md text-muted">
           {slide.subtitle}
         </AppText>
       </AnimatedView>
@@ -233,7 +233,7 @@ export function WelcomeScreen() {
       <FocusAwareStatusBar />
 
       <AppView row className="h-14 items-center justify-between px-6">
-        <AppText className="text-[22px] font-extrabold tracking-[-0.6px] text-foreground">
+        <AppText className="text-heading-xs font-extrabold tracking-[-0.6px] text-foreground">
           Ryno
         </AppText>
 
@@ -246,7 +246,7 @@ export function WelcomeScreen() {
             hitSlop={8}
             className="h-9 justify-center rounded-full bg-surface-muted px-4"
           >
-            <AppText className="text-[14px] font-semibold text-foreground">Skip</AppText>
+            <AppText className="text-label-sm font-semibold text-foreground">Skip</AppText>
           </AppPressable>
         ) : (
           <AppView className="h-9" />
@@ -283,7 +283,7 @@ export function WelcomeScreen() {
           label={isLastSlide ? 'Get started' : 'Next'}
           onPress={handleNext}
           className="h-14 rounded-full"
-          textClassName="text-[17px] font-semibold"
+          textClassName="text-label-md font-semibold"
         />
       </AppView>
     </AppView>

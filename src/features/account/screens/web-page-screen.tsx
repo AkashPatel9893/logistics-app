@@ -64,7 +64,7 @@ export function WebPageScreen() {
         <AppText
           accessibilityRole="header"
           numberOfLines={1}
-          className="flex-1 text-center text-[18px] font-semibold text-foreground"
+          className="flex-1 text-center text-label-lg font-semibold text-foreground"
         >
           {title}
         </AppText>
@@ -82,10 +82,10 @@ export function WebPageScreen() {
       {url && canEmbed ? (
         failed ? (
           <AppView className="flex-1 items-center justify-center gap-4 px-8">
-            <AppText className="text-center text-[18px] font-semibold text-foreground">
+            <AppText className="text-center text-label-lg font-semibold text-foreground">
               This page couldn&apos;t load
             </AppText>
-            <AppText className="text-center text-[14px] text-muted">
+            <AppText className="text-center text-label-sm text-muted">
               Check your connection and try again.
             </AppText>
             <Button

@@ -17,7 +17,7 @@ export function TrackingHeader({
       <AppText
         accessibilityRole="header"
         numberOfLines={1}
-        className="flex-1 text-[20px] font-bold tracking-tight text-brand-foreground"
+        className="flex-1 text-heading-xs font-bold tracking-tight text-brand-foreground"
       >
         {title}
       </AppText>
@@ -28,7 +28,7 @@ export function TrackingHeader({
           hitSlop={8}
           className="rounded-full bg-white/20 px-3.5 py-2"
         >
-          <AppText className="text-[14px] font-bold text-brand-foreground">Help</AppText>
+          <AppText className="text-label-sm font-bold text-brand-foreground">Help</AppText>
         </AppPressable>
       ) : null}
     </AppView>

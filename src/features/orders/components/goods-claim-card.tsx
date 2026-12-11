@@ -38,7 +38,7 @@ export function GoodsClaimCard({ order }: { order: Order }) {
         <Skeleton className="h-[72px] rounded-3xl" />
       ) : claim.isError ? (
         <AppPressable onPress={() => claim.refetch()} className="rounded-3xl bg-surface p-4">
-          <AppText className="text-[14px] text-muted">
+          <AppText className="text-label-sm text-muted">
             Claim details could not be loaded. Tap to retry.
           </AppText>
         </AppPressable>
@@ -55,10 +55,10 @@ export function GoodsClaimCard({ order }: { order: Order }) {
               <Icon name="shippingbox.fill" size={18} tone="brand" />
             </AppView>
             <AppView className="flex-1">
-              <AppText className="text-[16px] font-bold text-foreground">
+              <AppText className="text-label-md font-bold text-foreground">
                 Goods damaged or lost?
               </AppText>
-              <AppText className="mt-0.5 text-[12px] text-muted">
+              <AppText className="mt-0.5 text-label-xs text-muted">
                 File a claim for this trip
               </AppText>
             </AppView>
@@ -76,14 +76,14 @@ function RefundRow({ refund }: { refund: NonNullable<Order['refund']> }) {
   return (
     <Card variant="elevated" className="flex-row items-center rounded-3xl p-4">
       <AppView className="flex-1">
-        <AppText className="text-[16px] font-bold text-foreground">
+        <AppText className="text-label-md font-bold text-foreground">
           {REFUND_STATUS[refund.status] ?? 'Refund'}
         </AppText>
         {when ? (
-          <AppText className="mt-0.5 text-[12px] text-muted">{formatShortDate(when)}</AppText>
+          <AppText className="mt-0.5 text-label-xs text-muted">{formatShortDate(when)}</AppText>
         ) : null}
       </AppView>
-      <AppText className="text-[16px] font-bold tabular-nums text-foreground">
+      <AppText className="text-label-md font-bold tabular-nums text-foreground">
         {formatFare(refund.amount)}
       </AppText>
     </Card>
@@ -94,14 +94,14 @@ function ClaimStatus({ claim }: { claim: GoodsClaim }) {
   const decided = claim.status === 'APPROVED' || claim.status === 'PARTIAL';
   return (
     <Card variant="elevated" className="rounded-3xl p-4">
-      <AppText className="text-[16px] font-bold text-foreground">
+      <AppText className="text-label-md font-bold text-foreground">
         {claim.type === 'LOST' ? 'Lost goods claim' : 'Damaged goods claim'}
       </AppText>
-      <AppText className="mt-0.5 text-[12px] text-muted">
+      <AppText className="mt-0.5 text-label-xs text-muted">
         {claim.number}
         {claim.createdAt ? ` · ${formatShortDate(claim.createdAt)}` : ''}
       </AppText>
-      <AppText className="mt-2 text-[14px] text-foreground-secondary">
+      <AppText className="mt-2 text-label-sm text-foreground-secondary">
         {CLAIM_STATUS[claim.status] ?? 'We are checking your claim.'}
         {decided && claim.decidedAmount != null
           ? ` Agreed amount ${formatFare(claim.decidedAmount)}. Our team will contact you about payment.`
@@ -221,7 +221,7 @@ function ClaimSheet({ order, onClose }: { order: Order | null; onClose: () => vo
         onChange={setPhotos}
         disabled={file.isPending || upload.isPending}
       />
-      {error ? <AppText className="mt-2 text-[14px] text-error">{error}</AppText> : null}
+      {error ? <AppText className="mt-2 text-label-sm text-error">{error}</AppText> : null}
     </BookingSheet>
   );
 }

@@ -1,6 +1,6 @@
 import { Skeleton } from '@/components/feedback';
 import { VehicleImage } from '@/components/media/vehicle-image';
-import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { AppPressable, AppText, AppView, Icon, SplitLineText } from '@/components/ui';
 import type { RideQuoteOption } from '@/types/api-models';
 import { cn } from '@/utils/cn';
 import { formatFare } from '@/utils/format';
@@ -66,14 +66,14 @@ export function RideOptionRow({ option, isSelected, now, onPress }: RideOptionRo
       accessibilityState={{ checked: isSelected }}
       className={cn(
         'mx-3 flex-row items-center rounded-2xl border-2 px-3 py-3',
-        isSelected ? 'border-foreground' : 'border-transparent',
+        isSelected ? 'border-brand bg-brand-soft' : 'border-transparent',
       )}
     >
-      <AppView center className="mr-3 h-[52px] w-[70px]">
+      <AppView center className="mr-2.5 h-[44px] w-[58px]">
         <VehicleImage
           imageUrl={option.imageUrl}
           code={option.vehicleCode}
-          style={{ width: 68, height: 50 }}
+          style={{ width: 56, height: 42 }}
         />
       </AppView>
 
@@ -81,39 +81,44 @@ export function RideOptionRow({ option, isSelected, now, onPress }: RideOptionRo
         <AppView row className="items-center gap-1.5">
           <AppText
             numberOfLines={1}
-            className="shrink text-[18px] font-bold tracking-[-0.2px] text-foreground"
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
+            className="shrink text-label-lg font-bold tracking-[-0.2px] text-foreground"
           >
             {option.name}
           </AppText>
           {capacity ? (
-            <AppView row className="items-center gap-0.5">
+            <AppView row className="shrink-0 items-center gap-0.5">
               <Icon name="shippingbox.fill" size={11} tone="muted" />
-              <AppText className="text-[12px] text-muted">{capacity}</AppText>
+              <AppText className="text-label-xs text-muted">{capacity}</AppText>
             </AppView>
           ) : null}
         </AppView>
+        {/* "1:11 AM drop-off · 29 min away": breaks at the dot when it doesn't fit. */}
         {eta ? (
-          <AppText numberOfLines={1} className="mt-0.5 text-[14px] text-muted">
-            {eta}
-          </AppText>
+          <SplitLineText
+            parts={eta.split(' · ')}
+            className="text-label-sm text-muted"
+            containerClassName="mt-0.5"
+          />
         ) : null}
       </AppView>
 
-      <AppView className="items-end">
+      <AppView className="shrink-0 items-end">
         <AppView row className="items-center gap-1">
           {hasDiscount ? <Icon name="tag.fill" size={13} tone="brand" /> : null}
-          <AppText className="text-[18px] font-bold tracking-[-0.2px] tabular-nums text-foreground">
+          <AppText className="text-label-lg font-bold tracking-[-0.2px] tabular-nums text-foreground">
             {price}
           </AppText>
         </AppView>
         {originalPrice ? (
-          <AppText className="text-[12px] tabular-nums text-muted line-through">
+          <AppText className="text-label-xs tabular-nums text-muted line-through">
             {originalPrice}
           </AppText>
         ) : null}
         {option.isRecommended ? (
           <AppView className="mt-1 rounded-md bg-brand-soft px-1.5 py-0.5">
-            <AppText className="text-[12px] font-bold text-brand-strong">Best fit</AppText>
+            <AppText className="text-label-xs font-bold text-brand-strong">Best fit</AppText>
           </AppView>
         ) : null}
       </AppView>
@@ -126,7 +131,7 @@ export function RideOptionsSkeleton() {
     <AppView className="px-4">
       {[0, 1, 2, 3].map((key) => (
         <AppView key={key} row className="my-1 items-center rounded-2xl px-3 py-3">
-          <Skeleton className="mr-3.5 h-[52px] w-[74px] rounded-xl" />
+          <Skeleton className="mr-2.5 h-[44px] w-[58px] rounded-xl" />
           <AppView className="flex-1 gap-2 pr-2">
             <Skeleton className="h-4 w-28 rounded-md" />
             <Skeleton className="h-3 w-24 rounded-md" />

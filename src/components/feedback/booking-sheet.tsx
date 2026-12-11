@@ -48,11 +48,14 @@ export function BookingSheet({
           </AppView>
           <AppView row className="items-start px-5 pb-3 pt-1">
             <AppView className="flex-1 pr-3">
-              <AppText accessibilityRole="header" className="text-[20px] font-bold text-foreground">
+              <AppText
+                accessibilityRole="header"
+                className="text-heading-xs font-bold text-foreground"
+              >
                 {title}
               </AppText>
               {subtitle ? (
-                <AppText className="mt-0.5 text-[14px] text-muted">{subtitle}</AppText>
+                <AppText className="mt-0.5 text-label-sm text-muted">{subtitle}</AppText>
               ) : null}
             </AppView>
             <CloseButton variant="filled" onPress={onClose} />
@@ -89,23 +92,25 @@ export function SheetOption({ label, subtitle, icon, selected, onPress }: SheetO
       pressScale={0.98}
       className={cn(
         'flex-row items-center rounded-2xl border px-3 py-3',
-        selected ? 'border-inverse bg-surface' : 'border-border bg-surface',
+        selected ? 'border-brand bg-brand-soft' : 'border-border bg-surface',
       )}
     >
       <IconBadge
         name={icon}
-        tone={selected ? 'inverse-foreground' : 'foreground'}
-        className={cn('mr-3 rounded-xl', selected ? 'bg-inverse' : 'bg-surface-muted')}
+        tone={selected ? 'brand-foreground' : 'foreground'}
+        className={cn('mr-3 rounded-xl', selected ? 'bg-brand' : 'bg-surface-muted')}
       />
       <AppView className="flex-1">
-        <AppText className="text-[16px] font-semibold text-foreground">{label}</AppText>
-        {subtitle ? <AppText className="mt-0.5 text-[12px] text-muted">{subtitle}</AppText> : null}
+        <AppText className="text-label-md font-semibold text-foreground">{label}</AppText>
+        {subtitle ? (
+          <AppText className="mt-0.5 text-label-xs text-muted">{subtitle}</AppText>
+        ) : null}
       </AppView>
       <AppView
         center
         className={cn(
           'size-5 rounded-full border-2',
-          selected ? 'border-inverse bg-inverse' : 'border-border-strong',
+          selected ? 'border-brand bg-brand' : 'border-border-strong',
         )}
       >
         {selected ? <AppView className="size-2 rounded-full bg-surface" /> : null}

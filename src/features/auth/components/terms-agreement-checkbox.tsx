@@ -31,19 +31,19 @@ export function TermsAgreementCheckbox({
           center
           className={cn(
             'size-5 rounded-md border-2',
-            checked ? 'border-inverse bg-inverse' : 'border-border-strong bg-surface',
+            checked ? 'border-brand bg-brand' : 'border-border-strong bg-surface',
           )}
         >
-          {checked ? <Icon name="checkmark" size={12} tone="inverse-foreground" /> : null}
+          {checked ? <Icon name="checkmark" size={12} tone="brand-foreground" /> : null}
         </AppView>
       </AppPressable>
-      <AppText onPress={onToggle} className="flex-1 text-[14px] font-medium text-foreground">
+      <AppText onPress={onToggle} className="flex-1 text-label-sm font-medium text-foreground">
         I agree to Ryno&apos;s{' '}
         <AppText
           onPress={onOpenTerms}
           accessibilityRole="link"
           accessibilityHint="Opens the Terms & Conditions"
-          className="text-[14px] font-semibold text-brand underline"
+          className="text-label-sm font-semibold text-brand underline"
         >
           Terms &amp; Conditions
         </AppText>{' '}
@@ -52,7 +52,7 @@ export function TermsAgreementCheckbox({
           onPress={onOpenPrivacy}
           accessibilityRole="link"
           accessibilityHint="Opens the Privacy Policy"
-          className="text-[14px] font-semibold text-brand underline"
+          className="text-label-sm font-semibold text-brand underline"
         >
           Privacy Policy
         </AppText>

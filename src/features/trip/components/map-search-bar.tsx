@@ -57,7 +57,7 @@ function placeIcon(place: DisplayAddress): IconName {
 
 function SectionLabel({ children }: { children: string }) {
   return (
-    <AppText className="px-4 pb-1 pt-3 text-[12px] font-bold uppercase tracking-wider text-muted">
+    <AppText className="px-4 pb-1 pt-3 text-label-xs font-bold uppercase tracking-wider text-muted">
       {children}
     </AppText>
   );
@@ -74,10 +74,10 @@ function SuggestionRow({ place, onPress }: { place: DisplayAddress; onPress: () 
         <Icon name={placeIcon(place)} size={15} tone="foreground" />
       </AppView>
       <AppView className="ml-3 flex-1">
-        <AppText numberOfLines={1} className="text-[16px] font-semibold text-foreground">
+        <AppText numberOfLines={1} className="text-label-md font-semibold text-foreground">
           {place.name}
         </AppText>
-        <AppText numberOfLines={1} className="mt-0.5 text-[12px] text-muted">
+        <AppText numberOfLines={1} className="mt-0.5 text-label-xs text-muted">
           {place.address}
         </AppText>
       </AppView>
@@ -89,15 +89,15 @@ function HighlightedName({ name, query }: { name: string; query: string }) {
   const index = name.toLowerCase().indexOf(query.toLowerCase());
   if (!query || index < 0) {
     return (
-      <AppText numberOfLines={1} className="text-[16px] font-semibold text-foreground">
+      <AppText numberOfLines={1} className="text-label-md font-semibold text-foreground">
         {name}
       </AppText>
     );
   }
   return (
-    <AppText numberOfLines={1} className="text-[16px] font-medium text-foreground-secondary">
+    <AppText numberOfLines={1} className="text-label-md font-medium text-foreground-secondary">
       {name.slice(0, index)}
-      <AppText className="text-[16px] font-bold text-foreground">
+      <AppText className="text-label-md font-bold text-foreground">
         {name.slice(index, index + query.length)}
       </AppText>
       {name.slice(index + query.length)}
@@ -211,7 +211,7 @@ export function MapSearchBar({
         style={[{ top, right: SIDE, height: BAR_HEIGHT }, barStyle]}
         className={cn(
           'absolute z-20 flex-row items-center rounded-full border-[1.5px] bg-surface pl-4 pr-1.5 shadow-search',
-          isFocused ? 'border-foreground' : 'border-transparent',
+          isFocused ? 'border-brand' : 'border-transparent',
         )}
       >
         <Icon name="magnifyingglass" size={18} tone={isFocused ? 'foreground' : 'icon-subtle'} />
@@ -233,7 +233,7 @@ export function MapSearchBar({
           returnKeyType="search"
           onSubmitEditing={() => results[0] && handlePick(results[0])}
           autoCorrect={false}
-          className="flex-1 p-0 text-[16px] font-medium text-foreground"
+          className="flex-1 p-0 text-label-md font-medium text-foreground"
         />
         {isSearching || isResolving ? (
           <AppView center className="size-8">
@@ -313,7 +313,7 @@ export function MapSearchBar({
                   <Icon name="mappin" size={18} tone="icon-subtle" />
                   <AppView className="ml-3.5 flex-1">
                     <HighlightedName name={place.name} query={trimmed} />
-                    <AppText numberOfLines={1} className="mt-0.5 text-[12px] text-muted">
+                    <AppText numberOfLines={1} className="mt-0.5 text-label-xs text-muted">
                       {place.address}
                     </AppText>
                   </AppView>

@@ -29,14 +29,14 @@ export function StopProgressList({
               {done ? (
                 <Icon name="checkmark" size={13} color={THEME_PALETTE.white} />
               ) : (
-                <AppText className="text-[12px] font-bold text-white">{stop.number}</AppText>
+                <AppText className="text-label-xs font-bold text-white">{stop.number}</AppText>
               )}
             </AppView>
             <AppView className="flex-1">
-              <AppText numberOfLines={1} className="text-[14px] font-bold text-foreground">
+              <AppText numberOfLines={1} className="text-label-sm font-bold text-foreground">
                 {stop.label || `Stop ${stop.number}`}
               </AppText>
-              <AppText numberOfLines={1} className="text-[12px] text-muted">
+              <AppText numberOfLines={1} className="text-label-xs text-muted">
                 {[stop.contactName, STATUS_TEXT[stop.status]].filter(Boolean).join(' · ')}
               </AppText>
             </AppView>
@@ -49,11 +49,11 @@ export function StopProgressList({
               >
                 <AppText
                   accessibilityLabel={`Delivery code ${stop.code.split('').join(' ')}`}
-                  className="text-[16px] font-bold tracking-[3px] text-foreground"
+                  className="text-label-md font-bold tracking-[3px] text-foreground"
                 >
                   {stop.code}
                 </AppText>
-                <AppText className="text-[12px] font-semibold text-foreground">Share</AppText>
+                <AppText className="text-label-xs font-semibold text-foreground">Share</AppText>
               </AppPressable>
             ) : null}
           </AppView>

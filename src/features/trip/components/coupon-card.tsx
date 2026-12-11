@@ -41,18 +41,16 @@ export function CouponCard({ coupon, isApplied, onApply, onRemove }: CouponCardP
     >
       <AppView row className="items-start">
         <AppView className="flex-1 pr-3">
-          <AppText className="text-[18px] font-bold tracking-tight text-foreground">
+          <AppText className="text-label-lg font-bold tracking-tight text-foreground">
             {discountHeadline(coupon)}
           </AppText>
-          <AppText className="mt-0.5 text-[14px] text-foreground">{coupon.title}</AppText>
-          {detail ? (
-            <AppText className="mt-0.5 text-[14px] leading-[18px] text-muted">{detail}</AppText>
-          ) : null}
+          <AppText className="mt-0.5 text-label-sm text-foreground">{coupon.title}</AppText>
+          {detail ? <AppText className="mt-0.5 text-label-sm text-muted">{detail}</AppText> : null}
         </AppView>
         {isApplied ? (
           <AppView row className="items-center gap-1 rounded-full bg-success/10 px-2.5 py-1">
             <Icon name="checkmark.circle.fill" size={14} tone="success" />
-            <AppText className="text-[12px] font-semibold text-success">Applied</AppText>
+            <AppText className="text-label-xs font-semibold text-success">Applied</AppText>
           </AppView>
         ) : null}
       </AppView>
@@ -60,12 +58,12 @@ export function CouponCard({ coupon, isApplied, onApply, onRemove }: CouponCardP
       <AppView row className="mt-3.5 items-center">
         <AppView className="flex-1 pr-3">
           <AppView className="self-start rounded-lg bg-surface-muted px-2.5 py-1">
-            <AppText className="text-[14px] font-bold tracking-widest text-foreground">
+            <AppText className="text-label-sm font-bold tracking-widest text-foreground">
               {coupon.code}
             </AppText>
           </AppView>
           {conditions.length > 0 ? (
-            <AppText className="mt-2 text-[12px] text-subtle">{conditions.join(' · ')}</AppText>
+            <AppText className="mt-2 text-label-xs text-subtle">{conditions.join(' · ')}</AppText>
           ) : null}
         </AppView>
         <AppPressable
@@ -81,7 +79,7 @@ export function CouponCard({ coupon, isApplied, onApply, onRemove }: CouponCardP
         >
           <AppText
             className={cn(
-              'text-[14px] font-semibold',
+              'text-label-sm font-semibold',
               isApplied ? 'text-foreground' : 'text-inverse-foreground',
             )}
           >

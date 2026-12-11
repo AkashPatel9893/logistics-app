@@ -55,13 +55,9 @@ export function AppAlertHost() {
             accessibilityRole="alert"
             className="rounded-3xl bg-surface px-6 pb-4 pt-6"
           >
-            <AppText className="text-[22px] font-bold leading-[28px] text-foreground">
-              {alert.title}
-            </AppText>
+            <AppText className="text-heading-xs font-bold text-foreground">{alert.title}</AppText>
             {alert.message ? (
-              <AppText className="mt-2 text-[16px] leading-[22px] text-muted">
-                {alert.message}
-              </AppText>
+              <AppText className="mt-2 text-paragraph-md text-muted">{alert.message}</AppText>
             ) : null}
             <AppView className="mt-6 gap-2">
               {ordered.map((button, index) => {
@@ -74,7 +70,7 @@ export function AppAlertHost() {
                       accessibilityRole="button"
                       className="h-12 items-center justify-center rounded-2xl active:bg-surface-muted"
                     >
-                      <AppText className="text-[16px] font-semibold text-foreground">
+                      <AppText className="text-label-md font-semibold text-foreground">
                         {button.text ?? 'Cancel'}
                       </AppText>
                     </AppPressable>
@@ -92,7 +88,7 @@ export function AppAlertHost() {
                           ? 'brand'
                           : 'secondary'
                     }
-                    textClassName="text-[16px]"
+                    textClassName="text-label-md"
                     onPress={() => press(button)}
                   />
                 );

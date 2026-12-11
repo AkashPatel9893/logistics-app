@@ -336,14 +336,14 @@ What was built and tested in this app. The open task list for all three apps is
   the confirm button ("Select vehicle", "Done" when editing). Rows are 60 px
   (`STOP_ROW_HEIGHT`). Once every stop has details, the road route draws with the same animation
   as Trip confirmation's map (`AnimatedRoutePolyline`).
-- **Choose a vehicle (6 December; route card 8 December):** laid out like Uber's ride list. At the
-  top, beside a round back button, a white route card (`route-summary-card.tsx`) lists the route as
-  line items: the pickup row (green dot, "name · phone" over the address) and the drop row (red pin,
-  "name · phone" over "place · address") joined by a dashed line ("+N stops" on it), a swap button
-  on the right (`swapPickupAndDrop`, the quote refreshes), and "Add Stop" / "Edit Locations" under
-  a divider ("Add Stop" hidden at the stop limit). The map stays behind it; `TripRouteMap` measures
+- **Choose a vehicle (6 December; route card 10 December):** laid out like Uber's ride list. At the
+  top, a short white route card (`route-summary-card.tsx`) with the back arrow at its left: each stop
+  is a small "Pickup · name · phone" / "Drop · name · phone" caption over the place in bold, joined by a
+  dashed line that carries "+N stops" and two small pills, "Add stop" (hidden at the stop limit) and
+  "Edit" (tapping a stop edits too), with a swap button on the right (`swapPickupAndDrop`, the quote
+  refreshes). There is no bottom bar, so the map gets more room. The map stays behind it; `TripRouteMap` measures
   the card (`topContent`) and fits the route under it. The sheet has a left-aligned "Choose a vehicle" with
-  "0.9 km · 5 min trip" on the right (quote `distanceKm`, the option's `tripMinutes`); rows show
+  "0.9 km · 5 min trip" on the right (it drops under the title when both don't fit) (quote `distanceKm`, the option's `tripMinutes`); rows show
   the vehicle, capacity, "4:18 AM drop-off · 5 min away" and the price, with "Best fit" under
   the price and a dark outline on the selected row. The button reads "Proceed with Tata Ace" with an
   arrow (same type as before; the vehicle is already chosen by then). It opens at the middle snap once the quote loads (it used to stay on the one-card snap).
@@ -504,6 +504,30 @@ What was built and tested in this app. The open task list for all three apps is
 - **Select on map no longer re-centres in a loop:** the map padding under the pin uses a fixed
   height while placing the pin, not the measured sheet, whose height changed as the address
   loaded and moved the pin into another lookup.
+- **Type scale (10 December), after Uber's Base typography:** every piece of text uses one of
+  four roles, each a class in `src/global.css` that sets size and line height together:
+  display (36-96), heading (`text-heading-xs` 20/28 up to `-xxl` 40/52), label (`text-label-xs`
+  12/16, `-sm` 14/18, `-md` 16/22, `-lg` 18/24) for short one-line UI text, and paragraph
+  (`text-paragraph-xs` 12/20 up to `-lg` 18/28) for text that can wrap. Label 14 and 16 are 2px
+  taller than Base's because our font clips on Android when tighter. Sizes are the same on every
+  phone (like Uber). `text-[Npx]`, `text-sm`-style sizes and `leading-*` are rejected by
+  `arch:check` (`offScaleFontSize`). `utils/cn.ts` registers the names so `cn()` doesn't treat
+  them as colours, and `AppTextInput` keeps one-line fields at their natural line height. The
+  move snapped the few sizes off the scale to the nearest step (10/13 -> 12/14, 15/17 -> 16,
+  22 -> 20, 26 -> 24, 30 -> 28). Our font and letter spacing stay; Uber Move is Uber's own font.
+- **Text size limits (10 December):** text follows the phone's text size setting, bigger or
+  smaller, but only between 85% and 120% of the design, so very large or very small settings
+  can't break a layout. It is done once in `components/ui/app-text.tsx` (`useFontScaleLimits`,
+  used by `AppText` and `AppTextInput`): growth is capped with `maxFontSizeMultiplier`, and below
+  85% the app turns off React Native's scaling and sets 85% of the class's size itself (it reads
+  `text-[14px]` / `text-sm` from the class list). Always use `AppText`/`AppTextInput`, never
+  `Text`, so new screens get the limits. The vehicle rows on Choose a vehicle let the trip time
+  wrap to two lines and shrink a long vehicle name slightly instead of cutting them off. Vehicle pictures
+  there are 56×42. On phones shorter than 720 pt (iPhone SE, small Androids) the login hero is
+  compact so the number card stays above the keyboard, and an orange strip covers the status bar. With large text (phone setting above 110%) the login hero is compact too, and its copy keeps its
+  design size; when the keyboard opens the page scrolls so the number field sits above the terms
+  footer. Icons (`Icon`) never follow the text size setting (`allowFontScaling={false}`): the icon
+  library would otherwise grow them with no limit, about 3x at the largest setting.
 - **Large title that moves into the bar (9 December):** every page with a back/close arrow and a
   big title uses `components/layout/large-title-header.tsx`: Review booking, Pay with, Checkout,
   Help, Refer friends, Wallet, Saved addresses, Offers, Edit profile, Add money, the Orders tab, Account (your name, beside the avatar) and

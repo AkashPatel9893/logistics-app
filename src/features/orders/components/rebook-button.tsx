@@ -24,7 +24,7 @@ export function RebookButton({ onPress, isBusy }: RebookButtonProps) {
       ) : (
         <Icon name="arrow.clockwise" size={14} tone="foreground" />
       )}
-      <AppText className="text-[14px] font-medium text-foreground">Rebook</AppText>
+      <AppText className="text-label-sm font-medium text-foreground">Rebook</AppText>
     </AppPressable>
   );
 }

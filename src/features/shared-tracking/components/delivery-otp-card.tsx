@@ -5,15 +5,15 @@ export function DeliveryOtpCard({ otp }: { otp: string }) {
     <AppView className="mt-4 rounded-2xl border border-dashed border-brand-border bg-brand-tint p-4">
       <AppView row className="gap-2">
         <Icon name="lock.fill" size={14} tone="brand" />
-        <AppText className="text-[14px] font-semibold text-foreground">Delivery OTP</AppText>
+        <AppText className="text-label-sm font-semibold text-foreground">Delivery OTP</AppText>
       </AppView>
       <AppText
         accessibilityLabel={`Delivery OTP ${otp.split('').join(' ')}`}
-        className="mt-1 text-[28px] font-bold tracking-[8px] text-foreground"
+        className="mt-1 text-heading-md font-bold tracking-[8px] text-foreground"
       >
         {otp}
       </AppText>
-      <AppText className="mt-1 text-[12px] text-muted">
+      <AppText className="mt-1 text-label-xs text-muted">
         Share this code with the driver only when your package arrives.
       </AppText>
     </AppView>

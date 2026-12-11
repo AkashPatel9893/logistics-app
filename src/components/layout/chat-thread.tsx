@@ -83,7 +83,9 @@ export function ChatThread({
         </AppView>
       ) : loadFailed ? (
         <AppView className="flex-1 items-center justify-center gap-3 px-8">
-          <AppText className="text-center text-[16px] text-muted">Could not load messages.</AppText>
+          <AppText className="text-center text-label-md text-muted">
+            Could not load messages.
+          </AppText>
           <Button label="Try again" variant="outline" onPress={onRetry} />
         </AppView>
       ) : (
@@ -101,12 +103,12 @@ export function ChatThread({
         >
           {header}
           {messages.length === 0 ? (
-            <AppText className="mt-10 text-center text-[14px] text-muted">{emptyText}</AppText>
+            <AppText className="mt-10 text-center text-label-sm text-muted">{emptyText}</AppText>
           ) : (
             messages.map((m) => (
               <AppView key={m.id} className={`max-w-[80%] ${m.mine ? 'self-end' : 'self-start'}`}>
                 {m.author ? (
-                  <AppText className="mb-0.5 ml-1 text-[12px] font-semibold text-muted">
+                  <AppText className="mb-0.5 ml-1 text-label-xs font-semibold text-muted">
                     {m.author}
                   </AppText>
                 ) : null}
@@ -114,12 +116,12 @@ export function ChatThread({
                   className={`rounded-2xl px-3.5 py-2 ${m.mine ? 'bg-inverse' : 'bg-surface-muted'}`}
                 >
                   <AppText
-                    className={`text-[16px] ${m.mine ? 'text-inverse-foreground' : 'text-foreground'}`}
+                    className={`text-label-md ${m.mine ? 'text-inverse-foreground' : 'text-foreground'}`}
                   >
                     {m.body}
                   </AppText>
                   <AppText
-                    className={`mt-0.5 text-right text-[12px] ${
+                    className={`mt-0.5 text-right text-label-xs ${
                       m.mine ? 'text-inverse-foreground/80' : 'text-muted'
                     }`}
                   >
@@ -133,9 +135,9 @@ export function ChatThread({
       )}
 
       <AppView className="border-t border-divider px-4 pb-safe-offset-2 pt-2">
-        {error ? <AppText className="mb-1.5 text-[14px] text-error">{error}</AppText> : null}
+        {error ? <AppText className="mb-1.5 text-label-sm text-error">{error}</AppText> : null}
         {closedText ? (
-          <AppText className="py-3 text-center text-[14px] text-muted">{closedText}</AppText>
+          <AppText className="py-3 text-center text-label-sm text-muted">{closedText}</AppText>
         ) : (
           <AppView row className="items-end gap-2">
             <AppTextInput
@@ -145,7 +147,7 @@ export function ChatThread({
               multiline
               maxLength={maxLength}
               accessibilityLabel="Message"
-              className="max-h-28 min-h-[44px] flex-1 rounded-2xl bg-surface-muted px-4 py-2.5 text-[16px]"
+              className="max-h-28 min-h-[44px] flex-1 rounded-2xl bg-surface-muted px-4 py-2.5 text-label-md"
             />
             <AppPressable
               onPress={handleSend}

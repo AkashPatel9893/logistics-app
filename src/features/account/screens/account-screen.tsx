@@ -78,7 +78,7 @@ export function AccountScreen() {
             <LargeTitle title={name} />
             {phone ? (
               <AppView className="mt-2 self-start rounded-lg bg-surface-muted px-2.5 py-1">
-                <AppText className="text-[14px] font-medium text-foreground">{phone}</AppText>
+                <AppText className="text-label-sm font-medium text-foreground">{phone}</AppText>
               </AppView>
             ) : null}
           </AppView>
@@ -89,7 +89,7 @@ export function AccountScreen() {
             accessibilityLabel="Edit profile"
             className="size-[76px] items-center justify-center rounded-full bg-brand"
           >
-            <AppText className="text-[28px] font-bold text-brand-foreground">
+            <AppText className="text-heading-md font-bold text-brand-foreground">
               {initials(name).toUpperCase() || '?'}
             </AppText>
             <AppView className="absolute bottom-0 right-0 size-7 items-center justify-center rounded-full border-2 border-background bg-surface">
@@ -139,11 +139,11 @@ export function AccountScreen() {
             onPress={() => router.push('/refer-friends')}
           />
           <AccountPromoCard
-            title="Ship often? Go business"
+            title="Ryno for Business"
             subtitle="Monthly billing and a dedicated team for your deliveries"
             icon="storefront.fill"
-            tone="foreground"
-            tint="bg-surface-muted"
+            tone="brand"
+            tint="bg-brand-soft"
             onPress={() => {
               const href = websitePageHref('business');
               if (href) router.push(href);

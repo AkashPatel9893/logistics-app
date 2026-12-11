@@ -66,7 +66,7 @@ function SearchInput({
         returnKeyType="search"
         onSubmitEditing={onSubmit}
         autoCorrect={false}
-        className="flex-1 p-0 text-[16px] font-medium text-foreground"
+        className="flex-1 p-0 text-label-md font-medium text-foreground"
       />
       {isSearching ? (
         <AppSpinner tone="brand" />
@@ -141,10 +141,10 @@ export function AddressSearchCard({
         <StopBadge kind="pickup" />
       </AppView>
       <AppView className="flex-1 pr-2">
-        <AppText numberOfLines={1} className="text-[16px] font-semibold text-foreground">
+        <AppText numberOfLines={1} className="text-label-md font-semibold text-foreground">
           {pickupLabel || 'Select pickup location'}
         </AppText>
-        <AppText numberOfLines={1} className="mt-0.5 text-[12px] text-subtle">
+        <AppText numberOfLines={1} className="mt-0.5 text-label-xs text-subtle">
           {pickupContact || 'Add sender details'}
         </AppText>
       </AppView>
@@ -177,7 +177,7 @@ export function AddressSearchCard({
       <AppView className="w-12 items-center">
         <StopBadge kind="drop" />
       </AppView>
-      <AppText numberOfLines={1} className="flex-1 pr-2 text-[16px] font-medium text-foreground">
+      <AppText numberOfLines={1} className="flex-1 pr-2 text-label-md font-medium text-foreground">
         {dropLabel || 'Where to drop?'}
       </AppText>
       <Icon name="chevron.right" size={16} tone="icon-subtle" />
@@ -189,7 +189,7 @@ export function AddressSearchCard({
       <AppView
         className={cn(
           'flex-1 overflow-hidden rounded-2xl border-2 bg-surface',
-          isFocused ? 'border-foreground' : 'border-border-strong',
+          isFocused ? 'border-brand' : 'border-border-strong',
         )}
       >
         {showPickupRow ? pickupRow : null}

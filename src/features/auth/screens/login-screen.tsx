@@ -1,12 +1,14 @@
-import { useCallback } from 'react';
+import { type ComponentRef, useCallback, useEffect, useRef } from 'react';
 
 import {
   AnimatedView,
   AppKeyboardAvoidingView,
   AppScrollView,
   FocusAwareStatusBar,
+  useAppSafeAreaInsets,
 } from '@/components/layout';
 import { AppText, AppView, TextField } from '@/components/ui';
+import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import { haptics } from '@/services/native/haptics';
 import { useRouter } from '@/services/navigation';
 import { enterFromBelow } from '@/theme/motion';
@@ -21,6 +23,20 @@ export function LoginScreen() {
   const form = useLoginForm();
   const router = useRouter();
   const openLegal = useOpenLegal();
+  const insets = useAppSafeAreaInsets();
+  const scrollRef = useRef<ComponentRef<typeof AppScrollView>>(null);
+  const keyboardHeight = useKeyboardHeight();
+
+  // When the keyboard is open, keep the card's bottom in view, so the number field isn't left
+  // behind the terms footer on small phones or with large text. Runs again once the scroll
+  // area has shrunk for the keyboard (onLayout), which on iOS happens after the keyboard event.
+  const revealField = useCallback(() => {
+    if (keyboardHeight > 0) scrollRef.current?.scrollToEnd({ animated: true });
+  }, [keyboardHeight]);
+  useEffect(() => {
+    const timer = setTimeout(revealField, 300);
+    return () => clearTimeout(timer);
+  }, [revealField]);
 
   const handleBackToWelcome = useCallback(() => {
     router.replace('/welcome');
@@ -29,8 +45,17 @@ export function LoginScreen() {
   return (
     <AppView className="flex-1 bg-background">
       <FocusAwareStatusBar style="light" />
+      {/* Orange behind the status bar, so the hero never slides under the clock when the
+          keyboard pushes the page up (small phones). */}
+      <AppView
+        pointerEvents="none"
+        style={{ height: insets.top }}
+        className="absolute inset-x-0 top-0 z-30 bg-brand"
+      />
       <AppKeyboardAvoidingView className="flex-1 pb-safe">
         <AppScrollView
+          ref={scrollRef}
+          onLayout={revealField}
           keyboardShouldPersistTaps="handled"
           contentContainerClassName="flex-grow pb-6"
         >
@@ -42,11 +67,11 @@ export function LoginScreen() {
           >
             <AppText
               accessibilityRole="header"
-              className="text-[24px] font-bold leading-8 tracking-tight text-foreground"
+              className="text-heading-sm font-bold tracking-tight text-foreground"
             >
               Enter your mobile number
             </AppText>
-            <AppText className="mt-1 text-[14px] leading-5 text-muted">
+            <AppText className="mt-1 text-paragraph-sm text-muted">
               We’ll text you a code to sign in.
             </AppText>
 
@@ -57,8 +82,8 @@ export function LoginScreen() {
                   center
                   className="h-[52px] gap-1.5 rounded-xl border border-border bg-surface-muted px-3.5"
                 >
-                  <AppText className="text-[16px]">🇮🇳</AppText>
-                  <AppText className="text-[15px] font-semibold text-foreground">+91</AppText>
+                  <AppText className="text-label-md">🇮🇳</AppText>
+                  <AppText className="text-label-md font-semibold text-foreground">+91</AppText>
                 </AppView>
 
                 <AppView className="flex-1">
@@ -75,12 +100,12 @@ export function LoginScreen() {
                     returnKeyType="done"
                     onSubmitEditing={form.handleContinue}
                     error={form.validationError ?? undefined}
-                    inputClassName="text-[16px]"
+                    inputClassName="text-label-md"
                   />
                 </AppView>
               </AppView>
 
-              <AppText className="mt-5 text-[13px] leading-5 text-muted">
+              <AppText className="mt-5 text-paragraph-sm text-muted">
                 By proceeding, you consent to receive SMS messages from Ryno for verification and
                 delivery updates. Standard messaging rates may apply.
               </AppText>

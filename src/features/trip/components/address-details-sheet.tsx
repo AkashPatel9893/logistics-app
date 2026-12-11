@@ -31,15 +31,15 @@ function StopRow({
         {isLast ? null : <AppView className="my-1 w-0.5 flex-1 rounded-full bg-border" />}
       </AppView>
       <AppView className={cn('flex-1', isLast ? 'pb-0.5' : 'pb-4')}>
-        <AppText className="text-[12px] font-bold uppercase tracking-wider text-muted">
+        <AppText className="text-label-xs font-bold uppercase tracking-wider text-muted">
           {kind === 'pickup' ? 'Pickup' : kind === 'drop' ? 'Drop' : `Stop ${number}`}
         </AppText>
         {who ? (
-          <AppText numberOfLines={1} className="mt-0.5 text-[14px] font-bold text-foreground">
+          <AppText numberOfLines={1} className="mt-0.5 text-label-sm font-bold text-foreground">
             {who}
           </AppText>
         ) : null}
-        <AppText className="mt-0.5 text-[14px] leading-[18px] text-muted">{place}</AppText>
+        <AppText className="mt-0.5 text-label-sm text-muted">{place}</AppText>
       </AppView>
     </AppView>
   );
@@ -104,17 +104,17 @@ export function AddressDetailsSheet({
             />
           </AppView>
           <AppView className="flex-1">
-            <AppText className="text-[18px] font-bold text-foreground">{option.name}</AppText>
+            <AppText className="text-label-lg font-bold text-foreground">{option.name}</AppText>
             {option.description ? (
-              <AppText className="mt-0.5 text-[12px] text-muted">{option.description}</AppText>
+              <AppText className="mt-0.5 text-label-xs text-muted">{option.description}</AppText>
             ) : null}
           </AppView>
           {option.etaMinutes !== null ? (
             <AppView center className="rounded-2xl bg-surface-muted px-3 py-1.5">
-              <AppText className="text-[18px] font-bold leading-[22px] text-foreground">
+              <AppText className="text-label-lg font-bold text-foreground">
                 {option.etaMinutes}
               </AppText>
-              <AppText className="text-[12px] font-semibold text-muted">mins</AppText>
+              <AppText className="text-label-xs font-semibold text-muted">mins</AppText>
             </AppView>
           ) : null}
         </AppView>

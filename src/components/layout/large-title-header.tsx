@@ -21,6 +21,12 @@ import { AppText } from '@/components/ui/app-text';
 import { AppView } from '@/components/ui/app-view';
 import { Icon } from '@/components/ui/icon';
 
+/**
+ * A title too long for its line (large text setting, small phone, a picture beside it) shrinks
+ * to fit, down to 70%, before it is cut off. The visible title and its placeholder share this.
+ */
+const TITLE_FIT = { adjustsFontSizeToFit: true, minimumFontScale: 0.7 } as const;
+
 /** The large title rests this far below the bar. */
 const TITLE_GAP = 8;
 /** Scroll distance over which the large title collapses into the bar (about its own height). */
@@ -170,11 +176,12 @@ export function LargeTitleBar({
       >
         <AppText
           numberOfLines={1}
+          {...TITLE_FIT}
           onLayout={(event) => {
             titleWidth.set(event.nativeEvent.layout.width);
             titleHeight.set(event.nativeEvent.layout.height);
           }}
-          className="text-[36px] font-bold tracking-tight text-foreground"
+          className="text-heading-xl font-bold tracking-tight text-foreground"
         >
           {title}
         </AppText>
@@ -215,7 +222,8 @@ export function LargeTitle({ title, className }: LargeTitleProps) {
       <AppText
         accessibilityRole="header"
         numberOfLines={1}
-        className="text-[36px] font-bold tracking-tight text-foreground opacity-0"
+        {...TITLE_FIT}
+        className="text-heading-xl font-bold tracking-tight text-foreground opacity-0"
       >
         {title}
       </AppText>

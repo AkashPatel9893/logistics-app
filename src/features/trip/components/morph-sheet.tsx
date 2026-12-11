@@ -219,11 +219,11 @@ export function SheetHeaderRow({
         <AppText
           accessibilityRole="header"
           numberOfLines={1}
-          className="text-[16px] font-bold text-foreground"
+          className="text-label-md font-bold text-foreground"
         >
           {title}
         </AppText>
-        <AppText numberOfLines={1} className="text-[12px] font-medium text-muted">
+        <AppText numberOfLines={1} className="text-label-xs font-medium text-muted">
           {subtitle}
         </AppText>
       </AppView>

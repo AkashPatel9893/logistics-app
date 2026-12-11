@@ -132,6 +132,54 @@
 
 @theme {
   --font-sans: 'Plus Jakarta Sans';
+
+  /*
+   * Type scale, after Uber's Base typography 1.0: four roles, one size and line height each.
+   * Use these classes (text-heading-sm, text-label-md, text-paragraph-sm...) instead of
+   * text-[Npx]; the architecture check rejects any other font size. Same values on every
+   * phone; the phone's text size setting scales them within 85%-120% (see AppText).
+   * Label line heights for 14 and 16 are 2px taller than Base's (16, 20) because Plus Jakarta
+   * Sans has tall ascenders and Android clips text set tighter than that.
+   */
+  --text-display-lg: 96px;
+  --text-display-lg--line-height: 112px;
+  --text-display-md: 52px;
+  --text-display-md--line-height: 64px;
+  --text-display-sm: 44px;
+  --text-display-sm--line-height: 52px;
+  --text-display-xs: 36px;
+  --text-display-xs--line-height: 44px;
+
+  --text-heading-xxl: 40px;
+  --text-heading-xxl--line-height: 52px;
+  --text-heading-xl: 36px;
+  --text-heading-xl--line-height: 44px;
+  --text-heading-lg: 32px;
+  --text-heading-lg--line-height: 40px;
+  --text-heading-md: 28px;
+  --text-heading-md--line-height: 36px;
+  --text-heading-sm: 24px;
+  --text-heading-sm--line-height: 32px;
+  --text-heading-xs: 20px;
+  --text-heading-xs--line-height: 28px;
+
+  --text-label-lg: 18px;
+  --text-label-lg--line-height: 24px;
+  --text-label-md: 16px;
+  --text-label-md--line-height: 22px;
+  --text-label-sm: 14px;
+  --text-label-sm--line-height: 18px;
+  --text-label-xs: 12px;
+  --text-label-xs--line-height: 16px;
+
+  --text-paragraph-lg: 18px;
+  --text-paragraph-lg--line-height: 28px;
+  --text-paragraph-md: 16px;
+  --text-paragraph-md--line-height: 24px;
+  --text-paragraph-sm: 14px;
+  --text-paragraph-sm--line-height: 20px;
+  --text-paragraph-xs: 12px;
+  --text-paragraph-xs--line-height: 20px;
 }
 
 @utility h-hairline {

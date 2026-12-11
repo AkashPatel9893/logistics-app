@@ -39,7 +39,7 @@ function Section({ title, index }: { title: string; index: number }) {
     <AnimatedView entering={enterFromBelow(index)}>
       <AppText
         accessibilityRole="header"
-        className="mb-1 mt-8 text-[20px] font-bold tracking-tight text-foreground"
+        className="mb-1 mt-8 text-heading-xs font-bold tracking-tight text-foreground"
       >
         {title}
       </AppText>
@@ -112,7 +112,7 @@ export function CheckoutScreen() {
         contentContainerClassName="px-5 pb-8"
       >
         <LargeTitle title={title} />
-        <AppText className="mt-1 text-[16px] text-muted">
+        <AppText className="mt-1 text-label-md text-muted">
           {target.kind === 'topup' ? 'Added to your Ryno credits' : 'For your Ryno trip'}
         </AppText>
 
@@ -122,10 +122,10 @@ export function CheckoutScreen() {
           </AppView>
         ) : optionsQuery.isError || !options ? (
           <AppView className="mt-10 items-center rounded-2xl bg-surface-muted p-6">
-            <AppText className="text-center text-[16px] font-semibold text-foreground">
+            <AppText className="text-center text-label-md font-semibold text-foreground">
               Online payment isn&apos;t available right now
             </AppText>
-            <AppText className="mb-4 mt-1 text-center text-[14px] text-muted">
+            <AppText className="mb-4 mt-1 text-center text-label-sm text-muted">
               {optionsQuery.error instanceof ApiError && optionsQuery.error.status === 404
                 ? 'Online payment is coming soon. You can still pay after delivery.'
                 : getErrorMessage(optionsQuery.error)}

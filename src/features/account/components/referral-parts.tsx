@@ -11,10 +11,10 @@ export function ReferralHero({ rewardPerFriend }: { rewardPerFriend: number | nu
       <AppView center className="size-12 rounded-2xl bg-background/15">
         <Icon name="gift.fill" size={24} tone="background" />
       </AppView>
-      <AppText className="mt-5 text-[30px] font-bold leading-9 tracking-tight text-background">
+      <AppText className="mt-5 text-heading-md font-bold tracking-tight text-background">
         {rewardPerFriend ? `Get ${formatFare(rewardPerFriend)}` : 'Invite friends to Ryno'}
       </AppText>
-      <AppText className="mt-1.5 text-[16px] leading-6 text-background/75">
+      <AppText className="mt-1.5 text-paragraph-md text-background/75">
         {rewardPerFriend
           ? 'for every friend who joins with your code and completes their first delivery'
           : 'Share your code with friends who send parcels'}
@@ -27,12 +27,12 @@ export function ReferralHero({ rewardPerFriend }: { rewardPerFriend: number | nu
 export function ReferralCodeCard({ code, onShare }: { code: string; onShare: () => void }) {
   return (
     <AppView className="mt-4 rounded-3xl border border-divider bg-background p-5">
-      <AppText className="text-[14px] font-medium text-muted">Your referral code</AppText>
+      <AppText className="text-label-sm font-medium text-muted">Your referral code</AppText>
       <AppView className="mt-2 items-center rounded-2xl border border-dashed border-border-strong bg-surface-muted py-4">
         <AppText
           selectable
           accessibilityLabel={`Your referral code ${code.split('').join(' ')}`}
-          className="text-[28px] font-bold tracking-[6px] text-foreground"
+          className="text-heading-md font-bold tracking-[6px] text-foreground"
         >
           {code}
         </AppText>
@@ -44,7 +44,7 @@ export function ReferralCodeCard({ code, onShare }: { code: string; onShare: () 
         className="mt-4 h-14 flex-row items-center justify-center gap-2 rounded-2xl bg-inverse active:opacity-85"
       >
         <Icon name="square.and.arrow.up" size={18} tone="inverse-foreground" />
-        <AppText className="text-[16px] font-semibold text-inverse-foreground">
+        <AppText className="text-label-md font-semibold text-inverse-foreground">
           Share invite
         </AppText>
       </AppPressable>
@@ -62,12 +62,12 @@ export function ReferralEarnedRow({ amount, onPress }: { amount: number; onPress
       className="mt-4 flex-row items-center rounded-2xl bg-surface-muted px-4 py-4 active:opacity-80"
     >
       <AppView className="flex-1">
-        <AppText className="text-[14px] text-muted">Earned so far</AppText>
-        <AppText className="mt-0.5 text-[20px] font-bold tabular-nums text-foreground">
+        <AppText className="text-label-sm text-muted">Earned so far</AppText>
+        <AppText className="mt-0.5 text-heading-xs font-bold tabular-nums text-foreground">
           {formatFare(amount)}
         </AppText>
       </AppView>
-      <AppText className="mr-1 text-[14px] font-medium text-foreground">In your wallet</AppText>
+      <AppText className="mr-1 text-label-sm font-medium text-foreground">In your wallet</AppText>
       <Icon name="chevron.right" size={16} tone="muted" />
     </AppPressable>
   );
@@ -82,15 +82,15 @@ const STEPS = [
 export function ReferralSteps() {
   return (
     <AppView className="mt-8">
-      <AppText accessibilityRole="header" className="text-[20px] font-bold text-foreground">
+      <AppText accessibilityRole="header" className="text-heading-xs font-bold text-foreground">
         How it works
       </AppText>
       {STEPS.map((step, index) => (
         <AppView key={step} row className="mt-4 items-start">
           <AppView center className="mr-3 size-7 rounded-full bg-surface-muted">
-            <AppText className="text-[14px] font-bold text-foreground">{index + 1}</AppText>
+            <AppText className="text-label-sm font-bold text-foreground">{index + 1}</AppText>
           </AppView>
-          <AppText className="flex-1 pt-0.5 text-[16px] leading-6 text-foreground">{step}</AppText>
+          <AppText className="flex-1 pt-0.5 text-paragraph-md text-foreground">{step}</AppText>
         </AppView>
       ))}
     </AppView>
@@ -117,22 +117,22 @@ export function ReferralFriendRow({ friend, isLast }: { friend: ReferralFriend; 
   return (
     <AppView row className="items-center py-3">
       <AppView center className="mr-3 size-11 rounded-full bg-surface-muted">
-        <AppText className="text-[16px] font-bold text-foreground">{initial}</AppText>
+        <AppText className="text-label-md font-bold text-foreground">{initial}</AppText>
       </AppView>
       <AppView className={cn('flex-1 py-1', !isLast && 'border-b border-divider pb-4')}>
         <AppView row className="items-center justify-between">
-          <AppText numberOfLines={1} className="flex-1 text-[16px] font-medium text-foreground">
+          <AppText numberOfLines={1} className="flex-1 text-label-md font-medium text-foreground">
             {friend.name}
           </AppText>
           {friend.joinedAt ? (
-            <AppText className="ml-2 text-[14px] text-muted">
+            <AppText className="ml-2 text-label-sm text-muted">
               {formatShortDate(friend.joinedAt)}
             </AppText>
           ) : null}
         </AppView>
         <AppText
           className={cn(
-            'mt-0.5 text-[14px]',
+            'mt-0.5 text-label-sm',
             status.done ? 'font-medium text-success' : 'text-muted',
           )}
         >

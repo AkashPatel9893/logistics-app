@@ -19,7 +19,7 @@ const CUTOUT = 'rounded-full bg-background';
 function ReceiptRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <AppView row className="items-start justify-between gap-4 py-1.5">
-      <AppText className="text-[14px] text-muted">{label}</AppText>
+      <AppText className="text-label-sm text-muted">{label}</AppText>
       <AppView className="flex-1 items-end">{children}</AppView>
     </AppView>
   );
@@ -27,7 +27,7 @@ function ReceiptRow({ label, children }: { label: string; children: ReactNode })
 
 function ReceiptValue({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <AppText numberOfLines={2} className={className ?? 'text-right text-[14px] text-foreground'}>
+    <AppText numberOfLines={2} className={className ?? 'text-right text-label-sm text-foreground'}>
       {children}
     </AppText>
   );
@@ -71,7 +71,7 @@ export function OrderReceiptCard({ order }: { order: Order }) {
       <AppView className="px-5 pb-4 pt-7">
         <AppText
           accessibilityRole="header"
-          className="text-center text-[20px] font-bold tracking-tight text-foreground"
+          className="text-center text-heading-xs font-bold tracking-tight text-foreground"
         >
           Payment receipt
         </AppText>
@@ -80,7 +80,7 @@ export function OrderReceiptCard({ order }: { order: Order }) {
           <ReceiptValue>{deliveredTo}</ReceiptValue>
         </ReceiptRow>
         <ReceiptRow label="Total">
-          <ReceiptValue className="text-right text-[18px] font-bold tabular-nums text-foreground">
+          <ReceiptValue className="text-right text-label-lg font-bold tabular-nums text-foreground">
             {total != null ? formatFare(total) : 'N/A'}
           </ReceiptValue>
         </ReceiptRow>
@@ -105,7 +105,7 @@ export function OrderReceiptCard({ order }: { order: Order }) {
         </ReceiptRow>
         <Divider />
         <ReceiptRow label={invoice ? 'Invoice no.' : 'Order no.'}>
-          <ReceiptValue className="text-right text-[14px] font-semibold tabular-nums text-foreground">
+          <ReceiptValue className="text-right text-label-sm font-semibold tabular-nums text-foreground">
             #{invoice?.invoice_number ?? order.number}
           </ReceiptValue>
         </ReceiptRow>
@@ -122,7 +122,7 @@ export function OrderReceiptCard({ order }: { order: Order }) {
       </AppView>
 
       <AppView className="items-center px-5 pb-4 pt-3">
-        <AppText className="text-[14px] text-subtle">Thank you for shipping with Ryno!</AppText>
+        <AppText className="text-label-sm text-subtle">Thank you for shipping with Ryno!</AppText>
         {invoice ? (
           <AppPressable
             onPress={() =>
@@ -135,7 +135,7 @@ export function OrderReceiptCard({ order }: { order: Order }) {
             accessibilityLabel="Download invoice PDF"
             className="mt-1 min-h-11 flex-row items-center justify-center gap-1.5"
           >
-            <AppText className="text-[14px] font-semibold text-foreground underline">
+            <AppText className="text-label-sm font-semibold text-foreground underline">
               {openPdf.isPending ? 'Opening invoice…' : 'Download invoice (PDF)'}
             </AppText>
           </AppPressable>
@@ -144,7 +144,7 @@ export function OrderReceiptCard({ order }: { order: Order }) {
             onPress={() => void invoiceQuery.refetch()}
             className="mt-1 min-h-11 justify-center"
           >
-            <AppText className="text-[14px] text-muted">
+            <AppText className="text-label-sm text-muted">
               {'status' in invoiceQuery.error && invoiceQuery.error.status === 404
                 ? 'Invoice not available yet.'
                 : 'Could not load the invoice. Tap to retry.'}

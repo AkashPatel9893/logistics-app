@@ -36,11 +36,11 @@ export function RecentActivity({ recentDrops, onSelectDrop }: RecentActivityProp
                   : 'flex-1 pt-0.5'
               }
             >
-              <AppText numberOfLines={1} className="text-[16px] font-semibold text-foreground">
+              <AppText numberOfLines={1} className="text-label-md font-semibold text-foreground">
                 {drop.name}
               </AppText>
               {drop.address ? (
-                <AppText numberOfLines={1} className="mt-0.5 text-[12px] text-muted">
+                <AppText numberOfLines={1} className="mt-0.5 text-label-xs text-muted">
                   {drop.address}
                 </AppText>
               ) : null}

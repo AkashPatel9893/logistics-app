@@ -24,7 +24,7 @@ export function CancelOrderButton({ onPress, isBusy }: CancelOrderButtonProps) {
       ) : (
         <Icon name="xmark.circle.fill" size={14} tone="danger" />
       )}
-      <AppText className="text-[14px] font-medium text-danger">Cancel</AppText>
+      <AppText className="text-label-sm font-medium text-danger">Cancel</AppText>
     </AppPressable>
   );
 }

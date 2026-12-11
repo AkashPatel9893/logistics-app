@@ -17,7 +17,7 @@ export function ContactDetailsFields({ form, ownPhone, ownName }: ContactDetails
   return (
     <>
       <AppView className="mb-2.5 flex-row items-center justify-between">
-        <AppText className="text-[14px] font-semibold uppercase tracking-wide text-muted">
+        <AppText className="text-label-sm font-semibold uppercase tracking-wide text-muted">
           {heading}
         </AppText>
         {ownPhone ? (
@@ -29,18 +29,18 @@ export function ContactDetailsFields({ form, ownPhone, ownName }: ContactDetails
             accessibilityLabel={`Use my mobile number ${ownPhone}`}
             className={cn(
               'flex-row items-center gap-1.5 rounded-full border px-3 py-1.5',
-              usesOwnPhone ? 'border-inverse bg-inverse' : 'border-border bg-surface',
+              usesOwnPhone ? 'border-brand bg-brand-soft' : 'border-border bg-surface',
             )}
           >
             <Icon
               name={usesOwnPhone ? 'checkmark' : 'person.fill'}
               size={12}
-              tone={usesOwnPhone ? 'inverse-foreground' : 'foreground'}
+              tone={usesOwnPhone ? 'brand-strong' : 'foreground'}
             />
             <AppText
               className={cn(
-                'text-[14px] font-semibold',
-                usesOwnPhone ? 'text-inverse-foreground' : 'text-foreground',
+                'text-label-sm font-semibold',
+                usesOwnPhone ? 'text-brand-strong' : 'text-foreground',
               )}
             >
               Use my number

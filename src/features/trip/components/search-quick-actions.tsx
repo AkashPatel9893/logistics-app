@@ -38,22 +38,18 @@ export function SearchQuickActions({ actions }: { actions: QuickAction[] }) {
             accessibilityState={{ selected: action.isActive, busy: action.isBusy }}
             className={cn(
               'h-10 flex-row items-center rounded-full border px-3.5',
-              isOn ? 'border-inverse bg-inverse' : 'border-border bg-surface',
+              isOn ? 'border-brand bg-brand-soft' : 'border-border bg-surface',
             )}
           >
             {action.isBusy ? (
-              <AppSpinner tone={isOn ? 'inverse-foreground' : 'foreground'} />
+              <AppSpinner tone={isOn ? 'brand-strong' : 'foreground'} />
             ) : (
-              <Icon
-                name={action.icon}
-                size={16}
-                tone={isOn ? 'inverse-foreground' : 'foreground'}
-              />
+              <Icon name={action.icon} size={16} tone={isOn ? 'brand-strong' : 'foreground'} />
             )}
             <AppText
               className={cn(
-                'ml-2 text-[14px] font-semibold',
-                isOn ? 'text-inverse-foreground' : 'text-foreground',
+                'ml-2 text-label-sm font-semibold',
+                isOn ? 'text-brand-strong' : 'text-foreground',
               )}
             >
               {action.chipTitle ?? action.title}
@@ -77,7 +73,7 @@ export function SetOnMapRow({ onPress }: { onPress: () => void }) {
       <AppView center className="mr-3 size-10 rounded-full bg-surface-muted">
         <Icon name="mappin" size={18} tone="foreground" />
       </AppView>
-      <AppText className="flex-1 text-[16px] font-semibold text-foreground">
+      <AppText className="flex-1 text-label-md font-semibold text-foreground">
         Set location on map
       </AppText>
       <Icon name="chevron.right" size={16} tone="icon-subtle" />

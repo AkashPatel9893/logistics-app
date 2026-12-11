@@ -160,10 +160,10 @@ export function ReviewBookingScreen() {
           <ReviewPaymentButton mode={paymentMode} onPress={() => router.push('/pay-with')} />
           {total ? (
             <AppView className="items-end">
-              <AppText className="text-[24px] font-bold leading-[26px] tabular-nums text-foreground">
+              <AppText className="text-heading-sm font-bold tabular-nums text-foreground">
                 {total}
               </AppText>
-              <AppText className="text-[12px] text-muted">incl. taxes</AppText>
+              <AppText className="text-label-xs text-muted">incl. taxes</AppText>
             </AppView>
           ) : null}
         </AppView>
@@ -180,7 +180,7 @@ export function ReviewBookingScreen() {
           )}
         >
           {isBooking ? <AppSpinner tone="inverse-foreground" /> : null}
-          <AppText className="text-[18px] font-bold text-inverse-foreground">
+          <AppText className="text-label-lg font-bold text-inverse-foreground">
             {isBooking ? 'Booking…' : ctaLabel}
           </AppText>
         </AppPressable>

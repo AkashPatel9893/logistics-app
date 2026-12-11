@@ -41,13 +41,13 @@ export function LocationOffBanner({ reason, onPress }: LocationOffBannerProps) {
           <Icon name="location" size={18} color={THEME_PALETTE.warningAmber} />
         </AppView>
         <AppView className="flex-1 pr-2">
-          <AppText className="text-[14px] font-bold text-foreground">{copy.title}</AppText>
-          <AppText numberOfLines={2} className="mt-0.5 text-[12px] text-muted">
+          <AppText className="text-label-sm font-bold text-foreground">{copy.title}</AppText>
+          <AppText numberOfLines={2} className="mt-0.5 text-label-xs text-muted">
             {copy.subtitle}
           </AppText>
         </AppView>
         <AppView className="rounded-full bg-neutral-900 px-3.5 py-2 dark:bg-white">
-          <AppText className="text-[14px] font-bold text-white dark:text-neutral-900">
+          <AppText className="text-label-sm font-bold text-white dark:text-neutral-900">
             {copy.action}
           </AppText>
         </AppView>

@@ -129,7 +129,7 @@ export function DeliveryPin({
               className={`absolute bottom-[46px] w-[320px] ${CALLOUT_ALIGN[calloutSide]}`}
             >
               <AppView className="rounded-full bg-neutral-900 px-3 py-1 shadow-callout dark:bg-neutral-800">
-                <AppText className="text-[12px] font-semibold text-white">{label}</AppText>
+                <AppText className="text-label-xs font-semibold text-white">{label}</AppText>
               </AppView>
               <AppView
                 style={{ left: CALLOUT_PIN_X[calloutSide] - TAIL / 2 }}

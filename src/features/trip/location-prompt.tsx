@@ -52,11 +52,11 @@ export function LocationPromptHost() {
 
           <AppText
             accessibilityRole="header"
-            className="text-center text-[20px] font-bold text-foreground"
+            className="text-center text-heading-xs font-bold text-foreground"
           >
             {content.title}
           </AppText>
-          <AppText className="mt-2 text-center text-[14px] leading-[21px] text-muted">
+          <AppText className="mt-2 text-center text-paragraph-sm text-muted">
             {content.body}
           </AppText>
 
@@ -65,14 +65,14 @@ export function LocationPromptHost() {
             variant="brand"
             onPress={() => answerLocationPrompt('primary')}
             className="mt-6 h-auto py-3.5"
-            textClassName="text-[16px]"
+            textClassName="text-label-md"
           />
           <Button
             label={content.secondary}
             variant="ghost"
             onPress={() => answerLocationPrompt('secondary')}
             className="mt-1 h-auto py-3"
-            textClassName="text-[14px]"
+            textClassName="text-label-sm"
           />
         </AppView>
       ) : null}

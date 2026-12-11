@@ -69,7 +69,7 @@ export function AuthStepFooter({
           <>
             <AppText
               className={cn(
-                'text-[15px] font-semibold',
+                'text-label-md font-semibold',
                 isDisabled ? 'text-muted' : 'text-inverse-foreground',
               )}
             >

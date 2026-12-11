@@ -22,18 +22,18 @@ export interface TextFieldProps extends Omit<AppTextInputProps, 'className'> {
 
 const VARIANTS = {
   outlined: {
-    label: 'mb-1.5 text-[14px] font-bold text-foreground-emphasis',
+    label: 'mb-1.5 text-label-sm font-bold text-foreground-emphasis',
     field: 'h-14 flex-row items-center rounded-2xl border bg-surface px-4',
     idleBorder: 'border-border',
-    input: 'flex-1 py-0 text-[16px] font-semibold text-foreground',
-    error: 'mt-1 ml-1 text-xs font-medium text-error',
+    input: 'flex-1 py-0 text-label-md font-semibold text-foreground',
+    error: 'mt-1 ml-1 text-label-xs font-medium text-error',
   },
   filled: {
-    label: 'mb-1.5 text-[12px] font-semibold text-muted',
+    label: 'mb-1.5 text-label-xs font-semibold text-muted',
     field: 'rounded-xl border bg-surface-muted',
     idleBorder: 'border-transparent',
-    input: 'px-4 py-3 text-[14px] font-medium text-foreground',
-    error: 'mt-1 text-[12px] font-medium text-error',
+    input: 'px-4 py-3 text-label-sm font-medium text-foreground',
+    error: 'mt-1 text-label-xs font-medium text-error',
   },
 } as const;
 
@@ -81,7 +81,7 @@ export function TextField({
       {error ? (
         <AppText className={styles.error}>{error}</AppText>
       ) : hint ? (
-        <AppText className="mt-1 ml-1 text-[12px] text-subtle">{hint}</AppText>
+        <AppText className="mt-1 ml-1 text-label-xs text-subtle">{hint}</AppText>
       ) : null}
     </AppView>
   );

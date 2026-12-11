@@ -45,12 +45,12 @@ export function PinCard({ pin }: { pin: string }) {
     >
       <Icon name="lock.fill" size={18} tone="brand-foreground" />
       <AppView className="ml-3 flex-1">
-        <AppText className="text-[16px] font-semibold text-brand-foreground">Your PIN</AppText>
-        <AppText className="text-[12px] text-brand-foreground/80">
+        <AppText className="text-label-md font-semibold text-brand-foreground">Your PIN</AppText>
+        <AppText className="text-label-xs text-brand-foreground/80">
           Share it with your driver at pickup
         </AppText>
       </AppView>
-      <AppText className="text-[36px] font-bold tracking-[2px] text-brand-foreground">
+      <AppText className="text-heading-xl font-bold tracking-[2px] text-brand-foreground">
         {pin}
       </AppText>
     </AppView>
@@ -82,14 +82,14 @@ export function TripSummaryCard({
     <AppView className={CARD}>
       <AppView row className="items-center">
         <AppView className="flex-1 pr-3">
-          <AppText numberOfLines={1} className="text-[14px] text-muted">
+          <AppText numberOfLines={1} className="text-label-sm text-muted">
             {vehicle.name} details
           </AppText>
-          <AppText numberOfLines={1} className="mt-0.5 text-[20px] font-bold text-foreground">
+          <AppText numberOfLines={1} className="mt-0.5 text-heading-xs font-bold text-foreground">
             {line}
           </AppText>
           {place ? (
-            <AppText numberOfLines={1} className="mt-0.5 text-[14px] text-muted">
+            <AppText numberOfLines={1} className="mt-0.5 text-label-sm text-muted">
               {place}
             </AppText>
           ) : null}
@@ -129,10 +129,10 @@ export function DriverCard({
           <Icon name="person.fill" size={20} tone="icon-subtle" />
         </AppView>
         <AppView className="flex-1">
-          <AppText className="text-[16px] font-semibold text-foreground">
+          <AppText className="text-label-md font-semibold text-foreground">
             {order.status === 'searching' ? 'Finding your driver' : 'Driver details unavailable'}
           </AppText>
-          <AppText className="mt-0.5 text-[14px] text-muted">
+          <AppText className="mt-0.5 text-label-sm text-muted">
             Their name and vehicle show here once they accept.
           </AppText>
         </AppView>
@@ -163,10 +163,10 @@ export function DriverCard({
           {driver.rating !== null ? (
             <AppView row className="ml-3 mt-1 items-center gap-1">
               <Icon name="star.fill" size={12} tone="foreground" />
-              <AppText className="text-[14px] font-medium text-foreground">
+              <AppText className="text-label-sm font-medium text-foreground">
                 {driver.rating.toFixed(1)}
                 {driver.ratingCount ? (
-                  <AppText className="text-[13px] font-normal text-muted">
+                  <AppText className="text-label-sm font-normal text-muted">
                     {` (${driver.ratingCount})`}
                   </AppText>
                 ) : null}
@@ -179,18 +179,18 @@ export function DriverCard({
             <AppText
               numberOfLines={1}
               accessibilityLabel={`Vehicle registration ${driver.vehiclePlate}`}
-              className="text-[24px] font-bold tracking-tight text-foreground"
+              className="text-heading-sm font-bold tracking-tight text-foreground"
             >
               {driver.vehiclePlate}
             </AppText>
           ) : null}
-          <AppText numberOfLines={2} className="mt-0.5 text-right text-[14px] text-muted">
+          <AppText numberOfLines={2} className="mt-0.5 text-right text-label-sm text-muted">
             {driver.vehicleLabel || vehicle.name}
           </AppText>
         </AppView>
       </AppView>
 
-      <AppText numberOfLines={1} className="mt-2 text-[18px] font-semibold text-foreground">
+      <AppText numberOfLines={1} className="mt-2 text-label-lg font-semibold text-foreground">
         {driver.name || 'Driver assigned'}
       </AppText>
 
@@ -207,10 +207,10 @@ export function DriverCard({
             className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-2xl bg-surface-muted"
           >
             <Icon name="message.fill" size={17} tone="foreground" />
-            <AppText className="text-[16px] font-medium text-foreground">Message</AppText>
+            <AppText className="text-label-md font-medium text-foreground">Message</AppText>
             {chatUnread > 0 ? (
               <AppView center className="h-5 min-w-5 rounded-full bg-brand px-1.5">
-                <AppText className="text-[12px] font-bold tabular-nums text-brand-foreground">
+                <AppText className="text-label-xs font-bold tabular-nums text-brand-foreground">
                   {chatUnread > 9 ? '9+' : chatUnread}
                 </AppText>
               </AppView>

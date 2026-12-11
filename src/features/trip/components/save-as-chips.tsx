@@ -26,7 +26,7 @@ export function SaveAsChips({
 }: SaveAsChipsProps) {
   return (
     <AppView className="mb-1 mt-5">
-      <AppText className="mb-2.5 text-[14px] font-semibold uppercase tracking-wide text-muted">
+      <AppText className="mb-2.5 text-label-sm font-semibold uppercase tracking-wide text-muted">
         Save this place{' '}
         <AppText className="normal-case tracking-normal text-subtle">(optional)</AppText>
       </AppText>
@@ -44,19 +44,19 @@ export function SaveAsChips({
               accessibilityState={{ selected: isSelected, disabled: isTaken }}
               className={cn(
                 'flex-row items-center gap-2 rounded-full border px-4 py-2',
-                isSelected ? 'border-inverse bg-inverse' : 'border-border bg-surface',
+                isSelected ? 'border-brand bg-brand-soft' : 'border-border bg-surface',
                 isTaken && 'opacity-40',
               )}
             >
               <Icon
                 name={option.icon}
                 size={15}
-                tone={isSelected ? 'inverse-foreground' : 'foreground'}
+                tone={isSelected ? 'brand-strong' : 'foreground'}
               />
               <AppText
                 className={cn(
-                  'text-[14px] font-medium',
-                  isSelected ? 'text-inverse-foreground' : 'text-foreground',
+                  'text-label-sm font-medium',
+                  isSelected ? 'text-brand-strong' : 'text-foreground',
                 )}
               >
                 {option.label}
@@ -66,7 +66,7 @@ export function SaveAsChips({
         })}
       </AppView>
       {taken.length > 0 ? (
-        <AppText className="mt-2 text-[12px] text-subtle">
+        <AppText className="mt-2 text-label-xs text-subtle">
           {taken.map((label) => OPTIONS.find((o) => o.value === label)?.label).join(', ')} already
           saved. Use Other to name a new place.
         </AppText>
@@ -79,7 +79,7 @@ export function SaveAsChips({
           maxLength={40}
           autoCapitalize="words"
           accessibilityLabel="Name for this place"
-          className="mt-3 rounded-xl border border-border-strong bg-surface px-4 py-3 text-[14px] font-medium text-foreground"
+          className="mt-3 rounded-xl border border-border-strong bg-surface px-4 py-3 text-label-sm font-medium text-foreground"
         />
       ) : null}
     </AppView>

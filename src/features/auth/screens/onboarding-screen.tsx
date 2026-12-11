@@ -36,11 +36,11 @@ export function OnboardingScreen() {
           <AnimatedView entering={enterFromBelow(0)}>
             <AppText
               accessibilityRole="header"
-              className="text-[24px] font-bold leading-8 tracking-tight text-foreground"
+              className="text-heading-sm font-bold tracking-tight text-foreground"
             >
               {"What's your name?"}
             </AppText>
-            <AppText className="mt-2 text-[14px] leading-5 text-muted">
+            <AppText className="mt-2 text-paragraph-sm text-muted">
               Let us know how to address you and coordinate your pickups and deliveries.
             </AppText>
 
@@ -58,7 +58,7 @@ export function OnboardingScreen() {
                 returnKeyType="done"
                 onSubmitEditing={form.handleSubmit}
                 error={form.validationErrors.name}
-                inputClassName="text-[16px]"
+                inputClassName="text-label-md"
               />
             </AppView>
 
@@ -76,7 +76,7 @@ export function OnboardingScreen() {
                   autoFocus
                   returnKeyType="done"
                   onSubmitEditing={form.handleSubmit}
-                  inputClassName="text-[16px] tracking-[2px]"
+                  inputClassName="text-label-md tracking-[2px]"
                 />
               </AnimatedView>
             ) : (
@@ -86,7 +86,7 @@ export function OnboardingScreen() {
                 accessibilityRole="button"
                 className="mt-4 self-start py-1"
               >
-                <AppText className="text-[16px] font-medium text-foreground underline">
+                <AppText className="text-label-md font-medium text-foreground underline">
                   Have a referral code?
                 </AppText>
               </AppPressable>

@@ -19,7 +19,7 @@ export function ReviewSectionTitle({ children }: { children: string }) {
   return (
     <AppText
       accessibilityRole="header"
-      className="mb-2.5 mt-6 px-1 text-[18px] font-bold text-foreground"
+      className="mb-2.5 mt-6 px-1 text-label-lg font-bold text-foreground"
     >
       {children}
     </AppText>
@@ -48,16 +48,16 @@ export function ReviewVehicleCard({
           />
         </AppView>
         <AppView className="flex-1 pr-2">
-          <AppText numberOfLines={1} className="text-[18px] font-bold text-foreground">
+          <AppText numberOfLines={1} className="text-label-lg font-bold text-foreground">
             {selected?.name ?? 'Your vehicle'}
           </AppText>
           {selected?.description ? (
-            <AppText numberOfLines={1} className="mt-0.5 text-[14px] text-muted">
+            <AppText numberOfLines={1} className="mt-0.5 text-label-sm text-muted">
               {selected.description}
             </AppText>
           ) : null}
           {selected?.etaMinutes != null ? (
-            <AppText className="mt-0.5 text-[14px] font-semibold text-success">
+            <AppText className="mt-0.5 text-label-sm font-semibold text-success">
               Arrives in {Math.max(1, selected.etaMinutes)} min
             </AppText>
           ) : null}
@@ -72,16 +72,19 @@ export function ReviewVehicleCard({
           <PinGlyph kind="drop" size={14} />
         </AppView>
         <AppView className="flex-1 gap-3">
-          <AppText numberOfLines={1} className="text-[16px] font-semibold text-foreground">
+          <AppText numberOfLines={1} className="text-label-md font-semibold text-foreground">
             {draft.pickupLabel || 'Pickup'}
           </AppText>
           <AppView row className="items-center gap-2">
-            <AppText numberOfLines={1} className="shrink text-[16px] font-semibold text-foreground">
+            <AppText
+              numberOfLines={1}
+              className="shrink text-label-md font-semibold text-foreground"
+            >
               {draft.dropLabel || 'Drop'}
             </AppText>
             {stops > 0 ? (
               <AppView className="rounded-full bg-surface-muted px-2 py-0.5">
-                <AppText className="text-[12px] font-semibold text-muted">
+                <AppText className="text-label-xs font-semibold text-muted">
                   +{stops} {stops === 1 ? 'stop' : 'stops'}
                 </AppText>
               </AppView>
@@ -95,7 +98,7 @@ export function ReviewVehicleCard({
         accessibilityLabel="View address details"
         className="mt-3 flex-row items-center border-t border-divider px-3.5 py-3.5 active:bg-surface-muted"
       >
-        <AppText className="flex-1 text-[14px] font-semibold text-foreground">
+        <AppText className="flex-1 text-label-sm font-semibold text-foreground">
           View address details
         </AppText>
         <Icon name="chevron.right" size={15} tone="icon-subtle" />
@@ -133,20 +136,20 @@ export function ReviewOffersCard({
         )}
       />
       <AppView className="flex-1">
-        <AppText className="text-[16px] font-bold text-foreground">
+        <AppText className="text-label-md font-bold text-foreground">
           {couponCode ? `${couponCode} applied` : 'Apply coupon'}
         </AppText>
         {couponCode && coupon ? (
           <AppText
             className={cn(
-              'mt-0.5 text-[14px]',
+              'mt-0.5 text-label-sm',
               coupon.valid ? 'font-semibold text-success' : 'text-error',
             )}
           >
             {coupon.valid ? `You save ${formatFare(coupon.discount)}` : coupon.reason}
           </AppText>
         ) : !couponCode ? (
-          <AppText className="mt-0.5 text-[14px] text-muted">See offers for this trip</AppText>
+          <AppText className="mt-0.5 text-label-sm text-muted">See offers for this trip</AppText>
         ) : null}
       </AppView>
       {couponCode ? (
@@ -156,7 +159,7 @@ export function ReviewOffersCard({
           accessibilityLabel={`Remove coupon ${couponCode}`}
           hitSlop={8}
         >
-          <AppText className="text-[14px] font-bold text-muted">Remove</AppText>
+          <AppText className="text-label-sm font-bold text-muted">Remove</AppText>
         </AppPressable>
       ) : (
         <Icon name="chevron.right" size={15} tone="icon-subtle" />
@@ -186,14 +189,16 @@ export function ReviewFareCard({
     <AppView className={cn(CARD, 'p-4')}>
       {quoteData ? (
         <AppView className="items-center py-4">
-          <AppText className="text-center text-[14px] text-muted">
+          <AppText className="text-center text-label-sm text-muted">
             This vehicle is no longer available.
           </AppText>
           <Button label="Choose another" variant="ghost" size="sm" onPress={onChooseAnother} />
         </AppView>
       ) : isError ? (
         <AppView className="items-center py-4">
-          <AppText className="text-center text-[14px] text-muted">{getErrorMessage(error)}</AppText>
+          <AppText className="text-center text-label-sm text-muted">
+            {getErrorMessage(error)}
+          </AppText>
           <Button label="Try again" variant="ghost" size="sm" onPress={onRetry} />
         </AppView>
       ) : (
@@ -239,14 +244,14 @@ export function ReviewGoodsCard({
           className="mr-3.5 size-11 rounded-full bg-brand-soft"
         />
         <AppView className="flex-1">
-          <AppText className="text-[16px] font-bold text-foreground">
+          <AppText className="text-label-md font-bold text-foreground">
             {goods?.label ?? 'Choose goods type'}
           </AppText>
-          <AppText className="mt-0.5 text-[14px] text-muted">
+          <AppText className="mt-0.5 text-label-sm text-muted">
             {goods ? '1 package' : required ? 'Needed for your first booking' : 'Optional'}
           </AppText>
         </AppView>
-        <AppText className="text-[14px] font-semibold text-foreground">
+        <AppText className="text-label-sm font-semibold text-foreground">
           {goods ? 'Change' : 'Select'}
         </AppText>
       </AppPressable>
@@ -258,8 +263,8 @@ export function ReviewGoodsCard({
           className="flex-row items-center border-t border-divider px-3.5 py-3 active:bg-surface-muted"
         >
           <Icon name="exclamationmark.bubble.fill" size={16} color={THEME_PALETTE.warningAmber} />
-          <AppText numberOfLines={1} className="ml-2.5 flex-1 pr-2 text-[14px] text-muted">
-            <AppText className="text-[14px] font-semibold text-foreground">
+          <AppText numberOfLines={1} className="ml-2.5 flex-1 pr-2 text-label-sm text-muted">
+            <AppText className="text-label-sm font-semibold text-foreground">
               Restricted items
             </AppText>
             {` · ${restrictedItems.length} things we can't carry`}
@@ -275,14 +280,14 @@ export function ReviewGoodsCard({
 export function ReviewRulesCard({ rules }: { rules: readonly string[] }) {
   return (
     <AppView className={cn(CARD, 'px-4 pb-4 pt-3.5')}>
-      <AppText accessibilityRole="header" className="mb-3 text-[16px] font-bold text-foreground">
+      <AppText accessibilityRole="header" className="mb-3 text-label-md font-bold text-foreground">
         Read before Booking
       </AppText>
       <AppView className="gap-2">
         {rules.map((rule) => (
           <AppView key={rule} row className="items-start">
             <AppView className="mr-2.5 mt-[7px] size-1 rounded-full bg-subtle" />
-            <AppText className="flex-1 text-[13px] leading-[18px] text-muted">{rule}</AppText>
+            <AppText className="flex-1 text-label-sm text-muted">{rule}</AppText>
           </AppView>
         ))}
       </AppView>
@@ -301,7 +306,7 @@ export function ReviewPaymentButton({ mode, onPress }: { mode: PaymentMode; onPr
       className="h-11 flex-row items-center gap-2 self-start rounded-full bg-surface-muted pl-3 pr-3.5 active:bg-border"
     >
       <Icon name={mode.icon} size={18} tone="success" />
-      <AppText className="text-[16px] font-semibold text-foreground">{mode.label}</AppText>
+      <AppText className="text-label-md font-semibold text-foreground">{mode.label}</AppText>
       <Icon name="chevron.down" size={14} tone="muted" />
     </AppPressable>
   );

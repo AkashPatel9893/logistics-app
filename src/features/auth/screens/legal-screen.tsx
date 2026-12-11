@@ -105,7 +105,7 @@ export function LegalScreen() {
               >
                 <AppText
                   className={cn(
-                    'text-[13px] font-semibold',
+                    'text-label-sm font-semibold',
                     selected ? 'text-foreground' : 'text-muted',
                   )}
                 >
@@ -119,14 +119,16 @@ export function LegalScreen() {
 
       <AppScrollView contentContainerClassName="px-6 pb-safe-offset-8 pt-2">
         <AnimatedView key={activeDoc} entering={enterFromBelow(0)} className="gap-5">
-          <AppText className="text-[12px] font-medium text-muted">
+          <AppText className="text-label-xs font-medium text-muted">
             Effective for Ryno intra-city logistics services
           </AppText>
 
           {sections.map((section) => (
             <AppView key={section.heading} className="gap-1.5">
-              <AppText className="text-[15px] font-bold text-foreground">{section.heading}</AppText>
-              <AppText className="text-[14px] leading-6 text-foreground-secondary">
+              <AppText className="text-label-md font-bold text-foreground">
+                {section.heading}
+              </AppText>
+              <AppText className="text-paragraph-sm text-foreground-secondary">
                 {section.body}
               </AppText>
             </AppView>

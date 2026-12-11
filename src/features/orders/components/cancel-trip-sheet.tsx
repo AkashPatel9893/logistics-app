@@ -114,7 +114,7 @@ export function CancelTripSheet({
           </AppView>
         }
       >
-        <AppText className="pb-2 text-[16px] leading-[23px] text-foreground">
+        <AppText className="pb-2 text-paragraph-md text-foreground">
           {hasDriver
             ? 'Your driver is already on the way.'
             : 'We will stop looking for a driver for this trip.'}
@@ -158,8 +158,8 @@ export function CancelTripSheet({
                 index > 0 && 'border-t border-divider',
               )}
             >
-              <AppText className="flex-1 text-[16px] text-foreground">{reason.label}</AppText>
-              {selected ? <Icon name="checkmark.circle.fill" size={20} tone="foreground" /> : null}
+              <AppText className="flex-1 text-label-md text-foreground">{reason.label}</AppText>
+              {selected ? <Icon name="checkmark.circle.fill" size={20} tone="brand" /> : null}
             </AppView>
           </AppPressable>
         );

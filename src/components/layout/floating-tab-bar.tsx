@@ -100,7 +100,7 @@ function TabButton({ tab, isActive, onPress }: TabButtonProps) {
       </AnimatedView>
       <AppText
         className={cn(
-          'mt-1 text-[12px]',
+          'mt-1 text-label-xs',
           isActive ? 'font-semibold text-foreground' : 'font-medium text-muted',
         )}
       >

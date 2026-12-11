@@ -70,7 +70,7 @@ export function TrackingTimeline({ stage }: { stage: OrderStatus }) {
     return (
       <AppView row className="mt-4 py-1.5">
         <AppView className="mr-3 size-2.5 rounded-full bg-danger" />
-        <AppText className="text-[14px] font-semibold text-danger">Trip cancelled</AppText>
+        <AppText className="text-label-sm font-semibold text-danger">Trip cancelled</AppText>
       </AppView>
     );
   }
@@ -88,7 +88,7 @@ export function TrackingTimeline({ stage }: { stage: OrderStatus }) {
             />
             <AppText
               className={cn(
-                'text-[14px]',
+                'text-label-sm',
                 isComplete ? 'font-semibold text-foreground' : 'font-medium text-subtle',
               )}
             >

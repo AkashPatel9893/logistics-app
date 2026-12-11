@@ -23,14 +23,12 @@ export function AccountTile({
       className="h-[88px] flex-1 items-center justify-center gap-2 rounded-2xl bg-surface-muted active:opacity-80"
     >
       <Icon name={icon} size={24} tone="foreground" />
-      <AppText numberOfLines={1} className="text-[14px] font-semibold text-foreground">
+      <AppText numberOfLines={1} className="text-label-sm font-semibold text-foreground">
         {label}
       </AppText>
       {badge ? (
         <AppView className="absolute right-2 top-2 h-5 min-w-5 items-center justify-center rounded-full bg-inverse px-1.5">
-          <AppText className="text-[12px] font-bold leading-[14px] text-inverse-foreground">
-            {badge}
-          </AppText>
+          <AppText className="text-label-xs font-bold text-inverse-foreground">{badge}</AppText>
         </AppView>
       ) : null}
     </AppPressable>
@@ -62,8 +60,8 @@ export function AccountPromoCard({
       className="min-h-[104px] flex-row items-center rounded-3xl border border-border/60 bg-surface py-4 pl-5 pr-4 shadow-card-subtle"
     >
       <AppView className="flex-1 pr-3">
-        <AppText className="text-[18px] font-bold text-foreground">{title}</AppText>
-        <AppText className="mt-1 text-[14px] leading-[19px] text-muted">{subtitle}</AppText>
+        <AppText className="text-label-lg font-bold text-foreground">{title}</AppText>
+        <AppText className="mt-1 text-paragraph-sm text-muted">{subtitle}</AppText>
       </AppView>
       <IconBadge
         name={icon}
@@ -87,7 +85,7 @@ export function LogoutRow({ onPress }: { onPress: () => void }) {
       <AppView className="w-12 items-start pl-1">
         <Icon name="lock.fill" size={22} tone="danger" />
       </AppView>
-      <AppText className="flex-1 text-[16px] font-medium text-danger">Log out</AppText>
+      <AppText className="flex-1 text-label-md font-medium text-danger">Log out</AppText>
     </AppPressable>
   );
 }
@@ -113,7 +111,7 @@ export function AccountLinkRow({
       <AppView className="w-12 items-start pl-1">
         <Icon name={icon} size={20} tone="foreground" />
       </AppView>
-      <AppText className="flex-1 text-[16px] text-foreground">{title}</AppText>
+      <AppText className="flex-1 text-label-md text-foreground">{title}</AppText>
       <Icon name="chevron.right" size={14} tone="icon-subtle" />
     </AppPressable>
   );

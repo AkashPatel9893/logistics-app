@@ -122,20 +122,20 @@ export function PaymentStatusScreen() {
           )}
           <AppText
             accessibilityRole="header"
-            className="text-center text-[28px] font-bold tracking-tight text-foreground"
+            className="text-center text-heading-md font-bold tracking-tight text-foreground"
           >
             {result ? result.title : waiting.title}
           </AppText>
           {payment ? (
-            <AppText className="mt-2 text-[20px] font-semibold tabular-nums text-foreground">
+            <AppText className="mt-2 text-heading-xs font-semibold tabular-nums text-foreground">
               {formatFare(payment.amount)}
             </AppText>
           ) : null}
-          <AppText className="mt-3 text-center text-[16px] leading-[22px] text-muted">
+          <AppText className="mt-3 text-center text-paragraph-md text-muted">
             {result ? result.body : waiting.body}
           </AppText>
           {phase === 'error' && errorMessage ? (
-            <AppText className="mt-2 text-center text-[14px] text-muted">{errorMessage}</AppText>
+            <AppText className="mt-2 text-center text-label-sm text-muted">{errorMessage}</AppText>
           ) : null}
         </AnimatedView>
       </AppView>

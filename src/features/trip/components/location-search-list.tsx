@@ -58,7 +58,7 @@ export function LocationSearchHeader({ title, onBack }: { title: string; onBack:
       <AppText
         accessibilityRole="header"
         numberOfLines={1}
-        className="flex-1 text-center text-[20px] font-bold text-foreground"
+        className="flex-1 text-center text-heading-xs font-bold text-foreground"
       >
         {title}
       </AppText>
@@ -120,10 +120,10 @@ export function LocationSearchBody({
       >
         {state.isCurrentLocationUnserved && (!draft.pickupRegion || draft.isPickupCarriedOver) ? (
           <AppView className="mx-4 mb-3 rounded-2xl bg-brand-tint p-4">
-            <AppText className="text-[14px] font-bold text-foreground">
+            <AppText className="text-label-sm font-bold text-foreground">
               We don&apos;t deliver at your current location yet
             </AppText>
-            <AppText className="mt-1 text-[14px] text-muted">
+            <AppText className="mt-1 text-label-sm text-muted">
               {draft.pickupRegion
                 ? 'We kept your last pickup. Tap it above to change it.'
                 : 'Tap the pickup above and choose a place in a city we serve.'}

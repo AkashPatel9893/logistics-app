@@ -33,17 +33,17 @@ export function OrderFareCard({ order }: { order: Order }) {
   return (
     <Card variant="elevated" className="rounded-3xl">
       <AppView row className="items-center justify-between">
-        <AppText accessibilityRole="header" className="text-[16px] font-bold text-foreground">
+        <AppText accessibilityRole="header" className="text-label-md font-bold text-foreground">
           {isCancelled ? 'Cancellation charge' : 'Total'}
         </AppText>
-        <AppText className="text-[20px] font-bold tabular-nums text-foreground">
+        <AppText className="text-heading-xs font-bold tabular-nums text-foreground">
           {total != null ? formatFare(total) : 'N/A'}
         </AppText>
       </AppView>
       {paymentLabel && !isCancelled ? (
         <AppView row className="mt-2 justify-between">
-          <AppText className="text-[14px] text-muted">Payment</AppText>
-          <AppText className="text-[14px] text-foreground">{paymentLabel}</AppText>
+          <AppText className="text-label-sm text-muted">Payment</AppText>
+          <AppText className="text-label-sm text-foreground">{paymentLabel}</AppText>
         </AppView>
       ) : null}
     </Card>

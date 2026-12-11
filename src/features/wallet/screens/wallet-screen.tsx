@@ -53,8 +53,8 @@ function PaymentMethodRow({
         className={cn('mr-4 size-11 rounded-xl', tint)}
       />
       <AppView className={cn('flex-1 py-1', !isLast && 'border-b border-divider pb-4')}>
-        <AppText className="text-[16px] font-medium text-foreground">{label}</AppText>
-        <AppText className="mt-0.5 text-[14px] text-muted">{subtitle}</AppText>
+        <AppText className="text-label-md font-medium text-foreground">{label}</AppText>
+        <AppText className="mt-0.5 text-label-sm text-muted">{subtitle}</AppText>
       </AppView>
     </AppView>
   );
@@ -76,13 +76,13 @@ function WalletBalanceHeader({
       <AnimatedView entering={enterFromBelow(0)}>
         <AppView className="min-h-[190px] justify-between rounded-3xl bg-foreground p-6">
           <AppView>
-            <AppText className="text-[16px] font-medium text-background/80">Ryno credits</AppText>
-            <AppText className="mt-2 text-[40px] font-bold tabular-nums tracking-tight text-background">
+            <AppText className="text-label-md font-medium text-background/80">Ryno credits</AppText>
+            <AppText className="mt-2 text-heading-xxl font-bold tabular-nums tracking-tight text-background">
               {formatFare(balance)}
             </AppText>
           </AppView>
           <AppView className="mt-6">
-            <AppText className="text-[14px] text-background/70">
+            <AppText className="text-label-sm text-background/70">
               {onAddMoney ? 'Refunds and rewards land here too' : 'Refunds and rewards land here'}
             </AppText>
             {onAddMoney ? (
@@ -93,7 +93,7 @@ function WalletBalanceHeader({
                 className="mt-4 h-11 flex-row items-center justify-center gap-1.5 self-start rounded-full bg-background px-5 active:opacity-80"
               >
                 <Icon name="plus" size={16} tone="foreground" />
-                <AppText className="text-[15px] font-semibold text-foreground">Add money</AppText>
+                <AppText className="text-label-md font-semibold text-foreground">Add money</AppText>
               </AppPressable>
             ) : null}
           </AppView>
@@ -103,7 +103,7 @@ function WalletBalanceHeader({
       <AnimatedView entering={enterFromBelow(1)}>
         <AppText
           accessibilityRole="header"
-          className="mb-1 mt-8 text-[24px] font-bold tracking-tight text-foreground"
+          className="mb-1 mt-8 text-heading-sm font-bold tracking-tight text-foreground"
         >
           Payment methods
         </AppText>
@@ -135,7 +135,7 @@ function WalletBalanceHeader({
 
       <AppText
         accessibilityRole="header"
-        className="mb-3 mt-8 text-[24px] font-bold tracking-tight text-foreground"
+        className="mb-3 mt-8 text-heading-sm font-bold tracking-tight text-foreground"
       >
         Transactions
       </AppText>
@@ -171,7 +171,7 @@ export function WalletScreen() {
         </AppView>
       ) : walletQuery.isError || !wallet ? (
         <AppView className="flex-1 items-center justify-center px-8">
-          <AppText className="mb-4 text-center text-[14px] text-muted">
+          <AppText className="mb-4 text-center text-label-sm text-muted">
             {getErrorMessage(walletQuery.error)}
           </AppText>
           <Button label="Try again" size="md" onPress={() => walletQuery.refetch()} />

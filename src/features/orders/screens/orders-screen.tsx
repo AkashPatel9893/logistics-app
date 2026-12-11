@@ -88,11 +88,11 @@ function NoActiveOrderCard({ onBook }: { onBook: () => void }) {
         <Icon name="box.truck" size={24} tone="brand" />
       </AppView>
       <AppView className="flex-1">
-        <AppText className="text-[16px] font-bold text-foreground">
+        <AppText className="text-label-md font-bold text-foreground">
           No deliveries in progress
         </AppText>
         <AppView row className="mt-0.5 items-center gap-1">
-          <AppText className="text-[14px] font-medium text-muted">Book a delivery</AppText>
+          <AppText className="text-label-sm font-medium text-muted">Book a delivery</AppText>
           <Icon name="arrow.right" size={14} tone="muted" />
         </AppView>
       </AppView>
@@ -188,8 +188,8 @@ export function OrdersScreen() {
                       accessibilityRole="header"
                       className={
                         item.isPast
-                          ? 'mt-7 text-[20px] font-bold text-foreground'
-                          : 'mb-2 text-[20px] font-bold text-foreground'
+                          ? 'mt-7 text-heading-xs font-bold text-foreground'
+                          : 'mb-2 text-heading-xs font-bold text-foreground'
                       }
                     >
                       {item.title}
@@ -199,7 +199,7 @@ export function OrdersScreen() {
                   return (
                     <AppText
                       accessibilityRole="header"
-                      className="mb-3 mt-5 text-[14px] font-semibold text-muted"
+                      className="mb-3 mt-5 text-label-sm font-semibold text-muted"
                     >
                       {item.title}
                     </AppText>

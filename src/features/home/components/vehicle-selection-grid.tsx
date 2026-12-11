@@ -1,6 +1,6 @@
 import { Skeleton } from '@/components/feedback';
 import { AnimatedView } from '@/components/layout';
-import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { AppPressable, AppText, AppView, Icon, SplitLineText } from '@/components/ui';
 import { VehicleImage } from '@/components/media/vehicle-image';
 import type { VehicleCatalog, VehicleType } from '@/types/api-models';
 import { enterFromBelow } from '@/theme/motion';
@@ -58,21 +58,23 @@ function VehicleRow({ vehicle, onPress }: VehicleRowProps) {
       pressScale={0.98}
       className="flex-row items-center rounded-3xl border border-border/60 bg-surface py-2 pl-2 pr-3 shadow-card-subtle"
     >
-      <AppView center className="h-[68px] w-[84px]">
+      <AppView center className="h-[56px] w-[68px]">
         <VehicleImage
           imageUrl={vehicle.imageUrl}
           code={vehicle.code}
-          style={{ width: 80, height: 58 }}
+          style={{ width: 64, height: 48 }}
         />
       </AppView>
       <AppView className="ml-3 flex-1 flex-row items-center">
         <AppView className="flex-1 pr-2">
-          <AppText numberOfLines={1} className="text-[16px] font-bold text-foreground">
+          <AppText numberOfLines={1} className="text-label-md font-bold text-foreground">
             {vehicle.name}
           </AppText>
-          <AppText numberOfLines={1} className="mt-0.5 text-[14px] text-muted">
-            {[capacity && `Up to ${capacity}`, bestFor].filter(Boolean).join(' · ')}
-          </AppText>
+          <SplitLineText
+            parts={[capacity && `Up to ${capacity}`, bestFor]}
+            className="text-label-sm text-muted"
+            containerClassName="mt-0.5"
+          />
         </AppView>
         <Icon name="chevron.right" size={16} tone="icon-subtle" />
       </AppView>
@@ -84,7 +86,7 @@ function VehicleListSkeleton() {
   return (
     <AppView className="mx-4 mt-2">
       {[0, 1, 2, 3].map((key) => (
-        <Skeleton key={key} className="mb-2.5 h-[86px] w-full rounded-3xl" />
+        <Skeleton key={key} className="mb-2.5 h-[74px] w-full rounded-3xl" />
       ))}
     </AppView>
   );
@@ -101,10 +103,10 @@ export function VehicleSelectionGrid({ catalog, onSelectVehicle }: VehicleSelect
   return (
     <AppView className="mt-7 w-full">
       <AppView className="mb-1 px-5">
-        <AppText accessibilityRole="header" className="text-[20px] font-bold text-foreground">
+        <AppText accessibilityRole="header" className="text-heading-xs font-bold text-foreground">
           Choose a vehicle
         </AppText>
-        <AppText className="mt-0.5 text-[12px] text-muted">
+        <AppText className="mt-0.5 text-label-xs text-muted">
           Pick the size that fits your load
         </AppText>
       </AppView>

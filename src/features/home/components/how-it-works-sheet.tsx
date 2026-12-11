@@ -64,8 +64,8 @@ function StepBadge({ step, index, active }: { step: Step; index: number; active:
     <AppText
       className={
         active
-          ? 'text-[16px] font-bold text-brand-foreground'
-          : 'text-[16px] font-bold text-icon-subtle'
+          ? 'text-label-md font-bold text-brand-foreground'
+          : 'text-label-md font-bold text-icon-subtle'
       }
     >
       {index + 1}
@@ -110,11 +110,13 @@ function StepRow({ index, count, step, progress }: StepRowProps) {
       <AnimatedView className={isLast ? 'flex-1' : 'flex-1 pb-6'} style={textStyle}>
         {step.body ? (
           <>
-            <AppText className="mt-0.5 text-[16px] font-bold text-foreground">{step.title}</AppText>
-            <AppText className="mt-0.5 text-[14px] leading-[19px] text-muted">{step.body}</AppText>
+            <AppText className="mt-0.5 text-label-md font-bold text-foreground">
+              {step.title}
+            </AppText>
+            <AppText className="mt-0.5 text-paragraph-sm text-muted">{step.body}</AppText>
           </>
         ) : (
-          <AppText className="mt-2.5 text-[16px] font-medium leading-[22px] text-foreground">
+          <AppText className="mt-2.5 text-paragraph-md font-medium text-foreground">
             {step.title}
           </AppText>
         )}
@@ -168,11 +170,11 @@ export function HowItWorksSheet({ content, contentPending }: HowItWorksSheetProp
             <AppView className="h-1 w-10 rounded-full bg-border-strong" />
           </AppView>
 
-          <AppText accessibilityRole="header" className="text-[24px] font-bold text-foreground">
+          <AppText accessibilityRole="header" className="text-heading-sm font-bold text-foreground">
             {title}
           </AppText>
           {intro ? (
-            <AppText className="mb-6 mt-1 text-[14px] leading-[21px] text-muted">{intro}</AppText>
+            <AppText className="mb-6 mt-1 text-paragraph-sm text-muted">{intro}</AppText>
           ) : (
             <AppView className="mb-6" />
           )}
@@ -192,7 +194,7 @@ export function HowItWorksSheet({ content, contentPending }: HowItWorksSheetProp
             variant="brand"
             onPress={close}
             className="mt-7 h-auto py-3.5"
-            textClassName="text-[16px]"
+            textClassName="text-label-md"
           />
         </AppView>
       ) : null}

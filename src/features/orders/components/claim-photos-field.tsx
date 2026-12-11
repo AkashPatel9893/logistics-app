@@ -39,7 +39,7 @@ export function ClaimPhotosField({ photos, onChange, disabled = false }: ClaimPh
 
   return (
     <AppView className="mt-4">
-      <AppText className="text-[14px] font-semibold text-foreground">
+      <AppText className="text-label-sm font-semibold text-foreground">
         Photos <AppText className="font-normal text-muted">(optional, up to 5)</AppText>
       </AppText>
       <AppView row className="mt-2 flex-wrap gap-2">
@@ -72,7 +72,7 @@ export function ClaimPhotosField({ photos, onChange, disabled = false }: ClaimPh
             className="size-20 items-center justify-center gap-1 rounded-xl border border-dashed border-border-strong active:bg-surface-muted"
           >
             <Icon name="plus" size={20} tone="foreground" />
-            <AppText className="text-[12px] font-medium text-foreground">Add photo</AppText>
+            <AppText className="text-label-xs font-medium text-foreground">Add photo</AppText>
           </AppPressable>
         ) : null}
       </AppView>

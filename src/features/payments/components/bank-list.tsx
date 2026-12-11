@@ -53,15 +53,18 @@ export function BankList({
               accessibilityLabel={option.label}
               className={cn(
                 'w-[47%] flex-row items-center rounded-2xl border p-3',
-                isSelected ? 'border-foreground bg-surface-muted' : 'border-border',
+                isSelected ? 'border-brand bg-brand-soft' : 'border-border',
               )}
             >
               <AppView center className="mr-3 size-9 rounded-lg bg-surface-muted">
-                <AppText className="text-[15px] font-bold text-foreground">
+                <AppText className="text-label-md font-bold text-foreground">
                   {initial(option.label)}
                 </AppText>
               </AppView>
-              <AppText numberOfLines={2} className="flex-1 text-[14px] font-medium text-foreground">
+              <AppText
+                numberOfLines={2}
+                className="flex-1 text-label-sm font-medium text-foreground"
+              >
                 {option.label}
               </AppText>
             </AppPressable>
@@ -76,7 +79,7 @@ export function BankList({
           accessibilityState={{ expanded }}
           className="mt-2 flex-row items-center py-3"
         >
-          <AppText className="flex-1 text-[16px] font-medium text-foreground">
+          <AppText className="flex-1 text-label-md font-medium text-foreground">
             {selectedOffTiles && !expanded
               ? (options.find((o) => o.code === selectedCode)?.label ?? allLabel)
               : allLabel}
@@ -96,7 +99,7 @@ export function BankList({
             className="mb-1"
           />
           {matches.length === 0 ? (
-            <AppText className="py-4 text-[14px] text-muted">
+            <AppText className="py-4 text-label-sm text-muted">
               No match for “{query.trim()}”.
             </AppText>
           ) : (

@@ -113,7 +113,7 @@ export function TrackingMap({
   if (!map) {
     return (
       <AppView center className="flex-1 bg-surface-muted">
-        <AppText className="text-[14px] text-subtle">This order was cancelled</AppText>
+        <AppText className="text-label-sm text-subtle">This order was cancelled</AppText>
       </AppView>
     );
   }
@@ -174,7 +174,7 @@ export function TrackingMap({
                 {stop.done ? (
                   <Icon name="checkmark" size={12} color={THEME_PALETTE.white} />
                 ) : (
-                  <AppText className="text-[12px] font-bold text-white">{i + 1}</AppText>
+                  <AppText className="text-label-xs font-bold text-white">{i + 1}</AppText>
                 )}
               </AppView>
             </AppMapMarker>

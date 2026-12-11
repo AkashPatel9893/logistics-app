@@ -50,11 +50,11 @@ export function LocationDetailsPanel({
           // No marker here: the sheet header above already shows it.
           <AppView className="mb-5 flex-row items-center rounded-2xl bg-surface-muted py-3 pl-4 pr-2">
             <AppView className="flex-1 pr-2">
-              <AppText numberOfLines={1} className="text-[16px] font-bold text-foreground">
+              <AppText numberOfLines={1} className="text-label-md font-bold text-foreground">
                 {title}
               </AppText>
               {subtitle ? (
-                <AppText numberOfLines={1} className="mt-0.5 text-[14px] text-muted">
+                <AppText numberOfLines={1} className="mt-0.5 text-label-sm text-muted">
                   {subtitle}
                 </AppText>
               ) : null}
@@ -66,18 +66,18 @@ export function LocationDetailsPanel({
               accessibilityLabel={`Change ${stop} location`}
               className="rounded-full px-3 py-2 active:bg-surface"
             >
-              <AppText className="text-[14px] font-semibold text-foreground">Change</AppText>
+              <AppText className="text-label-sm font-semibold text-foreground">Change</AppText>
             </AppPressable>
           </AppView>
         ) : (
           <>
             <AppText
-              className={`text-[18px] font-bold text-foreground ${subtitle ? 'mb-1' : 'mb-4'}`}
+              className={`text-label-lg font-bold text-foreground ${subtitle ? 'mb-1' : 'mb-4'}`}
             >
               {title}
             </AppText>
             {subtitle ? (
-              <AppText numberOfLines={2} className="mb-4 text-[14px] text-muted">
+              <AppText numberOfLines={2} className="mb-4 text-label-sm text-muted">
                 {subtitle}
               </AppText>
             ) : null}
@@ -93,7 +93,7 @@ export function LocationDetailsPanel({
           disabled={disabled || loading}
           onPress={onSubmit}
           className="h-auto rounded-2xl py-3.5"
-          textClassName="text-[16px]"
+          textClassName="text-label-md"
         />
       </AppView>
     </>

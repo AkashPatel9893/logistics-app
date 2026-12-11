@@ -12,7 +12,7 @@ const PAYMENT_LABEL: Record<Order['payment']['chosenMethod'], string> = {
 function Fact({ label }: { label: string }) {
   return (
     <AppView className="rounded-full bg-surface-muted px-3 py-1.5">
-      <AppText className="text-[13px] font-medium text-foreground">{label}</AppText>
+      <AppText className="text-label-sm font-medium text-foreground">{label}</AppText>
     </AppView>
   );
 }
@@ -40,7 +40,10 @@ export function SearchingTripFacts({ order }: { order: Order }) {
       {drop ? (
         <AppView row className="items-center">
           <PinGlyph kind="drop" size={14} />
-          <AppText numberOfLines={1} className="ml-2 flex-1 text-[14px] text-foreground-secondary">
+          <AppText
+            numberOfLines={1}
+            className="ml-2 flex-1 text-label-sm text-foreground-secondary"
+          >
             {order.stops.length > 1 ? `${order.stops.length} stops · ` : ''}
             {drop}
           </AppText>

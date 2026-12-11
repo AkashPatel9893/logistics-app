@@ -56,7 +56,7 @@ export function EmptyState({
       <AppText
         className={cn(
           'text-center font-bold text-foreground',
-          compact ? 'mt-2.5 text-[16px]' : 'mt-3 text-[16px]',
+          compact ? 'mt-2.5 text-label-md' : 'mt-3 text-label-md',
         )}
       >
         {title}
@@ -64,8 +64,10 @@ export function EmptyState({
       {subtitle ? (
         <AppText
           className={cn(
-            'text-center leading-[19px] text-muted',
-            compact ? 'mt-1 max-w-[260px] text-[12px]' : 'mt-1.5 max-w-[280px] text-[14px]',
+            'text-center text-muted',
+            compact
+              ? 'mt-1 max-w-[260px] text-paragraph-xs'
+              : 'mt-1.5 max-w-[280px] text-paragraph-sm',
           )}
         >
           {subtitle}

@@ -49,7 +49,7 @@ export function LocationListItem({
       <AppView className="mr-3 w-12 items-center">
         <Icon name={LEADING_ICON[item.iconType]} size={20} tone="foreground" />
         {distanceKm != null ? (
-          <AppText numberOfLines={1} className="mt-1 text-[12px] text-muted">
+          <AppText numberOfLines={1} className="mt-1 text-label-xs text-muted">
             {formatKm(distanceKm)}
           </AppText>
         ) : null}
@@ -57,21 +57,21 @@ export function LocationListItem({
 
       <AppView className="flex-1 justify-center">
         <AppView className="flex-row items-center flex-wrap">
-          <AppText numberOfLines={1} className="text-[16px] font-bold text-foreground">
+          <AppText numberOfLines={1} className="text-label-md font-bold text-foreground">
             {item.name}
           </AppText>
 
           {item.contactName && item.contactName.toUpperCase() !== 'OTHER' ? (
             <AppView className="ml-2 flex-row items-center gap-1 rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 border border-border/40">
               <Icon name="person.fill" size={10} tone="foreground" />
-              <AppText className="text-[12px] font-bold uppercase tracking-wider text-foreground">
+              <AppText className="text-label-xs font-bold uppercase tracking-wider text-foreground">
                 {item.contactName}
               </AppText>
             </AppView>
           ) : null}
         </AppView>
 
-        <AppText numberOfLines={1} className="mt-1 text-[14px] text-subtle">
+        <AppText numberOfLines={1} className="mt-1 text-label-sm text-subtle">
           {placeLine(undefined, item.address)}
         </AppText>
       </AppView>
@@ -89,7 +89,7 @@ export function LocationListItem({
         />
         <AppText
           className={cn(
-            'mt-0.5 text-[12px] font-bold uppercase tracking-wider',
+            'mt-0.5 text-label-xs font-bold uppercase tracking-wider',
             isSavedOrFav ? 'text-brand' : 'text-subtle',
           )}
         >

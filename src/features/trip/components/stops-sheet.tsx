@@ -67,11 +67,11 @@ export function StopsSheet({
       </AppView>
       <AppText
         accessibilityRole="header"
-        className="mt-2 text-center text-[20px] font-bold text-foreground"
+        className="mt-2 text-center text-heading-xs font-bold text-foreground"
       >
         {mode === 'edit' ? 'Edit locations' : 'Add stops'}
       </AppText>
-      <AppText className="mb-4 mt-0.5 text-center text-[12px] text-muted">
+      <AppText className="mb-4 mt-0.5 text-center text-label-xs text-muted">
         {stops.length}/{maxDrops} drops{canRemove ? ' · hold ≡ and drag to reorder' : ''}
       </AppText>
 
@@ -179,7 +179,7 @@ export function StopsSheet({
             {outsideColumn}
           </AppView>
         ) : (
-          <AppText className="pt-2.5 text-center text-[12px] text-subtle">
+          <AppText className="pt-2.5 text-center text-label-xs text-subtle">
             That&apos;s the most stops for one trip ({maxDrops}).
           </AppText>
         )}
@@ -193,7 +193,7 @@ export function StopsSheet({
           disabled={!canConfirm}
           onPress={onConfirm}
           className="h-auto rounded-2xl py-3.5"
-          textClassName="text-[16px]"
+          textClassName="text-label-md"
         />
       </AppView>
     </AppView>
@@ -243,7 +243,7 @@ function RowText({
       <AppText
         numberOfLines={1}
         className={cn(
-          'text-[16px]',
+          'text-label-md',
           placeholder ? 'font-medium text-subtle' : 'font-semibold text-foreground',
         )}
       >
@@ -252,7 +252,10 @@ function RowText({
       {subtitle ? (
         <AppText
           numberOfLines={1}
-          className={cn('mt-0.5 text-[12px]', warn ? 'font-semibold text-amber-600' : 'text-muted')}
+          className={cn(
+            'mt-0.5 text-label-xs',
+            warn ? 'font-semibold text-amber-600' : 'text-muted',
+          )}
         >
           {subtitle}
         </AppText>

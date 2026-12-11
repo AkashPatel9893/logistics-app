@@ -29,7 +29,7 @@ export function MyTickets({
         onPress={onRetry}
         className="rounded-3xl border border-border/60 bg-surface shadow-card-subtle p-4"
       >
-        <AppText className="text-[14px] text-muted">
+        <AppText className="text-label-sm text-muted">
           Your requests could not be loaded. Tap to retry.
         </AppText>
       </AppPressable>
@@ -38,7 +38,7 @@ export function MyTickets({
   if (!tickets.length) {
     return (
       <AppView className="rounded-3xl border border-border/60 bg-surface shadow-card-subtle p-4">
-        <AppText className="text-[14px] text-muted">
+        <AppText className="text-label-sm text-muted">
           No requests yet. Issues you report show here with our replies.
         </AppText>
       </AppView>
@@ -56,16 +56,16 @@ export function MyTickets({
           className={`flex-row items-center px-4 py-3.5 ${i > 0 ? 'border-t border-divider' : ''}`}
         >
           <AppView className="flex-1 pr-2">
-            <AppText numberOfLines={1} className="text-[16px] font-semibold text-foreground">
+            <AppText numberOfLines={1} className="text-label-md font-semibold text-foreground">
               {t.subject}
             </AppText>
-            <AppText className="mt-0.5 text-[12px] text-muted">
+            <AppText className="mt-0.5 text-label-xs text-muted">
               {t.number}
               {t.createdAt ? ` · ${formatShortDate(t.createdAt)}` : ''}
             </AppText>
           </AppView>
           <AppText
-            className={`mr-2 text-[12px] font-bold ${
+            className={`mr-2 text-label-xs font-bold ${
               t.status === 'WAITING_CUSTOMER'
                 ? 'text-brand-strong'
                 : isTicketDone(t.status)

@@ -64,7 +64,7 @@ export function OfferBannerCarousel({
     >
       <AppText
         accessibilityRole="header"
-        className="mb-3 px-5 text-[20px] font-bold text-foreground"
+        className="mb-3 px-5 text-heading-xs font-bold text-foreground"
       >
         Offers for you
       </AppText>

@@ -55,10 +55,10 @@ const VARIANTS: Record<ButtonVariant, { container: string; text: string; spinner
 };
 
 const SIZES: Record<ButtonSize, { container: string; text: string }> = {
-  sm: { container: 'h-10 px-4 rounded-xl', text: 'text-sm' },
-  md: { container: 'h-12 px-5 rounded-2xl', text: 'text-base' },
-  lg: { container: 'h-14 px-6 rounded-2xl', text: 'text-base' },
-  icon: { container: 'h-11 w-11 rounded-2xl items-center justify-center', text: 'text-base' },
+  sm: { container: 'h-10 px-4 rounded-xl', text: 'text-label-sm' },
+  md: { container: 'h-12 px-5 rounded-2xl', text: 'text-label-md' },
+  lg: { container: 'h-14 px-6 rounded-2xl', text: 'text-label-md' },
+  icon: { container: 'h-11 w-11 rounded-2xl items-center justify-center', text: 'text-label-md' },
 };
 
 export function Button({

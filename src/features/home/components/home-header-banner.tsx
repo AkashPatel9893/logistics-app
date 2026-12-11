@@ -62,7 +62,10 @@ export function HomeHeaderBanner({
       >
         <AppView row className="min-h-[112px] items-center justify-between">
           <AnimatedView entering={fadeEnter(0)} className="z-10 flex-1 justify-center pr-2">
-            <AppText numberOfLines={1} className="text-[14px] font-medium text-brand-foreground/85">
+            <AppText
+              numberOfLines={1}
+              className="text-label-sm font-medium text-brand-foreground/85"
+            >
               {greeting(userName)}
             </AppText>
             {/* Two lines set tight: each is its own text at the font's full 34 px line, so Android
@@ -79,7 +82,7 @@ export function HomeHeaderBanner({
                   key={line}
                   importantForAccessibility="no"
                   className={cn(
-                    'text-[26px] font-bold leading-[34px] tracking-[-0.3px] text-brand-foreground',
+                    'text-heading-sm font-bold tracking-[-0.3px] text-brand-foreground',
                     i > 0 && '-mt-[5px]',
                   )}
                 >
@@ -130,11 +133,11 @@ export function HomeHeaderBanner({
               className="h-12 flex-row items-center pl-1.5"
             >
               <AppView className="flex-1 pr-2">
-                <AppText className="text-[12px] font-medium text-muted">Pickup</AppText>
+                <AppText className="text-label-xs font-medium text-muted">Pickup</AppText>
                 <AppText
                   numberOfLines={1}
                   className={cn(
-                    'text-[16px] font-semibold tracking-tight',
+                    'text-label-md font-semibold tracking-tight',
                     isLocationUnavailable
                       ? 'text-amber-600 dark:text-amber-500'
                       : 'text-foreground',
@@ -155,7 +158,7 @@ export function HomeHeaderBanner({
             >
               <AppText
                 numberOfLines={1}
-                className="flex-1 pr-2 text-[18px] font-bold tracking-tight text-foreground"
+                className="flex-1 pr-2 text-label-lg font-bold tracking-tight text-foreground"
               >
                 Where is it going?
               </AppText>

@@ -50,7 +50,7 @@ export function ReferFriendsScreen() {
         </AppView>
       ) : referral.isError || !info?.code ? (
         <AppView className="flex-1 items-center justify-center px-8">
-          <AppText className="mb-4 text-center text-[14px] text-muted">
+          <AppText className="mb-4 text-center text-label-sm text-muted">
             {referral.isError
               ? getErrorMessage(referral.error)
               : 'Your referral code is not ready yet.'}
@@ -78,11 +78,14 @@ export function ReferFriendsScreen() {
           </AnimatedView>
 
           <AnimatedView entering={enterFromBelow(2)} className="mt-8">
-            <AppText accessibilityRole="header" className="text-[20px] font-bold text-foreground">
+            <AppText
+              accessibilityRole="header"
+              className="text-heading-xs font-bold text-foreground"
+            >
               Your friends
             </AppText>
             {info.friends.length === 0 ? (
-              <AppText className="mt-2 text-[16px] leading-6 text-muted">
+              <AppText className="mt-2 text-paragraph-md text-muted">
                 No one has joined with your code yet. Friends show up here when they sign up.
               </AppText>
             ) : (

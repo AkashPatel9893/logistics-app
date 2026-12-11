@@ -33,7 +33,7 @@ export function EditProfileScreen() {
       >
         <LargeTitle title="Edit profile" />
         <AnimatedView entering={enterFromBelow(0)}>
-          <AppText className="mt-1.5 text-[14px] text-muted">
+          <AppText className="mt-1.5 text-label-sm text-muted">
             Your name, phone number and email.
           </AppText>
         </AnimatedView>

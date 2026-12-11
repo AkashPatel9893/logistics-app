@@ -16,17 +16,11 @@ export function HomeFooter() {
       <AppView className="mb-3 px-5">
         {/* Each line gets its full glyph height so Android never clips the caps or the "y"
             descender; the negative margin keeps the two lines visually tight. */}
-        <AppText
-          className="text-[32px] font-bold leading-[42px] text-icon-faint"
-          style={FOOTER_TEXT_STYLE}
-        >
+        <AppText className="text-heading-lg font-bold text-icon-faint" style={FOOTER_TEXT_STYLE}>
           Proudly made
         </AppText>
         <AppView row className="-mt-1.5 items-center">
-          <AppText
-            className="text-[32px] font-bold leading-[42px] text-muted"
-            style={FOOTER_TEXT_STYLE}
-          >
+          <AppText className="text-heading-lg font-bold text-muted" style={FOOTER_TEXT_STYLE}>
             in India
           </AppText>
           <AppView className="ml-2 -rotate-12">

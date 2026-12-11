@@ -51,12 +51,14 @@ export function SupportTicketScreen() {
         header={
           ticket ? (
             <AppView className="mb-2 rounded-2xl bg-surface-muted p-3.5">
-              <AppText className="text-[16px] font-bold text-foreground">{ticket.subject}</AppText>
-              <AppText className="mt-1 text-[14px] text-muted">
+              <AppText className="text-label-md font-bold text-foreground">
+                {ticket.subject}
+              </AppText>
+              <AppText className="mt-1 text-label-sm text-muted">
                 {ticketStatusLabel(ticket.status)}
               </AppText>
               {ticket.resolutionNote ? (
-                <AppText className="mt-2 text-[14px] text-foreground-secondary">
+                <AppText className="mt-2 text-label-sm text-foreground-secondary">
                   {ticket.resolutionNote}
                 </AppText>
               ) : null}

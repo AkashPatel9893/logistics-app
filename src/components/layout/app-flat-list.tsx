@@ -26,7 +26,7 @@ function EmptyList({ isLoading, message }: EmptyListProps) {
       ) : (
         <AppView center className="gap-2">
           <Icon name="package" size={28} tone="icon-subtle" />
-          <AppText className="text-center text-sm font-medium text-muted">{message}</AppText>
+          <AppText className="text-center text-label-sm font-medium text-muted">{message}</AppText>
         </AppView>
       )}
     </AppView>

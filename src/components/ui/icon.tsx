@@ -104,5 +104,8 @@ export function Icon({ name, size = 20, tone = 'foreground', color }: IconProps)
   const tintColor = color ?? themeColor;
   const resolvedName: LucideIconName = isLegacyIconName(name) ? ICON_REGISTRY[name] : name;
 
-  return <NanoIcon name={resolvedName} size={size} color={tintColor} />;
+  // Icons stay at their design size: the icon library would otherwise grow them with the
+  // phone's text size setting with no limit (about 3x at the largest setting). Text alone
+  // follows that setting, within 85%-120% (see AppText).
+  return <NanoIcon name={resolvedName} size={size} color={tintColor} allowFontScaling={false} />;
 }

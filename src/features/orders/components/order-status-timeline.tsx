@@ -20,7 +20,7 @@ export function OrderStatusTimeline({ orderId }: { orderId: string }) {
         accessibilityRole="button"
         className="mt-8 rounded-3xl bg-surface p-4"
       >
-        <AppText className="text-[14px] text-muted">
+        <AppText className="text-label-sm text-muted">
           Trip timeline could not be loaded. Tap to retry.
         </AppText>
       </AppPressable>
@@ -34,7 +34,7 @@ export function OrderStatusTimeline({ orderId }: { orderId: string }) {
     <AppView className="mt-8">
       <AppText
         accessibilityRole="header"
-        className="mb-3 text-[24px] font-bold tracking-tight text-foreground"
+        className="mb-3 text-heading-sm font-bold tracking-tight text-foreground"
       >
         Trip timeline
       </AppText>
@@ -59,7 +59,7 @@ export function OrderStatusTimeline({ orderId }: { orderId: string }) {
             <AppView className={cn('ml-3 flex-1', last ? 'pb-1' : 'pb-5')}>
               <AppText
                 className={cn(
-                  'text-[16px] text-foreground',
+                  'text-label-md text-foreground',
                   last && 'font-semibold',
                   step.tone === 'bad' && 'text-danger',
                 )}
@@ -67,7 +67,7 @@ export function OrderStatusTimeline({ orderId }: { orderId: string }) {
                 {step.label}
               </AppText>
               {step.detail ? (
-                <AppText className="mt-0.5 text-[14px] text-foreground-secondary">
+                <AppText className="mt-0.5 text-label-sm text-foreground-secondary">
                   {step.detail}
                 </AppText>
               ) : null}

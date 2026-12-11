@@ -21,7 +21,7 @@ function ResendCode({ secondsLeft, isResending, onResend }: ResendCodeProps) {
   return (
     <AppView className="mt-5">
       {secondsLeft > 0 ? (
-        <AppText className="text-[13px] font-medium tabular-nums text-muted">
+        <AppText className="text-label-sm font-medium tabular-nums text-muted">
           Resend code via SMS in 00:{String(secondsLeft).padStart(2, '0')}
         </AppText>
       ) : (
@@ -35,7 +35,7 @@ function ResendCode({ secondsLeft, isResending, onResend }: ResendCodeProps) {
           accessibilityLabel="Resend code via SMS"
           className="self-start py-1"
         >
-          <AppText className="text-[14px] font-semibold text-brand">
+          <AppText className="text-label-sm font-semibold text-brand">
             {isResending ? 'Sending code...' : 'Resend code via SMS'}
           </AppText>
         </AppPressable>
@@ -60,11 +60,11 @@ export function OtpVerificationScreen() {
           <AnimatedView entering={enterFromBelow(0)}>
             <AppText
               accessibilityRole="header"
-              className="text-[24px] font-bold leading-8 tracking-tight text-foreground"
+              className="text-heading-sm font-bold tracking-tight text-foreground"
             >
               Verify your phone number
             </AppText>
-            <AppText className="mt-2 text-[14px] leading-5 text-muted">
+            <AppText className="mt-2 text-paragraph-sm text-muted">
               {`Enter the ${otp.otpLength}-digit code sent to you at `}
               <AppText className="font-semibold text-foreground">{formattedPhone}</AppText>.
             </AppText>
@@ -83,7 +83,7 @@ export function OtpVerificationScreen() {
             <AppView className="mt-2 min-h-[20px] justify-center">
               {otp.validationError ? (
                 <AnimatedView entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)}>
-                  <AppText className="text-[13px] font-medium text-error">
+                  <AppText className="text-label-sm font-medium text-error">
                     {otp.validationError}
                   </AppText>
                 </AnimatedView>

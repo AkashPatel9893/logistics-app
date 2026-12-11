@@ -113,7 +113,7 @@ export function TrackingSheetContent({
           accessibilityLabel="Could not refresh order. Tap to retry."
           className="mb-3 rounded-2xl bg-surface-muted px-4 py-3"
         >
-          <AppText className="text-[14px] text-muted">
+          <AppText className="text-label-sm text-muted">
             Couldn&apos;t refresh your order. Tap to try again.
           </AppText>
         </AppPressable>
@@ -126,12 +126,12 @@ export function TrackingSheetContent({
       >
         <AppText
           accessibilityRole="header"
-          className="text-center text-[24px] font-bold tracking-tight text-foreground"
+          className="text-center text-heading-sm font-bold tracking-tight text-foreground"
         >
           {headline}
         </AppText>
         {detail ? (
-          <AppText className="mt-1 text-center text-[16px] text-muted">{detail}</AppText>
+          <AppText className="mt-1 text-center text-label-md text-muted">{detail}</AppText>
         ) : null}
       </AnimatedView>
 
@@ -209,7 +209,7 @@ function StaleLocationBanner({ recordedAt }: { recordedAt: string | null }) {
   return (
     <AppView row className="mt-3 items-center gap-2 rounded-xl bg-surface-muted px-3 py-2">
       <Icon name="clock" size={14} tone="icon-subtle" />
-      <AppText className="flex-1 text-[12px] text-muted">{message}</AppText>
+      <AppText className="flex-1 text-label-xs text-muted">{message}</AppText>
     </AppView>
   );
 }

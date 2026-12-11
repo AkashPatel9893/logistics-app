@@ -48,7 +48,7 @@ function StatusPill({ order }: { order: Order }) {
   const style = STATUS_PILL[statusTone(order.status)];
   return (
     <AppView className={cn('rounded-full px-2.5 py-1', style.box)}>
-      <AppText className={cn('text-[12px] font-semibold', style.text)}>
+      <AppText className={cn('text-label-xs font-semibold', style.text)}>
         {statusLabel(order)}
       </AppText>
     </AppView>
@@ -61,10 +61,10 @@ function TimelineRail({ iso, position }: { iso: string | null; position: Timelin
   return (
     <>
       <AppView className="w-14 items-end self-stretch pr-2.5 pt-3">
-        <AppText numberOfLines={1} className="text-[14px] font-semibold text-foreground">
+        <AppText numberOfLines={1} className="text-label-sm font-semibold text-foreground">
           {clock?.time}
         </AppText>
-        <AppText className="text-[12px] text-muted">{clock?.meridiem}</AppText>
+        <AppText className="text-label-xs text-muted">{clock?.meridiem}</AppText>
       </AppView>
       <AppView className="relative w-3 self-stretch">
         {position.isFirst ? null : (
@@ -128,15 +128,15 @@ export function OrderHistoryRow({
             <AppView row className="items-start">
               <AppText
                 numberOfLines={1}
-                className="flex-1 pr-2 text-[16px] font-semibold text-foreground"
+                className="flex-1 pr-2 text-label-md font-semibold text-foreground"
               >
                 {place}
               </AppText>
               {amount ? (
-                <AppText className="text-[16px] font-semibold text-foreground">{amount}</AppText>
+                <AppText className="text-label-md font-semibold text-foreground">{amount}</AppText>
               ) : null}
             </AppView>
-            <AppText numberOfLines={1} className="mt-0.5 text-[14px] text-muted">
+            <AppText numberOfLines={1} className="mt-0.5 text-label-sm text-muted">
               {meta}
             </AppText>
             <AppView row className="mt-2 items-center justify-between">

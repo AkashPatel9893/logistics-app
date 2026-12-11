@@ -41,7 +41,7 @@ export function SheetActionButton({
       ) : (
         <AppText
           className={cn(
-            'text-[18px] font-semibold',
+            'text-label-lg font-semibold',
             tone === 'danger' ? 'text-danger' : 'text-background',
           )}
         >
@@ -71,8 +71,10 @@ function DetailRow({
     <AppView row className={cn('-mx-5 items-center border-t border-divider px-5 py-4', className)}>
       <Icon name={icon} size={20} tone="foreground" />
       <AppView className="ml-4 flex-1 pr-3">
-        <AppText className="text-[16px] font-medium text-foreground">{title}</AppText>
-        {subtitle ? <AppText className="mt-0.5 text-[14px] text-muted">{subtitle}</AppText> : null}
+        <AppText className="text-label-md font-medium text-foreground">{title}</AppText>
+        {subtitle ? (
+          <AppText className="mt-0.5 text-label-sm text-muted">{subtitle}</AppText>
+        ) : null}
       </AppView>
       {action ? (
         <AppPressable
@@ -82,7 +84,7 @@ function DetailRow({
           className="rounded-full bg-surface-muted px-4 py-2.5"
         >
           {typeof action === 'string' ? (
-            <AppText className="text-[16px] font-medium text-foreground">{action}</AppText>
+            <AppText className="text-label-md font-medium text-foreground">{action}</AppText>
           ) : (
             action
           )}
@@ -162,11 +164,13 @@ export function TripDetailsSheet({
         <AppView row className="-mx-5 items-center bg-brand/10 px-5 py-4">
           <Icon name="lock.fill" size={20} tone="brand" />
           <AppView className="ml-4 flex-1 pr-3">
-            <AppText className="text-[16px] font-medium text-foreground">Your PIN</AppText>
-            <AppText className="mt-0.5 text-[14px] text-muted">Share PIN with your driver</AppText>
+            <AppText className="text-label-md font-medium text-foreground">Your PIN</AppText>
+            <AppText className="mt-0.5 text-label-sm text-muted">
+              Share PIN with your driver
+            </AppText>
           </AppView>
           <AppView className="rounded-full bg-brand px-4 py-1.5">
-            <AppText className="text-[24px] font-bold tracking-[3px] text-brand-foreground">
+            <AppText className="text-heading-sm font-bold tracking-[3px] text-brand-foreground">
               {pin}
             </AppText>
           </AppView>

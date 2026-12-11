@@ -17,7 +17,7 @@ export function TipCard({ order }: { order: Order }) {
 
   return (
     <AppView className="mt-4 rounded-3xl border border-border/60 bg-surface p-4 shadow-card-subtle">
-      <AppText className="text-[20px] font-bold tracking-tight text-foreground">
+      <AppText className="text-heading-xs font-bold tracking-tight text-foreground">
         Add extra to get a faster pickup
       </AppText>
       <AppView row className="mt-3 gap-2">
@@ -45,7 +45,7 @@ export function TipCard({ order }: { order: Order }) {
                 tooMuch && 'opacity-40',
               )}
             >
-              <AppText className="text-[16px] font-medium text-foreground">
+              <AppText className="text-label-md font-medium text-foreground">
                 +{formatFare(amount)}
               </AppText>
             </AppPressable>
@@ -55,20 +55,20 @@ export function TipCard({ order }: { order: Order }) {
       {current != null ? (
         <AppView row className="mt-4 items-center gap-2">
           <Icon name="banknote" size={16} tone="foreground" />
-          <AppText className="text-[16px] text-foreground">
+          <AppText className="text-label-md text-foreground">
             Current price{'  '}
-            <AppText className="text-[16px] font-semibold tabular-nums text-foreground">
+            <AppText className="text-label-md font-semibold tabular-nums text-foreground">
               {formatFare(current)}
             </AppText>
           </AppText>
           {order.tipTotal > 0 ? (
-            <AppText className="text-[14px] text-success">
+            <AppText className="text-label-sm text-success">
               incl. {formatFare(order.tipTotal)} extra
             </AppText>
           ) : null}
         </AppView>
       ) : null}
-      <AppText className="mt-2 text-[14px] text-muted">
+      <AppText className="mt-2 text-label-sm text-muted">
         100% of the extra goes to your driver
         {options.remaining < options.maxTotal
           ? `. You can add up to ${formatFare(options.remaining)} more.`

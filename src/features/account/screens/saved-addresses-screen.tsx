@@ -101,16 +101,16 @@ function AddressCard({
         <Icon name={LABEL_ICON[address.label] ?? 'mappin'} size={19} tone="foreground" />
       </AppView>
       <AppView className="flex-1 pr-1">
-        <AppText numberOfLines={1} className="text-[16px] font-bold text-foreground">
+        <AppText numberOfLines={1} className="text-label-md font-bold text-foreground">
           {address.name}
         </AppText>
-        <AppText numberOfLines={2} className="mt-0.5 text-[14px] leading-[19px] text-muted">
+        <AppText numberOfLines={2} className="mt-0.5 text-paragraph-sm text-muted">
           {flat ? `${flat}, ${address.address}` : address.address}
         </AppText>
         {contact ? (
           <AppView row className="mt-2 items-center gap-1.5">
             <Icon name="person" size={13} tone="muted" />
-            <AppText numberOfLines={1} className="flex-1 text-[12px] font-medium text-muted">
+            <AppText numberOfLines={1} className="flex-1 text-label-xs font-medium text-muted">
               {contact}
             </AppText>
           </AppView>
@@ -142,7 +142,7 @@ export function SavedAddressesScreen() {
     <AppView className="mb-2 px-1">
       <LargeTitle title="Saved addresses" />
       <TripStatusStrip className="-mx-5" />
-      <AppText className="mt-1 text-[14px] text-muted">
+      <AppText className="mt-1 text-label-sm text-muted">
         Places you send from or to often, one tap away when booking
       </AppText>
     </AppView>
@@ -161,7 +161,7 @@ export function SavedAddressesScreen() {
         <AppView className="px-4">
           {title}
           <AppView className="items-center py-16">
-            <AppText className="text-center text-[14px] text-muted">{errorMessage}</AppText>
+            <AppText className="text-center text-label-sm text-muted">{errorMessage}</AppText>
             <Button label="Try again" variant="ghost" size="sm" onPress={() => refetch()} />
           </AppView>
         </AppView>
@@ -189,7 +189,7 @@ export function SavedAddressesScreen() {
               <AppText
                 key={item.id}
                 accessibilityRole="header"
-                className="mb-2.5 mt-5 px-1 text-[18px] font-bold text-foreground"
+                className="mb-2.5 mt-5 px-1 text-label-lg font-bold text-foreground"
               >
                 {item.title}
               </AppText>
@@ -205,7 +205,7 @@ export function SavedAddressesScreen() {
           )}
           <AppView row className="mt-3 items-center justify-center gap-1.5 px-6">
             <Icon name="heart" size={13} tone="subtle" />
-            <AppText className="text-center text-[12px] text-subtle">
+            <AppText className="text-center text-label-xs text-subtle">
               Tap the heart next to a place while searching to save it
             </AppText>
           </AppView>

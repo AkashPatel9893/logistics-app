@@ -320,7 +320,6 @@ export function SelectLocationMapScreen() {
                 <LocateMeButton
                   onPress={handleUseCurrentLocation}
                   isLocating={location.isLocating}
-                  labelled={map.isPickup && map.stopIndex === undefined}
                   bottomOffset={isSheetCollapsed ? map.insets.bottom + 64 + 24 : map.sheetHeight}
                   animatedBottom={sheetTop}
                 />

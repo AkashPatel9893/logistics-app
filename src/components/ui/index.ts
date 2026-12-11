@@ -1,5 +1,6 @@
 export * from './app-pressable';
 export * from './app-text';
+export * from './split-line-text';
 export * from './app-text-input';
 export * from './app-view';
 export * from './button';

@@ -50,10 +50,10 @@ export function TrackingErrorState({
 }) {
   return (
     <CenteredMessage>
-      <AppText className="text-center text-[18px] font-bold text-foreground">
+      <AppText className="text-center text-label-lg font-bold text-foreground">
         {getErrorMessage(error)}
       </AppText>
-      <AppText className="mt-2 text-center text-[14px] text-muted">
+      <AppText className="mt-2 text-center text-label-sm text-muted">
         Order ID: {orderId ?? 'none'}
       </AppText>
       <Button label="Try Again" className="mt-6 self-stretch" onPress={onRetry} />
@@ -65,7 +65,7 @@ export function TrackingErrorState({
 export function TrackingNotFoundState({ onHome }: { onHome: () => void }) {
   return (
     <CenteredMessage>
-      <AppText className="text-center text-[18px] font-bold text-foreground">
+      <AppText className="text-center text-label-lg font-bold text-foreground">
         We couldn&apos;t find that order
       </AppText>
       <Button label="Back to Home" className="mt-6 self-stretch" onPress={onHome} />

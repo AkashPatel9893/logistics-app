@@ -89,7 +89,7 @@ export function OffersScreen() {
                 returnKeyType="done"
                 onSubmitEditing={handleTypedApply}
                 accessibilityLabel="Coupon code"
-                className="ml-3 flex-1 py-0 text-[16px] font-semibold tracking-wide text-foreground"
+                className="ml-3 flex-1 py-0 text-label-md font-semibold tracking-wide text-foreground"
               />
               <AppPressable
                 onPress={handleTypedApply}
@@ -104,7 +104,7 @@ export function OffersScreen() {
                 ) : (
                   <AppText
                     className={cn(
-                      'text-[16px] font-semibold',
+                      'text-label-md font-semibold',
                       code.trim() ? 'text-foreground' : 'text-subtle',
                     )}
                   >
@@ -114,7 +114,7 @@ export function OffersScreen() {
               </AppPressable>
             </AppView>
             {error ? (
-              <AppText className="mt-1.5 px-1 text-[12px] text-error">{error}</AppText>
+              <AppText className="mt-1.5 px-1 text-label-xs text-error">{error}</AppText>
             ) : null}
           </AppView>
 
@@ -124,7 +124,7 @@ export function OffersScreen() {
             </AppView>
           ) : coupons.isError ? (
             <AppView className="items-center px-4 py-16">
-              <AppText className="text-center text-[14px] text-muted">
+              <AppText className="text-center text-label-sm text-muted">
                 {getErrorMessage(coupons.error)}
               </AppText>
               <Button
@@ -147,11 +147,11 @@ export function OffersScreen() {
               <AppView row className="mb-3 items-baseline justify-between px-1">
                 <AppText
                   accessibilityRole="header"
-                  className="text-[18px] font-bold text-foreground"
+                  className="text-label-lg font-bold text-foreground"
                 >
                   Available offers
                 </AppText>
-                <AppText className="text-[14px] text-muted">{list.length}</AppText>
+                <AppText className="text-label-sm text-muted">{list.length}</AppText>
               </AppView>
               {list.map((coupon, index) => (
                 <AnimatedView key={coupon.code} entering={listItemEnter(index)} className="mb-2.5">

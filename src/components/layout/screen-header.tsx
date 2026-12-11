@@ -35,7 +35,7 @@ export function ScreenHeader({
         <AppText
           accessibilityRole="header"
           numberOfLines={1}
-          className="ml-3 flex-1 text-[20px] font-bold tracking-tight text-foreground"
+          className="ml-3 flex-1 text-heading-xs font-bold tracking-tight text-foreground"
         >
           {title}
         </AppText>

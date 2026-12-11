@@ -186,15 +186,19 @@ export function TripConfirmationScreen() {
 
             <TripStatusStrip />
 
-            <AppView row className="items-baseline justify-between px-4 pb-2.5 pt-1">
+            {/* The trip summary drops under the title when both don't fit on one line. */}
+            <AppView
+              row
+              className="flex-wrap items-baseline justify-between gap-x-3 px-4 pb-2.5 pt-1"
+            >
               <AppText
                 accessibilityRole="header"
-                className="text-[24px] font-bold tracking-[-0.4px] text-foreground"
+                className="text-heading-sm font-bold tracking-[-0.4px] text-foreground"
               >
                 Choose a vehicle
               </AppText>
               {tripSummary ? (
-                <AppText className="text-[14px] text-muted">{tripSummary}</AppText>
+                <AppText className="text-label-sm text-muted">{tripSummary}</AppText>
               ) : null}
             </AppView>
           </AppView>
@@ -215,7 +219,7 @@ export function TripConfirmationScreen() {
                 <RideOptionsSkeleton />
               ) : quote.isError ? (
                 <AppView className="items-center px-5 py-8">
-                  <AppText className="text-center text-[14px] text-muted">
+                  <AppText className="text-center text-label-sm text-muted">
                     {getErrorMessage(quote.error)}
                   </AppText>
                   {quote.error instanceof ApiError &&
@@ -284,7 +288,7 @@ export function TripConfirmationScreen() {
                 size={16}
                 tone={draft.priority && selected.priority.active ? 'brand' : 'muted'}
               />
-              <AppText className="text-[14px] font-semibold text-foreground">
+              <AppText className="text-label-sm font-semibold text-foreground">
                 Priority matching
               </AppText>
             </AppView>
@@ -293,12 +297,12 @@ export function TripConfirmationScreen() {
               className={cn(
                 'size-5 rounded-md border-[1.5px]',
                 draft.priority && selected.priority.active
-                  ? 'border-inverse bg-inverse'
+                  ? 'border-brand bg-brand'
                   : 'border-border-strong',
               )}
             >
               {draft.priority && selected.priority.active ? (
-                <Icon name="checkmark" size={12} tone="inverse-foreground" weight="bold" />
+                <Icon name="checkmark" size={12} tone="brand-foreground" weight="bold" />
               ) : null}
             </AppView>
           </AppPressable>
@@ -318,7 +322,7 @@ export function TripConfirmationScreen() {
         >
           <AppText
             numberOfLines={1}
-            className="shrink text-[18px] font-bold text-inverse-foreground"
+            className="shrink text-label-lg font-bold text-inverse-foreground"
           >
             {selected ? `Proceed with ${selected.name}` : 'Next'}
           </AppText>

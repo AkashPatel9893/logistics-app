@@ -41,7 +41,7 @@ export function AddMoneyScreen() {
           contentContainerClassName="px-5 pb-8"
         >
           <LargeTitle title="Add money" />
-          <AppText className="mt-1 text-[16px] text-muted">
+          <AppText className="mt-1 text-label-md text-muted">
             To your Ryno credits, for trips and tips
           </AppText>
 
@@ -53,8 +53,10 @@ export function AddMoneyScreen() {
             accessibilityLabel="Amount in rupees"
             keyboardType="number-pad"
             autoFocus
-            inputClassName="text-[28px] font-bold tabular-nums"
-            leading={<AppText className="mr-2 text-[28px] font-bold text-foreground">₹</AppText>}
+            inputClassName="text-heading-md font-bold tabular-nums"
+            leading={
+              <AppText className="mr-2 text-heading-md font-bold text-foreground">₹</AppText>
+            }
             error={error}
             className="mt-8"
           />
@@ -70,13 +72,13 @@ export function AddMoneyScreen() {
                   accessibilityState={{ checked: selected }}
                   className={cn(
                     'rounded-full border px-4 py-2.5',
-                    selected ? 'border-foreground bg-foreground' : 'border-border bg-surface',
+                    selected ? 'border-brand bg-brand-soft' : 'border-border bg-surface',
                   )}
                 >
                   <AppText
                     className={cn(
-                      'text-[15px] font-semibold',
-                      selected ? 'text-background' : 'text-foreground',
+                      'text-label-md font-semibold',
+                      selected ? 'text-brand-strong' : 'text-foreground',
                     )}
                   >
                     {formatFare(preset)}

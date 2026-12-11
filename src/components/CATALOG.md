@@ -5,6 +5,7 @@ Always import from the approved category barrel below instead of using raw `reac
 ## `src/components/ui` (`@/components/ui`)
 
 - **Primitives:** `AppView`, `AppText`, `AppPressable`, `AppTextInput`
+- **Type scale:** size text only with `text-display-*`, `text-heading-*`, `text-label-*` (one-line UI text) or `text-paragraph-*` (wrapping text); values in `src/theme/typography.ts` and `src/global.css`. No `text-[Npx]` or `leading-*` (arch check).
 - **Controls & Forms:** `Button`, `CloseButton` (the only × button: `plain` 44 pt for headers and row actions, `filled` 36 pt grey circle for sheets, `clear` 20 pt inside text fields), `TextField`, `OtpInput`, `StarRating`, `LiquidGlassBackButton` (`.ios.tsx` platform override)
 - **Containers & Typography:** `Card`, `Divider`, `SectionLabel`
 - **Icons:** `Icon` (backed by `react-native-nano-icons` / `lucide`), `IconBadge`, `XMarkIcon` (plain drawn ×; the font has only ×-in-a-circle)

@@ -13,12 +13,12 @@ export interface BookingCancelledSheetProps {
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <AppView row className="items-center justify-between gap-4 py-3">
-      <AppText className="text-[14px] text-muted">{label}</AppText>
+      <AppText className="text-label-sm text-muted">{label}</AppText>
       <AppText
         numberOfLines={1}
         ellipsizeMode="middle"
         selectable
-        className="shrink text-right text-[14px] font-semibold text-foreground"
+        className="shrink text-right text-label-sm font-semibold text-foreground"
       >
         {value}
       </AppText>
