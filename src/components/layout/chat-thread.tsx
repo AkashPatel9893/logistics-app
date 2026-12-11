@@ -4,6 +4,7 @@ import { ScrollView, type ScrollViewInstance } from 'react-native';
 import { AppRefreshControl } from '@/components/feedback/app-refresh-control';
 import { AppSpinner } from '@/components/feedback/app-spinner';
 import { AppKeyboardAvoidingView } from './app-keyboard-avoiding-view';
+import { useAppSafeAreaInsets } from './app-safe-area-view';
 import { AppPressable } from '@/components/ui/app-pressable';
 import { AppText } from '@/components/ui/app-text';
 import { AppTextInput } from '@/components/ui/app-text-input';
@@ -59,6 +60,7 @@ export function ChatThread({
   onSend,
   error,
 }: ChatThreadProps) {
+  const insets = useAppSafeAreaInsets();
   const [text, setText] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const handleRefresh = onRefresh
@@ -76,7 +78,7 @@ export function ChatThread({
   };
 
   return (
-    <AppKeyboardAvoidingView className="flex-1">
+    <AppKeyboardAvoidingView className="flex-1" keyboardVerticalOffset={-insets.bottom}>
       {loading ? (
         <AppView className="flex-1 items-center justify-center">
           <AppSpinner />

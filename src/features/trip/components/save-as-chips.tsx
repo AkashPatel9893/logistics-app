@@ -28,7 +28,9 @@ export function SaveAsChips({
     <AppView className="mb-1 mt-5">
       <AppText className="mb-2.5 text-label-sm font-semibold uppercase tracking-wide text-muted">
         Save this place{' '}
-        <AppText className="normal-case tracking-normal text-subtle">(optional)</AppText>
+        <AppText className="text-label-sm normal-case tracking-normal text-subtle">
+          (optional)
+        </AppText>
       </AppText>
       <AppView className="flex-row gap-2.5">
         {OPTIONS.map((option) => {

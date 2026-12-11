@@ -35,8 +35,10 @@ const WEIGHT_FONT_MAP: Record<string, string> = {
 /**
  * Text follows the phone's text size setting, like Uber: bigger or smaller, but only within
  * 85%–120% of the design, so very large or very small settings can't break a layout.
- * React Native caps growth itself (maxFontSizeMultiplier); for shrinking it has no limit, so
- * below 85% we turn its scaling off and set 85% of the class's size and line height ourselves.
+ * Outside that range we turn React Native's scaling off and scale both fontSize and lineHeight
+ * ourselves. That enforces the 85% floor (RN has no minFontSizeMultiplier) AND works around
+ * RN 0.88 Android Fabric's TextAttributeProps bug where lineHeight/letterSpacing scale by the
+ * raw system fontScale instead of maxFontSizeMultiplier, causing giant line gaps at max font size.
  */
 export const MIN_FONT_SCALE = 0.85;
 export const MAX_FONT_SCALE = 1.2;
@@ -51,18 +53,29 @@ export function classTypeStyle(classes: string): { size: number; lineHeight: num
   return found;
 }
 
-/** Scaling props, plus a size override when the phone's setting is below the lower limit. */
-export function useFontScaleLimits(classes: string) {
+export interface FontScaleOptions {
+  maxScale?: number | null;
+  allowFontScaling?: boolean;
+}
+
+/** Scaling props, plus an explicit size/lineHeight override whenever the phone's setting is out of bounds. */
+export function useFontScaleLimits(classes: string, options?: FontScaleOptions) {
   const { fontScale } = useWindowDimensions();
-  if (fontScale >= MIN_FONT_SCALE) {
-    return { props: { maxFontSizeMultiplier: MAX_FONT_SCALE }, style: null };
+  if (options?.allowFontScaling === false) {
+    return { props: { allowFontScaling: false as const }, style: null };
   }
+  const maxScale =
+    options?.maxScale !== undefined && options.maxScale !== null && options.maxScale >= 1
+      ? options.maxScale
+      : MAX_FONT_SCALE;
+  if (fontScale >= MIN_FONT_SCALE && fontScale <= maxScale) {
+    return { props: { maxFontSizeMultiplier: maxScale }, style: null };
+  }
+  const clamped = fontScale < MIN_FONT_SCALE ? MIN_FONT_SCALE : maxScale;
   const type = classTypeStyle(classes);
   return {
-    props: { allowFontScaling: false },
-    style: type
-      ? { fontSize: type.size * MIN_FONT_SCALE, lineHeight: type.lineHeight * MIN_FONT_SCALE }
-      : null,
+    props: { allowFontScaling: false as const },
+    style: type ? { fontSize: type.size * clamped, lineHeight: type.lineHeight * clamped } : null,
   };
 }
 
@@ -76,17 +89,27 @@ export function resolveSansFontFamily(classes: string): string | undefined {
   return fontFamily;
 }
 
-export function AppText({ variant = 'body', className, style, ...props }: AppTextProps) {
+export function AppText({
+  variant = 'body',
+  className,
+  style,
+  maxFontSizeMultiplier,
+  allowFontScaling,
+  ...props
+}: AppTextProps) {
   const mergedClasses = cn(VARIANT_CLASSES[variant], className);
   const fontFamily = variant === 'code' ? undefined : resolveSansFontFamily(mergedClasses);
-  const scale = useFontScaleLimits(mergedClasses);
+  const scale = useFontScaleLimits(mergedClasses, {
+    maxScale: maxFontSizeMultiplier,
+    allowFontScaling,
+  });
 
   return (
     <Text
+      {...props}
       {...scale.props}
       className={mergedClasses}
       style={[fontFamily ? { fontFamily, fontWeight: 'normal' } : null, scale.style, style]}
-      {...props}
     />
   );
 }

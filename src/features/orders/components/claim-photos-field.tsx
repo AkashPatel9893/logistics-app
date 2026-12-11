@@ -40,7 +40,8 @@ export function ClaimPhotosField({ photos, onChange, disabled = false }: ClaimPh
   return (
     <AppView className="mt-4">
       <AppText className="text-label-sm font-semibold text-foreground">
-        Photos <AppText className="font-normal text-muted">(optional, up to 5)</AppText>
+        Photos{' '}
+        <AppText className="text-label-sm font-normal text-muted">(optional, up to 5)</AppText>
       </AppText>
       <AppView row className="mt-2 flex-wrap gap-2">
         {photos.map((photo, i) => (

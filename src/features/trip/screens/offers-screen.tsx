@@ -75,7 +75,7 @@ export function OffersScreen() {
             <AppView
               row
               className={cn(
-                'h-14 items-center rounded-2xl border bg-surface pl-4 pr-1.5',
+                'min-h-14 items-center rounded-2xl border bg-surface pl-4 pr-1.5',
                 error ? 'border-error' : 'border-border',
               )}
             >
@@ -89,7 +89,7 @@ export function OffersScreen() {
                 returnKeyType="done"
                 onSubmitEditing={handleTypedApply}
                 accessibilityLabel="Coupon code"
-                className="ml-3 flex-1 py-0 text-label-md font-semibold tracking-wide text-foreground"
+                className="ml-3 flex-1 self-stretch py-2 text-label-md font-semibold tracking-wide text-foreground"
               />
               <AppPressable
                 onPress={handleTypedApply}

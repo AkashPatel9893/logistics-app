@@ -17,7 +17,7 @@ export function RebookButton({ onPress, isBusy }: RebookButtonProps) {
       accessibilityRole="button"
       accessibilityLabel="Book again"
       accessibilityState={{ busy: isBusy }}
-      className="h-8 flex-row items-center gap-1.5 rounded-full bg-background px-3 active:opacity-70"
+      className="min-h-8 flex-row items-center gap-1.5 rounded-full bg-background px-3 py-1 active:opacity-70"
     >
       {isBusy ? (
         <AppSpinner tone="foreground" />

@@ -20,7 +20,7 @@ export function TrackingSkeleton({ onBack }: { onBack: () => void }) {
       <FocusAwareStatusBar />
       <ScreenHeader title="Trip" onBack={onBack} className="pb-3" />
       <Skeleton className="flex-1 rounded-none" />
-      <AppView className="gap-3 rounded-t-[28px] bg-surface px-4 pb-10 pt-5">
+      <AppView className="gap-3 rounded-t-[28px] bg-surface px-4 pb-safe-offset-6 pt-5">
         <Skeleton className="h-5 w-48 rounded-md" />
         <Skeleton className="h-3.5 w-32 rounded-md" />
         <Skeleton className="mt-2 h-2 w-full rounded-full" />

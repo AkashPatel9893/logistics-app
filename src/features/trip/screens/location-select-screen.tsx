@@ -60,7 +60,7 @@ export function LocationSelectScreen() {
       <AppView className="h-14">
         <LocationSearchHeader title={state.heading.title} onBack={() => goBack(router)} />
       </AppView>
-      <AppKeyboardAvoidingView className="flex-1">
+      <AppKeyboardAvoidingView className="flex-1" keyboardVerticalOffset={-insets.bottom}>
         <LocationSearchBody
           state={state}
           bottomInset={insets.bottom}

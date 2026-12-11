@@ -118,7 +118,7 @@ function SlideCard({ slide, index, imageSize, position }: SlideCardProps) {
         </AnimatedView>
       </AppView>
 
-      <AnimatedView style={textStyle} className="h-[148px] w-full max-w-[340px] items-center">
+      <AnimatedView style={textStyle} className="min-h-[148px] w-full max-w-[340px] items-center">
         <AppText className="text-center text-heading-md font-bold tracking-[-0.8px] text-foreground">
           {slide.title}
         </AppText>

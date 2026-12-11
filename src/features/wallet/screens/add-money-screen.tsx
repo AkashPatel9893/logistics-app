@@ -6,6 +6,7 @@ import {
   LargeTitle,
   LargeTitleBar,
   LargeTitleScrollView,
+  useAppSafeAreaInsets,
   useLargeTitle,
 } from '@/components/layout';
 import { AppPressable, AppText, AppView, Button, CloseButton, TextField } from '@/components/ui';
@@ -17,6 +18,7 @@ import { TOPUP_MAX, TOPUP_MIN, TOPUP_PRESETS } from '@/features/payments';
 /** Add money to Ryno credits: pick or type an amount, then pay it on Checkout (Easebuzz). */
 export function AddMoneyScreen() {
   const router = useRouter();
+  const insets = useAppSafeAreaInsets();
   const [text, setText] = useState('');
   const { scrollY, scrollRef, onScroll } = useLargeTitle();
   const amount = Number(text);
@@ -34,7 +36,7 @@ export function AddMoneyScreen() {
         scrollY={scrollY}
         leading={<CloseButton onPress={() => goBack(router)} />}
       />
-      <AppKeyboardAvoidingView className="flex-1">
+      <AppKeyboardAvoidingView className="flex-1" keyboardVerticalOffset={-insets.bottom}>
         <LargeTitleScrollView
           scrollRef={scrollRef}
           onScroll={onScroll}

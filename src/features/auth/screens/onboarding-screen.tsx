@@ -5,6 +5,7 @@ import {
   AppKeyboardAvoidingView,
   AppScrollView,
   FocusAwareStatusBar,
+  useAppSafeAreaInsets,
 } from '@/components/layout';
 import { AppPressable, AppText, AppView, TextField } from '@/components/ui';
 import { haptics } from '@/services/native/haptics';
@@ -23,12 +24,13 @@ import { useOnboardingForm } from '../hooks/use-onboarding-form';
 export function OnboardingScreen() {
   const openLegal = useOpenLegal();
   const form = useOnboardingForm();
+  const insets = useAppSafeAreaInsets();
   const [needsTerms] = useState(() => !form.isAdultConfirmed);
 
   return (
     <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
-      <AppKeyboardAvoidingView className="flex-1 pb-safe">
+      <AppKeyboardAvoidingView className="flex-1" keyboardVerticalOffset={-insets.bottom}>
         <AppScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerClassName="flex-grow px-6 pt-8 pb-6"

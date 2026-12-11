@@ -3,6 +3,7 @@ import {
   AppKeyboardAvoidingView,
   AppScrollView,
   FocusAwareStatusBar,
+  useAppSafeAreaInsets,
 } from '@/components/layout';
 import { AppPressable, AppText, AppView, OtpInput } from '@/components/ui';
 import { haptics } from '@/services/native/haptics';
@@ -46,13 +47,14 @@ function ResendCode({ secondsLeft, isResending, onResend }: ResendCodeProps) {
 
 export function OtpVerificationScreen() {
   const otp = useOtpVerification();
+  const insets = useAppSafeAreaInsets();
   const hasError = otp.validationError !== null;
   const formattedPhone = `+91 ${otp.phone.slice(0, 5)} ${otp.phone.slice(5)}`;
 
   return (
     <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
-      <AppKeyboardAvoidingView className="flex-1 pb-safe">
+      <AppKeyboardAvoidingView className="flex-1" keyboardVerticalOffset={-insets.bottom}>
         <AppScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerClassName="flex-grow px-6 pt-8 pb-6"
@@ -66,7 +68,10 @@ export function OtpVerificationScreen() {
             </AppText>
             <AppText className="mt-2 text-paragraph-sm text-muted">
               {`Enter the ${otp.otpLength}-digit code sent to you at `}
-              <AppText className="font-semibold text-foreground">{formattedPhone}</AppText>.
+              <AppText className="text-paragraph-sm font-semibold text-foreground">
+                {formattedPhone}
+              </AppText>
+              .
             </AppText>
           </AnimatedView>
 

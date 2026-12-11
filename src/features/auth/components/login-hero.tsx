@@ -10,6 +10,7 @@ const HERO_TRUCK_IMAGE = require('@/assets/images/HeroTruck.webp');
  * Phones shorter than this (iPhone SE, small Androids), or any phone with large text set, get a
  * compact hero so the number card fits above the keyboard.
  */
+const NARROW_SCREEN_WIDTH = 380;
 const SHORT_SCREEN_HEIGHT = 720;
 const LARGE_TEXT_SCALE = 1.1;
 
@@ -19,8 +20,9 @@ const LARGE_TEXT_SCALE = 1.1;
  */
 export function LoginHero() {
   const insets = useAppSafeAreaInsets();
-  const { height, fontScale } = useWindowDimensions();
-  const compact = height < SHORT_SCREEN_HEIGHT || fontScale > LARGE_TEXT_SCALE;
+  const { width, height, fontScale } = useWindowDimensions();
+  const compact =
+    width <= NARROW_SCREEN_WIDTH || height < SHORT_SCREEN_HEIGHT || fontScale > LARGE_TEXT_SCALE;
   const topInset = Math.max(insets.top, compact ? 20 : 32) + (compact ? 4 : 10);
 
   return (

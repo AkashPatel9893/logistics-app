@@ -1,5 +1,5 @@
 import type { ComponentPropsWithRef } from 'react';
-import { TextInput, type TextInputInstance } from 'react-native';
+import { Platform, TextInput, type TextInputInstance } from 'react-native';
 
 import { cn } from '@/utils/cn';
 
@@ -14,6 +14,9 @@ export interface AppTextInputProps extends ComponentPropsWithRef<typeof TextInpu
 export function AppTextInput({
   className,
   style,
+  maxFontSizeMultiplier,
+  allowFontScaling,
+  textAlignVertical,
   placeholderTextColorClassName = 'accent-icon-subtle',
   cursorColorClassName = 'accent-brand',
   selectionColorClassName = 'accent-brand/30',
@@ -21,11 +24,16 @@ export function AppTextInput({
 }: AppTextInputProps) {
   const mergedClasses = cn('text-foreground', className);
   const fontFamily = resolveSansFontFamily(mergedClasses);
-  const scale = useFontScaleLimits(mergedClasses);
+  const scale = useFontScaleLimits(mergedClasses, {
+    maxScale: maxFontSizeMultiplier,
+    allowFontScaling,
+  });
 
   return (
     <TextInput
+      {...props}
       {...scale.props}
+      textAlignVertical={textAlignVertical ?? (props.multiline ? 'top' : 'center')}
       placeholderTextColorClassName={placeholderTextColorClassName}
       cursorColorClassName={cursorColorClassName}
       selectionColorClassName={selectionColorClassName}
@@ -34,10 +42,11 @@ export function AppTextInput({
         fontFamily ? { fontFamily, fontWeight: 'normal' } : null,
         scale.style,
         // A line height on a one-line field pushes the text off centre on iOS: keep it natural.
-        props.multiline ? null : { lineHeight: undefined },
+        // Never send { lineHeight: undefined } on Android Fabric: AndroidTextInputProps resets
+        // explicit undefined lineHeight to 0.0 instead of NaN, collapsing the input height to 0.
+        Platform.OS === 'ios' && !props.multiline ? { lineHeight: undefined } : null,
         style,
       ]}
-      {...props}
     />
   );
 }

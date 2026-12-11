@@ -29,7 +29,7 @@ export function EditProfileScreen() {
         onScroll={(event) => scrollY.set(event.nativeEvent.contentOffset.y)}
         scrollEventThrottle={16}
         className="flex-1"
-        contentContainerClassName="px-5 pb-12"
+        contentContainerClassName="px-5 pb-safe-offset-8"
       >
         <LargeTitle title="Edit profile" />
         <AnimatedView entering={enterFromBelow(0)}>

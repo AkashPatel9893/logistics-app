@@ -115,35 +115,46 @@ export function OrderHistoryRow({
           pressScale={0.98}
           accessibilityRole="button"
           accessibilityLabel={`${vehicle.name} to ${place}, ${date}, ${status}. ${pressHint}`}
-          className="flex-row items-start rounded-2xl bg-grouped p-3"
+          className={cn('rounded-2xl bg-grouped p-3', action ? 'flex-col' : 'flex-row items-start')}
         >
-          <AppView center className="mr-3 h-12 w-16">
-            <VehicleImage
-              imageUrl={vehicle.imageUrl}
-              code={vehicle.code}
-              style={{ width: 64, height: 48 }}
-            />
-          </AppView>
-          <AppView className="flex-1">
-            <AppView row className="items-start">
-              <AppText
-                numberOfLines={1}
-                className="flex-1 pr-2 text-label-md font-semibold text-foreground"
-              >
-                {place}
-              </AppText>
-              {amount ? (
-                <AppText className="text-label-md font-semibold text-foreground">{amount}</AppText>
-              ) : null}
+          <AppView row className={cn('items-start', !action && 'flex-1')}>
+            <AppView center className="mr-3 h-12 w-16">
+              <VehicleImage
+                imageUrl={vehicle.imageUrl}
+                code={vehicle.code}
+                style={{ width: 64, height: 48 }}
+              />
             </AppView>
-            <AppText numberOfLines={1} className="mt-0.5 text-label-sm text-muted">
-              {meta}
-            </AppText>
-            <AppView row className="mt-2 items-center justify-between">
+            <AppView className="min-w-0 flex-1">
+              <AppView row className="items-start">
+                <AppText
+                  numberOfLines={1}
+                  className="flex-1 pr-2 text-label-md font-semibold text-foreground"
+                >
+                  {place}
+                </AppText>
+                {amount ? (
+                  <AppText className="text-label-md font-semibold text-foreground">
+                    {amount}
+                  </AppText>
+                ) : null}
+              </AppView>
+              <AppText numberOfLines={1} className="mt-0.5 text-label-sm text-muted">
+                {meta}
+              </AppText>
+              {action ? null : (
+                <AppView row className="mt-2 flex-wrap items-center gap-2">
+                  <StatusPill order={order} />
+                </AppView>
+              )}
+            </AppView>
+          </AppView>
+          {action ? (
+            <AppView row className="mt-2.5 flex-wrap items-center justify-between gap-2">
               <StatusPill order={order} />
               {action}
             </AppView>
-          </AppView>
+          ) : null}
           {trailing ? <AppView className="self-center pl-1">{trailing}</AppView> : null}
         </AppPressable>
       </AppView>

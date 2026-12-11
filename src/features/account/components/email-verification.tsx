@@ -35,7 +35,7 @@ export function EmailVerification({ autoFocus = false }: { autoFocus?: boolean }
         >
           <AppText className="text-label-sm text-muted">
             Enter the code we sent to{' '}
-            <AppText className="font-bold text-foreground">{email.sentTo}</AppText>
+            <AppText className="text-label-sm font-bold text-foreground">{email.sentTo}</AppText>
           </AppText>
           <TextField
             variant="outlined"

@@ -23,13 +23,15 @@ export interface TextFieldProps extends Omit<AppTextInputProps, 'className'> {
 const VARIANTS = {
   outlined: {
     label: 'mb-1.5 text-label-sm font-bold text-foreground-emphasis',
-    field: 'h-14 flex-row items-center rounded-2xl border bg-surface px-4',
+    required: 'text-label-sm font-bold text-danger',
+    field: 'min-h-14 flex-row items-center rounded-2xl border bg-surface px-4',
     idleBorder: 'border-border',
-    input: 'flex-1 py-0 text-label-md font-semibold text-foreground',
+    input: 'flex-1 self-stretch py-2 text-label-md font-semibold text-foreground',
     error: 'mt-1 ml-1 text-label-xs font-medium text-error',
   },
   filled: {
     label: 'mb-1.5 text-label-xs font-semibold text-muted',
+    required: 'text-label-xs font-semibold text-danger',
     field: 'rounded-xl border bg-surface-muted',
     idleBorder: 'border-transparent',
     input: 'px-4 py-3 text-label-sm font-medium text-foreground',
@@ -58,7 +60,7 @@ export function TextField({
       {label ? (
         <AppText className={styles.label}>
           {label}
-          {required ? <AppText className="text-danger"> *</AppText> : null}
+          {required ? <AppText className={styles.required}> *</AppText> : null}
         </AppText>
       ) : null}
 

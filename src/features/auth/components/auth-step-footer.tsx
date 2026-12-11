@@ -28,7 +28,7 @@ export function AuthStepFooter({
     <AppView
       row
       className={cn(
-        'items-center justify-between px-6 pb-4 pt-3',
+        'items-center justify-between px-6 pb-safe-offset-4 pt-3',
         !onBack && 'justify-end',
         className,
       )}

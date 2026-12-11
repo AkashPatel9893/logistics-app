@@ -52,7 +52,7 @@ export function LoginScreen() {
         style={{ height: insets.top }}
         className="absolute inset-x-0 top-0 z-30 bg-brand"
       />
-      <AppKeyboardAvoidingView className="flex-1 pb-safe">
+      <AppKeyboardAvoidingView className="flex-1" keyboardVerticalOffset={-insets.bottom}>
         <AppScrollView
           ref={scrollRef}
           onLayout={revealField}
@@ -80,7 +80,7 @@ export function LoginScreen() {
                 <AppView
                   row
                   center
-                  className="h-[52px] gap-1.5 rounded-xl border border-border bg-surface-muted px-3.5"
+                  className="min-h-14 gap-1.5 rounded-2xl border border-border bg-surface-muted px-3.5"
                 >
                   <AppText className="text-label-md">🇮🇳</AppText>
                   <AppText className="text-label-md font-semibold text-foreground">+91</AppText>

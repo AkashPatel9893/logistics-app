@@ -2,6 +2,7 @@ import { cn } from '@/utils/cn';
 import { AnimatedView, useAppSafeAreaInsets } from '@/components/layout';
 import { AppImage, PinGlyph } from '@/components/media';
 import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { useWindowDimensions } from '@/services/native/native';
 import { placeLine } from '@/utils/place-line';
 import {
   DURATION,
@@ -13,6 +14,8 @@ import {
 } from '@/theme/motion';
 
 const HERO_TRUCK_IMAGE = require('@/assets/images/HeroTruck.webp');
+const NARROW_SCREEN_WIDTH = 380;
+const SHORT_SCREEN_HEIGHT = 720;
 
 /**
  * "Good evening, Pavan" by the phone's clock, with the first word of the signed-in user's name;
@@ -46,31 +49,40 @@ export function HomeHeaderBanner({
   onPressDrop,
 }: HomeHeaderBannerProps) {
   const insets = useAppSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const compact = width <= NARROW_SCREEN_WIDTH || height < SHORT_SCREEN_HEIGHT;
 
   const formattedAddress = isLocationUnavailable
     ? 'Location unavailable'
     : placeLine(pickupLabel, pickupAddress) ||
       (isLoadingLocation ? 'Locating your pickup point...' : 'Tap to set address on map');
 
-  const topInset = Math.max(insets.top, 32) + 10;
+  const topInset = Math.max(insets.top, compact ? 24 : 32) + (compact ? 6 : 10);
 
   return (
     <AppView className="relative w-full">
       <AppView
-        className="relative w-full overflow-hidden rounded-b-[36px] bg-brand px-6"
-        style={{ paddingTop: topInset, paddingBottom: 44 }}
+        className={cn(
+          'relative w-full overflow-hidden rounded-b-[36px] bg-brand',
+          compact ? 'px-5' : 'px-6',
+        )}
+        style={{ paddingTop: topInset, paddingBottom: compact ? 38 : 44 }}
       >
-        <AppView row className="min-h-[112px] items-center justify-between">
+        <AppView
+          row
+          className={cn('items-center justify-between', compact ? 'min-h-[96px]' : 'min-h-[112px]')}
+        >
           <AnimatedView entering={fadeEnter(0)} className="z-10 flex-1 justify-center pr-2">
             <AppText
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
               className="text-label-sm font-medium text-brand-foreground/85"
             >
               {greeting(userName)}
             </AppText>
-            {/* Two lines set tight: each is its own text at the font's full 34 px line, so Android
-                never trims the "y" and "g" tails, and the second is pulled up 5 px so the lines sit
-                29 px apart. A single text with a 29 px line height clips them. */}
+            {/* Two lines set tight: each is its own text at the font's full line height, so Android
+                never trims the "y" and "g" tails, and the second is pulled up so the lines sit tight. */}
             <AppView
               accessible
               accessibilityRole="header"
@@ -80,10 +92,16 @@ export function HomeHeaderBanner({
               {['Send anything,', 'anywhere today.'].map((line, i) => (
                 <AppText
                   key={line}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.85}
                   importantForAccessibility="no"
+                  maxFontSizeMultiplier={1}
                   className={cn(
-                    'text-heading-sm font-bold tracking-[-0.3px] text-brand-foreground',
-                    i > 0 && '-mt-[5px]',
+                    compact
+                      ? 'text-heading-xs font-bold tracking-[-0.3px] text-brand-foreground'
+                      : 'text-heading-sm font-bold tracking-[-0.3px] text-brand-foreground',
+                    i > 0 && (compact ? '-mt-[3px]' : '-mt-[5px]'),
                   )}
                 >
                   {line}
@@ -98,7 +116,7 @@ export function HomeHeaderBanner({
               .easing(ENTER_EASE_OUT)
               .withInitialValues({ opacity: 0, transform: [{ translateX: 12 }] })
               .reduceMotion(ReduceMotion.System)}
-            className="relative h-[112px] w-[132px]"
+            className={compact ? 'relative h-[92px] w-[104px]' : 'relative h-[112px] w-[132px]'}
           >
             <AppImage
               source={HERO_TRUCK_IMAGE}
@@ -130,7 +148,7 @@ export function HomeHeaderBanner({
               }
               accessibilityRole="button"
               pressScale={0.98}
-              className="h-12 flex-row items-center pl-1.5"
+              className="min-h-12 flex-row items-center py-1 pl-1.5"
             >
               <AppView className="flex-1 pr-2">
                 <AppText className="text-label-xs font-medium text-muted">Pickup</AppText>
@@ -154,7 +172,7 @@ export function HomeHeaderBanner({
               accessibilityLabel="Where is it going? Set the drop location"
               accessibilityRole="button"
               pressScale={0.98}
-              className="h-14 flex-row items-center rounded-2xl bg-surface-muted pl-4 pr-2.5"
+              className="min-h-14 flex-row items-center rounded-2xl bg-surface-muted py-2 pl-4 pr-2.5"
             >
               <AppText
                 numberOfLines={1}
