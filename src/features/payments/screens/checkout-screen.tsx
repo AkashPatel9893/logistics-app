@@ -22,6 +22,7 @@ import { useCheckoutOptions } from '../api/use-payment-queries';
 import { BankList } from '../components/bank-list';
 import { MethodRow } from '../components/method-row';
 import { PayBar } from '../components/pay-bar';
+import { UpiAppStrip, type UpiAppId } from '../components/upi-app-strip';
 import { useCheckout } from '../hooks/use-checkout';
 import {
   VPA_PATTERN,
@@ -41,13 +42,15 @@ function Section({ title, index }: { title: string; index: number }) {
     <AnimatedView entering={enterFromBelow(index)}>
       <AppText
         accessibilityRole="header"
-        className="mb-1 mt-8 text-heading-xs font-bold tracking-tight text-foreground"
+        className="mb-2.5 mt-6 px-1 text-label-lg font-bold tracking-tight text-foreground"
       >
         {title}
       </AppText>
     </AnimatedView>
   );
 }
+
+const CARD = 'rounded-3xl border border-border/60 bg-surface px-4 shadow-card-subtle';
 
 function toMethod(choice: Choice | null, vpa: string): CheckoutMethod | null {
   if (!choice) return null;
@@ -82,12 +85,14 @@ export function CheckoutScreen() {
   const optionsQuery = useCheckoutOptions();
   const { pay, isStarting, error, clearError } = useCheckout(target);
   const [choice, setChoice] = useState<Choice | null>(null);
+  const [selectedUpiApp, setSelectedUpiApp] = useState<UpiAppId | null>(null);
   const [vpa, setVpa] = useState('');
   const [vpaTouched, setVpaTouched] = useState(false);
 
-  const choose = (next: Choice) => {
+  const choose = (next: Choice, upiApp: UpiAppId | null = null) => {
     clearError();
     setChoice(next);
+    setSelectedUpiApp(next.kind === 'UPI_INTENT' ? upiApp : null);
   };
   const method = toMethod(choice, vpa);
   const vpaError =
@@ -138,83 +143,110 @@ export function CheckoutScreen() {
             </AppView>
           ) : (
             <>
-              {options.upiIntent || options.upiCollect ? <Section title="UPI" index={0} /> : null}
-              {options.upiIntent ? (
-                <MethodRow
-                  title="Any UPI app"
-                  subtitle="Google Pay, PhonePe, Paytm and more"
-                  icon="smartphone"
-                  tone="background"
-                  tint="bg-foreground"
-                  selected={choice?.kind === 'UPI_INTENT'}
-                  isLast={!options.upiCollect}
-                  onPress={() => choose({ kind: 'UPI_INTENT' })}
-                />
-              ) : null}
-              {options.upiCollect ? (
-                <MethodRow
-                  title="UPI ID"
-                  subtitle="Get a payment request in your UPI app"
-                  icon="indian-rupee"
-                  selected={choice?.kind === 'UPI_COLLECT'}
-                  isLast
-                  onPress={() => choose({ kind: 'UPI_COLLECT' })}
-                >
-                  <TextField
-                    value={vpa}
-                    onChangeText={(text) => {
-                      clearError();
-                      setVpa(text);
-                    }}
-                    onBlur={() => setVpaTouched(true)}
-                    placeholder="name@bank"
-                    accessibilityLabel="UPI ID"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    keyboardType="email-address"
-                    error={vpaError}
-                  />
-                </MethodRow>
+              {options.upiIntent || options.upiCollect ? (
+                <>
+                  <Section title="UPI" index={0} />
+                  <AppView className={CARD}>
+                    {options.upiIntent ? (
+                      <>
+                        <MethodRow
+                          title="Pay by Any UPI app"
+                          subtitle="GPay, PhonePe, CRED UPI, Paytm & BHIM"
+                          icon="smartphone"
+                          tone="brand"
+                          tint="bg-brand-soft"
+                          selected={choice?.kind === 'UPI_INTENT'}
+                          isLast
+                          onPress={() => choose({ kind: 'UPI_INTENT' }, selectedUpiApp)}
+                        />
+                        <UpiAppStrip
+                          selectedApp={choice?.kind === 'UPI_INTENT' ? selectedUpiApp : null}
+                          onSelectApp={(app) => choose({ kind: 'UPI_INTENT' }, app)}
+                        />
+                      </>
+                    ) : null}
+                    {options.upiCollect ? (
+                      <AppView
+                        className={options.upiIntent ? 'border-t border-divider' : undefined}
+                      >
+                        <MethodRow
+                          title="UPI ID"
+                          subtitle="Get a payment request in your UPI app"
+                          icon="indian-rupee"
+                          tone="brand"
+                          tint="bg-brand-soft"
+                          selected={choice?.kind === 'UPI_COLLECT'}
+                          isLast
+                          onPress={() => choose({ kind: 'UPI_COLLECT' })}
+                        >
+                          <TextField
+                            variant="outlined"
+                            value={vpa}
+                            onChangeText={(text) => {
+                              clearError();
+                              setVpa(text);
+                            }}
+                            onBlur={() => setVpaTouched(true)}
+                            placeholder="name@bank"
+                            accessibilityLabel="UPI ID"
+                            autoCapitalize="none"
+                            autoCorrect={false}
+                            keyboardType="email-address"
+                            error={vpaError}
+                          />
+                        </MethodRow>
+                      </AppView>
+                    ) : null}
+                  </AppView>
+                </>
               ) : null}
 
               {options.netbanking.length > 0 ? (
                 <>
                   <Section title="Netbanking" index={1} />
-                  <BankList
-                    options={options.netbanking}
-                    selectedCode={selectedBank}
-                    onSelect={(option) => choose({ kind: 'NETBANKING', option })}
-                    allLabel="All banks"
-                    searchPlaceholder="Search banks"
-                    rowSubtitle="Log in on your bank's secure page"
-                  />
+                  <AppView className={CARD}>
+                    <BankList
+                      options={options.netbanking}
+                      selectedCode={selectedBank}
+                      onSelect={(option) => choose({ kind: 'NETBANKING', option })}
+                      allLabel="All banks"
+                      searchPlaceholder="Search banks"
+                      rowSubtitle="Log in on your bank's secure page"
+                    />
+                  </AppView>
                 </>
               ) : null}
 
               {options.wallets.length > 0 ? (
                 <>
                   <Section title="Wallets" index={2} />
-                  <BankList
-                    options={options.wallets}
-                    selectedCode={selectedWallet}
-                    onSelect={(option) => choose({ kind: 'WALLET', option })}
-                    allLabel="All wallets"
-                    searchPlaceholder="Search wallets"
-                    rowSubtitle="Log in to your wallet to pay"
-                  />
+                  <AppView className={CARD}>
+                    <BankList
+                      options={options.wallets}
+                      selectedCode={selectedWallet}
+                      onSelect={(option) => choose({ kind: 'WALLET', option })}
+                      allLabel="All wallets"
+                      searchPlaceholder="Search wallets"
+                      rowSubtitle="Log in to your wallet to pay"
+                    />
+                  </AppView>
                 </>
               ) : null}
 
-              <Section title="Cards" index={3} />
-              <MethodRow
-                title="Credit or debit card"
-                subtitle="Coming soon"
-                icon="credit-card"
-                selected={false}
-                disabled
-                isLast
-                onPress={() => undefined}
-              />
+              <Section title="Debit / Credit Cards" index={3} />
+              <AppView className={CARD}>
+                <MethodRow
+                  title="Credit or debit card"
+                  subtitle="Coming soon"
+                  icon="credit-card"
+                  tone="brand"
+                  tint="bg-brand-soft"
+                  selected={false}
+                  disabled
+                  isLast
+                  onPress={() => undefined}
+                />
+              </AppView>
             </>
           )}
         </LargeTitleScrollView>

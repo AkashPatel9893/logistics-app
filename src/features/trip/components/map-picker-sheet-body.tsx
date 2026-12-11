@@ -11,6 +11,7 @@ import { ContactDetailsFields } from './contact-details-fields';
 import { LocationDetailsPanel } from './location-details-panel';
 import { PinStepPanel } from './pin-step-panel';
 import { SaveAsChips, type SaveAsLabel } from './save-as-chips';
+import type { SavedContactOption } from './saved-contacts-sheet';
 
 export interface MapPickerPinProps {
   hasPermission: boolean | null;
@@ -42,6 +43,7 @@ export interface MapPickerDetailsFormProps {
   instruction: string;
   onChangeInstruction: (value: string) => void;
   contactForm: ReturnType<typeof useContactDetailsForm>;
+  savedContacts?: readonly SavedContactOption[];
   ownPhone?: string | null;
   ownName?: string | null;
   hasSavedAddress: boolean;
@@ -124,7 +126,7 @@ export function MapPickerSheetBody({
       title={place.label || PINNED_FALLBACK_LABEL}
       hideHeading
       stop={kind}
-      submitLabel={detailsForm.contactForm.isValid ? 'Confirm and continue' : 'Add contact details'}
+      submitLabel="Confirm and Proceed"
       loading={detailsForm.isSaving}
       onSubmit={detailsForm.onSave}
       bottomInset={bottomInset}
@@ -137,13 +139,14 @@ export function MapPickerSheetBody({
           onChangeText={detailsForm.onChangeHouseNumber}
           placeholder="House / Apartment / Shop (optional)"
           accessibilityLabel="House, apartment or shop (optional)"
-          className="mb-5"
+          className="mb-3"
         />
       ) : null}
       <ContactDetailsFields
         form={detailsForm.contactForm}
         ownPhone={toLocalPhone(detailsForm.ownPhone)}
         ownName={detailsForm.ownName ?? undefined}
+        savedContacts={detailsForm.savedContacts}
       />
       <TextField
         variant="outlined"
@@ -152,7 +155,7 @@ export function MapPickerSheetBody({
         placeholder="Note for the driver (optional), e.g. call at gate"
         accessibilityLabel="Instructions for the driver (optional)"
         maxLength={1000}
-        className="mt-5"
+        className="mt-3"
       />
       {detailsForm.hasSavedAddress ? null : (
         <SaveAsChips

@@ -48,6 +48,8 @@ const _useAuthStore = create<AuthState>((set, get) => ({
   },
 
   signOut: () => {
+    const previousUserId = get().user?.id;
+    if (previousUserId) kvStorage.delete(`pending_order:${previousUserId}`);
     removeToken();
     persistUser(null);
     queryClient.cancelQueries();

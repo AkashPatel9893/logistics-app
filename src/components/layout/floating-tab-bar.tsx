@@ -91,11 +91,17 @@ function TabButton({ tab, isActive, onPress }: TabButtonProps) {
       pressScale={0.92}
       className="h-full flex-1 items-center justify-center"
     >
-      <AnimatedView style={iconStyle}>
+      <AnimatedView
+        style={iconStyle}
+        className={cn(
+          'items-center justify-center rounded-full px-4 py-1',
+          isActive && 'bg-brand-soft',
+        )}
+      >
         <Icon
           name={isActive ? tab.activeIcon : tab.icon}
-          size={22}
-          tone={isActive ? 'foreground' : 'muted'}
+          size={21}
+          tone={isActive ? 'brand' : 'muted'}
         />
       </AnimatedView>
       <AppText
@@ -103,8 +109,8 @@ function TabButton({ tab, isActive, onPress }: TabButtonProps) {
         adjustsFontSizeToFit
         minimumFontScale={0.85}
         className={cn(
-          'mt-1 text-label-xs',
-          isActive ? 'font-semibold text-foreground' : 'font-medium text-muted',
+          'mt-0.5 text-label-xs',
+          isActive ? 'font-bold text-brand' : 'font-medium text-muted',
         )}
       >
         {tab.label}

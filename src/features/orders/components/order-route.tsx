@@ -59,8 +59,11 @@ function routeStops(order: Order): RouteStop[] {
 function StopBadge({ kind, number }: { kind: StopKind; number?: number }) {
   if (kind === 'stop') {
     return (
-      <AppView center className="size-5 rounded-full bg-foreground-secondary">
-        <AppText maxFontSizeMultiplier={1.1} className="text-label-xs font-bold text-background">
+      <AppView center className="size-5 rounded-full bg-brand">
+        <AppText
+          maxFontSizeMultiplier={1.1}
+          className="text-label-xs font-bold text-brand-foreground"
+        >
           {number}
         </AppText>
       </AppView>

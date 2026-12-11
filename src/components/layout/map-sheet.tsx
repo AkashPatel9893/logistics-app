@@ -9,7 +9,7 @@ import { useWindowDimensions } from '@/services/native/native';
 export function useMapSheetHeight(content: number, maxShare: number): number {
   const { height } = useWindowDimensions();
   const insets = useAppSafeAreaInsets();
-  return Math.min(content + insets.bottom, height * maxShare);
+  return Math.min(content, height * maxShare) + insets.bottom;
 }
 
 export interface MapSheetProps {
@@ -21,11 +21,12 @@ export interface MapSheetProps {
 
 export function MapSheet({ collapsedHeight, header, footer, children }: MapSheetProps) {
   const [index, setIndex] = useState(0);
+  const insets = useAppSafeAreaInsets();
   const detents: Detent[] = [collapsedHeight, '85%'];
 
   return (
     <AppBottomSheet index={index} onIndexChange={setIndex} detents={detents}>
-      <AppView className="flex-1">
+      <AppView className="flex-1 bg-surface">
         <AppView className="items-center py-2.5">
           <AppView className="h-1 w-9 rounded-full bg-border-strong" />
         </AppView>
@@ -38,6 +39,8 @@ export function MapSheet({ collapsedHeight, header, footer, children }: MapSheet
           >
             {footer}
           </AppView>
+        ) : insets.bottom > 0 ? (
+          <AppView style={{ height: insets.bottom }} className="bg-surface" />
         ) : null}
       </AppView>
     </AppBottomSheet>

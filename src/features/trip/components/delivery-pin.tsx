@@ -50,7 +50,7 @@ export interface DeliveryPinProps {
   calloutSide?: CalloutSide;
   label?: string;
   isMoving?: boolean;
-  /** Which marker sits in the pin head: green dot (pickup) or dark square (drop / stop). */
+  /** Which marker sits in the pin head: green dot (pickup) or brand orange square (drop / stop). */
   kind?: 'pickup' | 'drop';
 }
 
@@ -116,40 +116,40 @@ export function DeliveryPin({
           {reducedMotion ? null : (
             <AnimatedView
               style={pulseStyle}
-              className="absolute -left-[14px] -top-[14px] size-[28px] rounded-full border-2 border-neutral-900/40 bg-neutral-900/10"
+              className="absolute -left-[14px] -top-[14px] size-[28px] rounded-full border-2 border-brand/40 bg-brand/15"
             />
           )}
           <AnimatedView
             style={shadowStyle}
-            className="absolute -left-[5px] -top-[2.5px] h-[5px] w-[10px] rounded-full bg-slate-900"
+            className="absolute -left-[5px] -top-[2.5px] h-[5px] w-[10px] rounded-full bg-foreground/60"
           />
           {label ? (
             <AnimatedView
               style={[CALLOUT_SIDE[calloutSide], pinStyle]}
               className={`absolute bottom-[48px] w-[320px] ${CALLOUT_ALIGN[calloutSide]}`}
             >
-              <AppView className="rounded-full bg-neutral-900 px-3 py-1 shadow-callout dark:bg-neutral-800">
-                <AppText className="text-label-xs font-semibold text-white">{label}</AppText>
+              <AppView className="rounded-full bg-brand px-3.5 py-1.5 shadow-callout">
+                <AppText className="text-label-xs font-bold text-brand-foreground">{label}</AppText>
               </AppView>
               <AppView
                 style={{ left: CALLOUT_PIN_X[calloutSide] - TAIL / 2 }}
-                className="absolute -bottom-[3px] size-[8px] rotate-45 rounded-[1.5px] bg-neutral-900 dark:bg-neutral-800"
+                className="absolute -bottom-[3px] size-[8px] rotate-45 rounded-[1.5px] bg-brand"
               />
             </AnimatedView>
           ) : null}
-          {/* White head with the pickup dot or drop square, on a thin stem whose tip is the spot. */}
+          {/* White head with the pickup dot or orange drop square, on a thin stem whose tip is the spot. */}
           <AnimatedView
             style={pinStyle}
             className="absolute bottom-0 -left-[14px] w-[28px] items-center"
           >
-            <AppView center className="size-[28px] rounded-full bg-white shadow-pin">
+            <AppView center className="size-[28px] rounded-full bg-surface shadow-pin">
               {kind === 'pickup' ? (
-                <AppView className="size-[10px] rounded-full bg-[#16A34A]" />
+                <AppView className="size-[10px] rounded-full bg-pickup" />
               ) : (
-                <AppView className="size-[10px] rounded-[2px] bg-[#18181B]" />
+                <AppView className="size-[10px] rounded-[2px] bg-brand" />
               )}
             </AppView>
-            <AppView className="h-[12px] w-[2px] rounded-b-full bg-[#18181B]" />
+            <AppView className="h-[12px] w-[2px] rounded-b-full bg-brand" />
           </AnimatedView>
         </AppView>
       </AppView>

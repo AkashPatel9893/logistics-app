@@ -19,44 +19,51 @@ export function TermsAgreementCheckbox({
   className,
 }: TermsAgreementCheckboxProps) {
   return (
-    <AppView row className={cn('items-start gap-2.5', className)}>
-      <AppPressable
-        onPress={onToggle}
-        hitSlop={10}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked }}
-        accessibilityLabel="I agree to Ryno's Terms & Conditions and Privacy Policy"
-      >
-        <AppView
-          center
-          className={cn(
-            'size-5 rounded-md border-2',
-            checked ? 'border-brand bg-brand' : 'border-border-strong bg-surface',
-          )}
+    <AppView className={className}>
+      <AppView row className="items-start gap-2.5">
+        <AppPressable
+          onPress={onToggle}
+          hitSlop={10}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked }}
+          accessibilityLabel="I agree to Ryno's Terms & Conditions and Privacy Policy"
         >
-          {checked ? <Icon name="checkmark" size={12} tone="brand-foreground" /> : null}
+          <AppView
+            center
+            className={cn(
+              'size-5 rounded-md border-2',
+              checked ? 'border-brand bg-brand' : 'border-border-strong bg-surface',
+            )}
+          >
+            {checked ? <Icon name="checkmark" size={12} tone="brand-foreground" /> : null}
+          </AppView>
+        </AppPressable>
+        <AppView className="flex-1">
+          <AppText onPress={onToggle} className="text-paragraph-sm font-medium text-foreground">
+            I agree to Ryno&apos;s{' '}
+            <AppText
+              onPress={onOpenTerms}
+              accessibilityRole="link"
+              accessibilityHint="Opens the Terms & Conditions"
+              className="text-paragraph-sm font-semibold text-brand underline"
+            >
+              Terms &amp; Conditions
+            </AppText>{' '}
+            and{' '}
+            <AppText
+              onPress={onOpenPrivacy}
+              accessibilityRole="link"
+              accessibilityHint="Opens the Privacy Policy"
+              className="text-paragraph-sm font-semibold text-brand underline"
+            >
+              Privacy Policy
+            </AppText>
+          </AppText>
+          <AppText className="mt-1 text-label-xs text-muted">
+            • You must be 18 years or older to use Ryno.
+          </AppText>
         </AppView>
-      </AppPressable>
-      <AppText onPress={onToggle} className="flex-1 text-paragraph-sm font-medium text-foreground">
-        I agree to Ryno&apos;s{' '}
-        <AppText
-          onPress={onOpenTerms}
-          accessibilityRole="link"
-          accessibilityHint="Opens the Terms & Conditions"
-          className="text-paragraph-sm font-semibold text-brand underline"
-        >
-          Terms &amp; Conditions
-        </AppText>{' '}
-        and{' '}
-        <AppText
-          onPress={onOpenPrivacy}
-          accessibilityRole="link"
-          accessibilityHint="Opens the Privacy Policy"
-          className="text-paragraph-sm font-semibold text-brand underline"
-        >
-          Privacy Policy
-        </AppText>
-      </AppText>
+      </AppView>
     </AppView>
   );
 }

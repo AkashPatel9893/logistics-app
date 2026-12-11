@@ -14,8 +14,11 @@ export function StopBadge({ kind, number, className }: StopBadgeProps) {
   if (kind === 'stop') {
     return (
       <AppView center className={cn('size-7', className)}>
-        <AppView center className="size-[22px] rounded-full bg-foreground-secondary">
-          <AppText allowFontScaling={false} className="text-label-xs font-bold text-background">
+        <AppView center className="size-[22px] rounded-full bg-brand">
+          <AppText
+            allowFontScaling={false}
+            className="text-label-xs font-bold text-brand-foreground"
+          >
             {number}
           </AppText>
         </AppView>

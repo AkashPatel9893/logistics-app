@@ -13,11 +13,19 @@ const ACTIVE_STATUSES = new Set<Order['status']>([
   'pickup_complete',
   'arrived_at_drop',
   'awaiting_payment',
-  'unknown',
 ]);
 
+const EXPIRED_SEARCH_GRACE_MS = 2 * 60_000;
+
 export function isActiveOrder(order: Order): boolean {
-  return ACTIVE_STATUSES.has(order.status);
+  if (!ACTIVE_STATUSES.has(order.status)) return false;
+  if (order.status === 'searching' && order.searchExpiresAt) {
+    const expiresAt = Date.parse(order.searchExpiresAt);
+    if (Number.isFinite(expiresAt) && Date.now() - expiresAt > EXPIRED_SEARCH_GRACE_MS) {
+      return false;
+    }
+  }
+  return true;
 }
 
 const ORDER_LIST_POLL_MS = 30_000;

@@ -77,7 +77,7 @@ function renderSpeechBubble(
 }
 
 /**
- * The pickup (green dot) / drop (dark square) marker drawn on the map, without a label.
+ * The pickup (green dot) / drop (brand orange square) marker drawn on the map, without a label.
  * Lists and address rows use it too, so the same stop looks the same everywhere.
  */
 export function PinGlyph({
@@ -174,7 +174,7 @@ export function MapPin({
 
 export function StopPin({
   number,
-  color = '#18181B',
+  color = DROP_PIN_COLOR,
   placement = 'top-right',
 }: {
   number: number;
@@ -234,4 +234,4 @@ export function StopPin({
 }
 
 export const PICKUP_PIN_COLOR = '#16A34A';
-export const DROP_PIN_COLOR = '#18181B';
+export const DROP_PIN_COLOR = '#FF5A1F';

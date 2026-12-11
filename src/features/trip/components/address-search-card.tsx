@@ -94,8 +94,8 @@ function RailCell({
 }) {
   return (
     <AppView accessible={false} className="w-12 items-center justify-center">
-      {topLine ? <AppView className="absolute top-0 h-1/2 w-[2px] bg-foreground" /> : null}
-      {bottomLine ? <AppView className="absolute bottom-0 h-1/2 w-[2px] bg-foreground" /> : null}
+      {topLine ? <AppView className="absolute top-0 h-1/2 w-[2px] bg-brand/50" /> : null}
+      {bottomLine ? <AppView className="absolute bottom-0 h-1/2 w-[2px] bg-brand/50" /> : null}
       <AppView center className="size-7 rounded-full bg-surface">
         <StopBadge kind={kind} number={number} />
       </AppView>

@@ -98,6 +98,7 @@ export interface RawOrderResponse {
     photo_url?: string | null;
   } | null;
   rating?: number | null;
+  my_rating?: number | null;
   cancelled_at?: string | null;
   search_expires_at?: string | null;
   requested_at?: string | null;
@@ -245,7 +246,13 @@ export function mapFastApiOrder(
   const dropStop = rawStops.findLast((s) => s.stop_type === 'DROP') || rawStops[1];
 
   const trip = tripTracking?.trip;
-  const status = trip ? mapFastApiStatus(trip.status) : mapFastApiStatus(res.status);
+  const orderStatus = mapFastApiStatus(res.status);
+  const isTerminalOrder =
+    orderStatus === 'delivered' ||
+    orderStatus === 'cancelled' ||
+    orderStatus === 'payment_failed' ||
+    orderStatus === 'delivery_failed';
+  const status = isTerminalOrder ? orderStatus : trip ? mapFastApiStatus(trip.status) : orderStatus;
 
   const pickupLat = pickupStop ? Number(pickupStop.latitude) : input?.pickup?.location?.latitude;
   const pickupLng = pickupStop ? Number(pickupStop.longitude) : input?.pickup?.location?.longitude;
@@ -425,7 +432,7 @@ export function mapFastApiOrder(
           ratePerMinute: optionalAmount(waitingExecution.waiting_rate_per_minute),
         }
       : null,
-    rating: res.rating ?? null,
+    rating: res.my_rating ?? res.rating ?? null,
     cancelledAt: res.cancelled_at ?? null,
     cancelReasonCode: res.cancellation?.reason_code ?? null,
     searchExpiresAt: res.search_expires_at ?? null,

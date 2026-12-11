@@ -13,15 +13,10 @@ const LEADING_ICON: Record<DisplayAddress['iconType'], IconName> = {
   search: 'location',
 };
 
-function formatKm(km: number): string {
-  if (km < 1) return `${Math.max(100, Math.round(km * 10) * 100)} m`;
-  return `${km < 10 ? km.toFixed(1) : Math.round(km)} km`;
-}
-
 export interface LocationListItemProps {
   item: DisplayAddress;
   isSelected: boolean;
-  /** Km from the pickup (or from you), shown under the icon. */
+  /** Kept for caller compatibility; customer UI does not display km distances. */
   distanceKm?: number | null;
   onPress: (item: DisplayAddress) => void;
   onToggleFavorite: (item: DisplayAddress) => void;
@@ -30,7 +25,6 @@ export interface LocationListItemProps {
 export function LocationListItem({
   item,
   isSelected,
-  distanceKm,
   onPress,
   onToggleFavorite,
 }: LocationListItemProps) {
@@ -46,18 +40,10 @@ export function LocationListItem({
         isSelected ? 'bg-surface-muted' : 'active:bg-surface-muted/70',
       )}
     >
-      <AppView className="mr-3 w-14 items-center">
-        <Icon name={LEADING_ICON[item.iconType]} size={20} tone="foreground" />
-        {distanceKm != null ? (
-          <AppText
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.85}
-            className="mt-1 text-label-xs tabular-nums text-muted"
-          >
-            {formatKm(distanceKm)}
-          </AppText>
-        ) : null}
+      <AppView className="mr-3 w-11 items-center">
+        <AppView center className="size-10 rounded-full bg-brand-soft">
+          <Icon name={LEADING_ICON[item.iconType]} size={18} tone="brand" />
+        </AppView>
       </AppView>
 
       <AppView className="flex-1 justify-center">

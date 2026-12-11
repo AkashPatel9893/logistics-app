@@ -19,7 +19,7 @@ export const WEBSITE_PAGE_TITLES: Record<WebsitePage, string> = {
   privacy: 'Privacy Policy',
   refunds: 'Refunds & cancellations',
   about: 'About Ryno',
-  business: 'Ryno for business',
+  business: 'Ryno for Business',
 };
 
 export function isWebsitePage(value: unknown): value is WebsitePage {

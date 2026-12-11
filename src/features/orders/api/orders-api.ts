@@ -117,12 +117,17 @@ async function submitPendingOrder(
     storage.remove(storageKey);
     return mapFastApiOrder(res, input);
   } catch (error) {
+    const keepPending =
+      error instanceof ApiError &&
+      (error.status === 408 ||
+        error.status === 429 ||
+        (error.status === 409 && error.code === 'IDEMPOTENCY_IN_PROGRESS'));
     if (
       error instanceof ApiError &&
       error.status !== null &&
       error.status >= 400 &&
       error.status < 500 &&
-      ![408, 409, 429].includes(error.status)
+      !keepPending
     ) {
       storage.remove(storageKey);
     }
@@ -137,7 +142,12 @@ const TIP_ERRORS: Record<string, string> = {
   TIP_LIMIT_EXCEEDED: 'You have reached the most you can tip on this order.',
 };
 
-const STALE_QUOTE_CODES = new Set(['QUOTE_EXPIRED', 'QUOTE_NOT_FOUND', 'QUOTE_ROUTE_MISMATCH']);
+const STALE_QUOTE_CODES = new Set([
+  'QUOTE_EXPIRED',
+  'QUOTE_NOT_FOUND',
+  'QUOTE_ROUTE_MISMATCH',
+  'QUOTE_ALREADY_USED',
+]);
 
 let creatingOrder = false;
 
@@ -157,7 +167,10 @@ async function settlePendingOrder(storageKey: string, pending: PendingOrder): Pr
   const orders = (Array.isArray(res) ? res : (res.items ?? [])).map((o) => mapFastApiOrder(o));
   // A few seconds of slack for the phone's clock against the server's.
   const placed = Number.isFinite(startedAt)
-    ? orders.find((o) => o.createdAt && Date.parse(o.createdAt) >= startedAt - 5_000)
+    ? orders.find(
+        (o) =>
+          o.status !== 'cancelled' && o.createdAt && Date.parse(o.createdAt) >= startedAt - 5_000,
+      )
     : undefined;
   if (placed) {
     storage.remove(storageKey);

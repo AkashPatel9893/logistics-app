@@ -66,7 +66,7 @@ function TimelineRail({ iso, position }: { iso: string | null; position: Timelin
         {position.isLast ? null : (
           <AppView className="absolute bottom-0 left-[5px] top-[19px] w-0.5 bg-border" />
         )}
-        <AppView className="absolute left-px top-[15px] size-2.5 rounded-full bg-foreground" />
+        <AppView className="absolute left-px top-[15px] size-2.5 rounded-full bg-brand" />
       </AppView>
     </>
   );

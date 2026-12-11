@@ -136,7 +136,7 @@ export function HomeHeaderBanner({
             <AppView accessible={false} className="w-9 items-center">
               <AppView className="flex-1" />
               <PinGlyph kind="pickup" size={16} />
-              <AppView className="mt-0.5 w-[2px] flex-1 bg-foreground" />
+              <AppView className="mt-0.5 w-[2px] flex-1 bg-brand/50" />
             </AppView>
             <AppView className="flex-1 pb-1">
               <AppPressable
@@ -169,7 +169,7 @@ export function HomeHeaderBanner({
 
           <AppView className="flex-row items-stretch">
             <AppView accessible={false} className="w-9 items-center">
-              <AppView className="mb-0.5 w-[2px] flex-1 bg-foreground" />
+              <AppView className="mb-0.5 w-[2px] flex-1 bg-brand/50" />
               <PinGlyph kind="drop" size={16} />
               <AppView className="flex-1" />
             </AppView>
@@ -187,8 +187,8 @@ export function HomeHeaderBanner({
                 >
                   Where is it going?
                 </AppText>
-                <AppView center className="size-9 shrink-0 rounded-full bg-inverse">
-                  <Icon name="arrow.right" size={16} tone="inverse-foreground" />
+                <AppView center className="size-9 shrink-0 rounded-full bg-brand">
+                  <Icon name="arrow.right" size={16} tone="brand-foreground" />
                 </AppView>
               </AppPressable>
             </AppView>

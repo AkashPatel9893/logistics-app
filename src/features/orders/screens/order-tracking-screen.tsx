@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { FocusAwareStatusBar, useAppSafeAreaInsets } from '@/components/layout';
 import { ActionPill, AppView, MapFab } from '@/components/ui';
@@ -19,6 +19,7 @@ import {
   TrackingSkeleton,
 } from '../components/tracking-status-fallback';
 import { CancelTripSheet } from '../components/cancel-trip-sheet';
+import { RateTripSheet } from '../components/rate-trip-sheet';
 import { TripDetailsSheet } from '../components/trip-details-sheet';
 import { BookingCancelledSheet, ShareStopSheet } from '../components/trip-sheets';
 import { useOrderChat } from '../api/use-order-chat';
@@ -40,6 +41,8 @@ export function OrderTrackingScreen() {
   const { orderQuery, order, map, liveEta, locationStale } = useOrderTracking(orderId);
   const [sheet, setSheet] = useState<'details' | 'cancel' | 'share' | null>(null);
   const [showCancelled, setShowCancelled] = useState(false);
+  const [showRatePrompt, setShowRatePrompt] = useState(false);
+  const prevStatusRef = useRef<string | null>(null);
   const sheetHeight = useTrackingSheetHeight();
   const insets = useAppSafeAreaInsets();
   const { rebook, rebookingId } = useRebook();
@@ -53,6 +56,22 @@ export function OrderTrackingScreen() {
       setShowCancelled(true);
     },
   });
+
+  useEffect(() => {
+    const status = order?.status ?? null;
+    const prev = prevStatusRef.current;
+    prevStatusRef.current = status;
+    if (
+      prev !== null &&
+      prev !== 'delivered' &&
+      status === 'delivered' &&
+      order &&
+      order.rating == null &&
+      actions.userRating == null
+    ) {
+      setShowRatePrompt(true);
+    }
+  }, [order, actions.userRating]);
 
   if (orderQuery.isPending) return <TrackingSkeleton onBack={() => goBack(router)} />;
 
@@ -88,6 +107,13 @@ export function OrderTrackingScreen() {
           onClose={() => setShowCancelled(false)}
           orderNumber={order.number}
           fee={order.cancellationFee}
+        />
+        <RateTripSheet
+          visible={showRatePrompt && actions.userRating == null && order.rating == null}
+          driverName={order.driver?.name || 'your driver'}
+          isSubmitting={actions.isRating}
+          onRate={actions.handleRate}
+          onClose={() => setShowRatePrompt(false)}
         />
       </>
     );
@@ -155,6 +181,7 @@ export function OrderTrackingScreen() {
           onChat={() => router.push({ pathname: '/order-chat', params: { orderId: order.id } })}
           chatUnread={chat.data?.unreadCount ?? 0}
           onOpenDetails={() => setSheet('details')}
+          onCancelTrip={isCancellable ? () => setSheet('cancel') : undefined}
           onShare={(stopId, code) => void actions.handleShare(stopId, code)}
           onPayOnline={
             ONLINE_PAYMENTS_ENABLED

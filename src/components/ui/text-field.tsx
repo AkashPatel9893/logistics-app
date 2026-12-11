@@ -16,6 +16,7 @@ export interface TextFieldProps extends Omit<AppTextInputProps, 'className'> {
   hint?: string;
   highlighted?: boolean;
   leading?: ReactNode;
+  trailing?: ReactNode;
   className?: string;
   inputClassName?: string;
 }
@@ -47,6 +48,7 @@ export function TextField({
   hint,
   highlighted = false,
   leading,
+  trailing,
   className,
   inputClassName,
   accessibilityLabel,
@@ -79,6 +81,7 @@ export function TextField({
           className={cn(styles.input, inputClassName, isLocked && 'text-muted')}
           {...inputProps}
         />
+        {trailing}
       </AppView>
 
       {error ? (

@@ -78,27 +78,25 @@ export function RideOptionRow({ option, isSelected, now, onPress }: RideOptionRo
       </AppView>
 
       <AppView className="flex-1 pr-2">
-        <AppView row className="items-center gap-1.5">
-          <AppText
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.85}
-            className="shrink text-label-lg font-bold tracking-[-0.2px] text-foreground"
-          >
-            {option.name}
-          </AppText>
-          {capacity ? (
-            <AppView row className="shrink-0 items-center gap-0.5">
-              <Icon name="shippingbox.fill" size={11} tone="muted" />
-              <AppText className="text-label-xs text-muted">{capacity}</AppText>
-            </AppView>
-          ) : null}
-        </AppView>
-        {/* "1:11 AM drop-off · 29 min away": breaks at the dot when it doesn't fit. */}
+        <AppText
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.82}
+          className="text-label-md font-bold tracking-[-0.2px] text-foreground"
+        >
+          {option.name}
+        </AppText>
+        {capacity ? (
+          <AppView row className="mt-0.5 items-center gap-1">
+            <Icon name="shippingbox.fill" size={11} tone="brand" />
+            <AppText className="text-label-xs font-medium text-muted">Up to {capacity}</AppText>
+          </AppView>
+        ) : null}
+        {/* "1:11 AM drop-off · 29 min away": breaks cleanly at the dot when narrow. */}
         {eta ? (
           <SplitLineText
             parts={eta.split(' · ')}
-            className="text-label-sm text-muted"
+            className="text-label-xs text-muted"
             containerClassName="mt-0.5"
           />
         ) : null}

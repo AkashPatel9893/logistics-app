@@ -18,7 +18,9 @@ export function useHomeBooking({ isPickupUnavailable = false }: UseHomeBookingOp
 
   const startDraft = () => {
     const trip = useTripStore.getState();
+    const existingCoupon = trip.draft.couponCode;
     trip.resetDraft(false);
+    if (existingCoupon) trip.setCouponCode(existingCoupon);
     if (isPickupUnavailable) trip.setPickup('', null);
     return trip;
   };

@@ -159,9 +159,7 @@ function mapRideQuoteOption(
       lines: (res.components ?? []).map((line) => ({
         type: line.component_type,
         label:
-          line.component_type === 'DISTANCE_CHARGE'
-            ? `Extra distance (${Number(line.quantity).toFixed(1)} km)`
-            : line.description,
+          line.component_type === 'DISTANCE_CHARGE' ? 'Extra distance charge' : line.description,
         amount: requiredAmount(line.amount),
       })),
       subtotal: requiredAmount(res.subtotal),

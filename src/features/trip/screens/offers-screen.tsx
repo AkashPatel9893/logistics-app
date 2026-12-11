@@ -1,6 +1,5 @@
 import { AppRefreshControl, EmptyState, SkeletonCardList } from '@/components/feedback';
 import {
-  AnimatedView,
   AppKeyboardAvoidingView,
   FocusAwareStatusBar,
   LargeTitle,
@@ -20,7 +19,6 @@ import {
 import { cn } from '@/utils/cn';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { getErrorMessage } from '@/utils/error';
-import { listItemEnter } from '@/theme/motion';
 import { goBack, useRouter } from '@/services/navigation';
 import { useCoupons } from '@/features/trip/api/use-catalog-queries';
 
@@ -63,9 +61,11 @@ export function OffersScreen() {
           scrollRef={scrollRef}
           onScroll={onScroll}
           refreshControl={
-            list.length > 0 ? (
-              <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-            ) : undefined
+            <AppRefreshControl
+              enabled={list.length > 0}
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+            />
           }
           contentContainerClassName="pb-safe-offset-8"
         >
@@ -146,15 +146,15 @@ export function OffersScreen() {
                 </AppText>
                 <AppText className="text-label-sm tabular-nums text-muted">{list.length}</AppText>
               </AppView>
-              {list.map((coupon, index) => (
-                <AnimatedView key={coupon.code} entering={listItemEnter(index)} className="mb-2.5">
+              {list.map((coupon) => (
+                <AppView key={coupon.code} className="mb-2.5">
                   <CouponCard
                     coupon={coupon}
                     isApplied={appliedCode?.toUpperCase() === coupon.code.toUpperCase()}
                     onApply={() => applyCode(coupon.code)}
                     onRemove={removeCode}
                   />
-                </AnimatedView>
+                </AppView>
               ))}
             </AppView>
           )}

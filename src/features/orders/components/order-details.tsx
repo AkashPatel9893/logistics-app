@@ -171,13 +171,7 @@ export function OrderDetails({
             title={driver}
             subtitle={order.driver ? 'Your driver' : undefined}
           />
-          <InfoRow
-            icon="creditcard"
-            title={paymentLabel}
-            subtitle={
-              order.pricing.distanceKm != null ? `${order.pricing.distanceKm} km trip` : undefined
-            }
-          />
+          <InfoRow icon="creditcard" title={paymentLabel} subtitle="Payment method" />
           {order.goodsLabel ? (
             <InfoRow icon="shippingbox.fill" title={order.goodsLabel} subtitle="What you sent" />
           ) : null}

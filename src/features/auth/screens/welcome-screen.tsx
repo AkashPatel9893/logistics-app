@@ -139,7 +139,7 @@ function PaginationDot({ index, position }: { index: number; position: SharedVal
     };
   });
 
-  return <AnimatedView style={dotStyle} className="h-1.5 rounded-full bg-foreground" />;
+  return <AnimatedView style={dotStyle} className="h-1.5 rounded-full bg-brand" />;
 }
 
 export function WelcomeScreen() {

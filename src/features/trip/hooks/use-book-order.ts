@@ -150,6 +150,8 @@ export function useBookOrder({
       onSuccess: (order) => {
         rememberTripPlaces(useTripStore.getState().draft);
         requestPushPermission();
+        // Consumed quoteIds must never be reused by a subsequent booking or Rebook.
+        queryClient.removeQueries({ queryKey: ['rides', 'quote'] });
         useTripStore.getState().setCouponCode(null);
         router.dismissAll();
         router.push({ pathname: '/order-tracking', params: { orderId: order.id } });

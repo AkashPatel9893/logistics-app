@@ -208,10 +208,10 @@ export function DriverCard({
                 ? `Message driver, ${chatUnread} unread ${chatUnread === 1 ? 'message' : 'messages'}`
                 : 'Message driver'
             }
-            className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-2xl bg-surface-muted active:bg-border"
+            className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-2xl border border-brand-border/70 bg-brand-soft active:opacity-80"
           >
-            <Icon name="message.fill" size={17} tone="foreground" />
-            <AppText className="text-label-md font-medium text-foreground">Message</AppText>
+            <Icon name="message.fill" size={17} tone="brand" />
+            <AppText className="text-label-md font-semibold text-brand-strong">Message</AppText>
             {chatUnread > 0 ? (
               <AppView center className="h-5 min-w-5 rounded-full bg-brand px-1.5">
                 <AppText
@@ -232,9 +232,9 @@ export function DriverCard({
             pressScale={0.92}
             accessibilityRole="button"
             accessibilityLabel="Call driver"
-            className="size-12 shrink-0 items-center justify-center rounded-2xl bg-surface-muted active:bg-border"
+            className="size-12 shrink-0 items-center justify-center rounded-2xl bg-brand active:opacity-85"
           >
-            <Icon name="phone.fill" size={18} tone="foreground" />
+            <Icon name="phone.fill" size={18} tone="brand-foreground" />
           </AppPressable>
         ) : null}
         <MoreButton onPress={onMore} accessibilityLabel="Trip details" />

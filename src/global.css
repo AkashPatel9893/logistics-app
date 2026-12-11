@@ -16,20 +16,20 @@
       /* Brand */
       --color-brand: #ff5a1f;
       --color-brand-foreground: #ffffff;
-      --color-brand-soft: #fff7ed;
-      --color-brand-tint: rgba(255, 247, 237, 0.4);
+      --color-brand-soft: #fff3e6;
+      --color-brand-tint: rgba(255, 243, 230, 0.55);
       --color-brand-border: #fdba74;
       --color-accent: #f97316;
       --color-brand-strong: #ea580c;
 
-      /* Surfaces */
-      --color-background: #ffffff;
-      --color-grouped: #f6f6f6;
-      --color-canvas: #ffffff;
+      /* Surfaces — Kraft Sand canvas with crisp white elevated cards */
+      --color-background: #f9f8f5;
+      --color-grouped: #f4f1ea;
+      --color-canvas: #f9f8f5;
       --color-surface: #ffffff;
-      --color-surface-muted: #f3f3f3;
+      --color-surface-muted: #f4f1eb;
       --color-thumb: #ffffff;
-      --color-search-field: #f3f3f3;
+      --color-search-field: #f4f1eb;
       --color-inverse: #000000;
       --color-inverse-foreground: #ffffff;
       --color-promo: #171717;
@@ -38,23 +38,23 @@
       --color-promo-violet-soft: #f5f3ff;
 
       /* Text */
-      --color-foreground: #000000;
-      --color-foreground-emphasis: #262626;
-      --color-foreground-secondary: #404040;
-      --color-foreground-tertiary: #525252;
-      --color-muted: #6b6b6b;
-      --color-subtle: #a3a3a3;
+      --color-foreground: #141210;
+      --color-foreground-emphasis: #262320;
+      --color-foreground-secondary: #403c37;
+      --color-foreground-tertiary: #524d47;
+      --color-muted: #6b655e;
+      --color-subtle: #9e978e;
 
       /* Icons */
-      --color-icon: #6b7280;
-      --color-icon-strong: #4b5563;
+      --color-icon: #6b655e;
+      --color-icon-strong: #4b4640;
       --color-icon-subtle: #9ca3af;
-      --color-icon-faint: #d1d5db;
+      --color-icon-faint: #d6d1c9;
 
       /* Lines */
-      --color-border: #e8e8e8;
-      --color-border-strong: #d4d4d4;
-      --color-divider: #eeeeee;
+      --color-border: #e7e2d8;
+      --color-border-strong: #d4cec2;
+      --color-divider: #ede9e0;
 
       /* Status */
       --color-pickup: #22c55e;

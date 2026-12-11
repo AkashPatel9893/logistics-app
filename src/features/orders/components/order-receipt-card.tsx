@@ -104,12 +104,12 @@ export function OrderReceiptCard({ order }: { order: Order }) {
           <AppView row className="items-center gap-2">
             <AppView
               center
-              className={`h-6 rounded-md px-1.5 ${isCash ? 'bg-success/15' : 'bg-foreground'}`}
+              className={`h-6 rounded-md px-1.5 ${isCash ? 'bg-success/15' : 'bg-brand-soft'}`}
             >
               <Icon
                 name={isCash ? 'banknote' : 'indianrupeesign.circle.fill'}
                 size={14}
-                tone={isCash ? 'success' : 'background'}
+                tone={isCash ? 'success' : 'brand'}
               />
             </AppView>
             <ReceiptValue>{isCash ? 'Cash' : method}</ReceiptValue>

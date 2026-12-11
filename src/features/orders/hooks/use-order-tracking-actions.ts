@@ -49,7 +49,7 @@ export function useOrderTrackingActions(
         onError: (error) => {
           // The order response doesn't say whether it was rated, so a second visit can try again.
           if (error instanceof ApiError && error.code === 'ALREADY_RATED') {
-            setUserRating(rating);
+            if (order.rating != null) setUserRating(order.rating);
             Alert.alert('Already rated', 'You rated this trip earlier. Thank you!');
             return;
           }

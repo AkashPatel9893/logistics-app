@@ -19,6 +19,7 @@ import { formatFare } from '@/utils/format';
 import { type TripDraft } from '@/store';
 
 import { type GoodsType } from './goods-type-sheet';
+import { formatLoadingAllowanceBanner, type LoadingAllowance } from '../booking-rules';
 import { type PaymentMode } from '../payment-mode';
 
 const CARD = 'rounded-3xl border border-border/60 bg-surface shadow-card-subtle';
@@ -39,10 +40,12 @@ export function ReviewSectionTitle({ children }: { children: string }) {
 export function ReviewVehicleCard({
   selected,
   draft,
+  loadingAllowance,
   onPressAddressDetails,
 }: {
   selected: RideQuoteOption | null;
   draft: TripDraft;
+  loadingAllowance?: LoadingAllowance | null;
   onPressAddressDetails: () => void;
 }) {
   const stops = draft.midStops.length;
@@ -73,13 +76,22 @@ export function ReviewVehicleCard({
         </AppView>
       </AppView>
 
+      {loadingAllowance ? (
+        <AppView row className="mx-3.5 mb-3 items-center gap-2 rounded-2xl bg-brand-soft px-3 py-2">
+          <Icon name="clock" size={14} tone="brand" />
+          <AppText className="flex-1 text-label-xs font-semibold text-brand-strong">
+            {formatLoadingAllowanceBanner(loadingAllowance)}
+          </AppText>
+        </AppView>
+      ) : null}
+
       <AppView className="mx-3.5 border-t border-divider" />
       <AppView className="px-3.5 pt-3.5">
         <AppView className="flex-row items-stretch">
           <AppView accessible={false} className="mr-3 w-5 items-center">
             <AppView className="flex-1" />
             <PinGlyph kind="pickup" size={14} />
-            <AppView className="mt-0.5 w-[2px] flex-1 bg-foreground" />
+            <AppView className="mt-0.5 w-[2px] flex-1 bg-brand/50" />
           </AppView>
           <AppView className="flex-1 justify-center pb-1.5">
             <AppText numberOfLines={1} className="text-label-md font-semibold text-foreground">
@@ -89,7 +101,7 @@ export function ReviewVehicleCard({
         </AppView>
         <AppView className="flex-row items-stretch">
           <AppView accessible={false} className="mr-3 w-5 items-center">
-            <AppView className="mb-0.5 w-[2px] flex-1 bg-foreground" />
+            <AppView className="mb-0.5 w-[2px] flex-1 bg-brand/50" />
             <PinGlyph kind="drop" size={14} />
             <AppView className="flex-1" />
           </AppView>
@@ -307,6 +319,50 @@ export function ReviewRulesCard({ rules }: { rules: readonly string[] }) {
         ))}
       </AppView>
     </AppView>
+  );
+}
+
+/** Porter-style GSTIN card on Review Booking for Input Tax Credit invoices. */
+export function ReviewGstinCard({ gstin, onPress }: { gstin: string | null; onPress: () => void }) {
+  return (
+    <AppPressable
+      onPress={onPress}
+      pressScale={0.98}
+      accessibilityRole="button"
+      accessibilityLabel={gstin ? `GSTIN ${gstin}. Edit` : 'Have a GST Number? Add GSTIN'}
+      className={cn(CARD, 'flex-row items-center p-3.5')}
+    >
+      <IconBadge
+        name="receipt"
+        size="lg"
+        shape="circle"
+        iconSize={18}
+        tone={gstin ? 'success' : 'brand'}
+        className={cn('mr-3.5', gstin ? 'bg-success-soft' : 'bg-brand-soft')}
+      />
+      <AppView className="flex-1 pr-2.5">
+        <AppText className="text-label-md font-bold text-foreground">
+          {gstin ? 'GSTIN added' : 'Have a GST Number?'}
+        </AppText>
+        <AppText className="mt-0.5 text-label-xs text-muted">
+          {gstin
+            ? `${gstin} · Added to your invoice`
+            : 'Get invoices with GSTIN to claim Input Tax Credit'}
+        </AppText>
+      </AppView>
+      <AppView
+        className={cn(
+          'shrink-0 rounded-xl border px-3 py-1.5',
+          gstin ? 'border-border bg-surface-muted' : 'border-brand-border bg-brand-soft',
+        )}
+      >
+        <AppText
+          className={cn('text-label-xs font-bold', gstin ? 'text-foreground' : 'text-brand-strong')}
+        >
+          {gstin ? 'Edit' : 'Add GSTIN'}
+        </AppText>
+      </AppView>
+    </AppPressable>
   );
 }
 

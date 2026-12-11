@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import {
   AnimatedView,
   AppKeyboardAwareScrollView,
@@ -6,6 +8,7 @@ import {
   LargeTitleBar,
 } from '@/components/layout';
 import { AppText, AppView, Button, TextField } from '@/components/ui';
+import { isValidGstin, loadSavedGstin, normalizeGstin, saveGstin } from '@/services/gstin-storage';
 import { useLocalSearchParams } from '@/services/navigation';
 import { enterFromBelow, useSharedValue } from '@/theme/motion';
 
@@ -14,6 +17,11 @@ import { useEditProfileForm } from '../hooks/use-edit-profile-form';
 
 export function EditProfileScreen() {
   const form = useEditProfileForm();
+  const [savedGstin, setSavedGstin] = useState<string>(loadSavedGstin() ?? '');
+  const [gstinInput, setGstinInput] = useState<string>(savedGstin);
+  const normalizedGstin = normalizeGstin(gstinInput);
+  const gstinChanged = normalizedGstin !== savedGstin;
+  const gstinValid = normalizedGstin.length === 0 || isValidGstin(normalizedGstin);
   // "Add your email" on Account opens this page with focus=email.
   const { focus } = useLocalSearchParams<{ focus?: string }>();
   const scrollY = useSharedValue(0);
@@ -66,6 +74,40 @@ export function EditProfileScreen() {
 
         <AnimatedView entering={enterFromBelow(2)} className="mt-8 border-t border-divider pt-6">
           <EmailVerification autoFocus={focus === 'email'} />
+        </AnimatedView>
+
+        <AnimatedView entering={enterFromBelow(3)} className="mt-8 border-t border-divider pt-6">
+          <AppText className="text-label-lg font-bold text-foreground">GST Number (GSTIN)</AppText>
+          <AppText className="mt-1 text-label-sm text-muted">
+            Get tax invoices with GSTIN to claim Input Tax Credit.
+          </AppText>
+          <TextField
+            variant="outlined"
+            label="15-character GSTIN (optional)"
+            value={normalizedGstin}
+            onChangeText={(text) => setGstinInput(normalizeGstin(text))}
+            placeholder="29ABCDE1234F1Z5"
+            autoCapitalize="characters"
+            autoCorrect={false}
+            maxLength={15}
+            error={
+              normalizedGstin.length > 0 && !gstinValid
+                ? 'Enter a valid 15-character GSTIN'
+                : undefined
+            }
+            className="mt-4"
+          />
+          <Button
+            label={normalizedGstin.length === 0 && savedGstin ? 'Remove GSTIN' : 'Save GSTIN'}
+            variant="primary"
+            disabled={!gstinChanged || !gstinValid}
+            onPress={() => {
+              const next = normalizedGstin || null;
+              saveGstin(next);
+              setSavedGstin(normalizedGstin);
+            }}
+            className="mt-4"
+          />
         </AnimatedView>
       </AppKeyboardAwareScrollView>
     </AppView>

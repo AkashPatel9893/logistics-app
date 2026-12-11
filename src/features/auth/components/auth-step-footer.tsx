@@ -61,7 +61,7 @@ export function AuthStepFooter({
           <Icon
             name="arrow-right"
             size={18}
-            tone={showDisabledLook ? 'disabled-fg' : 'inverse-foreground'}
+            tone={showDisabledLook ? 'disabled-fg' : 'brand-foreground'}
           />
         }
         onPress={() => {

@@ -7,6 +7,7 @@ import {
   AppText,
   AppView,
   Icon,
+  IconBadge,
   RadioIndicator,
   TextField,
   type AppTextInputInstance,
@@ -115,11 +116,23 @@ export function CancelTripSheet({
           </AppView>
         }
       >
-        <AppText className="pb-2 text-paragraph-md text-foreground">
-          {hasDriver
-            ? 'Your driver is already on the way.'
-            : 'We will stop looking for a driver for this trip.'}
-        </AppText>
+        <AppView
+          row
+          className="mb-2 items-start gap-3 rounded-2xl border border-brand-border/60 bg-brand-soft p-3.5"
+        >
+          <IconBadge
+            name="exclamationmark.bubble.fill"
+            size="md"
+            shape="circle"
+            tone="brand"
+            className="bg-surface"
+          />
+          <AppText className="flex-1 text-paragraph-sm font-medium text-foreground">
+            {hasDriver
+              ? 'Your driver is already on the way to your pickup point.'
+              : 'We will stop looking for a driver for this trip right away.'}
+          </AppText>
+        </AppView>
       </BookingSheet>
     );
   }
@@ -140,35 +153,45 @@ export function CancelTripSheet({
         </AppView>
       }
     >
-      {cancelReasons(hasDriver).map((reason, index) => {
-        const selected = code === reason.code;
-        return (
-          <AppPressable
-            key={reason.code}
-            onPress={() => choose(reason)}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: selected }}
-            accessibilityLabel={reason.label}
-            className="flex-row items-center"
-          >
-            <AppView className="w-7 items-center">
-              <Icon name={reason.icon} size={20} tone="foreground" />
-            </AppView>
-            <AppView
-              row
+      <AppView className="gap-2">
+        {cancelReasons(hasDriver).map((reason) => {
+          const selected = code === reason.code;
+          return (
+            <AppPressable
+              key={reason.code}
+              onPress={() => choose(reason)}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: selected }}
+              accessibilityLabel={reason.label}
               className={cn(
-                'ml-3.5 flex-1 items-center py-4',
-                index > 0 && 'border-t border-divider',
+                'flex-row items-center rounded-2xl border px-3.5 py-3',
+                selected
+                  ? 'border-brand bg-brand-soft'
+                  : 'border-border/70 bg-background active:bg-surface-muted',
               )}
             >
-              <AppText className="flex-1 pr-3 text-label-md text-foreground">
+              <AppView
+                center
+                className={cn(
+                  'mr-3 size-9 shrink-0 rounded-xl',
+                  selected ? 'bg-brand' : 'bg-brand-soft',
+                )}
+              >
+                <Icon name={reason.icon} size={18} tone={selected ? 'brand-foreground' : 'brand'} />
+              </AppView>
+              <AppText
+                className={cn(
+                  'flex-1 pr-3 text-label-md',
+                  selected ? 'font-bold text-brand-strong' : 'font-medium text-foreground',
+                )}
+              >
                 {reason.label}
               </AppText>
               <RadioIndicator selected={selected} />
-            </AppView>
-          </AppPressable>
-        );
-      })}
+            </AppPressable>
+          );
+        })}
+      </AppView>
 
       {isOther ? (
         <AnimatedView

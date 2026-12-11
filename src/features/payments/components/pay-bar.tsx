@@ -16,7 +16,7 @@ export function PayBar({
   onPay: () => void;
 }) {
   return (
-    <AppView className="border-t border-divider bg-background px-5 pb-safe-offset-3 pt-3">
+    <AppView className="border-t border-divider bg-surface px-5 pb-safe-offset-3 pt-3">
       {error ? (
         <AppView row className="mb-3 items-start rounded-2xl bg-danger-soft p-3">
           <AppView className="mt-0.5 shrink-0">
@@ -26,7 +26,7 @@ export function PayBar({
         </AppView>
       ) : null}
       <Button
-        label={`Pay ${formatFare(amount)}`}
+        label={`Proceed to Pay ${formatFare(amount)}`}
         variant="primary"
         size="lg"
         loading={loading}

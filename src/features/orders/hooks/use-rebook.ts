@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 
 import { mapPickerHref } from '@/services/navigation/map-picker-route';
 import { alertNotServiceable, isServiceable } from '@/services/location/serviceability';
@@ -15,15 +16,13 @@ import { isFinishedOrder } from '../order-stage-labels';
 
 export function canRebook(order: Order): boolean {
   return (
-    isFinishedOrder(order.status) &&
-    order.stops.length <= 1 &&
-    order.pickup.location !== null &&
-    order.drop.location !== null
+    isFinishedOrder(order.status) && order.pickup.location !== null && order.drop.location !== null
   );
 }
 
 export function useRebook() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [rebookingId, setRebookingId] = useState<string | null>(null);
   const catalog = useVehicleCatalog().data;
 
@@ -52,6 +51,8 @@ export function useRebook() {
       if (!(await isServiceable(resolvedOrder.drop.location))) {
         return alertNotServiceable('drop');
       }
+      // Drop any cached quote so Rebook always requests a fresh quoteId.
+      queryClient.removeQueries({ queryKey: ['rides', 'quote'] });
       useTripStore.getState().rebookFromOrder(resolvedOrder, vehicleIdFor(resolvedOrder));
       if (resolvedOrder.drop.contact?.name && resolvedOrder.drop.contact?.phone) {
         router.push('/trip-confirmation');

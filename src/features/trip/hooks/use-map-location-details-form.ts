@@ -13,6 +13,8 @@ import {
 import { useAuthStore, useTripStore, type TripDraft } from '@/store';
 
 import type { SaveAsLabel } from '../components/save-as-chips';
+import type { SavedContactOption } from '../components/saved-contacts-sheet';
+import { loadLocalRecentAddresses } from '../recent-addresses';
 import { reverseGeocodePlace } from '@/services/location/geocoding';
 import { mapPickerHref, type ActivePickerMode } from '@/services/navigation/map-picker-route';
 import { alertNotServiceable, isServiceable } from '@/services/location/serviceability';
@@ -159,7 +161,7 @@ export function useMapLocationDetailsForm({
     if (stopIndex === undefined && otherEnd && distanceKm(otherEnd, region) < SAME_PLACE_KM) {
       Alert.alert(
         'Pickup and drop are the same place',
-        `Move the pin to where the ${isPickup ? 'parcel is collected' : 'parcel should go'}.`,
+        `Tap or move the map to choose a different spot for where the ${isPickup ? 'parcel is collected' : 'parcel should go'}.`,
       );
       return;
     }
@@ -216,6 +218,30 @@ export function useMapLocationDetailsForm({
     }
   };
 
+  const savedContacts: SavedContactOption[] = (() => {
+    const seen = new Set<string>();
+    const out: SavedContactOption[] = [];
+    const push = (
+      name: string | null | undefined,
+      phone: string | null | undefined,
+      sub?: string,
+    ) => {
+      const local = toLocalPhone(phone);
+      const cleanName = name?.trim();
+      if (!local || !cleanName || seen.has(local)) return;
+      seen.add(local);
+      out.push({ key: local, name: cleanName, phone: local, subtitle: sub });
+    };
+    push(user?.name, user?.phone, 'My number');
+    for (const addr of addresses ?? []) {
+      push(addr.contact?.name, addr.contact?.phone, addr.name);
+    }
+    for (const recent of loadLocalRecentAddresses()) {
+      push(recent.contactName, recent.contactPhone, recent.name);
+    }
+    return out;
+  })();
+
   return {
     refillFromSlot,
     houseNumber,
@@ -224,6 +250,7 @@ export function useMapLocationDetailsForm({
     setInstruction,
     contactForm,
     savedAddress,
+    savedContacts,
     ownPhone: user?.phone,
     ownName: user?.name,
     saveAs,

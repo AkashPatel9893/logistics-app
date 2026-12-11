@@ -51,7 +51,7 @@ export function OrderStatusTimeline({ orderId }: { orderId: string }) {
               <AppView
                 className={cn(
                   'mt-1.5 size-2.5 rounded-full',
-                  step.tone === 'bad' ? 'bg-danger' : last ? 'bg-success' : 'bg-foreground',
+                  step.tone === 'bad' ? 'bg-danger' : last ? 'bg-success' : 'bg-brand',
                 )}
               />
               {last ? null : <AppView className="my-1 w-0.5 flex-1 bg-border" />}

@@ -168,14 +168,14 @@ export function TrackingMap({
             <AppMapMarker key={`via-${i}`} coordinate={stop.point} title={`Stop ${i + 1}`}>
               <AppView
                 center
-                className={`size-7 rounded-full border-2 border-surface ${stop.done ? 'bg-success' : 'bg-foreground-secondary'}`}
+                className={`size-7 rounded-full border-2 border-surface ${stop.done ? 'bg-success' : 'bg-brand'}`}
               >
                 {stop.done ? (
                   <Icon name="checkmark" size={12} tone="brand-foreground" />
                 ) : (
                   <AppText
                     maxFontSizeMultiplier={1.1}
-                    className="text-label-xs font-bold text-background"
+                    className="text-label-xs font-bold text-brand-foreground"
                   >
                     {i + 1}
                   </AppText>

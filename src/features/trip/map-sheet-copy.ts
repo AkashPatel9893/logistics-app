@@ -12,10 +12,10 @@ export function resolveSheetCopy(
     step === 'pin' || mode === 'edit'
       ? 'Set pin here'
       : isPickup
-        ? 'Pickup here'
+        ? 'Your goods will be picked up here'
         : stopIndex !== undefined
-          ? `Stop ${stopIndex + 1} here`
-          : 'Drop here';
+          ? `Stop ${stopIndex + 1} goods will be dropped here`
+          : 'Your goods will be dropped here';
 
   const searchPlaceholder =
     mode === 'edit'

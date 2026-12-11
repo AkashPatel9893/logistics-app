@@ -25,7 +25,6 @@ function Fact({ label }: { label: string }) {
 export function SearchingTripFacts({ order }: { order: Order }) {
   const drop = order.stops.length > 1 ? order.stops.at(-1)?.label : order.drop.label;
   const facts = [
-    order.pricing.distanceKm ? `${order.pricing.distanceKm} km` : null,
     order.etaMinutes ? `~${order.etaMinutes} min drive` : null,
     order.pricing.payable != null
       ? `${formatFare(order.pricing.payable)} · ${PAYMENT_LABEL[order.payment.chosenMethod]}`

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { distanceKm, type GeoPoint } from '@/utils/geo';
-import { useWindowDimensions } from '@/services/native/native';
+import type { GeoPoint } from '@/utils/geo';
 
 import {
   getCurrentPosition,
@@ -11,12 +10,11 @@ import {
 } from '@/services/location/geocoding';
 import type { ActivePickerMode } from '@/services/navigation/map-picker-route';
 import { alertNotServiceable, isServiceable } from '@/services/location/serviceability';
-import { framePath, useMapCamera } from './use-map-camera';
+import { useMapCamera } from './use-map-camera';
 import { usePickerLocation } from './use-picker-location';
 import type { PickerStep } from './use-select-location-map';
 
 const DEFAULT_CENTER: GeoPoint = { latitude: 28.6139, longitude: 77.209 };
-const PADDING_SETTLE_MS = 80;
 
 interface UseMapPinFramingOptions {
   picker: ActivePickerMode;
@@ -31,8 +29,8 @@ interface UseMapPinFramingOptions {
   onSaveLocation: (region: GeoPoint, place: { label: string; address: string }) => void;
   onPickupLocated?: () => void;
   /**
-   * Frame the opened spot together with the blue dot once both are known. Off when the page
-   * opened on the address list: a place chosen there is centred by the list's own handler.
+   * Focus the opened spot once known. Off when the page opened on the address list:
+   * a place chosen there is centered by the list's own handler.
    */
   frameOnOpen?: boolean;
 }
@@ -51,23 +49,16 @@ export function useMapPinFraming({
   onPickupLocated,
   frameOnOpen = true,
 }: UseMapPinFramingOptions) {
-  const screen = useWindowDimensions();
   const initialRegion =
     (picker.mode !== 'pin' && picker.region) ||
     (isPickup && dropRegion) ||
     peekLastKnownPosition() ||
     DEFAULT_CENTER;
 
-  const baseInset = { top: topInset + 80, bottom: sheetHeight + bottomInset + 24 };
-  const [pinOffset, setPinOffset] = useState({ x: 0, y: 0 });
+  // Search bar ends at topInset + 56 and the pin + callout extend ~78px above the tip, so reserving
+  // topInset + 132 keeps the full pin assembly visually centered between the bar and bottom sheet.
+  const cameraPadding = { top: topInset + 132, bottom: sheetHeight + bottomInset + 24 };
   const [isMoving, setIsMoving] = useState(false);
-
-  const cameraPadding = {
-    top: baseInset.top + Math.max(0, 2 * pinOffset.y),
-    bottom: baseInset.bottom + Math.max(0, -2 * pinOffset.y),
-    left: Math.max(0, 2 * pinOffset.x),
-    right: Math.max(0, -2 * pinOffset.x),
-  };
 
   const { cameraRef, center, setCenter, animateTo, handleMapReady, zoom } = useMapCamera(
     initialRegion,
@@ -101,12 +92,6 @@ export function useMapPinFraming({
     };
   }, [location.hasPermission]);
 
-  const [pendingFrame, setPendingFrame] = useState<{
-    pin: GeoPoint;
-    zoom: number;
-    duration: number;
-  } | null>(null);
-
   const animateToRef = useRef(animateTo);
   useEffect(() => {
     animateToRef.current = animateTo;
@@ -121,38 +106,8 @@ export function useMapPinFraming({
   useEffect(() => {
     if (!isPinMode || userLat === undefined || userLng === undefined) return;
     if (userMovedRef.current) return;
-    setPinOffset({ x: 0, y: 0 });
     animateToRef.current({ latitude: userLat, longitude: userLng }, 450);
   }, [isPinMode, userLat, userLng]);
-
-  useEffect(() => {
-    if (!pendingFrame) return;
-    const timer = setTimeout(() => {
-      animateToRef.current(pendingFrame.pin, pendingFrame.duration, pendingFrame.zoom);
-      setPendingFrame(null);
-    }, PADDING_SETTLE_MS);
-    return () => clearTimeout(timer);
-  }, [pendingFrame]);
-
-  const frameLine = (pin: GeoPoint, from: GeoPoint | null, duration: number) => {
-    const metres = from ? distanceKm(from, pin) * 1000 : 0;
-    if (!from || metres <= 15 || metres > 20_000) {
-      setPinOffset({ x: 0, y: 0 });
-      animateTo(pin, duration);
-      return;
-    }
-    const frame = framePath(pin, from, {
-      width: screen.width,
-      height: screen.height - baseInset.top - baseInset.bottom,
-    });
-    setPinOffset(frame.pinOffset);
-    setPendingFrame({ pin, zoom: frame.zoom, duration });
-  };
-
-  const frameLineRef = useRef(frameLine);
-  useEffect(() => {
-    frameLineRef.current = frameLine;
-  });
 
   const hasFramedRef = useRef(false);
   const openedAt = picker.mode !== 'pin' ? (picker.region ?? null) : null;
@@ -165,21 +120,22 @@ export function useMapPinFraming({
       hasFramedRef.current ||
       openedAtLat === undefined ||
       openedAtLng === undefined ||
-      !userPoint ||
-      sheetHeight === 0 ||
-      location.hasPermission === null
+      sheetHeight === 0
     ) {
       return;
     }
     hasFramedRef.current = true;
     if (userMovedRef.current) return;
-    frameLineRef.current({ latitude: openedAtLat, longitude: openedAtLng }, userPoint, 500);
-  }, [frameOnOpen, openedAtLat, openedAtLng, userPoint, sheetHeight, location.hasPermission]);
+    animateToRef.current({ latitude: openedAtLat, longitude: openedAtLng }, 500);
+  }, [frameOnOpen, openedAtLat, openedAtLng, sheetHeight]);
+
+  const centerOn = (pin: GeoPoint, duration = 500) => {
+    animateTo(pin, duration);
+  };
 
   const handleUseCurrentLocation = async () => {
     const position = await location.locateUser();
     if (!position) return;
-    setPinOffset({ x: 0, y: 0 });
     animateTo(position, 500);
     if (!isPickup) {
       setUserPoint(position);
@@ -198,7 +154,7 @@ export function useMapPinFraming({
       alertNotServiceable(stopKind);
       return;
     }
-    frameLine(point, userPoint, 500);
+    animateTo(point, 500);
     if (step === 'details' && picker.mode !== 'edit') onSaveLocation(point, place);
   };
 
@@ -209,10 +165,9 @@ export function useMapPinFraming({
     setCenter,
     isMoving,
     setIsMoving,
-    pinOffset,
     cameraPadding,
     userPoint,
-    frameLine,
+    centerOn,
     cameraRef,
     handleMapReady,
     markUserMoved,

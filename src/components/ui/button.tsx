@@ -34,16 +34,16 @@ interface VariantStyle {
 }
 
 const PRIMARY_VARIANT: VariantStyle = {
-  container: 'bg-inverse active:opacity-85',
+  container: 'bg-brand active:opacity-85',
   disabledContainer: 'bg-disabled-bg',
-  text: 'text-inverse-foreground font-semibold',
+  text: 'text-brand-foreground font-semibold',
   disabledText: 'text-disabled-fg font-semibold',
-  spinner: 'inverse-foreground',
+  spinner: 'brand-foreground',
 };
 
 const VARIANTS: Record<ButtonVariant, VariantStyle> = {
   primary: PRIMARY_VARIANT,
-  // Kept as an alias of primary so all primary CTAs render the same borderless Uber-black button.
+  // Alias of primary so all primary CTAs share Ryno's orange brand button.
   brand: PRIMARY_VARIANT,
   secondary: {
     container: 'bg-surface-muted active:bg-border',

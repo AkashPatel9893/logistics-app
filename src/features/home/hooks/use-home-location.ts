@@ -60,7 +60,7 @@ export function useHomeLocation() {
         let granted = await hasLocationAccess();
         if (!granted && !hasAskedForLocationOnHome) {
           hasAskedForLocationOnHome = true;
-          granted = (await requestLocationAccess()) === 'granted';
+          granted = (await requestLocationAccess({ explain: true })) === 'granted';
         }
         if (!granted) return markUnavailable();
 

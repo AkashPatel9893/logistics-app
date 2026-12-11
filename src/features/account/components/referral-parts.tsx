@@ -7,14 +7,14 @@ import type { ReferralFriend } from '../api/referral-api';
 /** The dark card at the top: what a friend is worth, or a plain invite when no reward is set. */
 export function ReferralHero({ rewardPerFriend }: { rewardPerFriend: number | null }) {
   return (
-    <AppView className="rounded-3xl bg-foreground p-6">
-      <AppView center className="size-12 rounded-2xl bg-background/15">
-        <Icon name="gift.fill" size={24} tone="background" />
+    <AppView className="rounded-3xl bg-brand p-6 shadow-card-elevated">
+      <AppView center className="size-12 rounded-2xl bg-brand-foreground/20">
+        <Icon name="gift.fill" size={24} tone="brand-foreground" />
       </AppView>
-      <AppText className="mt-5 text-heading-md font-bold tracking-tight text-background">
+      <AppText className="mt-5 text-heading-md font-bold tracking-tight text-brand-foreground">
         {rewardPerFriend ? `Get ${formatFare(rewardPerFriend)}` : 'Invite friends to Ryno'}
       </AppText>
-      <AppText className="mt-1.5 text-paragraph-md text-background/75">
+      <AppText className="mt-1.5 text-paragraph-md text-brand-foreground/85">
         {rewardPerFriend
           ? 'for every friend who joins with your code and completes their first delivery'
           : 'Share your code with friends who send parcels'}
@@ -44,7 +44,7 @@ export function ReferralCodeCard({ code, onShare }: { code: string; onShare: () 
         label="Share invite"
         variant="primary"
         size="lg"
-        leftIcon={<Icon name="square.and.arrow.up" size={18} tone="inverse-foreground" />}
+        leftIcon={<Icon name="square.and.arrow.up" size={18} tone="brand-foreground" />}
         onPress={onShare}
         className="mt-4"
       />

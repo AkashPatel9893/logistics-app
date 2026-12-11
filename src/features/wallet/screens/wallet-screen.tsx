@@ -77,31 +77,35 @@ function WalletBalanceHeader({
   return (
     <>
       <AnimatedView entering={enterFromBelow(0)}>
-        <AppView className="min-h-[190px] justify-between rounded-3xl bg-foreground p-6">
+        <AppView className="min-h-[190px] justify-between rounded-3xl bg-brand p-6 shadow-card-elevated">
           <AppView>
-            <AppText className="text-label-md font-medium text-background/80">Ryno credits</AppText>
+            <AppText className="text-label-md font-medium text-brand-foreground/85">
+              Ryno credits
+            </AppText>
             <AppText
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.7}
-              className="mt-2 text-heading-xxl font-bold tabular-nums tracking-tight text-background"
+              className="mt-2 text-heading-xxl font-bold tabular-nums tracking-tight text-brand-foreground"
             >
               {formatFare(balance)}
             </AppText>
           </AppView>
           <AppView className="mt-6">
-            <AppText className="text-label-sm text-background/70">
+            <AppText className="text-label-sm text-brand-foreground/80">
               {onAddMoney ? 'Refunds and rewards land here too' : 'Refunds and rewards land here'}
             </AppText>
             {onAddMoney ? (
               <ActionPill
                 label="Add money"
                 icon="plus"
+                iconTone="brand"
                 variant="surface"
                 size="md"
                 accessibilityLabel="Add money to Ryno credits"
                 onPress={onAddMoney}
-                className="mt-4 self-start px-5"
+                textClassName="text-brand-strong"
+                className="mt-4 self-start bg-surface px-5"
               />
             ) : null}
           </AppView>
@@ -118,8 +122,8 @@ function WalletBalanceHeader({
         {onAddMoney ? (
           <PaymentMethodRow
             icon="globe"
-            tone="foreground"
-            tint="bg-surface-muted"
+            tone="brand"
+            tint="bg-brand-soft"
             label="Pay online"
             subtitle="UPI, netbanking or wallet, before or after the trip"
           />
@@ -133,8 +137,8 @@ function WalletBalanceHeader({
         />
         <PaymentMethodRow
           icon="iphone"
-          tone="background"
-          tint="bg-foreground"
+          tone="brand"
+          tint="bg-brand-soft"
           label="UPI Scan and Pay"
           subtitle="Scan the driver's QR with any UPI app"
           isLast

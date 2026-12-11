@@ -23,9 +23,9 @@ export function AccountTile({
       pressScale={0.97}
       accessibilityRole="button"
       accessibilityLabel={extraLabel ? `${label}, ${extraLabel}` : label}
-      className="min-h-[88px] flex-1 items-center justify-center gap-1.5 rounded-2xl bg-surface-muted px-2 py-3 active:opacity-80"
+      className="min-h-[88px] flex-1 items-center justify-center gap-1.5 rounded-2xl border border-border/60 bg-surface px-2 py-3 shadow-card-subtle active:opacity-80"
     >
-      <Icon name={icon} size={24} tone="foreground" />
+      <Icon name={icon} size={24} tone="brand" />
       <AppText numberOfLines={1} className="text-label-sm font-semibold text-foreground">
         {label}
       </AppText>
@@ -40,10 +40,10 @@ export function AccountTile({
         </AppText>
       ) : null}
       {badge ? (
-        <AppView className="absolute right-2 top-2 min-h-6 min-w-6 items-center justify-center rounded-full bg-inverse px-1.5">
+        <AppView className="absolute right-2 top-2 min-h-6 min-w-6 items-center justify-center rounded-full bg-brand px-1.5">
           <AppText
             maxFontSizeMultiplier={1.1}
-            className="text-label-xs font-bold tabular-nums text-inverse-foreground"
+            className="text-label-xs font-bold tabular-nums text-brand-foreground"
           >
             {badge}
           </AppText>

@@ -217,10 +217,8 @@ function Rail({
 }) {
   return (
     <AppView className="h-full w-12 items-center justify-center">
-      <AppView className={cn('absolute top-0 h-1/2 w-[2px] bg-foreground', first && 'opacity-0')} />
-      <AppView
-        className={cn('absolute bottom-0 h-1/2 w-[2px] bg-foreground', last && 'opacity-0')}
-      />
+      <AppView className={cn('absolute top-0 h-1/2 w-[2px] bg-brand/50', first && 'opacity-0')} />
+      <AppView className={cn('absolute bottom-0 h-1/2 w-[2px] bg-brand/50', last && 'opacity-0')} />
       <AppView center className="size-7 rounded-full bg-surface-muted">
         {children}
       </AppView>

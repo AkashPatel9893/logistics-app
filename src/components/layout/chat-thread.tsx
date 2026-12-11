@@ -119,16 +119,16 @@ export function ChatThread({
                   </AppText>
                 ) : null}
                 <AppView
-                  className={`rounded-2xl px-3.5 py-2 ${m.mine ? 'bg-inverse' : 'bg-surface-muted'}`}
+                  className={`rounded-2xl px-3.5 py-2 ${m.mine ? 'bg-brand' : 'bg-surface-muted'}`}
                 >
                   <AppText
-                    className={`text-paragraph-md ${m.mine ? 'text-inverse-foreground' : 'text-foreground'}`}
+                    className={`text-paragraph-md ${m.mine ? 'text-brand-foreground' : 'text-foreground'}`}
                   >
                     {m.body}
                   </AppText>
                   <AppText
                     className={`mt-0.5 text-right text-label-xs ${
-                      m.mine ? 'text-inverse-foreground/80' : 'text-muted'
+                      m.mine ? 'text-brand-foreground/80' : 'text-muted'
                     }`}
                   >
                     {timeOf(m.createdAt)}
@@ -162,16 +162,16 @@ export function ChatThread({
               pressScale={0.92}
               accessibilityLabel="Send message"
               className={`size-11 items-center justify-center rounded-full ${
-                canSend || sending ? 'bg-inverse' : 'bg-disabled-bg'
+                canSend || sending ? 'bg-brand' : 'bg-disabled-bg'
               }`}
             >
               {sending ? (
-                <AppSpinner tone="inverse-foreground" />
+                <AppSpinner tone="brand-foreground" />
               ) : (
                 <Icon
                   name="arrow.up"
                   size={18}
-                  tone={canSend ? 'inverse-foreground' : 'disabled-fg'}
+                  tone={canSend ? 'brand-foreground' : 'disabled-fg'}
                 />
               )}
             </AppPressable>

@@ -47,6 +47,7 @@ const CANCELLABLE_STATUSES = new Set<OrderStatus>([
   'searching',
   'heading_to_pickup',
   'arrived_at_pickup',
+  'payment_failed',
 ]);
 
 export function isFinishedOrder(status: OrderStatus): boolean {

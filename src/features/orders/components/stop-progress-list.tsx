@@ -23,17 +23,14 @@ export function StopProgressList({
           <AppView key={stop.number} className="flex-row items-center">
             <AppView
               center
-              className={cn(
-                'mr-3 size-7 shrink-0 rounded-full',
-                done ? 'bg-success' : 'bg-foreground-secondary',
-              )}
+              className={cn('mr-3 size-7 shrink-0 rounded-full', done ? 'bg-success' : 'bg-brand')}
             >
               {done ? (
                 <Icon name="checkmark" size={13} tone="brand-foreground" />
               ) : (
                 <AppText
                   maxFontSizeMultiplier={1.1}
-                  className="text-label-xs font-bold text-background"
+                  className="text-label-xs font-bold text-brand-foreground"
                 >
                   {stop.number}
                 </AppText>

@@ -47,6 +47,7 @@ interface TrackingSheetContentProps {
   onContactDriver: () => void;
   onChat: () => void;
   onOpenDetails: () => void;
+  onCancelTrip?: () => void;
   onShare: (stopId?: string, code?: string) => void;
   /** Set when online payment is on: opens Checkout for this order. */
   onPayOnline?: () => void;
@@ -73,12 +74,14 @@ export function TrackingSheetContent({
   onContactDriver,
   onChat,
   onOpenDetails,
+  onCancelTrip,
   onShare,
   onPayOnline,
   chatUnread = 0,
 }: TrackingSheetContentProps) {
   const { status } = order;
   const isSearching = status === 'searching';
+  const searchNow = useNow(15_000, isSearching);
   const { rebook, rebookingId } = useRebook();
   const isAutoCancelled = status === 'cancelled' && order.cancelReasonCode === 'NO_DRIVER_FOUND';
   const canChat = canChatOnOrder(order);
@@ -87,6 +90,16 @@ export function TrackingSheetContent({
   const driverName = order.driver?.name;
 
   const prepaymentDue = order.payment.prepaymentDue;
+  const searchStartedMs = order.requestedAt
+    ? Date.parse(order.requestedAt)
+    : order.createdAt
+      ? Date.parse(order.createdAt)
+      : Number.NaN;
+  const isTakingLonger =
+    isSearching &&
+    !prepaymentDue &&
+    (order.noDriverFound ||
+      (Number.isFinite(searchStartedMs) && searchNow - searchStartedMs >= 60_000));
   const headline = prepaymentDue
     ? 'Waiting for payment'
     : isAutoCancelled
@@ -98,11 +111,13 @@ export function TrackingSheetContent({
     ? `Booking #${order.number}`
     : isAutoCancelled
       ? 'Nobody accepted in time, so we cancelled this trip. You have not been charged.'
-      : isSearching
-        ? null
-        : status === 'heading_to_pickup' && driverName
-          ? `${driverName} is on the way to meet you`
-          : (etaCopy?.detail ?? `Booking #${order.number}`);
+      : isTakingLonger
+        ? 'Taking longer than usual to find a driver. You can wait a bit or cancel anytime.'
+        : isSearching
+          ? 'Matching you with a nearby driver'
+          : status === 'heading_to_pickup' && driverName
+            ? `${driverName} is on the way to meet you`
+            : (etaCopy?.detail ?? `Booking #${order.number}`);
 
   return (
     <>
@@ -172,6 +187,16 @@ export function TrackingSheetContent({
       <TripSummaryCard order={order} onOpenDetails={onOpenDetails} />
 
       {isSearching && !prepaymentDue ? <TipCard order={order} /> : null}
+
+      {isSearching && onCancelTrip ? (
+        <Button
+          label="Cancel trip"
+          variant="destructive-soft"
+          size="md"
+          className="mt-4"
+          onPress={onCancelTrip}
+        />
+      ) : null}
 
       {order.driver || !isSearching ? (
         <DriverCard

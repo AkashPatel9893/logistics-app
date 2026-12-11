@@ -33,10 +33,13 @@ export function useRideQuote(input: QuoteInput) {
   });
 }
 
+const COUPONS_STALE_MS = 60_000;
+
 export function useCoupons() {
   return useQuery({
     queryKey: queryKeys.coupons,
     queryFn: ({ signal }) => catalogApi.listCoupons(signal),
+    staleTime: COUPONS_STALE_MS,
   });
 }
 

@@ -66,7 +66,6 @@ export function SelectLocationMapScreen() {
     setCenter,
     isMoving,
     setIsMoving,
-    pinOffset,
     cameraPadding,
     userPoint,
     cameraRef,
@@ -76,7 +75,7 @@ export function SelectLocationMapScreen() {
     location,
     handleSearchSelect,
     handleUseCurrentLocation,
-    frameLine,
+    centerOn,
   } = useMapPinFraming({
     picker: map.picker,
     isPickup: map.isPickup,
@@ -91,10 +90,6 @@ export function SelectLocationMapScreen() {
     onPickupLocated: detailsForm.fillOwnContact,
     frameOnOpen: !map.startedInSearch,
   });
-  // The sheet's live top (from the screen bottom), set on the UI thread every frame it moves.
-  // The map keeps one fixed padding (framed above the pill) and the map and pin slide up by half
-  // of how far the sheet has risen, so the pin stays centred in the visible map. A transform
-  // only: the map never re-reports its centre, so the spot and address don't change.
   const { theme } = useUniwind();
   const tetherColor = theme === 'dark' ? THEME_PALETTE.mapTetherDark : THEME_PALETTE.mapTether;
   const collapsedTop = map.insets.bottom + PILL_HEIGHT + 16;
@@ -103,8 +98,6 @@ export function SelectLocationMapScreen() {
     transform: [{ translateY: Math.min(0, (collapsedTop - sheetTop.get()) / 2) }],
   }));
 
-  // Opened on the address list: list, pin and details are steps of one sheet that shrinks and
-  // grows between them (SearchFlowSheet).
   const isSearchStep = map.step === 'search';
   const detailsPill = useDetailsPill(map.step, isSearchFocused, searchInputRef);
   const { height: windowHeight } = useWindowDimensions();
@@ -118,9 +111,8 @@ export function SelectLocationMapScreen() {
     onPicked: (place) => {
       map.pick(place.region, place.addressId);
       detailsForm.refillFromSlot(place.addressId);
-      // Centre on the place itself: the details sheet is tall, so framing it together with the
-      // blue dot would leave the pin under the sheet.
-      frameLine(place.region, null, 500);
+      // Centre directly on the picked place in the visible map area above the sheet.
+      centerOn(place.region, 500);
       reopenSheet();
     },
     onPickOnMap: map.showPin,
@@ -173,8 +165,6 @@ export function SelectLocationMapScreen() {
     map.stopIndex,
   );
 
-  // Typing in the details step of the one-sheet flow lifts the sheet over the keyboard; the
-  // form scrolls within what is left of the screen.
   const detailsScrollMax =
     map.startedInSearch && keyboardHeight > 0
       ? Math.max(150, windowHeight - keyboardHeight - map.insets.top - map.insets.bottom - 180)
@@ -207,12 +197,13 @@ export function SelectLocationMapScreen() {
         onSave: () => detailsForm.handleSaveEdit(center),
       }}
       detailsForm={{
-        showHouseNumber: map.isPickup && map.stopIndex === undefined,
+        showHouseNumber: true,
         houseNumber: detailsForm.houseNumber,
         onChangeHouseNumber: detailsForm.setHouseNumber,
         instruction: detailsForm.instruction,
         onChangeInstruction: detailsForm.setInstruction,
         contactForm: detailsForm.contactForm,
+        savedContacts: detailsForm.savedContacts,
         ownPhone: detailsForm.ownPhone,
         ownName: detailsForm.ownName,
         hasSavedAddress: Boolean(detailsForm.savedAddress),
@@ -246,15 +237,24 @@ export function SelectLocationMapScreen() {
               className="absolute inset-0"
               compass={false}
               zoomAroundCenter
-              // Tapping one of the map's own places (a shop, mall, station) moves the pin onto it.
+              onMapClick={
+                isSearchStep
+                  ? undefined
+                  : ({ coordinates }) => {
+                      haptics.tap();
+                      markUserMoved();
+                      void cameraRef.current?.setCameraPosition({ coordinates, duration: 350 });
+                    }
+              }
               onPlaceTap={
                 isSearchStep
                   ? undefined
                   : (place) => {
                       haptics.tap();
+                      markUserMoved();
                       void cameraRef.current?.setCameraPosition({
                         coordinates: place.coordinates,
-                        duration: 400,
+                        duration: 350,
                       });
                     }
               }
@@ -291,9 +291,6 @@ export function SelectLocationMapScreen() {
                 isMoving={isMoving}
                 paddingTop={cameraPadding.top}
                 paddingBottom={cameraPadding.bottom}
-                paddingLeft={cameraPadding.left}
-                paddingRight={cameraPadding.right}
-                calloutSide={pinOffset.x > 110 ? 'right' : pinOffset.x < -110 ? 'left' : 'center'}
                 label={map.step === 'pin' ? undefined : pinLabel}
                 kind={map.isPickup ? 'pickup' : 'drop'}
               />

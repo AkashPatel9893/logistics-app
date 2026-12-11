@@ -120,7 +120,10 @@ type TripState = {
   setSelectedVehicle: (vehicleId: string) => void;
   setCouponCode: (code: string | null) => void;
   setPriority: (priority: boolean) => void;
-  rebookFromOrder: (order: Pick<Order, 'pickup' | 'drop'>, vehicleId: string | null) => void;
+  rebookFromOrder: (
+    order: Pick<Order, 'pickup' | 'drop' | 'stops' | 'route'>,
+    vehicleId: string | null,
+  ) => void;
   resetDraft: (carriedOver?: boolean) => void;
   reset: () => void;
 };
@@ -197,7 +200,31 @@ const _useTripStore = create<TripState>()(
         setSelectedVehicle: (vehicleId) => update({ selectedVehicleId: vehicleId }),
         setCouponCode: (code) => update({ couponCode: code }),
         setPriority: (priority) => update({ priority }),
-        rebookFromOrder: (order, vehicleId) =>
+        rebookFromOrder: (order, vehicleId) => {
+          const midPoints = order.route.slice(1, -1);
+          const midStops: DraftStop[] =
+            order.stops.length > 1
+              ? order.stops.slice(0, -1).flatMap((stop, index) => {
+                  const region = midPoints[index] ?? null;
+                  if (!region) return [];
+                  return [
+                    {
+                      label: stop.label,
+                      address: '',
+                      region,
+                      details:
+                        stop.contactName || stop.contactPhone
+                          ? {
+                              houseNumber: '',
+                              contactName: stop.contactName,
+                              contactPhone: stop.contactPhone,
+                              instruction: stop.instruction ?? undefined,
+                            }
+                          : null,
+                    },
+                  ];
+                })
+              : [];
           update({
             pickupLabel: order.pickup.label,
             pickupAddress: '',
@@ -210,11 +237,12 @@ const _useTripStore = create<TripState>()(
             dropStreet: order.drop.street,
             dropRegion: order.drop.location,
             dropDetails: detailsFromOrderStop(order.drop),
-            midStops: [],
+            midStops,
             selectedVehicleId: vehicleId,
             couponCode: null,
             priority: false,
-          }),
+          });
+        },
         resetDraft: (carriedOver = true) => {
           const { pickupLabel, pickupAddress, pickupStreet, pickupRegion, pickupDetails } =
             get().draft;

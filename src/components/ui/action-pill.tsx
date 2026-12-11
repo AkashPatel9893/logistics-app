@@ -42,10 +42,10 @@ const VARIANTS: Record<
     spinner: 'foreground',
   },
   inverse: {
-    box: 'bg-inverse active:opacity-85',
-    text: 'text-inverse-foreground',
-    icon: 'inverse-foreground',
-    spinner: 'inverse-foreground',
+    box: 'bg-brand active:opacity-85',
+    text: 'text-brand-foreground',
+    icon: 'brand-foreground',
+    spinner: 'brand-foreground',
   },
   danger: {
     box: 'bg-background active:bg-danger-soft',

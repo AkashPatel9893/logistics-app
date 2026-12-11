@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useRef, type ComponentRef } from 'react';
 
-import { AppBottomSheet, type Detent } from '@/components/feedback';
+import { AppBottomSheet } from '@/components/feedback';
 import { AnimatedView, AppScrollView, FocusAwareStatusBar } from '@/components/layout';
 import { AppPressable, AppText, AppView, Button, Icon } from '@/components/ui';
 import { TripStatusStrip } from '@/features/orders';
@@ -8,7 +8,7 @@ import { useLayoutTransition } from '@/hooks/use-layout-transition';
 import { useNow } from '@/hooks/use-now';
 import { useWindowDimensions } from '@/services/native/native';
 import { goBack, useIsFocused, useRouter } from '@/services/navigation';
-import { DURATION, FadeIn, staggerDelay, useSharedValue } from '@/theme/motion';
+import { DURATION, FadeIn, staggerDelay } from '@/theme/motion';
 import { cn } from '@/utils/cn';
 import { ApiError, getErrorMessage } from '@/utils/error';
 import { formatFare } from '@/utils/format';
@@ -19,10 +19,9 @@ import { RideOptionRow, RideOptionsSkeleton } from '../components/ride-option-ro
 import { RouteSummaryCard } from '../components/route-summary-card';
 import { TripRouteMap } from '../components/trip-route-map';
 import { useVehicleOptionsQuote } from '../hooks/use-vehicle-options-quote';
+import { useVehicleSheet } from '../hooks/use-vehicle-sheet';
 
 const ADDRESS_ERROR_CODES = new Set(['LOCATION_NOT_SERVICEABLE', 'CROSS_MARKET_ROUTE']);
-const SHEET_CHROME_ESTIMATE = 74;
-const ROW_HEIGHT_ESTIMATE = 88;
 
 export function TripConfirmationScreen() {
   const isFocused = useIsFocused();
@@ -47,74 +46,18 @@ export function TripConfirmationScreen() {
   const canAddStop = draft.midStops.length + 1 < maxDrops;
   const swapPickupAndDrop = useTripStore((s) => s.swapPickupAndDrop);
 
-  const [headerHeight, setHeaderHeight] = useState(SHEET_CHROME_ESTIMATE);
-  const [rowsHeight, setRowsHeight] = useState<number | null>(null);
-  const [footerHeight, setFooterHeight] = useState(88);
-  const [selectedRowHeight, setSelectedRowHeight] = useState(ROW_HEIGHT_ESTIMATE);
-
-  const restCap = Math.round(windowHeight * 0.55);
-  const expandCap = Math.round(windowHeight * 0.9);
-  const fallbackRowsHeight = Math.max(1, options.length) * ROW_HEIGHT_ESTIMATE + 12;
-  const totalNeededHeight = headerHeight + (rowsHeight ?? fallbackRowsHeight) + footerHeight + 8;
-
-  const canPeek = !quote.isError && !quote.isPending && options.length > 1;
-  const peekHeight = Math.min(restCap - 40, headerHeight + selectedRowHeight + footerHeight + 16);
-  const canExpand = !quote.isError && !quote.isPending && totalNeededHeight > restCap + 16;
-  const expandedHeight = Math.min(expandCap, totalNeededHeight);
-  const restingSheetHeight = canExpand ? restCap : Math.min(restCap, totalNeededHeight);
-
-  const detents: Detent[] = (() => {
-    if (!canPeek) return [restingSheetHeight];
-    if (canExpand) return [peekHeight, restCap, expandedHeight];
-    return [peekHeight, restingSheetHeight];
-  })();
-
-  const defaultIndex = canPeek ? 1 : 0;
-  const [sheetIndex, setSheetIndex] = useState(defaultIndex);
-  // The quote is usually still loading on the first render (one snap only, index 0). When the
-  // vehicles arrive the one-card peek snap is added in front, so move to the middle snap then,
-  // or the sheet would open showing a single card. Adjusted while rendering, not in an effect,
-  // so it never paints the peek first.
-  const [hadPeek, setHadPeek] = useState(canPeek);
-  if (canPeek !== hadPeek) {
-    setHadPeek(canPeek);
-    if (canPeek) setSheetIndex(1);
-  }
-  const activeIndex = Math.min(sheetIndex, detents.length - 1);
-  const activeSheetHeight =
-    typeof detents[activeIndex] === 'number' ? detents[activeIndex] : restingSheetHeight;
-  const sheetPosition = useSharedValue(activeSheetHeight);
-
-  useEffect(() => {
-    sheetPosition.set(activeSheetHeight);
-  }, [activeSheetHeight, sheetPosition]);
-
   const scrollRef = useRef<ComponentRef<typeof AppScrollView>>(null);
-  const rowLayoutsRef = useRef<Record<string, { y: number; height: number }>>({});
+  const sheet = useVehicleSheet({
+    scrollRef,
+    windowHeight,
+    optionsCount: options.length,
+    selectedId: selected?.vehicleId ?? null,
+    isQuoteReady: !quote.isError && !quote.isPending,
+  });
 
-  const selectedId = selected?.vehicleId ?? null;
-  useEffect(() => {
-    if (!selectedId) return;
-    const layout = rowLayoutsRef.current[selectedId];
-    if (!layout) return;
-    const timer = setTimeout(() => {
-      scrollRef.current?.scrollTo({
-        y: Math.max(0, activeIndex === 0 ? layout.y : layout.y - 8),
-        animated: true,
-      });
-    }, 60);
-    return () => clearTimeout(timer);
-  }, [selectedId, activeIndex, options.length]);
-
-  // "4.2 km · 12 min trip", like the header of a ride list.
+  // Show trip duration only (no km distance on customer-facing screens).
   const tripMinutes = (selected ?? options[0])?.tripMinutes ?? null;
-  const distanceKm = quote.data?.distanceKm ?? null;
-  const tripSummary = [
-    distanceKm !== null && `${distanceKm < 10 ? distanceKm.toFixed(1) : Math.round(distanceKm)} km`,
-    tripMinutes !== null && `${tripMinutes} min trip`,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const tripSummary = tripMinutes !== null ? `${tripMinutes} min trip` : '';
 
   const handleContinue = () => {
     if (!selected) return;
@@ -131,8 +74,8 @@ export function TripConfirmationScreen() {
         drop={draft.dropRegion}
         midStops={midStopPoints}
         roadRoute={road.data}
-        bottomInset={activeSheetHeight}
-        sheetPosition={sheetPosition}
+        bottomInset={sheet.activeSheetHeight}
+        sheetPosition={sheet.sheetPosition}
         routePaused={!isFocused}
         topContent={
           <RouteSummaryCard
@@ -164,12 +107,12 @@ export function TripConfirmationScreen() {
       />
 
       <AppBottomSheet
-        index={activeIndex}
-        detents={detents}
-        settleDuration={380}
-        onIndexChange={(next) => setSheetIndex(next)}
+        index={sheet.activeIndex}
+        detents={sheet.detents}
+        settleDuration={360}
+        onIndexChange={sheet.handleIndexChange}
         onPositionChange={(event) => {
-          sheetPosition.set(event.nativeEvent.position);
+          sheet.handlePositionChange(event.nativeEvent.position);
         }}
         scrollCoordination={{ expand: 'handoff', collapse: 'handoff' }}
       >
@@ -177,7 +120,7 @@ export function TripConfirmationScreen() {
           <AppView
             onLayout={(event) => {
               const h = Math.round(event.nativeEvent.layout.height);
-              if (h > 0) setHeaderHeight(h);
+              if (h > 0) sheet.setHeaderHeight(h);
             }}
           >
             <AppView className="items-center pb-2 pt-2.5">
@@ -203,72 +146,95 @@ export function TripConfirmationScreen() {
             </AppView>
           </AppView>
 
-          <AppScrollView
-            ref={scrollRef}
-            flex
-            contentContainerStyle={{ paddingBottom: footerHeight + 8 }}
-            contentContainerClassName="pt-1.5"
-          >
-            <AppView
-              onLayout={(event) => {
-                const h = Math.round(event.nativeEvent.layout.height);
-                if (h > 0) setRowsHeight(h);
-              }}
+          <AppView className="relative flex-1">
+            <AnimatedView
+              pointerEvents={sheet.isPeeking ? 'none' : 'auto'}
+              style={sheet.listAnimatedStyle}
+              className="flex-1"
             >
-              {quote.isPending ? (
-                <RideOptionsSkeleton />
-              ) : quote.isError ? (
-                <AppView className="items-center px-5 py-8">
-                  <AppText className="text-center text-label-sm text-muted">
-                    {getErrorMessage(quote.error)}
-                  </AppText>
-                  {quote.error instanceof ApiError &&
-                  ADDRESS_ERROR_CODES.has(quote.error.code ?? '') ? (
-                    <Button
-                      label="Change address"
-                      variant="ghost"
-                      size="sm"
-                      onPress={() => goBack(router)}
-                    />
+              <AppScrollView
+                ref={scrollRef}
+                flex
+                scrollEnabled={!sheet.isPeeking}
+                scrollEventThrottle={16}
+                onScroll={(event) => sheet.handleScroll(event.nativeEvent.contentOffset.y)}
+                contentContainerStyle={{ paddingBottom: sheet.scrollPaddingBottom }}
+                contentContainerClassName="pt-1.5"
+              >
+                <AppView
+                  onLayout={(event) => {
+                    const h = Math.round(event.nativeEvent.layout.height);
+                    if (h > 0) sheet.setRowsHeight(h);
+                  }}
+                >
+                  {quote.isPending ? (
+                    <RideOptionsSkeleton />
+                  ) : quote.isError ? (
+                    <AppView className="items-center px-5 py-8">
+                      <AppText className="text-center text-label-sm text-muted">
+                        {getErrorMessage(quote.error)}
+                      </AppText>
+                      {quote.error instanceof ApiError &&
+                      ADDRESS_ERROR_CODES.has(quote.error.code ?? '') ? (
+                        <Button
+                          label="Change address"
+                          variant="ghost"
+                          size="sm"
+                          onPress={() => goBack(router)}
+                        />
+                      ) : (
+                        <Button
+                          label="Try again"
+                          variant="ghost"
+                          size="sm"
+                          onPress={() => quote.refetch()}
+                        />
+                      )}
+                    </AppView>
                   ) : (
-                    <Button
-                      label="Try again"
-                      variant="ghost"
-                      size="sm"
-                      onPress={() => quote.refetch()}
-                    />
+                    options.map((option, index) => (
+                      <AnimatedView
+                        key={option.vehicleId}
+                        entering={FadeIn.duration(DURATION.enter).delay(staggerDelay(index))}
+                        layout={layoutTransition}
+                        onLayout={(event) => {
+                          const { y, height } = event.nativeEvent.layout;
+                          sheet.registerRowLayout(option.vehicleId, y, height);
+                        }}
+                      >
+                        <RideOptionRow
+                          option={option}
+                          isSelected={selected?.vehicleId === option.vehicleId}
+                          now={now}
+                          onPress={() => selectVehicle(option.vehicleId)}
+                        />
+                      </AnimatedView>
+                    ))
                   )}
                 </AppView>
-              ) : (
-                options.map((option, index) => (
-                  <AnimatedView
-                    key={option.vehicleId}
-                    entering={FadeIn.duration(DURATION.enter).delay(staggerDelay(index))}
-                    layout={layoutTransition}
-                    onLayout={(event) => {
-                      const { y, height } = event.nativeEvent.layout;
-                      rowLayoutsRef.current[option.vehicleId] = { y, height };
-                      if (option.vehicleId === selectedId && height > 0) {
-                        setSelectedRowHeight(Math.round(height));
-                      }
-                    }}
-                  >
-                    <RideOptionRow
-                      option={option}
-                      isSelected={selected?.vehicleId === option.vehicleId}
-                      now={now}
-                      onPress={() => selectVehicle(option.vehicleId)}
-                    />
-                  </AnimatedView>
-                ))
-              )}
-            </AppView>
-          </AppScrollView>
+              </AppScrollView>
+            </AnimatedView>
+
+            {sheet.canPeek && selected ? (
+              <AnimatedView
+                pointerEvents={sheet.isPeeking ? 'auto' : 'none'}
+                style={sheet.peekCardAnimatedStyle}
+                className="absolute inset-x-0 top-0 pt-1.5"
+              >
+                <RideOptionRow
+                  option={selected}
+                  isSelected
+                  now={now}
+                  onPress={sheet.expandFromPeek}
+                />
+              </AnimatedView>
+            ) : null}
+          </AppView>
         </AppView>
       </AppBottomSheet>
 
       <AppView
-        onLayout={(event) => setFooterHeight(Math.round(event.nativeEvent.layout.height))}
+        onLayout={(event) => sheet.setFooterHeight(Math.round(event.nativeEvent.layout.height))}
         className="absolute inset-x-0 bottom-0 z-20 border-t border-divider bg-surface px-4 pb-safe-offset-3 pt-3"
       >
         {selected && (selected.priority.available || selected.priority.active) ? (
@@ -326,13 +292,13 @@ export function TripConfirmationScreen() {
               center
               className={cn(
                 'size-9 shrink-0 rounded-full',
-                !selected || quote.isPending ? 'bg-disabled-fg/15' : 'bg-inverse-foreground/20',
+                !selected || quote.isPending ? 'bg-disabled-fg/15' : 'bg-brand-foreground/20',
               )}
             >
               <Icon
                 name="arrow.right"
                 size={18}
-                tone={!selected || quote.isPending ? 'disabled-fg' : 'inverse-foreground'}
+                tone={!selected || quote.isPending ? 'disabled-fg' : 'brand-foreground'}
               />
             </AppView>
           }

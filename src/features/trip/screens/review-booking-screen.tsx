@@ -16,7 +16,13 @@ import { useOrders, TripStatusStrip } from '@/features/orders';
 import { useAppRules, useRideQuote } from '@/features/trip/api/use-catalog-queries';
 import { useAuthStore, useTripStore } from '@/store';
 
-import { DEFAULT_BOOKING_RULES, DEFAULT_RESTRICTED_ITEMS, pickNotice } from '../booking-rules';
+import {
+  buildVehicleBookingRules,
+  DEFAULT_BOOKING_RULES,
+  DEFAULT_RESTRICTED_ITEMS,
+  getVehicleLoadingAllowance,
+  pickNotice,
+} from '../booking-rules';
 import { AddressDetailsSheet } from '../components/address-details-sheet';
 import {
   GoodsTypeSheet,
@@ -24,11 +30,14 @@ import {
   saveLastGoodsType,
   type GoodsType,
 } from '../components/goods-type-sheet';
+import { GstinSheet } from '../components/gstin-sheet';
 import { loadLastPaymentMode } from '../payment-mode';
+import { loadSavedGstin, saveGstin } from '@/services/gstin-storage';
 import { RestrictedItemsSheet } from '../components/restricted-items-sheet';
 import {
   ReviewFareCard,
   ReviewGoodsCard,
+  ReviewGstinCard,
   ReviewOffersCard,
   ReviewPaymentButton,
   ReviewRulesCard,
@@ -37,7 +46,7 @@ import {
 } from '../components/review-booking-cards';
 import { useBookOrder } from '../hooks/use-book-order';
 
-type Sheet = 'addresses' | 'goods' | 'restricted' | null;
+type Sheet = 'addresses' | 'goods' | 'restricted' | 'gstin' | null;
 
 export function ReviewBookingScreen() {
   const router = useRouter();
@@ -53,11 +62,13 @@ export function ReviewBookingScreen() {
   });
   const appRules = useAppRules();
   const [goods, setGoods] = useState<GoodsType | null>(loadLastGoodsType);
+  const [gstin, setGstin] = useState<string | null>(loadSavedGstin);
   const [paymentMode, setPaymentMode] = useState(loadLastPaymentMode);
   // Pay with saves the choice; pick it up whenever this screen is back in front.
   useFocusEffect(
     useCallback(() => {
       setPaymentMode(loadLastPaymentMode());
+      setGstin(loadSavedGstin());
     }, []),
   );
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -67,10 +78,12 @@ export function ReviewBookingScreen() {
 
   const options = quote.data?.options ?? [];
   const selected = options.find((o) => o.vehicleId === draft.selectedVehicleId) ?? null;
+  const loadingAllowance = getVehicleLoadingAllowance(selected?.vehicleCode, selected?.name);
   // The quote's notes carry this fare card's numbers (free minutes, ₹/min), so they win over /config.
-  const bookingRules = pickNotice(
+  const bookingRules = buildVehicleBookingRules(
     selected?.bookingNotes,
     pickNotice(appRules.bookingRules, DEFAULT_BOOKING_RULES),
+    loadingAllowance,
   );
   const restrictedItems = pickNotice(
     selected?.restrictedItems,
@@ -88,6 +101,14 @@ export function ReviewBookingScreen() {
   });
 
   const total = selected ? formatFare(selected.breakdown.total) : null;
+  const hasCouponDiscount = Boolean(
+    selected?.coupon?.valid &&
+    selected.coupon.discount > 0 &&
+    selected.fare > selected.breakdown.total,
+  );
+  const originalFare = hasCouponDiscount && selected ? formatFare(selected.fare) : null;
+  const discountFare =
+    hasCouponDiscount && selected?.coupon?.valid ? formatFare(selected.coupon.discount) : null;
   const ctaLabel =
     !goods && goodsRequired ? 'Choose goods type' : selected ? `Book ${selected.name}` : 'Book now';
 
@@ -107,6 +128,7 @@ export function ReviewBookingScreen() {
           <ReviewVehicleCard
             selected={selected}
             draft={draft}
+            loadingAllowance={loadingAllowance}
             onPressAddressDetails={() => setSheet('addresses')}
           />
         </AnimatedView>
@@ -119,6 +141,10 @@ export function ReviewBookingScreen() {
             onPressOffers={() => router.push('/offers')}
             onRemoveCoupon={() => useTripStore.getState().setCouponCode(null)}
           />
+        </AnimatedView>
+
+        <AnimatedView entering={enterFromBelow(3)} className="mt-3">
+          <ReviewGstinCard gstin={gstin} onPress={() => setSheet('gstin')} />
         </AnimatedView>
 
         {selected ? null : (
@@ -158,6 +184,14 @@ export function ReviewBookingScreen() {
           <ReviewPaymentButton mode={paymentMode} onPress={() => router.push('/pay-with')} />
           {total ? (
             <AppView className="items-end">
+              {originalFare && discountFare ? (
+                <AppText className="text-label-xs font-medium tabular-nums text-muted">
+                  {originalFare} -{' '}
+                  <AppText className="text-label-xs font-bold tabular-nums text-success">
+                    {discountFare}
+                  </AppText>
+                </AppText>
+              ) : null}
               <AppText className="text-heading-sm font-bold tabular-nums text-foreground">
                 {total}
               </AppText>
@@ -192,6 +226,15 @@ export function ReviewBookingScreen() {
         onConfirm={(picked) => {
           setGoods(picked);
           saveLastGoodsType(picked);
+        }}
+        onClose={closeSheet}
+      />
+      <GstinSheet
+        visible={sheet === 'gstin'}
+        value={gstin}
+        onSave={(next) => {
+          setGstin(next);
+          saveGstin(next);
         }}
         onClose={closeSheet}
       />

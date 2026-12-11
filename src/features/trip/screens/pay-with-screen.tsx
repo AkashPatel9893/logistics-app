@@ -28,10 +28,10 @@ import {
 
 const METHOD_STYLE: Record<
   PaymentMode['id'],
-  { title: string; tint: string; tone: 'background' | 'success' | 'foreground' }
+  { title: string; tint: string; tone: 'brand' | 'success' | 'foreground' }
 > = {
-  ONLINE: { title: 'Pay online now', tint: 'bg-surface-muted', tone: 'foreground' },
-  UPI: { title: 'UPI Scan and Pay', tint: 'bg-foreground', tone: 'background' },
+  ONLINE: { title: 'Pay online now', tint: 'bg-brand-soft', tone: 'brand' },
+  UPI: { title: 'UPI Scan and Pay', tint: 'bg-brand-soft', tone: 'brand' },
   CASH: { title: 'Cash', tint: 'bg-success/15', tone: 'success' },
 };
 

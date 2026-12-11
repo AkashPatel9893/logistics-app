@@ -43,11 +43,8 @@ export function LocationOffBanner({ reason, onPress }: LocationOffBannerProps) {
           <AppText className="text-label-sm font-bold text-foreground">{copy.title}</AppText>
           <AppText className="mt-0.5 text-label-xs text-muted">{copy.subtitle}</AppText>
         </AppView>
-        <AppView className="min-h-8 shrink-0 items-center justify-center rounded-full bg-inverse px-3.5 py-1.5">
-          <AppText
-            numberOfLines={1}
-            className="text-label-sm font-semibold text-inverse-foreground"
-          >
+        <AppView className="min-h-8 shrink-0 items-center justify-center rounded-full bg-brand px-3.5 py-1.5">
+          <AppText numberOfLines={1} className="text-label-sm font-semibold text-brand-foreground">
             {copy.action}
           </AppText>
         </AppView>
