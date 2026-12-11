@@ -37,3 +37,12 @@ pnpm run typecheck
 pnpm run lint:strict
 pnpm run format:check
 ```
+
+## Mandatory Checkpoint Logging (`../checkpoint.md`)
+
+Every agent, subagent, or API working in this repository **MUST** maintain shared context in `/Users/akash/Desktop/main/ryno/checkpoint.md` (`../checkpoint.md`):
+
+- **Read first:** Check `../checkpoint.md` before starting work to pick up cross-repo context and active decisions.
+- **Always log your work:** Before finishing, pausing, or handing off, append a new entry (`CP-YYYYMMDD-NNN`) at the bottom of `../checkpoint.md` (summary, files touched, API/contract impact, verification run, handoff notes).
+- **Strict append-only — never edit others' work:** Always **add** a new entry at the bottom. **NEVER edit, rewrite, reorder, or delete** any entry not authored by you in the same session (to follow up on or supersede another agent's entry, append a new entry referencing `Follows up on: CP-...`).
+- **No secrets or PII** in `../checkpoint.md`.
