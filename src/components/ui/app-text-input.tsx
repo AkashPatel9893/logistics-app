@@ -39,6 +39,7 @@ export function AppTextInput({
       selectionColorClassName={selectionColorClassName}
       className={mergedClasses}
       style={[
+        Platform.OS === 'android' ? { includeFontPadding: false } : null,
         fontFamily ? { fontFamily, fontWeight: 'normal' } : null,
         scale.style,
         // A line height on a one-line field pushes the text off centre on iOS: keep it natural.

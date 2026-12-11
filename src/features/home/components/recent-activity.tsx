@@ -1,5 +1,5 @@
 import { AnimatedView } from '@/components/layout';
-import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { AppPressable, AppText, AppView, Divider, IconBadge } from '@/components/ui';
 import type { DisplayAddress } from '@/features/trip';
 import { enterFromBelow } from '@/theme/motion';
 
@@ -24,18 +24,17 @@ export function RecentActivity({ recentDrops, onSelectDrop }: RecentActivityProp
             pressScale={0.98}
             accessibilityRole="button"
             accessibilityLabel={`Send to ${drop.name}${drop.address ? `, ${drop.address}` : ''}`}
-            className="flex-row items-center py-2.5 pl-1 pr-2"
+            className="flex-row items-center py-3 pl-1.5 pr-2"
           >
-            <AppView center className="mr-3.5 size-10 rounded-full bg-surface-muted">
-              <Icon name="clock" size={17} tone="foreground" />
-            </AppView>
-            <AppView
-              className={
-                index < rows.length - 1
-                  ? 'flex-1 border-b border-border/70 pb-2.5 pt-0.5'
-                  : 'flex-1 pt-0.5'
-              }
-            >
+            <IconBadge
+              name="clock"
+              size="md"
+              shape="circle"
+              iconSize={17}
+              tone="foreground"
+              className="mr-3.5"
+            />
+            <AppView className="flex-1">
               <AppText numberOfLines={1} className="text-label-md font-semibold text-foreground">
                 {drop.name}
               </AppText>
@@ -46,6 +45,7 @@ export function RecentActivity({ recentDrops, onSelectDrop }: RecentActivityProp
               ) : null}
             </AppView>
           </AppPressable>
+          {index < rows.length - 1 ? <Divider insetClassName="ml-[60px] mr-2" /> : null}
         </AnimatedView>
       ))}
     </AppView>

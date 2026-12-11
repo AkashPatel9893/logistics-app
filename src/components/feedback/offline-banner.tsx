@@ -17,11 +17,11 @@ export function OfflineBanner() {
       exiting={FadeOut.duration(DURATION.small)}
       pointerEvents="none"
       accessibilityRole="alert"
-      style={{ paddingTop: insets.top + 6 }}
+      style={{ paddingTop: insets.top + 8 }}
       className="absolute inset-x-0 top-0 z-50 flex-row items-center justify-center gap-2 bg-danger px-4 pb-2"
     >
       <Icon name="exclamationmark.bubble.fill" size={14} tone="brand-foreground" />
-      <AppText className="text-label-xs font-semibold text-brand-foreground">
+      <AppText className="shrink text-label-xs font-semibold text-brand-foreground">
         No internet connection
       </AppText>
     </AnimatedView>

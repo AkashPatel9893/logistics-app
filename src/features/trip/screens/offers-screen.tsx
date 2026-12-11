@@ -1,4 +1,4 @@
-import { AppRefreshControl, AppSpinner, EmptyState, SkeletonCardList } from '@/components/feedback';
+import { AppRefreshControl, EmptyState, SkeletonCardList } from '@/components/feedback';
 import {
   AnimatedView,
   AppKeyboardAvoidingView,
@@ -9,7 +9,7 @@ import {
   useLargeTitle,
 } from '@/components/layout';
 import {
-  AppPressable,
+  ActionPill,
   AppText,
   AppTextInput,
   AppView,
@@ -89,29 +89,21 @@ export function OffersScreen() {
                 returnKeyType="done"
                 onSubmitEditing={handleTypedApply}
                 accessibilityLabel="Coupon code"
-                className="ml-3 flex-1 self-stretch py-2 text-label-md font-semibold tracking-wide text-foreground"
-              />
-              <AppPressable
-                onPress={handleTypedApply}
-                disabled={!canApply}
-                accessibilityRole="button"
-                accessibilityLabel="Apply code"
-                accessibilityState={{ disabled: !canApply, busy: isValidating }}
-                className="h-11 min-w-[76px] items-center justify-center rounded-xl px-3 active:bg-surface-muted"
-              >
-                {isValidating ? (
-                  <AppSpinner />
-                ) : (
-                  <AppText
-                    className={cn(
-                      'text-label-md font-semibold',
-                      code.trim() ? 'text-foreground' : 'text-subtle',
-                    )}
-                  >
-                    Apply
-                  </AppText>
+                className={cn(
+                  'ml-3 flex-1 self-stretch py-2 text-label-md font-semibold text-foreground',
+                  code.length > 0 && 'tracking-wide',
                 )}
-              </AppPressable>
+              />
+              <ActionPill
+                label="Apply"
+                variant="inverse"
+                size="sm"
+                disabled={!canApply}
+                loading={isValidating}
+                onPress={handleTypedApply}
+                accessibilityLabel="Apply code"
+                className="min-h-10 px-4"
+              />
             </AppView>
             {error ? (
               <AppText className="mt-1.5 px-1 text-label-xs text-error">{error}</AppText>
@@ -129,8 +121,9 @@ export function OffersScreen() {
               </AppText>
               <Button
                 label="Try again"
-                variant="ghost"
-                size="sm"
+                variant="primary"
+                size="md"
+                className="mt-4"
                 onPress={() => coupons.refetch()}
               />
             </AppView>
@@ -144,14 +137,14 @@ export function OffersScreen() {
             </AppView>
           ) : (
             <AppView className="px-4 pt-4">
-              <AppView row className="mb-3 items-baseline justify-between px-1">
+              <AppView row className="mb-3 items-center justify-between gap-2 px-1">
                 <AppText
                   accessibilityRole="header"
-                  className="text-label-lg font-bold text-foreground"
+                  className="flex-1 text-label-lg font-bold text-foreground"
                 >
                   Available offers
                 </AppText>
-                <AppText className="text-label-sm text-muted">{list.length}</AppText>
+                <AppText className="text-label-sm tabular-nums text-muted">{list.length}</AppText>
               </AppView>
               {list.map((coupon, index) => (
                 <AnimatedView key={coupon.code} entering={listItemEnter(index)} className="mb-2.5">

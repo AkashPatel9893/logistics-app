@@ -8,11 +8,11 @@ import {
   useLargeTitle,
 } from '@/components/layout';
 import {
-  AppPressable,
+  ActionPill,
   AppText,
   AppView,
   Button,
-  Icon,
+  Divider,
   IconBadge,
   type IconName,
 } from '@/components/ui';
@@ -45,17 +45,20 @@ function PaymentMethodRow({
   isLast?: boolean;
 }) {
   return (
-    <AppView row className="items-center py-3">
-      <IconBadge
-        name={icon}
-        tone={tone}
-        iconSize={20}
-        className={cn('mr-4 size-11 rounded-xl', tint)}
-      />
-      <AppView className={cn('flex-1 py-1', !isLast && 'border-b border-divider pb-4')}>
-        <AppText className="text-label-md font-medium text-foreground">{label}</AppText>
-        <AppText className="mt-0.5 text-label-sm text-muted">{subtitle}</AppText>
+    <AppView>
+      <AppView row className="items-center py-3.5">
+        <IconBadge
+          name={icon}
+          tone={tone}
+          iconSize={20}
+          className={cn('mr-4 size-11 rounded-xl', tint)}
+        />
+        <AppView className="flex-1">
+          <AppText className="text-label-md font-medium text-foreground">{label}</AppText>
+          <AppText className="mt-0.5 text-label-sm text-muted">{subtitle}</AppText>
+        </AppView>
       </AppView>
+      {!isLast ? <Divider className="ml-[60px]" /> : null}
     </AppView>
   );
 }
@@ -77,7 +80,12 @@ function WalletBalanceHeader({
         <AppView className="min-h-[190px] justify-between rounded-3xl bg-foreground p-6">
           <AppView>
             <AppText className="text-label-md font-medium text-background/80">Ryno credits</AppText>
-            <AppText className="mt-2 text-heading-xxl font-bold tabular-nums tracking-tight text-background">
+            <AppText
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
+              className="mt-2 text-heading-xxl font-bold tabular-nums tracking-tight text-background"
+            >
               {formatFare(balance)}
             </AppText>
           </AppView>
@@ -86,15 +94,15 @@ function WalletBalanceHeader({
               {onAddMoney ? 'Refunds and rewards land here too' : 'Refunds and rewards land here'}
             </AppText>
             {onAddMoney ? (
-              <AppPressable
-                onPress={onAddMoney}
-                accessibilityRole="button"
+              <ActionPill
+                label="Add money"
+                icon="plus"
+                variant="surface"
+                size="md"
                 accessibilityLabel="Add money to Ryno credits"
-                className="mt-4 h-11 flex-row items-center justify-center gap-1.5 self-start rounded-full bg-background px-5 active:opacity-80"
-              >
-                <Icon name="plus" size={16} tone="foreground" />
-                <AppText className="text-label-md font-semibold text-foreground">Add money</AppText>
-              </AppPressable>
+                onPress={onAddMoney}
+                className="mt-4 self-start px-5"
+              />
             ) : null}
           </AppView>
         </AppView>
@@ -159,9 +167,9 @@ export function WalletScreen() {
       <FocusAwareStatusBar />
       <LargeTitleBar title="Wallet" scrollY={scrollY} onBack={() => goBack(router)} />
       {walletQuery.isPending || walletQuery.isError || !wallet ? (
-        <AppView className="px-5">
-          <LargeTitle title="Wallet" className="mb-2" />
-          <TripStatusStrip className="-mx-5" />
+        <AppView className="px-4">
+          <LargeTitle title="Wallet" className="mb-2 px-1" />
+          <TripStatusStrip className="-mx-4" />
         </AppView>
       ) : null}
 

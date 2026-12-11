@@ -52,7 +52,9 @@ function OrdersListFooter({
   return (
     <>
       {isLoadError ? (
-        <AppText className="py-3 text-muted">Could not load orders. Pull to retry.</AppText>
+        <AppText className="py-3 text-center text-label-sm text-muted">
+          Could not load orders. Pull to retry.
+        </AppText>
       ) : null}
       {hasNextPage ? (
         <AppPressable
@@ -60,13 +62,13 @@ function OrdersListFooter({
           disabled={isFetchingNextPage}
           className="min-h-11 items-center justify-center py-3"
         >
-          <AppText className="font-semibold text-foreground">
+          <AppText className="text-label-md font-semibold text-foreground">
             {isFetchingNextPage ? 'Loading…' : 'Load older orders'}
           </AppText>
         </AppPressable>
       ) : null}
       {isFetchNextPageError ? (
-        <AppText className="text-center text-muted">
+        <AppText className="text-center text-label-sm text-muted">
           Could not load older orders. Try again.
         </AppText>
       ) : null}
@@ -205,7 +207,7 @@ export function OrdersScreen() {
                     </AppText>
                   );
                 case 'skeleton':
-                  return <OrderHistoryRowSkeleton />;
+                  return <OrderHistoryRowSkeleton timeline />;
                 case 'empty-all':
                   return null;
                 case 'empty-upcoming':

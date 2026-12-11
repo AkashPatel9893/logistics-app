@@ -1,5 +1,4 @@
-import { AppPressable, AppText, AppTextInput, AppView, Icon, type IconName } from '@/components/ui';
-import { cn } from '@/utils/cn';
+import { AppText, AppView, ChoiceChip, TextField, type IconName } from '@/components/ui';
 
 export type SaveAsLabel = 'home' | 'shop' | 'other';
 
@@ -32,38 +31,20 @@ export function SaveAsChips({
           (optional)
         </AppText>
       </AppText>
-      <AppView className="flex-row gap-2.5">
+      <AppView className="flex-row flex-wrap gap-2.5">
         {OPTIONS.map((option) => {
           const isSelected = value === option.value;
           const isTaken = taken.includes(option.value);
           return (
-            <AppPressable
+            <ChoiceChip
               key={option.value}
+              label={option.label}
+              icon={option.icon}
+              selected={isSelected}
               disabled={isTaken}
-              onPress={() => onChange(isSelected ? null : option.value)}
-              accessibilityRole="button"
               accessibilityLabel={`Save as ${option.label}`}
-              accessibilityState={{ selected: isSelected, disabled: isTaken }}
-              className={cn(
-                'flex-row items-center gap-2 rounded-full border px-4 py-2',
-                isSelected ? 'border-brand bg-brand-soft' : 'border-border bg-surface',
-                isTaken && 'opacity-40',
-              )}
-            >
-              <Icon
-                name={option.icon}
-                size={15}
-                tone={isSelected ? 'brand-strong' : 'foreground'}
-              />
-              <AppText
-                className={cn(
-                  'text-label-sm font-medium',
-                  isSelected ? 'text-brand-strong' : 'text-foreground',
-                )}
-              >
-                {option.label}
-              </AppText>
-            </AppPressable>
+              onPress={() => onChange(isSelected ? null : option.value)}
+            />
           );
         })}
       </AppView>
@@ -74,14 +55,15 @@ export function SaveAsChips({
         </AppText>
       ) : null}
       {value === 'other' && onChangeCustomName ? (
-        <AppTextInput
+        <TextField
+          variant="outlined"
+          className="mt-3"
           value={customName}
           onChangeText={onChangeCustomName}
           placeholder="Name this place, e.g. Mom's house"
           maxLength={40}
           autoCapitalize="words"
           accessibilityLabel="Name for this place"
-          className="mt-3 rounded-xl border border-border-strong bg-surface px-4 py-3 text-label-sm font-medium text-foreground"
         />
       ) : null}
     </AppView>

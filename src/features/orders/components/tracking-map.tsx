@@ -10,9 +10,8 @@ import {
   AppMapView,
   asMapLayer,
 } from '@/components/media';
-import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { AppText, AppView, Icon, MapFab } from '@/components/ui';
 import { useGlidingPosition } from '@/hooks/use-gliding-position';
-import { THEME_PALETTE } from '@/theme';
 import { useThemeColor } from '@/theme/use-theme-color';
 import { pathDistanceKm, type GeoBounds, type GeoPoint } from '@/utils/geo';
 
@@ -169,12 +168,17 @@ export function TrackingMap({
             <AppMapMarker key={`via-${i}`} coordinate={stop.point} title={`Stop ${i + 1}`}>
               <AppView
                 center
-                className={`size-7 rounded-full border-2 border-white ${stop.done ? 'bg-emerald-500' : 'bg-neutral-700'}`}
+                className={`size-7 rounded-full border-2 border-surface ${stop.done ? 'bg-success' : 'bg-foreground-secondary'}`}
               >
                 {stop.done ? (
-                  <Icon name="checkmark" size={12} color={THEME_PALETTE.white} />
+                  <Icon name="checkmark" size={12} tone="brand-foreground" />
                 ) : (
-                  <AppText className="text-label-xs font-bold text-white">{i + 1}</AppText>
+                  <AppText
+                    maxFontSizeMultiplier={1.1}
+                    className="text-label-xs font-bold text-background"
+                  >
+                    {i + 1}
+                  </AppText>
                 )}
               </AppView>
             </AppMapMarker>
@@ -188,37 +192,25 @@ export function TrackingMap({
       <AppView
         pointerEvents="box-none"
         style={{ bottom: bottomInset + 12 }}
-        className="absolute right-3 gap-2.5"
+        className="absolute right-4 gap-2.5"
       >
         {canFollow ? (
-          <AppPressable
-            onPress={() => setIsFollowing((on) => !on)}
-            accessibilityRole="button"
+          <MapFab
+            icon="location.north.fill"
+            active={following}
             accessibilityLabel={following ? 'Stop following driver' : 'Follow driver'}
-            accessibilityState={{ selected: following }}
-            hitSlop={8}
-            className={`size-11 items-center justify-center rounded-full shadow-md ${following ? 'bg-inverse' : 'bg-surface'}`}
-          >
-            <Icon
-              name="location.north.fill"
-              size={18}
-              tone={following ? 'inverse-foreground' : 'brand'}
-            />
-          </AppPressable>
+            onPress={() => setIsFollowing((on) => !on)}
+          />
         ) : null}
-        <AppPressable
+        <MapFab
+          icon="locate-fixed"
+          accessibilityLabel="Show the whole route"
           onPress={() => {
             setIsFollowing(false);
             const target = map.bounds ?? bounds;
             if (target) void mapRef.current?.setStop({ bounds: target, padding });
           }}
-          accessibilityRole="button"
-          accessibilityLabel="Show the whole route"
-          hitSlop={8}
-          className="size-11 items-center justify-center rounded-full bg-surface shadow-md"
-        >
-          <Icon name="locate-fixed" size={18} tone="foreground" />
-        </AppPressable>
+        />
       </AppView>
     </AppView>
   );

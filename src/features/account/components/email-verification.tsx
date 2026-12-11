@@ -47,7 +47,7 @@ export function EmailVerification({ autoFocus = false }: { autoFocus?: boolean }
             maxLength={8}
             error={email.error}
           />
-          <AppView row className="gap-3">
+          <AppView row className="items-stretch gap-3">
             <Button
               label="Resend"
               variant="outline"

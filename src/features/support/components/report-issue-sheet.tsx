@@ -23,13 +23,7 @@ export function ReportIssueSheet({ order, onClose }: ReportIssueSheetProps) {
       title="What went wrong?"
       subtitle={order ? `Trip #${order.number}` : undefined}
       footer={
-        <Button
-          label="Report issue"
-          className="h-14"
-          disabled={!issue}
-          loading={isSubmitting}
-          onPress={submit}
-        />
+        <Button label="Report issue" disabled={!issue} loading={isSubmitting} onPress={submit} />
       }
     >
       <AppView className="gap-2">

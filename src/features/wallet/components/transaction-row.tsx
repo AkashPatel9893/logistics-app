@@ -7,7 +7,7 @@ export function TransactionRow({ transaction }: { transaction: WalletTransaction
   const isCredit = transaction.kind === 'credit';
 
   return (
-    <AppView row className="mb-3 justify-between rounded-2xl bg-surface p-4">
+    <AppView row className="mb-3 items-start justify-between rounded-2xl bg-surface p-4">
       <AppView className="mr-3 flex-1">
         <AppText numberOfLines={1} className="text-label-sm font-bold text-foreground">
           {transaction.title}
@@ -17,7 +17,10 @@ export function TransactionRow({ transaction }: { transaction: WalletTransaction
         </AppText>
       </AppView>
       <AppText
-        className={cn('text-label-sm font-bold', isCredit ? 'text-success' : 'text-foreground')}
+        className={cn(
+          'shrink-0 text-label-sm font-bold tabular-nums',
+          isCredit ? 'text-success' : 'text-foreground',
+        )}
       >
         {isCredit ? '+' : '-'}₹{transaction.amount.toFixed(2)}
       </AppText>

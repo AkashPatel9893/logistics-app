@@ -128,8 +128,10 @@ export function LargeTitleBar({
     // How far the page scrolls before the title reaches the spot right under the bar: until
     // then it scrolls with the content, then it moves into the bar and shrinks.
     const start = Math.max(restY - TITLE_GAP, 0);
-    const p = interpolate(y, [start, start + COLLAPSE_DISTANCE], [0, 1], Extrapolation.CLAMP);
-    const endX = Math.max((barWidth.get() - titleWidth.get() * END_SCALE) / 2, titleInsetLeft);
+    const collapseDistance = Math.max(titleHeight.get(), COLLAPSE_DISTANCE);
+    const p = interpolate(y, [start, start + collapseDistance], [0, 1], Extrapolation.CLAMP);
+    const minEndX = bare ? titleInsetLeft : Math.max(titleInsetLeft, 56);
+    const endX = Math.max((barWidth.get() - titleWidth.get() * END_SCALE) / 2, minEndX);
     const endY = (barHeight - titleHeight.get() * END_SCALE) / 2;
     // Pulled down past the top: follow the content and grow a little, as on iOS.
     const pull = Math.max(-y, 0);
@@ -193,11 +195,14 @@ export function LargeTitleBar({
             <AppPressable
               onPress={onBack}
               hitSlop={8}
+              pressScale={0.92}
               accessibilityRole="button"
               accessibilityLabel="Back"
               className="size-11 items-center justify-center rounded-full active:bg-surface-muted"
             >
-              <Icon name="chevron.left" size={24} tone="foreground" />
+              <AppView className="-ml-0.5">
+                <Icon name="chevron.left" size={24} tone="foreground" />
+              </AppView>
             </AppPressable>
           ) : (
             <AppView className="size-11" />

@@ -126,7 +126,7 @@ export function DeliveryPin({
           {label ? (
             <AnimatedView
               style={[CALLOUT_SIDE[calloutSide], pinStyle]}
-              className={`absolute bottom-[46px] w-[320px] ${CALLOUT_ALIGN[calloutSide]}`}
+              className={`absolute bottom-[48px] w-[320px] ${CALLOUT_ALIGN[calloutSide]}`}
             >
               <AppView className="rounded-full bg-neutral-900 px-3 py-1 shadow-callout dark:bg-neutral-800">
                 <AppText className="text-label-xs font-semibold text-white">{label}</AppText>
@@ -146,7 +146,7 @@ export function DeliveryPin({
               {kind === 'pickup' ? (
                 <AppView className="size-[10px] rounded-full bg-[#16A34A]" />
               ) : (
-                <AppView className="size-[9px] rounded-[1.5px] bg-[#18181B]" />
+                <AppView className="size-[10px] rounded-[2px] bg-[#18181B]" />
               )}
             </AppView>
             <AppView className="h-[12px] w-[2px] rounded-b-full bg-[#18181B]" />

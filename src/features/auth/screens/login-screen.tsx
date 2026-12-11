@@ -80,9 +80,11 @@ export function LoginScreen() {
                 <AppView
                   row
                   center
-                  className="min-h-14 gap-1.5 rounded-2xl border border-border bg-surface-muted px-3.5"
+                  className="min-h-14 gap-1.5 rounded-2xl border border-border bg-surface-muted px-3.5 py-2"
                 >
-                  <AppText className="text-label-md">🇮🇳</AppText>
+                  <AppText allowFontScaling={false} className="text-label-md">
+                    🇮🇳
+                  </AppText>
                   <AppText className="text-label-md font-semibold text-foreground">+91</AppText>
                 </AppView>
 

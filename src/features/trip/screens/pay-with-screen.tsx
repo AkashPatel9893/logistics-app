@@ -6,7 +6,15 @@ import {
   LargeTitleScrollView,
   useLargeTitle,
 } from '@/components/layout';
-import { AppPressable, AppText, AppView, Icon, IconBadge, CloseButton } from '@/components/ui';
+import {
+  AppPressable,
+  AppText,
+  AppView,
+  CloseButton,
+  Icon,
+  IconBadge,
+  RadioIndicator,
+} from '@/components/ui';
 import { cn } from '@/utils/cn';
 import { enterFromBelow } from '@/theme/motion';
 import { goBack, useRouter } from '@/services/navigation';
@@ -50,16 +58,19 @@ function MethodOption({
     <AnimatedView entering={enterFromBelow(index)}>
       <AppPressable
         onPress={onPress}
+        pressScale={0.99}
         accessibilityRole="radio"
         accessibilityState={{ checked: selected }}
         accessibilityLabel={`${style.title}. ${mode.hint}`}
-        className="flex-row items-center"
+        className="flex-row items-center active:opacity-80"
       >
         <IconBadge
           name={mode.icon}
+          size="lg"
+          shape="rounded"
           tone={style.tone}
           iconSize={20}
-          className={cn('mr-4 size-11 rounded-xl', style.tint)}
+          className={cn('mr-4', style.tint)}
         />
         <AppView
           row
@@ -69,13 +80,7 @@ function MethodOption({
             <AppText className="text-label-md font-medium text-foreground">{style.title}</AppText>
             <AppText className="mt-0.5 text-label-sm text-muted">{mode.hint}</AppText>
           </AppView>
-          {selected ? (
-            <AppView center className="size-6 rounded-full bg-foreground">
-              <Icon name="checkmark" size={14} tone="background" />
-            </AppView>
-          ) : (
-            <AppView className="size-6 rounded-full border-2 border-border" />
-          )}
+          <RadioIndicator selected={selected} />
         </AppView>
       </AppPressable>
     </AnimatedView>
@@ -143,7 +148,9 @@ export function PayWithScreen() {
         })}
 
         <AppView row className="mt-8 items-start rounded-2xl bg-surface-muted p-4">
-          <Icon name="checkmark.shield.fill" size={18} tone="muted" />
+          <AppView className="mt-0.5">
+            <Icon name="checkmark.shield.fill" size={18} tone="muted" />
+          </AppView>
           <AppText className="ml-3 flex-1 text-paragraph-sm text-muted">
             {hasOnline
               ? 'Pay now and we look for a driver once the payment is done. Or pay after the delivery, in cash to the driver or by scanning their UPI QR code.'

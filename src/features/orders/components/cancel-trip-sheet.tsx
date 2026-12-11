@@ -7,6 +7,7 @@ import {
   AppText,
   AppView,
   Icon,
+  RadioIndicator,
   TextField,
   type AppTextInputInstance,
   type IconName,
@@ -150,16 +151,20 @@ export function CancelTripSheet({
             accessibilityLabel={reason.label}
             className="flex-row items-center"
           >
-            <Icon name={reason.icon} size={20} tone="foreground" />
+            <AppView className="w-7 items-center">
+              <Icon name={reason.icon} size={20} tone="foreground" />
+            </AppView>
             <AppView
               row
               className={cn(
-                'ml-4 flex-1 items-center py-4',
+                'ml-3.5 flex-1 items-center py-4',
                 index > 0 && 'border-t border-divider',
               )}
             >
-              <AppText className="flex-1 text-label-md text-foreground">{reason.label}</AppText>
-              {selected ? <Icon name="checkmark.circle.fill" size={20} tone="brand" /> : null}
+              <AppText className="flex-1 pr-3 text-label-md text-foreground">
+                {reason.label}
+              </AppText>
+              <RadioIndicator selected={selected} />
             </AppView>
           </AppPressable>
         );

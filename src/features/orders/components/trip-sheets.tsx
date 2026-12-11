@@ -43,7 +43,7 @@ export function BookingCancelledSheet({
       onClose={onClose}
       title="Booking cancelled"
       subtitle={charge ? `A ${charge} cancellation charge applies` : 'No charge applies'}
-      footer={<Button label="Done" className="h-14" onPress={onClose} />}
+      footer={<Button label="Done" onPress={onClose} />}
     >
       <AppView className="mb-1 rounded-2xl bg-grouped px-4">
         <DetailRow label="Booking" value={`#${orderNumber}`} />
@@ -68,7 +68,7 @@ export function ShareStopSheet({ visible, onClose, stops, onSelectStop }: ShareS
       onClose={onClose}
       title="Share live tracking"
       subtitle="Choose which drop stop to share"
-      footer={<Button label="Cancel" variant="ghost" className="h-12" onPress={onClose} />}
+      footer={<Button label="Cancel" variant="ghost" size="md" onPress={onClose} />}
     >
       <AppView className="gap-2">
         {stops.map((stop) => (

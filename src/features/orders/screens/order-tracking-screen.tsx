@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { FocusAwareStatusBar, useAppSafeAreaInsets } from '@/components/layout';
-import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { ActionPill, AppView, MapFab } from '@/components/ui';
 import { ONLINE_PAYMENTS_ENABLED } from '@/constants/env';
 import { goBack, useIsFocused, useLocalSearchParams, useRouter } from '@/services/navigation';
 
@@ -130,24 +130,16 @@ export function OrderTrackingScreen() {
         pointerEvents="box-none"
         className="absolute inset-x-0 top-0 z-10 items-center justify-between px-4 pt-safe-offset-2"
       >
-        <AppPressable
-          onPress={() => goBack(router)}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          className="size-12 items-center justify-center rounded-full bg-surface shadow-card"
-        >
-          <Icon name="chevron.down" size={20} tone="foreground" />
-        </AppPressable>
-        <AppPressable
+        <MapFab icon="chevron.down" accessibilityLabel="Back" onPress={() => goBack(router)} />
+        <ActionPill
+          label="Share trip"
+          icon="square.and.arrow.up"
+          variant="surface"
+          size="md"
+          loading={actions.isSharing}
           onPress={handleHeaderShare}
-          disabled={actions.isSharing}
-          accessibilityRole="button"
-          accessibilityLabel="Share trip"
-          className="h-12 flex-row items-center gap-2 rounded-full bg-surface px-4 shadow-card"
-        >
-          <Icon name="square.and.arrow.up" size={16} tone="foreground" />
-          <AppText className="text-label-md font-medium text-foreground">Share trip</AppText>
-        </AppPressable>
+          className="border border-border/60 shadow-search"
+        />
       </AppView>
 
       <TrackingSheet>

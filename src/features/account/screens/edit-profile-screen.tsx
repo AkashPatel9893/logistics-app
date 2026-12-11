@@ -48,16 +48,14 @@ export function EditProfileScreen() {
             maxLength={160}
             error={form.nameError}
           />
-          <AppView className="opacity-60">
-            <TextField
-              variant="outlined"
-              label="Phone number"
-              value={form.phone}
-              editable={false}
-              accessibilityState={{ disabled: true }}
-              hint="Phone number cannot be changed here."
-            />
-          </AppView>
+          <TextField
+            variant="outlined"
+            label="Phone number"
+            value={form.phone}
+            editable={false}
+            accessibilityState={{ disabled: true }}
+            hint="Phone number cannot be changed here."
+          />
           <Button
             label="Save name"
             disabled={!form.isNameChanged}

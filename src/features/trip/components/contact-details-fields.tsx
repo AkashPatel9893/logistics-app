@@ -1,5 +1,4 @@
-import { AppPressable, AppText, AppView, Icon, TextField } from '@/components/ui';
-import { cn } from '@/utils/cn';
+import { AppText, AppView, ChoiceChip, TextField } from '@/components/ui';
 
 import type { useContactDetailsForm } from '../hooks/use-contact-details-form';
 
@@ -16,36 +15,20 @@ export function ContactDetailsFields({ form, ownPhone, ownName }: ContactDetails
 
   return (
     <>
-      <AppView className="mb-2.5 flex-row items-center justify-between">
+      <AppView className="mb-2.5 flex-row flex-wrap items-center justify-between gap-2">
         <AppText className="text-label-sm font-semibold uppercase tracking-wide text-muted">
           {heading}
         </AppText>
         {ownPhone ? (
-          <AppPressable
-            onPress={() => form.toggleOwnContact(ownName, ownPhone)}
-            hitSlop={8}
+          <ChoiceChip
+            label="Use my number"
+            size="sm"
+            selected={usesOwnPhone}
+            icon={usesOwnPhone ? 'checkmark' : 'person.fill'}
             accessibilityRole="checkbox"
-            accessibilityState={{ checked: usesOwnPhone }}
             accessibilityLabel={`Use my mobile number ${ownPhone}`}
-            className={cn(
-              'flex-row items-center gap-1.5 rounded-full border px-3 py-1.5',
-              usesOwnPhone ? 'border-brand bg-brand-soft' : 'border-border bg-surface',
-            )}
-          >
-            <Icon
-              name={usesOwnPhone ? 'checkmark' : 'person.fill'}
-              size={12}
-              tone={usesOwnPhone ? 'brand-strong' : 'foreground'}
-            />
-            <AppText
-              className={cn(
-                'text-label-sm font-semibold',
-                usesOwnPhone ? 'text-brand-strong' : 'text-foreground',
-              )}
-            >
-              Use my number
-            </AppText>
-          </AppPressable>
+            onPress={() => form.toggleOwnContact(ownName, ownPhone)}
+          />
         ) : null}
       </AppView>
       <TextField

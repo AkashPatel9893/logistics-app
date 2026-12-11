@@ -57,7 +57,7 @@ export function LocationSelectScreen() {
   return (
     <AppView className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
       <FocusAwareStatusBar />
-      <AppView className="h-14">
+      <AppView className="min-h-14">
         <LocationSearchHeader title={state.heading.title} onBack={() => goBack(router)} />
       </AppView>
       <AppKeyboardAvoidingView className="flex-1" keyboardVerticalOffset={-insets.bottom}>

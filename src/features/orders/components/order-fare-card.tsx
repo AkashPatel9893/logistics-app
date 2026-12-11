@@ -32,18 +32,23 @@ export function OrderFareCard({ order }: { order: Order }) {
 
   return (
     <Card variant="elevated" className="rounded-3xl">
-      <AppView row className="items-center justify-between">
-        <AppText accessibilityRole="header" className="text-label-md font-bold text-foreground">
+      <AppView row className="items-center justify-between gap-3">
+        <AppText
+          accessibilityRole="header"
+          className="flex-1 text-label-md font-bold text-foreground"
+        >
           {isCancelled ? 'Cancellation charge' : 'Total'}
         </AppText>
-        <AppText className="text-heading-xs font-bold tabular-nums text-foreground">
+        <AppText className="shrink-0 text-heading-xs font-bold tabular-nums text-foreground">
           {total != null ? formatFare(total) : 'N/A'}
         </AppText>
       </AppView>
       {paymentLabel && !isCancelled ? (
-        <AppView row className="mt-2 justify-between">
-          <AppText className="text-label-sm text-muted">Payment</AppText>
-          <AppText className="text-label-sm text-foreground">{paymentLabel}</AppText>
+        <AppView row className="mt-2 items-start justify-between gap-3">
+          <AppText className="shrink-0 text-label-sm text-muted">Payment</AppText>
+          <AppText className="flex-1 text-right text-label-sm text-foreground">
+            {paymentLabel}
+          </AppText>
         </AppView>
       ) : null}
     </Card>

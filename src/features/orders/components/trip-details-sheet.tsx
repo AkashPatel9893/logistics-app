@@ -1,16 +1,14 @@
 import { chosenMethodLabel } from '../order-stage-labels';
-import type { ReactNode } from 'react';
 
-import { AppSpinner } from '@/components/feedback';
 import { BookingSheet } from '@/components/feedback/booking-sheet';
-import { AppPressable, AppText, AppView, Icon, type IconName } from '@/components/ui';
+import { ActionPill, AppText, AppView, Button, Icon, type IconName } from '@/components/ui';
 import type { Order } from '@/types/api-models';
 import { cn } from '@/utils/cn';
 import { formatFare } from '@/utils/format';
 
 import { OrderRoute } from './order-route';
 
-/** A full-width sheet button: `danger` is red text on grey, `primary` the inverted solid one. */
+/** A full-width sheet button: `danger` is red text on soft red/muted, `primary` is solid inverse. */
 export function SheetActionButton({
   label,
   tone,
@@ -25,30 +23,14 @@ export function SheetActionButton({
   disabled?: boolean;
 }) {
   return (
-    <AppPressable
+    <Button
+      label={label}
+      variant={tone === 'danger' ? 'destructive-soft' : 'primary'}
+      size="lg"
+      loading={loading}
+      disabled={disabled}
       onPress={onPress}
-      disabled={disabled || loading}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      className={cn(
-        'h-14 items-center justify-center rounded-2xl',
-        tone === 'danger' ? 'bg-surface-muted' : 'bg-foreground',
-        disabled && 'opacity-50',
-      )}
-    >
-      {loading ? (
-        <AppSpinner size="small" />
-      ) : (
-        <AppText
-          className={cn(
-            'text-label-lg font-semibold',
-            tone === 'danger' ? 'text-danger' : 'text-background',
-          )}
-        >
-          {label}
-        </AppText>
-      )}
-    </AppPressable>
+    />
   );
 }
 
@@ -56,39 +38,38 @@ function DetailRow({
   icon,
   title,
   subtitle,
-  action,
+  actionLabel,
+  actionLoading = false,
   onAction,
   className,
 }: {
   icon: IconName;
   title: string;
   subtitle?: string;
-  action?: ReactNode;
+  actionLabel?: string;
+  actionLoading?: boolean;
   onAction?: () => void;
   className?: string;
 }) {
   return (
     <AppView row className={cn('-mx-5 items-center border-t border-divider px-5 py-4', className)}>
-      <Icon name={icon} size={20} tone="foreground" />
-      <AppView className="ml-4 flex-1 pr-3">
+      <AppView className="w-7 items-center">
+        <Icon name={icon} size={20} tone="foreground" />
+      </AppView>
+      <AppView className="ml-3.5 flex-1 pr-3">
         <AppText className="text-label-md font-medium text-foreground">{title}</AppText>
         {subtitle ? (
           <AppText className="mt-0.5 text-label-sm text-muted">{subtitle}</AppText>
         ) : null}
       </AppView>
-      {action ? (
-        <AppPressable
+      {actionLabel && onAction ? (
+        <ActionPill
+          label={actionLabel}
+          variant="muted"
+          size="md"
+          loading={actionLoading}
           onPress={onAction}
-          disabled={!onAction}
-          accessibilityRole="button"
-          className="rounded-full bg-surface-muted px-4 py-2.5"
-        >
-          {typeof action === 'string' ? (
-            <AppText className="text-label-md font-medium text-foreground">{action}</AppText>
-          ) : (
-            action
-          )}
-        </AppPressable>
+        />
       ) : null}
     </AppView>
   );
@@ -162,15 +143,17 @@ export function TripDetailsSheet({
 
       {pin ? (
         <AppView row className="-mx-5 items-center bg-brand/10 px-5 py-4">
-          <Icon name="lock.fill" size={20} tone="brand" />
-          <AppView className="ml-4 flex-1 pr-3">
+          <AppView className="w-7 items-center">
+            <Icon name="lock.fill" size={20} tone="brand" />
+          </AppView>
+          <AppView className="ml-3.5 flex-1 pr-3">
             <AppText className="text-label-md font-medium text-foreground">Your PIN</AppText>
             <AppText className="mt-0.5 text-label-sm text-muted">
               Share PIN with your driver
             </AppText>
           </AppView>
-          <AppView className="rounded-full bg-brand px-4 py-1.5">
-            <AppText className="text-heading-sm font-bold tracking-[3px] text-brand-foreground">
+          <AppView className="shrink-0 rounded-full bg-brand py-1.5 pl-[19px] pr-4">
+            <AppText className="text-heading-sm font-bold tabular-nums tracking-[3px] text-brand-foreground">
               {pin}
             </AppText>
           </AppView>
@@ -193,13 +176,14 @@ export function TripDetailsSheet({
       <DetailRow
         icon="square.and.arrow.up"
         title="Share trip status"
-        action={isSharing ? <AppSpinner size="small" /> : 'Share'}
-        onAction={isSharing ? undefined : onShare}
+        actionLabel="Share"
+        actionLoading={isSharing}
+        onAction={onShare}
       />
       <DetailRow
         icon="questionmark.circle"
         title="Need help?"
-        action="Get help"
+        actionLabel="Get help"
         onAction={onHelp}
       />
     </BookingSheet>

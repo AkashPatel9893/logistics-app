@@ -7,28 +7,46 @@ export function AccountTile({
   icon,
   label,
   badge,
+  subtitle,
   onPress,
 }: {
   icon: IconName;
   label: string;
   badge?: string;
+  subtitle?: string;
   onPress: () => void;
 }) {
+  const extraLabel = subtitle ?? badge;
   return (
     <AppPressable
       onPress={onPress}
       pressScale={0.97}
       accessibilityRole="button"
-      accessibilityLabel={badge ? `${label}, ${badge}` : label}
-      className="min-h-[88px] flex-1 items-center justify-center gap-2 rounded-2xl bg-surface-muted px-2 py-3 active:opacity-80"
+      accessibilityLabel={extraLabel ? `${label}, ${extraLabel}` : label}
+      className="min-h-[88px] flex-1 items-center justify-center gap-1.5 rounded-2xl bg-surface-muted px-2 py-3 active:opacity-80"
     >
       <Icon name={icon} size={24} tone="foreground" />
       <AppText numberOfLines={1} className="text-label-sm font-semibold text-foreground">
         {label}
       </AppText>
+      {subtitle ? (
+        <AppText
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+          className="text-label-xs font-semibold tabular-nums text-brand-strong"
+        >
+          {subtitle}
+        </AppText>
+      ) : null}
       {badge ? (
-        <AppView className="absolute right-2 top-2 min-h-5 min-w-5 items-center justify-center rounded-full bg-inverse px-1.5 py-0.5">
-          <AppText className="text-label-xs font-bold text-inverse-foreground">{badge}</AppText>
+        <AppView className="absolute right-2 top-2 min-h-6 min-w-6 items-center justify-center rounded-full bg-inverse px-1.5">
+          <AppText
+            maxFontSizeMultiplier={1.1}
+            className="text-label-xs font-bold tabular-nums text-inverse-foreground"
+          >
+            {badge}
+          </AppText>
         </AppView>
       ) : null}
     </AppPressable>
@@ -80,10 +98,10 @@ export function LogoutRow({ onPress }: { onPress: () => void }) {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel="Log out"
-      className="min-h-[60px] flex-row items-center rounded-2xl py-2.5 active:bg-surface-muted"
+      className="-mx-2 min-h-[56px] flex-row items-center rounded-2xl px-2 py-2.5 active:bg-surface-muted"
     >
-      <AppView className="w-12 items-start pl-1">
-        <Icon name="lock.fill" size={22} tone="danger" />
+      <AppView className="mr-3 w-8 items-center">
+        <Icon name="lock.fill" size={20} tone="danger" />
       </AppView>
       <AppText className="flex-1 text-label-md font-medium text-danger">Log out</AppText>
     </AppPressable>
@@ -106,12 +124,12 @@ export function AccountLinkRow({
       accessibilityRole="link"
       accessibilityLabel={title}
       accessibilityHint="Opens the Ryno website"
-      className="min-h-[52px] flex-row items-center rounded-2xl py-2 active:bg-surface-muted"
+      className="-mx-2 min-h-[52px] flex-row items-center rounded-2xl px-2 py-2 active:bg-surface-muted"
     >
-      <AppView className="w-12 items-start pl-1">
+      <AppView className="mr-3 w-8 items-center">
         <Icon name={icon} size={20} tone="foreground" />
       </AppView>
-      <AppText className="flex-1 text-label-md text-foreground">{title}</AppText>
+      <AppText className="flex-1 pr-2 text-label-md text-foreground">{title}</AppText>
       <Icon name="chevron.right" size={14} tone="icon-subtle" />
     </AppPressable>
   );

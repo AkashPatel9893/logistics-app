@@ -43,28 +43,36 @@ export function LocationListItem({
       accessibilityState={{ selected: isSelected }}
       className={cn(
         'flex-row items-center px-3 py-3.5',
-        isSelected ? 'bg-surface-muted' : 'active:bg-surface-elevated/50',
+        isSelected ? 'bg-surface-muted' : 'active:bg-surface-muted/70',
       )}
     >
-      <AppView className="mr-3 w-12 items-center">
+      <AppView className="mr-3 w-14 items-center">
         <Icon name={LEADING_ICON[item.iconType]} size={20} tone="foreground" />
         {distanceKm != null ? (
-          <AppText numberOfLines={1} className="mt-1 text-label-xs text-muted">
+          <AppText
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
+            className="mt-1 text-label-xs tabular-nums text-muted"
+          >
             {formatKm(distanceKm)}
           </AppText>
         ) : null}
       </AppView>
 
       <AppView className="flex-1 justify-center">
-        <AppView className="flex-row items-center flex-wrap">
-          <AppText numberOfLines={1} className="text-label-md font-bold text-foreground">
+        <AppView className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
+          <AppText numberOfLines={1} className="shrink text-label-md font-bold text-foreground">
             {item.name}
           </AppText>
 
           {item.contactName && item.contactName.toUpperCase() !== 'OTHER' ? (
-            <AppView className="ml-2 flex-row items-center gap-1 rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 border border-border/40">
+            <AppView className="flex-row items-center gap-1 rounded-full border border-border/60 bg-surface-muted px-2 py-0.5">
               <Icon name="person.fill" size={10} tone="foreground" />
-              <AppText className="text-label-xs font-bold uppercase tracking-wider text-foreground">
+              <AppText
+                numberOfLines={1}
+                className="text-label-xs font-bold uppercase tracking-wide text-foreground"
+              >
                 {item.contactName}
               </AppText>
             </AppView>
@@ -78,9 +86,10 @@ export function LocationListItem({
 
       <AppPressable
         onPress={() => onToggleFavorite(item)}
+        pressScale={0.92}
         hitSlop={12}
         accessibilityLabel={isSavedOrFav ? `Unsave ${item.name}` : `Save ${item.name}`}
-        className="items-center justify-center pl-3 min-w-[44px]"
+        className="w-14 shrink-0 items-center justify-center pl-2"
       >
         <Icon
           name={isSavedOrFav ? 'heart.fill' : 'heart'}
@@ -88,6 +97,7 @@ export function LocationListItem({
           tone={isSavedOrFav ? 'brand' : 'icon-subtle'}
         />
         <AppText
+          numberOfLines={1}
           className={cn(
             'mt-0.5 text-label-xs font-bold uppercase tracking-wider',
             isSavedOrFav ? 'text-brand' : 'text-subtle',

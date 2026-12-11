@@ -43,14 +43,14 @@ export function OrderStatusTimeline({ orderId }: { orderId: string }) {
         return (
           <AppView
             key={step.key}
-            row
             accessible
             accessibilityLabel={[step.label, step.detail].filter(Boolean).join('. ')}
+            className="flex-row items-stretch"
           >
             <AppView className="w-6 items-center">
               <AppView
                 className={cn(
-                  'mt-1.5 size-3 rounded-full',
+                  'mt-1.5 size-2.5 rounded-full',
                   step.tone === 'bad' ? 'bg-danger' : last ? 'bg-success' : 'bg-foreground',
                 )}
               />

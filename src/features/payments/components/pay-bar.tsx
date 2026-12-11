@@ -19,13 +19,15 @@ export function PayBar({
     <AppView className="border-t border-divider bg-background px-5 pb-safe-offset-3 pt-3">
       {error ? (
         <AppView row className="mb-3 items-start rounded-2xl bg-danger-soft p-3">
-          <Icon name="circle-alert" size={18} tone="danger" />
+          <AppView className="mt-0.5 shrink-0">
+            <Icon name="circle-alert" size={18} tone="danger" />
+          </AppView>
           <AppText className="ml-2 flex-1 text-paragraph-sm text-foreground">{error}</AppText>
         </AppView>
       ) : null}
       <Button
         label={`Pay ${formatFare(amount)}`}
-        variant="brand"
+        variant="primary"
         size="lg"
         loading={loading}
         disabled={disabled || loading}
@@ -33,7 +35,7 @@ export function PayBar({
       />
       <AppView row className="mt-3 items-center justify-center">
         <Icon name="lock" size={13} tone="muted" />
-        <AppText className="ml-1.5 text-label-xs text-muted">Secured by Easebuzz</AppText>
+        <AppText className="ml-1.5 shrink text-label-xs text-muted">Secured by Easebuzz</AppText>
       </AppView>
     </AppView>
   );

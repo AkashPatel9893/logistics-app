@@ -78,7 +78,9 @@ export function OnboardingScreen() {
                   autoFocus
                   returnKeyType="done"
                   onSubmitEditing={form.handleSubmit}
-                  inputClassName="text-label-md tracking-[2px]"
+                  inputClassName={
+                    form.referralCode.length > 0 ? 'text-label-md tracking-[2px]' : 'text-label-md'
+                  }
                 />
               </AnimatedView>
             ) : (

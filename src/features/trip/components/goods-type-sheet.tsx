@@ -63,7 +63,6 @@ export function GoodsTypeSheet({ visible, value, onConfirm, onClose }: GoodsType
       footer={
         <Button
           label="Confirm"
-          className="h-14"
           disabled={!picked}
           onPress={() => {
             if (!picked) return;

@@ -29,8 +29,9 @@ export function PayOnlineCard({
       </AppText>
       <Button
         label={amount !== null ? `Pay ${formatFare(amount)}` : 'Pay now'}
-        variant="brand"
-        className="mt-3 h-12 rounded-2xl"
+        variant="primary"
+        size="md"
+        className="mt-3"
         onPress={onPay}
       />
     </AppView>

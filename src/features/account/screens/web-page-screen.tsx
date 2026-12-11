@@ -59,7 +59,7 @@ export function WebPageScreen() {
   return (
     <AppView className="flex-1 bg-background pb-safe pt-safe">
       <FocusAwareStatusBar />
-      <AppView row className="h-14 items-center px-2">
+      <AppView row className="min-h-14 items-center px-2 py-1.5">
         <CloseButton onPress={() => goBack(router)} />
         <AppText
           accessibilityRole="header"

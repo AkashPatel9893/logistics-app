@@ -19,7 +19,7 @@ export function TermsAgreementCheckbox({
   className,
 }: TermsAgreementCheckboxProps) {
   return (
-    <AppView row className={cn('items-center gap-2.5', className)}>
+    <AppView row className={cn('items-start gap-2.5', className)}>
       <AppPressable
         onPress={onToggle}
         hitSlop={10}
@@ -37,13 +37,13 @@ export function TermsAgreementCheckbox({
           {checked ? <Icon name="checkmark" size={12} tone="brand-foreground" /> : null}
         </AppView>
       </AppPressable>
-      <AppText onPress={onToggle} className="flex-1 text-label-sm font-medium text-foreground">
+      <AppText onPress={onToggle} className="flex-1 text-paragraph-sm font-medium text-foreground">
         I agree to Ryno&apos;s{' '}
         <AppText
           onPress={onOpenTerms}
           accessibilityRole="link"
           accessibilityHint="Opens the Terms & Conditions"
-          className="text-label-sm font-semibold text-brand underline"
+          className="text-paragraph-sm font-semibold text-brand underline"
         >
           Terms &amp; Conditions
         </AppText>{' '}
@@ -52,7 +52,7 @@ export function TermsAgreementCheckbox({
           onPress={onOpenPrivacy}
           accessibilityRole="link"
           accessibilityHint="Opens the Privacy Policy"
-          className="text-label-sm font-semibold text-brand underline"
+          className="text-paragraph-sm font-semibold text-brand underline"
         >
           Privacy Policy
         </AppText>

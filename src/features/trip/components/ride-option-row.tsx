@@ -1,6 +1,6 @@
 import { Skeleton } from '@/components/feedback';
 import { VehicleImage } from '@/components/media/vehicle-image';
-import { AppPressable, AppText, AppView, Icon, SplitLineText } from '@/components/ui';
+import { AppPressable, AppText, AppView, Icon, SplitLineText, StatusTag } from '@/components/ui';
 import type { RideQuoteOption } from '@/types/api-models';
 import { cn } from '@/utils/cn';
 import { formatFare } from '@/utils/format';
@@ -65,11 +65,11 @@ export function RideOptionRow({ option, isSelected, now, onPress }: RideOptionRo
       accessibilityLabel={label}
       accessibilityState={{ checked: isSelected }}
       className={cn(
-        'mx-3 flex-row items-center rounded-2xl border-2 px-3 py-3',
+        'mx-3 flex-row items-start rounded-2xl border-2 px-3 py-3',
         isSelected ? 'border-brand bg-brand-soft' : 'border-transparent',
       )}
     >
-      <AppView center className="mr-2.5 h-[44px] w-[58px]">
+      <AppView center className="mr-2.5 h-[44px] w-[58px] self-center">
         <VehicleImage
           imageUrl={option.imageUrl}
           code={option.vehicleCode}
@@ -117,9 +117,14 @@ export function RideOptionRow({ option, isSelected, now, onPress }: RideOptionRo
           </AppText>
         ) : null}
         {option.isRecommended ? (
-          <AppView className="mt-1 rounded-md bg-brand-soft px-1.5 py-0.5">
-            <AppText className="text-label-xs font-bold text-brand-strong">Best fit</AppText>
-          </AppView>
+          <StatusTag
+            label="Best fit"
+            tone="brand"
+            className={cn(
+              'mt-1 self-end px-2 py-0.5',
+              isSelected && 'border border-brand-border bg-surface',
+            )}
+          />
         ) : null}
       </AppView>
     </AppPressable>
@@ -128,9 +133,9 @@ export function RideOptionRow({ option, isSelected, now, onPress }: RideOptionRo
 
 export function RideOptionsSkeleton() {
   return (
-    <AppView className="px-4">
+    <AppView className="px-3">
       {[0, 1, 2, 3].map((key) => (
-        <AppView key={key} row className="my-1 items-center rounded-2xl px-3 py-3">
+        <AppView key={key} row className="items-center rounded-2xl px-3 py-3">
           <Skeleton className="mr-2.5 h-[44px] w-[58px] rounded-xl" />
           <AppView className="flex-1 gap-2 pr-2">
             <Skeleton className="h-4 w-28 rounded-md" />

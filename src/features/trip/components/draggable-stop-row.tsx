@@ -34,6 +34,8 @@ export interface DraggableStopRowProps {
   accessibilityLabel: string;
   /** The row's part of the grouped card (rounded corners for the first / last row). */
   cardClassName?: string;
+  /** Draw an inset bottom hairline spanning cleanly across the drag handle. */
+  divider?: boolean;
   /** Shown outside the card, to its right (the remove cross). */
   trailing?: ReactNode;
   children: ReactNode;
@@ -48,6 +50,7 @@ export function DraggableStopRow({
   onDragChange,
   accessibilityLabel,
   cardClassName,
+  divider = false,
   trailing,
   children,
 }: DraggableStopRowProps) {
@@ -95,7 +98,9 @@ export function DraggableStopRow({
 
   return (
     <AnimatedView style={[{ height: STOP_ROW_HEIGHT }, style]} className="flex-row">
-      <AppView className={cn('flex-1 flex-row items-center bg-surface-muted', cardClassName)}>
+      <AppView
+        className={cn('relative flex-1 flex-row items-center bg-surface-muted', cardClassName)}
+      >
         <AppView className="h-full flex-1 flex-row items-center">{children}</AppView>
         {count > 1 ? (
           <GestureDetector gesture={pan}>
@@ -112,6 +117,12 @@ export function DraggableStopRow({
               <Icon name="line.3.horizontal" size={20} tone="foreground" />
             </AppView>
           </GestureDetector>
+        ) : null}
+        {divider ? (
+          <AppView
+            pointerEvents="none"
+            className="absolute bottom-0 left-12 right-0 h-px bg-border/70"
+          />
         ) : null}
       </AppView>
       {trailing}

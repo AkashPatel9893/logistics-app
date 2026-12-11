@@ -44,20 +44,24 @@ export interface LocationSearchState {
 /** The list step's header row: back, and the title in the middle. */
 export function LocationSearchHeader({ title, onBack }: { title: string; onBack: () => void }) {
   return (
-    <AppView row className="h-full items-center px-2 pt-1">
+    <AppView row className="min-h-14 items-center px-2 py-1.5">
       <AppPressable
         onPress={onBack}
-        pressScale={0.9}
+        pressScale={0.92}
         hitSlop={8}
         accessibilityRole="button"
         accessibilityLabel="Go back"
         className="size-11 items-center justify-center rounded-full active:bg-surface-muted"
       >
-        <Icon name="chevron.left" size={24} tone="foreground" />
+        <AppView className="-ml-0.5">
+          <Icon name="chevron.left" size={24} tone="foreground" />
+        </AppView>
       </AppPressable>
       <AppText
         accessibilityRole="header"
         numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.85}
         className="flex-1 text-center text-heading-xs font-bold text-foreground"
       >
         {title}

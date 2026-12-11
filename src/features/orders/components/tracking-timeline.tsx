@@ -68,9 +68,9 @@ export function TrackingProgressBar({ stage }: { stage: OrderStatus }) {
 export function TrackingTimeline({ stage }: { stage: OrderStatus }) {
   if (stage === 'cancelled') {
     return (
-      <AppView row className="mt-4 py-1.5">
-        <AppView className="mr-3 size-2.5 rounded-full bg-danger" />
-        <AppText className="text-label-sm font-semibold text-danger">Trip cancelled</AppText>
+      <AppView className="mt-4 flex-row items-start py-1.5">
+        <AppView className="mr-3 mt-1.5 size-2.5 shrink-0 rounded-full bg-danger" />
+        <AppText className="flex-1 text-label-sm font-semibold text-danger">Trip cancelled</AppText>
       </AppView>
     );
   }
@@ -82,13 +82,16 @@ export function TrackingTimeline({ stage }: { stage: OrderStatus }) {
       {TRACKING_STEPS.map((step) => {
         const isComplete = STAGE_ORDER.indexOf(step.id) <= currentIndex;
         return (
-          <AppView key={step.id} row className="py-1.5">
+          <AppView key={step.id} className="flex-row items-start py-1.5">
             <AppView
-              className={cn('mr-3 size-2.5 rounded-full', isComplete ? 'bg-brand' : 'bg-border')}
+              className={cn(
+                'mr-3 mt-1.5 size-2.5 shrink-0 rounded-full',
+                isComplete ? 'bg-brand' : 'bg-border',
+              )}
             />
             <AppText
               className={cn(
-                'text-label-sm',
+                'flex-1 text-label-sm',
                 isComplete ? 'font-semibold text-foreground' : 'font-medium text-subtle',
               )}
             >

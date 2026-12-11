@@ -26,7 +26,7 @@ export function LocationDetailsPanel({
   title,
   subtitle,
   submitLabel,
-  submitVariant = 'brand',
+  submitVariant = 'primary',
   loading = false,
   disabled = false,
   onSubmit,
@@ -85,15 +85,16 @@ export function LocationDetailsPanel({
         )}
         {children}
       </AppScrollView>
-      <AppView className="px-4" style={{ paddingBottom: bottomInset + 16 }}>
+      <AppView
+        className="border-t border-divider px-5 pt-3"
+        style={{ paddingBottom: bottomInset + 16 }}
+      >
         <Button
           label={submitLabel}
           variant={submitVariant}
           loading={loading}
-          disabled={disabled || loading}
+          disabled={disabled}
           onPress={onSubmit}
-          className="h-auto rounded-2xl py-3.5"
-          textClassName="text-label-md"
         />
       </AppView>
     </>

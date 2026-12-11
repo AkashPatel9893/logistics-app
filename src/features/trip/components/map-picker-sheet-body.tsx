@@ -99,6 +99,7 @@ export function MapPickerSheetBody({
         loading={editForm.isSaving}
         onSubmit={editForm.onSave}
         bottomInset={bottomInset}
+        scrollMaxHeight={scrollMaxHeight}
       >
         <TextField
           label="Label"
@@ -136,7 +137,7 @@ export function MapPickerSheetBody({
           onChangeText={detailsForm.onChangeHouseNumber}
           placeholder="House / Apartment / Shop (optional)"
           accessibilityLabel="House, apartment or shop (optional)"
-          className="mb-3"
+          className="mb-5"
         />
       ) : null}
       <ContactDetailsFields

@@ -141,17 +141,17 @@ export function PaymentStatusScreen() {
       </AppView>
 
       {phase === 'paid' ? (
-        <Button label="Done" variant="brand" size="lg" onPress={done} />
+        <Button label="Done" variant="primary" size="lg" onPress={done} />
       ) : phase === 'failed' ? (
         <AppView className="gap-3">
-          <Button label="Try another method" variant="brand" size="lg" onPress={tryAgain} />
+          <Button label="Try another method" variant="primary" size="lg" onPress={tryAgain} />
           <Button label="Not now" variant="ghost" size="lg" onPress={done} />
         </AppView>
       ) : phase === 'waiting' ? (
         <Button label="I've paid, check now" variant="secondary" size="lg" onPress={checkAgain} />
       ) : (
         <AppView className="gap-3">
-          <Button label="Check again" variant="brand" size="lg" onPress={checkAgain} />
+          <Button label="Check again" variant="primary" size="lg" onPress={checkAgain} />
           <Button label="Not now" variant="ghost" size="lg" onPress={done} />
         </AppView>
       )}

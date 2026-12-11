@@ -14,8 +14,8 @@ export function DeliveryRating({
   onRate,
 }: DeliveryRatingProps) {
   return (
-    <AppView className="mt-4 items-center border-t border-divider pt-4">
-      <AppText className="mb-2 text-label-sm font-semibold text-foreground">
+    <AppView className="mt-2 items-center border-t border-divider pt-4">
+      <AppText className="mb-2 text-center text-label-sm font-semibold text-foreground">
         {rating ? 'Thanks for your rating' : `Rate your delivery with ${driverName}`}
       </AppText>
       <StarRating value={rating ?? 0} onChange={rating || isSubmitting ? undefined : onRate} />

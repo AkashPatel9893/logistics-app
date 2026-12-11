@@ -9,7 +9,7 @@ export function DeliveryOtpCard({ otp }: { otp: string }) {
       </AppView>
       <AppText
         accessibilityLabel={`Delivery OTP ${otp.split('').join(' ')}`}
-        className="mt-1 text-heading-md font-bold tracking-[8px] text-foreground"
+        className="mt-1 text-heading-md font-bold tabular-nums tracking-[8px] text-foreground"
       >
         {otp}
       </AppText>

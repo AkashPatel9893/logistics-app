@@ -16,10 +16,25 @@ const DASHES = 22;
 /** Cut-outs are plain page-coloured circles (no outline), so the edge reads as torn paper. */
 const CUTOUT = 'rounded-full bg-background';
 
-function ReceiptRow({ label, children }: { label: string; children: ReactNode }) {
+function ReceiptRow({
+  label,
+  align = 'start',
+  children,
+}: {
+  label: string;
+  align?: 'start' | 'center';
+  children: ReactNode;
+}) {
   return (
-    <AppView row className="items-start justify-between gap-4 py-1.5">
-      <AppText className="text-label-sm text-muted">{label}</AppText>
+    <AppView
+      row
+      className={
+        align === 'center'
+          ? 'items-center justify-between gap-4 py-1.5'
+          : 'items-start justify-between gap-4 py-1.5'
+      }
+    >
+      <AppText className="shrink-0 text-label-sm text-muted">{label}</AppText>
       <AppView className="flex-1 items-end">{children}</AppView>
     </AppView>
   );
@@ -79,13 +94,13 @@ export function OrderReceiptCard({ order }: { order: Order }) {
         <ReceiptRow label="Delivered to">
           <ReceiptValue>{deliveredTo}</ReceiptValue>
         </ReceiptRow>
-        <ReceiptRow label="Total">
+        <ReceiptRow label="Total" align="center">
           <ReceiptValue className="text-right text-label-lg font-bold tabular-nums text-foreground">
             {total != null ? formatFare(total) : 'N/A'}
           </ReceiptValue>
         </ReceiptRow>
         <Divider />
-        <ReceiptRow label="Payment method">
+        <ReceiptRow label="Payment method" align="center">
           <AppView row className="items-center gap-2">
             <AppView
               center
@@ -122,7 +137,9 @@ export function OrderReceiptCard({ order }: { order: Order }) {
       </AppView>
 
       <AppView className="items-center px-5 pb-4 pt-3">
-        <AppText className="text-label-sm text-subtle">Thank you for shipping with Ryno!</AppText>
+        <AppText className="text-center text-label-sm text-subtle">
+          Thank you for shipping with Ryno!
+        </AppText>
         {invoice ? (
           <AppPressable
             onPress={() =>
@@ -135,7 +152,7 @@ export function OrderReceiptCard({ order }: { order: Order }) {
             accessibilityLabel="Download invoice PDF"
             className="mt-1 min-h-11 flex-row items-center justify-center gap-1.5"
           >
-            <AppText className="text-label-sm font-semibold text-foreground underline">
+            <AppText className="text-center text-label-sm font-semibold text-foreground underline">
               {openPdf.isPending ? 'Opening invoice…' : 'Download invoice (PDF)'}
             </AppText>
           </AppPressable>
@@ -144,7 +161,7 @@ export function OrderReceiptCard({ order }: { order: Order }) {
             onPress={() => void invoiceQuery.refetch()}
             className="mt-1 min-h-11 justify-center"
           >
-            <AppText className="text-label-sm text-muted">
+            <AppText className="text-center text-label-sm text-muted">
               {'status' in invoiceQuery.error && invoiceQuery.error.status === 404
                 ? 'Invoice not available yet.'
                 : 'Could not load the invoice. Tap to retry.'}

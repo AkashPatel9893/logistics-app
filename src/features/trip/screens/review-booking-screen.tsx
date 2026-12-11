@@ -8,9 +8,7 @@ import {
   LargeTitleScrollView,
   useLargeTitle,
 } from '@/components/layout';
-import { AppSpinner } from '@/components/feedback';
-import { AppPressable, AppText, AppView } from '@/components/ui';
-import { cn } from '@/utils/cn';
+import { AppText, AppView, Button } from '@/components/ui';
 import { formatFare } from '@/utils/format';
 import { enterFromBelow } from '@/theme/motion';
 import { goBack, useFocusEffect, useRouter } from '@/services/navigation';
@@ -156,34 +154,24 @@ export function ReviewBookingScreen() {
       </LargeTitleScrollView>
 
       <AppView className="border-t border-divider bg-surface px-4 pb-safe-offset-3 pt-3">
-        <AppView row className="mb-3 items-center justify-between">
+        <AppView row className="mb-3 items-center justify-between gap-3">
           <ReviewPaymentButton mode={paymentMode} onPress={() => router.push('/pay-with')} />
           {total ? (
             <AppView className="items-end">
               <AppText className="text-heading-sm font-bold tabular-nums text-foreground">
                 {total}
               </AppText>
-              <AppText className="text-label-xs text-muted">incl. taxes</AppText>
+              <AppText className="-mt-0.5 text-label-xs text-muted">incl. taxes</AppText>
             </AppView>
           ) : null}
         </AppView>
-        <AppPressable
+        <Button
+          label={ctaLabel}
+          variant="primary"
+          disabled={!selected}
+          loading={isBooking}
           onPress={bookOrder}
-          disabled={!selected || isBooking}
-          pressScale={0.98}
-          accessibilityRole="button"
-          accessibilityLabel={ctaLabel}
-          accessibilityState={{ busy: isBooking, disabled: !selected }}
-          className={cn(
-            'h-14 flex-row items-center justify-center gap-2.5 rounded-2xl bg-inverse',
-            !selected && 'opacity-50',
-          )}
-        >
-          {isBooking ? <AppSpinner tone="inverse-foreground" /> : null}
-          <AppText className="text-label-lg font-bold text-inverse-foreground">
-            {isBooking ? 'Booking…' : ctaLabel}
-          </AppText>
-        </AppPressable>
+        />
       </AppView>
 
       <AddressDetailsSheet

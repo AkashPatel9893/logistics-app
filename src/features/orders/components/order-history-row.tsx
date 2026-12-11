@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { Skeleton } from '@/components/feedback';
 import { VehicleImage } from '@/components/media/vehicle-image';
-import { AppPressable, AppText, AppView } from '@/components/ui';
+import { AppPressable, AppText, AppView, StatusTag } from '@/components/ui';
 import type { Order } from '@/types/api-models';
 import { cn } from '@/utils/cn';
 
@@ -11,12 +11,6 @@ import { orderAmountLabel } from '../order-amount';
 import { orderClock, orderClockParts, orderDayParts } from '../order-dates';
 import { ORDER_STAGE_LABEL } from '../order-stage-labels';
 import { statusTone } from './order-card';
-
-const STATUS_PILL = {
-  success: { box: 'bg-success/12', text: 'text-success' },
-  danger: { box: 'bg-danger/10', text: 'text-danger' },
-  brand: { box: 'bg-brand/15', text: 'text-brand-strong' },
-} as const;
 
 /** Where the row sits on its day's timeline: no line above the first trip or below the last. */
 export interface TimelinePosition {
@@ -45,14 +39,7 @@ function statusLabel(order: Order): string {
 }
 
 function StatusPill({ order }: { order: Order }) {
-  const style = STATUS_PILL[statusTone(order.status)];
-  return (
-    <AppView className={cn('rounded-full px-2.5 py-1', style.box)}>
-      <AppText className={cn('text-label-xs font-semibold', style.text)}>
-        {statusLabel(order)}
-      </AppText>
-    </AppView>
-  );
+  return <StatusTag label={statusLabel(order)} tone={statusTone(order.status)} />;
 }
 
 /** The left rail: "5:14" over "AM", then a dot on a line that runs on to the next trip. */
@@ -60,18 +47,24 @@ function TimelineRail({ iso, position }: { iso: string | null; position: Timelin
   const clock = orderClockParts(iso);
   return (
     <>
-      <AppView className="w-14 items-end self-stretch pr-2.5 pt-3">
-        <AppText numberOfLines={1} className="text-label-sm font-semibold text-foreground">
+      <AppView className="w-[60px] items-end self-stretch pr-2.5 pt-3">
+        <AppText
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.15}
+          className="text-label-sm font-semibold tabular-nums text-foreground"
+        >
           {clock?.time}
         </AppText>
-        <AppText className="text-label-xs text-muted">{clock?.meridiem}</AppText>
+        <AppText maxFontSizeMultiplier={1.15} className="text-label-xs text-muted">
+          {clock?.meridiem}
+        </AppText>
       </AppView>
       <AppView className="relative w-3 self-stretch">
         {position.isFirst ? null : (
-          <AppView className="absolute left-[5px] top-0 h-5 w-0.5 bg-border" />
+          <AppView className="absolute left-[5px] top-0 h-[19px] w-0.5 bg-border" />
         )}
         {position.isLast ? null : (
-          <AppView className="absolute bottom-0 left-[5px] top-5 w-0.5 bg-border" />
+          <AppView className="absolute bottom-0 left-[5px] top-[19px] w-0.5 bg-border" />
         )}
         <AppView className="absolute left-px top-[15px] size-2.5 rounded-full bg-foreground" />
       </AppView>
@@ -115,10 +108,13 @@ export function OrderHistoryRow({
           pressScale={0.98}
           accessibilityRole="button"
           accessibilityLabel={`${vehicle.name} to ${place}, ${date}, ${status}. ${pressHint}`}
-          className={cn('rounded-2xl bg-grouped p-3', action ? 'flex-col' : 'flex-row items-start')}
+          className={cn(
+            'rounded-2xl bg-grouped p-3',
+            action ? 'flex-col' : 'flex-row items-center',
+          )}
         >
           <AppView row className={cn('items-start', !action && 'flex-1')}>
-            <AppView center className="mr-3 h-12 w-16">
+            <AppView center className="mr-3 h-12 w-16 shrink-0">
               <VehicleImage
                 imageUrl={vehicle.imageUrl}
                 code={vehicle.code}
@@ -134,7 +130,7 @@ export function OrderHistoryRow({
                   {place}
                 </AppText>
                 {amount ? (
-                  <AppText className="text-label-md font-semibold text-foreground">
+                  <AppText className="shrink-0 text-label-md font-semibold tabular-nums text-foreground">
                     {amount}
                   </AppText>
                 ) : null}
@@ -152,24 +148,38 @@ export function OrderHistoryRow({
           {action ? (
             <AppView row className="mt-2.5 flex-wrap items-center justify-between gap-2">
               <StatusPill order={order} />
-              {action}
+              <AppView className="ml-auto">{action}</AppView>
             </AppView>
           ) : null}
-          {trailing ? <AppView className="self-center pl-1">{trailing}</AppView> : null}
+          {trailing ? <AppView className="ml-2 shrink-0 self-center">{trailing}</AppView> : null}
         </AppPressable>
       </AppView>
     </AppView>
   );
 }
 
-export function OrderHistoryRowSkeleton() {
+export function OrderHistoryRowSkeleton({ timeline = false }: { timeline?: boolean }) {
   return (
-    <AppView row className="mb-2.5 items-start rounded-2xl bg-grouped p-3">
-      <Skeleton className="mr-3 h-12 w-16 rounded-xl" />
-      <AppView className="flex-1 gap-2 pt-1">
-        <Skeleton className="h-4 w-3/5 rounded-md" />
-        <Skeleton className="h-3 w-2/5 rounded-md" />
-        <Skeleton className="h-5 w-20 rounded-full" />
+    <AppView className="flex-row">
+      {timeline ? (
+        <AppView className="w-[72px] items-end pr-4 pt-3">
+          <Skeleton className="h-3.5 w-10 rounded-md" />
+          <Skeleton className="mt-1 h-2.5 w-6 rounded-md" />
+        </AppView>
+      ) : null}
+      <AppView
+        row
+        className={cn(
+          'flex-1 items-start rounded-2xl bg-grouped p-3',
+          timeline ? 'mb-3 ml-2' : 'mb-2.5',
+        )}
+      >
+        <Skeleton className="mr-3 h-12 w-16 rounded-xl" />
+        <AppView className="flex-1 gap-2 pt-1">
+          <Skeleton className="h-4 w-3/5 rounded-md" />
+          <Skeleton className="h-3 w-2/5 rounded-md" />
+          <Skeleton className="h-5 w-20 rounded-full" />
+        </AppView>
       </AppView>
     </AppView>
   );

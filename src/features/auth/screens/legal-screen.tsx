@@ -77,10 +77,10 @@ export function LegalScreen() {
   return (
     <AppView className="flex-1 bg-background">
       <FocusAwareStatusBar />
-      <ScreenHeader title={title} onBack={() => router.back()} />
+      <ScreenHeader title={title} onBack={() => router.back()} className="px-6" />
 
       <AppView className="px-6 pb-3">
-        <AppView row className="rounded-full bg-surface-muted p-1">
+        <AppView row className="items-stretch rounded-full bg-surface-muted p-1">
           {(
             [
               { id: 'terms', label: 'Terms & Conditions' },
@@ -99,13 +99,16 @@ export function LegalScreen() {
                 accessibilityRole="tab"
                 accessibilityState={{ selected }}
                 className={cn(
-                  'flex-1 items-center justify-center rounded-full py-2',
+                  'flex-1 items-center justify-center rounded-full px-3 py-2',
                   selected && 'bg-surface',
                 )}
               >
                 <AppText
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.85}
                   className={cn(
-                    'text-label-sm font-semibold',
+                    'text-center text-label-sm font-semibold',
                     selected ? 'text-foreground' : 'text-muted',
                   )}
                 >

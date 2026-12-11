@@ -107,7 +107,7 @@ export function SearchFlowSheet({
         stepKey="details-pill"
         onDragUp={onExpandDetails}
         fixedHeight={MORPH_HEADER_HEIGHT}
-        pillGap={bottomInset + 16}
+        pillGap={keyboardHeight > 0 ? 16 : bottomInset + 16}
         bottomOffset={keyboardHeight}
         topValue={topValue}
         header={

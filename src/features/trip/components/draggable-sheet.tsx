@@ -23,7 +23,7 @@ import {
 } from '@/theme/motion';
 import { useWindowDimensions, type LayoutChangeEvent } from '@/services/native/native';
 
-const HEADER_HEIGHT = 64;
+const HEADER_HEIGHT = 72;
 const PILL_SIDE = 16;
 const PILL_GAP_BELOW = 16;
 
@@ -213,7 +213,8 @@ export function DraggableSheet({
             accessibilityHint={
               !canCollapse ? undefined : collapsed ? 'Opens the details' : 'Shrinks to show the map'
             }
-            className={`h-16 flex-row items-center border-b bg-surface pl-3 pr-3 ${collapsed ? 'border-transparent' : 'border-border/60'}`}
+            style={{ height: HEADER_HEIGHT }}
+            className={`flex-row items-center border-b bg-surface pl-3 pr-3 ${collapsed ? 'border-transparent' : 'border-border/60 pt-2'}`}
           >
             <AnimatedView
               style={handleStyle}
@@ -229,7 +230,7 @@ export function DraggableSheet({
                   <Icon name="mappin" size={20} tone="brand" />
                 </AppView>
               )}
-              <AppView className="h-full flex-1 justify-center pr-6">
+              <AppView className="min-h-12 flex-1 justify-center pr-2">
                 <AnimatedView style={collapsedTextStyle} className="absolute inset-x-0">
                   <HeaderText {...header.collapsed} />
                 </AnimatedView>
@@ -253,7 +254,7 @@ export function DraggableSheet({
             accessibilityLabel="Drag down to close"
             className="items-center bg-surface py-2"
           >
-            <AppView className="h-1.5 w-9 rounded-full bg-border-strong" />
+            <AppView className="h-1 w-9 rounded-full bg-border-strong" />
           </AppView>
         )}
         <AnimatedView

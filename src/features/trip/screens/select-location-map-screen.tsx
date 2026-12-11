@@ -177,7 +177,7 @@ export function SelectLocationMapScreen() {
   // form scrolls within what is left of the screen.
   const detailsScrollMax =
     map.startedInSearch && keyboardHeight > 0
-      ? windowHeight - keyboardHeight - map.insets.top - map.insets.bottom - 180
+      ? Math.max(150, windowHeight - keyboardHeight - map.insets.top - map.insets.bottom - 180)
       : undefined;
   const sheetBody = (
     <MapPickerSheetBody

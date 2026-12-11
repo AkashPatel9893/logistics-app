@@ -88,7 +88,7 @@ export function ChatThread({
           <AppText className="text-center text-label-md text-muted">
             Could not load messages.
           </AppText>
-          <Button label="Try again" variant="outline" onPress={onRetry} />
+          <Button label="Try again" variant="primary" size="md" onPress={onRetry} />
         </AppView>
       ) : (
         <ScrollView
@@ -110,7 +110,11 @@ export function ChatThread({
             messages.map((m) => (
               <AppView key={m.id} className={`max-w-[80%] ${m.mine ? 'self-end' : 'self-start'}`}>
                 {m.author ? (
-                  <AppText className="mb-0.5 ml-1 text-label-xs font-semibold text-muted">
+                  <AppText
+                    className={`mb-0.5 text-label-xs font-semibold text-muted ${
+                      m.mine ? 'mr-1 self-end text-right' : 'ml-1'
+                    }`}
+                  >
                     {m.author}
                   </AppText>
                 ) : null}
@@ -118,7 +122,7 @@ export function ChatThread({
                   className={`rounded-2xl px-3.5 py-2 ${m.mine ? 'bg-inverse' : 'bg-surface-muted'}`}
                 >
                   <AppText
-                    className={`text-label-md ${m.mine ? 'text-inverse-foreground' : 'text-foreground'}`}
+                    className={`text-paragraph-md ${m.mine ? 'text-inverse-foreground' : 'text-foreground'}`}
                   >
                     {m.body}
                   </AppText>
@@ -154,15 +158,21 @@ export function ChatThread({
             <AppPressable
               onPress={handleSend}
               disabled={!canSend}
+              dimOnDisabled={false}
+              pressScale={0.92}
               accessibilityLabel="Send message"
-              className={`size-11 items-center justify-center rounded-full bg-inverse ${
-                canSend ? '' : 'opacity-50'
+              className={`size-11 items-center justify-center rounded-full ${
+                canSend || sending ? 'bg-inverse' : 'bg-disabled-bg'
               }`}
             >
               {sending ? (
                 <AppSpinner tone="inverse-foreground" />
               ) : (
-                <Icon name="arrow.up" size={18} tone="inverse-foreground" />
+                <Icon
+                  name="arrow.up"
+                  size={18}
+                  tone={canSend ? 'inverse-foreground' : 'disabled-fg'}
+                />
               )}
             </AppPressable>
           </AppView>

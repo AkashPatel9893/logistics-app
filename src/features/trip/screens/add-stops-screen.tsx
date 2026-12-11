@@ -12,7 +12,7 @@ import {
   AppMapPolyline,
   AppMapView,
 } from '@/components/media';
-import { AppPressable, AppView, Icon } from '@/components/ui';
+import { AppPressable, AppView, Icon, MapFab } from '@/components/ui';
 import { useThemeColor } from '@/theme/use-theme-color';
 import { useWindowDimensions } from '@/services/native/native';
 import { goBack, useIsFocused, useLocalSearchParams, useRouter } from '@/services/navigation';
@@ -70,7 +70,7 @@ export function AddStopsScreen() {
   const insets = useAppSafeAreaInsets();
   // The map frames the route below the floating back button.
   const BACK_SIZE = 48;
-  const backTop = insets.top + 8;
+  const backTop = Math.max(insets.top, 12) + 8;
 
   const pickupContact = [
     draft.pickupDetails?.contactName ?? user?.name,
@@ -125,19 +125,15 @@ export function AddStopsScreen() {
         style={{ top: backTop, width: BACK_SIZE, height: BACK_SIZE }}
         className="absolute left-4 items-center justify-center rounded-full bg-surface shadow-search"
       >
-        <Icon name="chevron.left" size={22} tone="foreground" />
+        <AppView className="-ml-0.5">
+          <Icon name="chevron.left" size={22} tone="foreground" />
+        </AppView>
       </AppPressable>
 
       {bounds ? (
-        <AppPressable
-          onPress={fitMap}
-          accessibilityRole="button"
-          accessibilityLabel="Show the whole route"
-          className="absolute right-4 size-11 items-center justify-center rounded-full bg-surface shadow-floating"
-          style={{ bottom: bottomOverlay + 12 }}
-        >
-          <Icon name="scope" size={20} tone="foreground" />
-        </AppPressable>
+        <AppView className="absolute right-4" style={{ bottom: bottomOverlay + 14 }}>
+          <MapFab icon="scope" accessibilityLabel="Show the whole route" onPress={fitMap} />
+        </AppView>
       ) : null}
 
       <StopsSheet

@@ -6,9 +6,9 @@ import {
   AppText,
   AppTextInput,
   AppView,
+  CloseButton,
   Icon,
   type AppTextInputInstance,
-  CloseButton,
 } from '@/components/ui';
 import { cn } from '@/utils/cn';
 
@@ -32,9 +32,6 @@ export interface AddressSearchCardProps {
   showDrop?: boolean;
   onSwap?: () => void;
 }
-
-/** Every row in the route box has this height, so the line joining the markers lines up. */
-const ROW_H = 56;
 
 function SearchInput({
   inputRef,
@@ -66,10 +63,12 @@ function SearchInput({
         returnKeyType="search"
         onSubmitEditing={onSubmit}
         autoCorrect={false}
-        className="flex-1 p-0 text-label-md font-medium text-foreground"
+        className="flex-1 self-stretch p-0 text-label-md font-medium text-foreground"
       />
       {isSearching ? (
-        <AppSpinner tone="brand" />
+        <AppView center className="ml-2 size-5">
+          <AppSpinner tone="brand" />
+        </AppView>
       ) : query.length > 0 ? (
         <CloseButton
           variant="clear"
@@ -79,6 +78,28 @@ function SearchInput({
         />
       ) : null}
     </>
+  );
+}
+
+function RailCell({
+  kind,
+  number,
+  topLine,
+  bottomLine,
+}: {
+  kind: 'pickup' | 'drop' | 'stop';
+  number?: number;
+  topLine?: boolean;
+  bottomLine?: boolean;
+}) {
+  return (
+    <AppView accessible={false} className="w-12 items-center justify-center">
+      {topLine ? <AppView className="absolute top-0 h-1/2 w-[2px] bg-foreground" /> : null}
+      {bottomLine ? <AppView className="absolute bottom-0 h-1/2 w-[2px] bg-foreground" /> : null}
+      <AppView center className="size-7 rounded-full bg-surface">
+        <StopBadge kind={kind} number={number} />
+      </AppView>
+    </AppView>
   );
 }
 
@@ -114,19 +135,19 @@ export function AddressSearchCard({
   const pickupContact = [pickupContactName, pickupContactPhone].filter(Boolean).join(' · ');
 
   const pickupRow = isPickupMode ? (
-    <AppView row className="items-center pr-4" style={{ height: ROW_H }}>
-      <AppView className="w-12 items-center">
-        <StopBadge kind="pickup" />
+    <AppView className="min-h-14 flex-row items-stretch">
+      <RailCell kind="pickup" bottomLine={hasTwoRows} />
+      <AppView row className="flex-1 items-center py-2 pr-3">
+        <SearchInput
+          inputRef={inputRef}
+          query={query}
+          onChangeQuery={onChangeQuery}
+          onSubmit={onSubmit}
+          isSearching={isSearching}
+          placeholder="Where to pick up?"
+          onFocusChange={setIsFocused}
+        />
       </AppView>
-      <SearchInput
-        inputRef={inputRef}
-        query={query}
-        onChangeQuery={onChangeQuery}
-        onSubmit={onSubmit}
-        isSearching={isSearching}
-        placeholder="Where to pick up?"
-        onFocusChange={setIsFocused}
-      />
     </AppView>
   ) : (
     <AppPressable
@@ -134,88 +155,82 @@ export function AddressSearchCard({
       accessibilityLabel={
         pickupLabel ? `Pickup: ${pickupLabel}. Tap to change.` : 'Select pickup location'
       }
-      className="flex-row items-center pr-4"
-      style={{ height: ROW_H }}
+      className="min-h-14 flex-row items-stretch"
     >
-      <AppView className="w-12 items-center">
-        <StopBadge kind="pickup" />
+      <RailCell kind="pickup" bottomLine={hasTwoRows} />
+      <AppView row className="flex-1 items-center py-2 pr-3">
+        <AppView className="flex-1 pr-2">
+          <AppText numberOfLines={1} className="text-label-md font-semibold text-foreground">
+            {pickupLabel || 'Select pickup location'}
+          </AppText>
+          <AppText numberOfLines={1} className="mt-0.5 text-label-xs text-subtle">
+            {pickupContact || 'Add sender details'}
+          </AppText>
+        </AppView>
+        <Icon name="chevron.right" size={16} tone="icon-subtle" />
       </AppView>
-      <AppView className="flex-1 pr-2">
-        <AppText numberOfLines={1} className="text-label-md font-semibold text-foreground">
-          {pickupLabel || 'Select pickup location'}
-        </AppText>
-        <AppText numberOfLines={1} className="mt-0.5 text-label-xs text-subtle">
-          {pickupContact || 'Add sender details'}
-        </AppText>
-      </AppView>
-      <Icon name="chevron.right" size={16} tone="icon-subtle" />
     </AppPressable>
   );
 
   const dropRow = !isPickupMode ? (
-    <AppView row className="items-center pr-4" style={{ height: ROW_H }}>
-      <AppView className="w-12 items-center">
-        <StopBadge kind={isStop ? 'stop' : 'drop'} number={stopNumber} />
+    <AppView className="min-h-14 flex-row items-stretch">
+      <RailCell kind={isStop ? 'stop' : 'drop'} number={stopNumber} topLine={hasTwoRows} />
+      <AppView row className="flex-1 items-center py-2 pr-3">
+        <SearchInput
+          inputRef={inputRef}
+          query={query}
+          onChangeQuery={onChangeQuery}
+          onSubmit={onSubmit}
+          isSearching={isSearching}
+          placeholder={dropPlaceholder}
+          onFocusChange={setIsFocused}
+        />
       </AppView>
-      <SearchInput
-        inputRef={inputRef}
-        query={query}
-        onChangeQuery={onChangeQuery}
-        onSubmit={onSubmit}
-        isSearching={isSearching}
-        placeholder={dropPlaceholder}
-        onFocusChange={setIsFocused}
-      />
     </AppView>
   ) : (
     <AppPressable
       onPress={onDropPress}
       accessibilityLabel={`Drop: ${dropLabel || 'Select drop'}. Tap to change.`}
-      className="flex-row items-center pr-4"
-      style={{ height: ROW_H }}
+      className="min-h-14 flex-row items-stretch"
     >
-      <AppView className="w-12 items-center">
-        <StopBadge kind="drop" />
+      <RailCell kind="drop" topLine={hasTwoRows} />
+      <AppView row className="flex-1 items-center py-2 pr-3">
+        <AppText
+          numberOfLines={1}
+          className="flex-1 pr-2 text-label-md font-medium text-foreground"
+        >
+          {dropLabel || 'Where to drop?'}
+        </AppText>
+        <Icon name="chevron.right" size={16} tone="icon-subtle" />
       </AppView>
-      <AppText numberOfLines={1} className="flex-1 pr-2 text-label-md font-medium text-foreground">
-        {dropLabel || 'Where to drop?'}
-      </AppText>
-      <Icon name="chevron.right" size={16} tone="icon-subtle" />
     </AppPressable>
   );
 
   return (
     <AppView row className="mx-4 mb-3 items-center">
       <AppView
+        row
         className={cn(
-          'flex-1 overflow-hidden rounded-2xl border-2 bg-surface',
+          'flex-1 items-center overflow-hidden rounded-2xl border-2 bg-surface',
           isFocused ? 'border-brand' : 'border-border-strong',
         )}
       >
-        {showPickupRow ? pickupRow : null}
-        {hasTwoRows ? <AppView className="ml-12 h-px bg-border" /> : null}
-        {showDropRow ? dropRow : null}
-
-        {hasTwoRows ? (
-          // The line joining the pickup and drop markers, from just below one to just above the other.
-          <AppView
-            pointerEvents="none"
-            accessible={false}
-            className="absolute w-[2px] bg-foreground"
-            style={{ left: 23, top: ROW_H / 2 + 12, height: ROW_H - 24 }}
-          />
-        ) : null}
+        <AppView className="flex-1">
+          {showPickupRow ? pickupRow : null}
+          {hasTwoRows ? <AppView className="ml-12 h-px bg-border" /> : null}
+          {showDropRow ? dropRow : null}
+        </AppView>
 
         {hasTwoRows && onSwap ? (
           <AppPressable
             onPress={onSwap}
+            pressScale={0.92}
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel="Swap pickup and drop"
-            className="absolute right-10 size-8 items-center justify-center rounded-full border border-border bg-surface"
-            style={{ top: ROW_H - 16 }}
+            className="mr-2.5 size-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface-muted active:bg-border"
           >
-            <Icon name="arrow.up.arrow.down" size={14} tone="foreground" />
+            <Icon name="arrow.up.arrow.down" size={16} tone="foreground" />
           </AppPressable>
         ) : null}
       </AppView>
@@ -227,7 +242,7 @@ export function AddressSearchCard({
           hitSlop={6}
           accessibilityRole="button"
           accessibilityLabel="Add stops"
-          className="ml-3 size-11 items-center justify-center rounded-full bg-surface-muted"
+          className="ml-3 size-11 shrink-0 items-center justify-center rounded-full bg-surface-muted active:bg-border"
         >
           <Icon name="plus" size={20} tone="foreground" />
         </AppPressable>

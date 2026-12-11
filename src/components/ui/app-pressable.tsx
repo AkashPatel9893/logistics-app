@@ -22,6 +22,8 @@ export interface AppPressableProps extends Omit<
   className?: string;
   pressedClassName?: string;
   pressScale?: number;
+  /** Fade to 40% opacity when disabled. Turn off for controls that draw their own disabled palette. */
+  dimOnDisabled?: boolean;
 }
 
 interface ScaledPressableProps extends Omit<AppPressableProps, 'pressScale' | 'className'> {
@@ -77,6 +79,7 @@ export function AppPressable({
   className,
   pressedClassName,
   pressScale,
+  dimOnDisabled = true,
   disabled,
   accessibilityRole = 'button',
   accessibilityState,
@@ -85,7 +88,11 @@ export function AppPressable({
   onPressOut,
   ...props
 }: AppPressableProps) {
-  const computedClassName = cn(className, !disabled && pressedClassName, disabled && 'opacity-40');
+  const computedClassName = cn(
+    className,
+    !disabled && pressedClassName,
+    disabled && dimOnDisabled && 'opacity-40',
+  );
   const sharedState = { ...accessibilityState, disabled: Boolean(disabled) };
 
   if (pressScale === undefined) {

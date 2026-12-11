@@ -1,7 +1,6 @@
-import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { AppText, AppView, ChoiceChip, Icon } from '@/components/ui';
 import { getErrorMessage } from '@/utils/error';
 import type { Order } from '@/types/api-models';
-import { cn } from '@/utils/cn';
 import { formatFare } from '@/utils/format';
 import { Alert } from '@/services/native/native';
 import { useAddTip } from '../hooks/use-order-actions';
@@ -20,13 +19,18 @@ export function TipCard({ order }: { order: Order }) {
       <AppText className="text-heading-xs font-bold tracking-tight text-foreground">
         Add extra to get a faster pickup
       </AppText>
-      <AppView row className="mt-3 gap-2">
+      <AppView row className="mt-3 items-stretch gap-2">
         {options.amounts.slice(0, 3).map((amount) => {
           const tooMuch = amount > options.remaining;
+          const isSending = pendingAmount === amount;
           return (
-            <AppPressable
+            <ChoiceChip
               key={amount}
+              label={`+${formatFare(amount)}`}
+              selected={isSending}
+              loading={isSending}
               disabled={addTip.isPending || tooMuch}
+              accessibilityLabel={`Add ${formatFare(amount)} tip`}
               onPress={() =>
                 addTip.mutate(
                   { id: order.id, amount },
@@ -35,25 +39,14 @@ export function TipCard({ order }: { order: Order }) {
                   },
                 )
               }
-              pressScale={0.96}
-              accessibilityRole="button"
-              accessibilityLabel={`Add ${formatFare(amount)} tip`}
-              accessibilityState={{ disabled: addTip.isPending || tooMuch }}
-              className={cn(
-                'h-12 flex-1 items-center justify-center rounded-2xl',
-                pendingAmount === amount ? 'bg-brand/15' : 'bg-surface-muted',
-                tooMuch && 'opacity-40',
-              )}
-            >
-              <AppText className="text-label-md font-medium text-foreground">
-                +{formatFare(amount)}
-              </AppText>
-            </AppPressable>
+              className="flex-1 px-2"
+              textClassName="tabular-nums"
+            />
           );
         })}
       </AppView>
       {current != null ? (
-        <AppView row className="mt-4 items-center gap-2">
+        <AppView row className="mt-4 flex-wrap items-center gap-x-2 gap-y-1">
           <Icon name="banknote" size={16} tone="foreground" />
           <AppText className="text-label-md text-foreground">
             Current price{'  '}

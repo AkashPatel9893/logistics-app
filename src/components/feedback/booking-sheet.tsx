@@ -9,6 +9,7 @@ import { AppView } from '@/components/ui/app-view';
 import { CloseButton } from '@/components/ui/close-button';
 import type { IconName } from '@/components/ui/icon';
 import { IconBadge } from '@/components/ui/icon-badge';
+import { RadioIndicator } from '@/components/ui/radio-indicator';
 import { cn } from '@/utils/cn';
 import { useWindowDimensions } from '@/services/native/native';
 
@@ -46,7 +47,7 @@ export function BookingSheet({
           <AppView className="items-center pb-2 pt-2.5">
             <AppView className="h-1 w-9 rounded-full bg-border-strong" />
           </AppView>
-          <AppView row className="items-start px-5 pb-3 pt-1">
+          <AppView row className={cn('px-5 pb-3 pt-1', subtitle ? 'items-start' : 'items-center')}>
             <AppView className="flex-1 pr-3">
               <AppText
                 accessibilityRole="header"
@@ -67,7 +68,9 @@ export function BookingSheet({
           >
             {children}
           </AppScrollView>
-          {footer ? <AppView className="px-5 pt-2">{footer}</AppView> : null}
+          {footer ? (
+            <AppView className="border-t border-divider px-5 pt-3">{footer}</AppView>
+          ) : null}
         </AppView>
       </AppKeyboardAvoidingView>
     </AppModalBottomSheet>
@@ -91,14 +94,15 @@ export function SheetOption({ label, subtitle, icon, selected, onPress }: SheetO
       accessibilityLabel={[label, subtitle].filter(Boolean).join(', ')}
       pressScale={0.98}
       className={cn(
-        'flex-row items-center rounded-2xl border px-3 py-3',
+        'flex-row items-center gap-3 rounded-2xl border px-3 py-3',
         selected ? 'border-brand bg-brand-soft' : 'border-border bg-surface',
       )}
     >
       <IconBadge
         name={icon}
+        shape="rounded"
         tone={selected ? 'brand-foreground' : 'foreground'}
-        className={cn('mr-3 rounded-xl', selected ? 'bg-brand' : 'bg-surface-muted')}
+        className={selected ? 'bg-brand' : 'bg-surface-muted'}
       />
       <AppView className="flex-1">
         <AppText className="text-label-md font-semibold text-foreground">{label}</AppText>
@@ -106,15 +110,7 @@ export function SheetOption({ label, subtitle, icon, selected, onPress }: SheetO
           <AppText className="mt-0.5 text-label-xs text-muted">{subtitle}</AppText>
         ) : null}
       </AppView>
-      <AppView
-        center
-        className={cn(
-          'size-5 rounded-full border-2',
-          selected ? 'border-brand bg-brand' : 'border-border-strong',
-        )}
-      >
-        {selected ? <AppView className="size-2 rounded-full bg-surface" /> : null}
-      </AppView>
+      <RadioIndicator selected={selected} />
     </AppPressable>
   );
 }

@@ -37,7 +37,7 @@ export function LocationPromptHost() {
       {content ? (
         <AppView accessibilityViewIsModal className="px-6 pb-safe-offset-4 pt-3">
           <AppView className="mb-5 items-center">
-            <AppView className="h-1 w-10 rounded-full bg-border-strong" />
+            <AppView className="h-1 w-9 rounded-full bg-border-strong" />
           </AppView>
 
           <AppView className="mb-5 items-center">
@@ -62,17 +62,16 @@ export function LocationPromptHost() {
 
           <Button
             label={content.primary}
-            variant="brand"
+            variant="primary"
             onPress={() => answerLocationPrompt('primary')}
-            className="mt-6 h-auto py-3.5"
-            textClassName="text-label-md"
+            className="mt-6"
           />
           <Button
             label={content.secondary}
             variant="ghost"
+            size="sm"
             onPress={() => answerLocationPrompt('secondary')}
-            className="mt-1 h-auto py-3"
-            textClassName="text-label-sm"
+            className="mt-1"
           />
         </AppView>
       ) : null}

@@ -9,8 +9,16 @@ import {
   useLargeTitle,
 } from '@/components/layout';
 import { VehicleImage } from '@/components/media/vehicle-image';
-import { AppSpinner } from '@/components/feedback';
-import { AppPressable, AppText, AppView, Icon, type IconName, CloseButton } from '@/components/ui';
+import {
+  ActionPill,
+  AppPressable,
+  AppText,
+  AppView,
+  CloseButton,
+  Icon,
+  StatusTag,
+  type IconName,
+} from '@/components/ui';
 import type { Order } from '@/types/api-models';
 import { cn } from '@/utils/cn';
 import { formatFare } from '@/utils/format';
@@ -131,22 +139,26 @@ export function OrderDetails({
         <AppText className="mt-1 text-label-md tabular-nums text-foreground">
           {amount != null ? formatFare(amount) : '—'}
         </AppText>
-        <AppView
-          className={cn(
-            'mt-2 self-start rounded-md px-2 py-0.5',
-            tone === 'success' ? 'bg-success' : tone === 'danger' ? 'bg-danger' : 'bg-brand',
-          )}
-        >
-          <AppText className="text-label-sm font-semibold text-white">
-            {ORDER_STAGE_LABEL[order.status]}
-          </AppText>
-        </AppView>
+        <StatusTag label={ORDER_STAGE_LABEL[order.status]} tone={tone} className="mt-2" />
 
-        <AppView row className="mt-5 gap-3">
+        <AppView row className="mt-5 flex-wrap gap-3">
           {onRebook ? (
-            <Pill icon="arrow.clockwise" label="Rebook" onPress={onRebook} busy={isRebooking} />
+            <ActionPill
+              icon="arrow.clockwise"
+              label="Rebook"
+              variant="muted"
+              size="md"
+              loading={isRebooking}
+              onPress={onRebook}
+            />
           ) : null}
-          <Pill icon="questionmark.circle" label="Get help" onPress={onHelp} />
+          <ActionPill
+            icon="questionmark.circle"
+            label="Get help"
+            variant="muted"
+            size="md"
+            onPress={onHelp}
+          />
         </AppView>
 
         <AppView className="mt-6">
@@ -170,17 +182,12 @@ export function OrderDetails({
             <InfoRow icon="shippingbox.fill" title={order.goodsLabel} subtitle="What you sent" />
           ) : null}
           {isDelivered ? (
-            <AppView className="border-t border-divider pt-3">
-              <AppText className="ml-12 text-label-md font-semibold text-foreground">
-                Rate your trip
-              </AppText>
-              <DeliveryRating
-                driverName={order.driver?.name || 'your driver'}
-                rating={rating}
-                isSubmitting={isRating}
-                onRate={onRate}
-              />
-            </AppView>
+            <DeliveryRating
+              driverName={order.driver?.name || 'your driver'}
+              rating={rating}
+              isSubmitting={isRating}
+              onRate={onRate}
+            />
           ) : null}
         </AppView>
 
@@ -211,33 +218,6 @@ export function OrderDetails({
   );
 }
 
-function Pill({
-  icon,
-  label,
-  onPress,
-  busy = false,
-}: {
-  icon: IconName;
-  label: string;
-  onPress: () => void;
-  busy?: boolean;
-}) {
-  return (
-    <AppPressable
-      onPress={onPress}
-      disabled={busy}
-      pressScale={0.96}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ busy }}
-      className="h-12 flex-row items-center gap-2.5 rounded-full bg-surface-muted px-5 active:bg-border"
-    >
-      {busy ? <AppSpinner /> : <Icon name={icon} size={18} tone="foreground" />}
-      <AppText className="text-label-md font-semibold text-foreground">{label}</AppText>
-    </AppPressable>
-  );
-}
-
 /** An icon and a line or two, with a divider above; a chevron when it does something. */
 function InfoRow({
   icon,
@@ -254,8 +234,8 @@ function InfoRow({
 }) {
   const content: ReactNode = (
     <>
-      <AppView className="w-12 items-start pl-1">
-        <Icon name={icon} size={22} tone="foreground" />
+      <AppView className="mr-3 w-9 items-center">
+        <Icon name={icon} size={20} tone="foreground" />
       </AppView>
       <AppView className="flex-1 pr-2">
         <AppText numberOfLines={2} className="text-label-md text-foreground">

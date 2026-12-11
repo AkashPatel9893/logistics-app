@@ -1,5 +1,5 @@
 import { BookingSheet } from '@/components/feedback/booking-sheet';
-import { AppText, AppView, Button } from '@/components/ui';
+import { AppText, AppView, Button, SplitLineText } from '@/components/ui';
 import { VehicleImage } from '@/components/media/vehicle-image';
 import type { RideQuoteOption } from '@/types/api-models';
 import { cn } from '@/utils/cn';
@@ -23,9 +23,8 @@ function StopRow({
   place: string;
   isLast: boolean;
 }) {
-  const who = contact ? [contact.name, contact.phone].filter(Boolean).join(' · ') : '';
   return (
-    <AppView row>
+    <AppView className="flex-row items-stretch">
       <AppView className="mr-3 items-center">
         <StopBadge kind={kind} number={number} />
         {isLast ? null : <AppView className="my-1 w-0.5 flex-1 rounded-full bg-border" />}
@@ -34,10 +33,12 @@ function StopRow({
         <AppText className="text-label-xs font-bold uppercase tracking-wider text-muted">
           {kind === 'pickup' ? 'Pickup' : kind === 'drop' ? 'Drop' : `Stop ${number}`}
         </AppText>
-        {who ? (
-          <AppText numberOfLines={1} className="mt-0.5 text-label-sm font-bold text-foreground">
-            {who}
-          </AppText>
+        {contact ? (
+          <SplitLineText
+            parts={[contact.name, contact.phone]}
+            className="text-label-sm font-bold text-foreground"
+            containerClassName="mt-0.5"
+          />
         ) : null}
         <AppText className="mt-0.5 text-label-sm text-muted">{place}</AppText>
       </AppView>
@@ -92,7 +93,7 @@ export function AddressDetailsSheet({
       visible={visible}
       onClose={onClose}
       title="Address details"
-      footer={<Button label="Okay" className="h-14" onPress={onClose} />}
+      footer={<Button label="Okay" onPress={onClose} />}
     >
       {option ? (
         <AppView row className="mb-4 items-center">
@@ -103,15 +104,15 @@ export function AddressDetailsSheet({
               style={{ width: 64, height: 50 }}
             />
           </AppView>
-          <AppView className="flex-1">
+          <AppView className="flex-1 pr-3">
             <AppText className="text-label-lg font-bold text-foreground">{option.name}</AppText>
             {option.description ? (
               <AppText className="mt-0.5 text-label-xs text-muted">{option.description}</AppText>
             ) : null}
           </AppView>
           {option.etaMinutes !== null ? (
-            <AppView center className="rounded-2xl bg-surface-muted px-3 py-1.5">
-              <AppText className="text-label-lg font-bold text-foreground">
+            <AppView center className="shrink-0 rounded-2xl bg-surface-muted px-3 py-1.5">
+              <AppText className="text-label-lg font-bold tabular-nums text-foreground">
                 {option.etaMinutes}
               </AppText>
               <AppText className="text-label-xs font-semibold text-muted">mins</AppText>

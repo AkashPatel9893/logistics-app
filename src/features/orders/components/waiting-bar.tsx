@@ -21,14 +21,17 @@ function TimerDigits({ seconds, toneClass }: { seconds: number; toneClass: strin
           {i > 0 ? (
             <AppText className={cn('px-1 text-heading-xs font-bold', toneClass)}>:</AppText>
           ) : null}
-          <AppView className="items-center">
+          <AppView className="min-w-[34px] items-center">
             <AppText
+              maxFontSizeMultiplier={1.1}
               style={{ fontVariant: ['tabular-nums'] }}
               className={cn('text-heading-xs font-bold', toneClass)}
             >
               {part}
             </AppText>
-            <AppText className="text-label-xs font-semibold text-muted">{units[i]}</AppText>
+            <AppText maxFontSizeMultiplier={1.1} className="text-label-xs font-semibold text-muted">
+              {units[i]}
+            </AppText>
           </AppView>
         </AppView>
       ))}
@@ -77,12 +80,9 @@ export function WaitingBar({
       : stopType === 'drop'
         ? 'Unloading time'
         : 'Waiting time';
-  const toneClass = overtime
-    ? 'text-danger'
-    : lowTime
-      ? 'text-amber-600 dark:text-amber-400'
-      : 'text-success';
-  const barClass = overtime ? 'bg-danger' : lowTime ? 'bg-amber-500' : 'bg-success';
+  const toneClass = overtime ? 'text-danger' : lowTime ? 'text-warning' : 'text-success';
+  const barClass = overtime ? 'bg-danger' : lowTime ? 'bg-warning' : 'bg-success';
+  const iconTone = overtime ? 'danger' : lowTime ? 'warning' : 'success';
   const hasRate = ratePerMinute != null && ratePerMinute > 0;
   const footer = hasRate
     ? freeMinutes > 0
@@ -103,8 +103,8 @@ export function WaitingBar({
     >
       <AppView row className="items-center justify-between px-4 pb-2.5 pt-3">
         <AppView row className="flex-1 items-center gap-2 pr-3">
-          <Icon name="clock" size={18} tone={overtime ? 'danger' : 'success'} />
-          <AppText numberOfLines={1} className="text-label-md font-semibold text-foreground">
+          <Icon name="clock" size={18} tone={iconTone} />
+          <AppText numberOfLines={1} className="flex-1 text-label-md font-semibold text-foreground">
             {title}
           </AppText>
         </AppView>

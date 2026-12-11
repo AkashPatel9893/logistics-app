@@ -20,7 +20,7 @@ interface EmptyListProps {
 
 function EmptyList({ isLoading, message }: EmptyListProps) {
   return (
-    <AppView center className="min-h-[220px] flex-1 py-10">
+    <AppView center className="min-h-[220px] flex-1 px-6 py-10">
       {isLoading ? (
         <AppSpinner size="large" />
       ) : (

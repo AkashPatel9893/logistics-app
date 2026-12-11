@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 
 import { AppModalBottomSheet } from '@/components/feedback';
-import { AnimatedView } from '@/components/layout';
+import { AnimatedView, AppScrollView } from '@/components/layout';
 import { AppText, AppView, Button, Icon, type IconName } from '@/components/ui';
+import { useWindowDimensions } from '@/services/native/native';
 import {
   Easing,
   interpolate,
@@ -99,7 +100,7 @@ function StepRow({ index, count, step, progress }: StepRowProps) {
           </AnimatedView>
         </AppView>
         {isLast ? null : (
-          <AppView className="my-1.5 w-0.5 flex-1 overflow-hidden rounded-full bg-border">
+          <AppView className="my-1.5 min-h-5 w-0.5 flex-1 overflow-hidden rounded-full bg-border">
             <AnimatedView
               className="h-full w-full bg-brand"
               style={[{ transformOrigin: 'top' }, lineStyle]}
@@ -116,9 +117,11 @@ function StepRow({ index, count, step, progress }: StepRowProps) {
             <AppText className="mt-0.5 text-paragraph-sm text-muted">{step.body}</AppText>
           </>
         ) : (
-          <AppText className="mt-2.5 text-paragraph-md font-medium text-foreground">
-            {step.title}
-          </AppText>
+          <AppView className="min-h-11 justify-center">
+            <AppText className="text-paragraph-md font-medium text-foreground">
+              {step.title}
+            </AppText>
+          </AppView>
         )}
       </AnimatedView>
     </AppView>
@@ -133,6 +136,7 @@ export interface HowItWorksSheetProps {
 }
 
 export function HowItWorksSheet({ content, contentPending }: HowItWorksSheetProps) {
+  const { height } = useWindowDimensions();
   const [seen, setSeen] = useStorageBoolean(SEEN_KEY);
   const locationPromptOpen = usePromptStore((s) => s.kind !== null);
   const reducedMotion = useReducedMotion();
@@ -167,35 +171,31 @@ export function HowItWorksSheet({ content, contentPending }: HowItWorksSheetProp
       {open ? (
         <AppView accessibilityViewIsModal className="px-6 pb-safe-offset-4 pt-3">
           <AppView className="mb-5 items-center">
-            <AppView className="h-1 w-10 rounded-full bg-border-strong" />
+            <AppView className="h-1 w-9 rounded-full bg-border-strong" />
           </AppView>
 
           <AppText accessibilityRole="header" className="text-heading-sm font-bold text-foreground">
             {title}
           </AppText>
           {intro ? (
-            <AppText className="mb-6 mt-1 text-paragraph-sm text-muted">{intro}</AppText>
+            <AppText className="mb-5 mt-1 text-paragraph-sm text-muted">{intro}</AppText>
           ) : (
-            <AppView className="mb-6" />
+            <AppView className="mb-5" />
           )}
 
-          {steps.map((step, index) => (
-            <StepRow
-              key={step.key}
-              index={index}
-              count={steps.length}
-              step={step}
-              progress={progress}
-            />
-          ))}
+          <AppScrollView style={{ maxHeight: height * 0.52 }}>
+            {steps.map((step, index) => (
+              <StepRow
+                key={step.key}
+                index={index}
+                count={steps.length}
+                step={step}
+                progress={progress}
+              />
+            ))}
+          </AppScrollView>
 
-          <Button
-            label="Got it"
-            variant="brand"
-            onPress={close}
-            className="mt-7 h-auto py-3.5"
-            textClassName="text-label-md"
-          />
+          <Button label="Got it" variant="primary" onPress={close} className="mt-6" />
         </AppView>
       ) : null}
     </AppModalBottomSheet>

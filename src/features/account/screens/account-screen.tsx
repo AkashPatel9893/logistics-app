@@ -37,8 +37,8 @@ function initials(name: string): string {
   return (parts[0]?.[0] ?? '') + (parts.length > 1 ? (parts.at(-1)?.[0] ?? '') : '');
 }
 
-/** Page padding (16) + avatar (76) + gap (12): the resting name stays clear of the avatar. */
-const AVATAR_CLEARANCE = 16 + 76 + 12;
+/** Page padding (16) + row inset (4) + avatar (76) + gap (12): the resting name stays clear of the avatar. */
+const AVATAR_CLEARANCE = 20 + 76 + 12;
 
 export function AccountScreen() {
   const router = useRouter();
@@ -87,9 +87,12 @@ export function AccountScreen() {
             pressScale={0.95}
             accessibilityRole="button"
             accessibilityLabel="Edit profile"
-            className="size-[76px] items-center justify-center rounded-full bg-brand"
+            className="mt-2 size-[76px] items-center justify-center rounded-full bg-brand"
           >
-            <AppText className="text-heading-md font-bold text-brand-foreground">
+            <AppText
+              maxFontSizeMultiplier={1.05}
+              className="text-heading-md font-bold text-brand-foreground"
+            >
               {initials(name).toUpperCase() || '?'}
             </AppText>
             <AppView className="absolute bottom-0 right-0 size-7 items-center justify-center rounded-full border-2 border-background bg-surface">
@@ -99,7 +102,7 @@ export function AccountScreen() {
         </AnimatedView>
 
         {/* One way into each place: the avatar opens the profile, the tiles open the rest. */}
-        <AnimatedView entering={enterFromBelow(1)} className="mt-6 flex-row gap-3">
+        <AnimatedView entering={enterFromBelow(1)} className="mt-6 flex-row items-stretch gap-3">
           <AccountTile
             icon="questionmark.circle"
             label="Help"
@@ -108,7 +111,7 @@ export function AccountScreen() {
           <AccountTile
             icon="wallet.pass.fill"
             label="Wallet"
-            badge={credits > 0 ? formatFare(credits) : undefined}
+            subtitle={credits > 0 ? formatFare(credits) : undefined}
             onPress={() => router.push('/wallet')}
           />
           <AccountTile

@@ -9,7 +9,14 @@ import {
   LargeTitleScrollView,
   useLargeTitle,
 } from '@/components/layout';
-import { AppPressable, AppText, AppView, Icon, CloseButton } from '@/components/ui';
+import {
+  ActionPill,
+  AppPressable,
+  AppText,
+  AppView,
+  CloseButton,
+  type IconName,
+} from '@/components/ui';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { HelpTripList, HelpTripListSkeleton } from '@/features/orders';
 import { enterFromBelow } from '@/theme/motion';
@@ -76,6 +83,39 @@ export function SupportScreen() {
   const requestsY = useRef(0);
   const openTickets = (tickets.data ?? []).length;
 
+  const contactItems: { key: string; icon: IconName; label: string; onPress: () => void }[] = [];
+  if (support?.phone?.trim()) {
+    contactItems.push({ key: 'phone', icon: 'phone.fill', label: 'Call us', onPress: handleCall });
+  }
+  if (support?.email?.trim()) {
+    contactItems.push({
+      key: 'email',
+      icon: 'envelope.fill',
+      label: 'Email us',
+      onPress: handleEmail,
+    });
+  }
+  if (support?.whatsapp) {
+    contactItems.push({
+      key: 'whatsapp',
+      icon: 'message.fill',
+      label: 'WhatsApp',
+      onPress: handleWhatsApp,
+    });
+  }
+  if (support?.faqUrl) {
+    contactItems.push({
+      key: 'faq',
+      icon: 'questionmark.circle',
+      label: 'Help centre',
+      onPress: handleOpenFaq,
+    });
+  }
+  const contactRows: (typeof contactItems)[] = [];
+  for (let i = 0; i < contactItems.length; i += 2) {
+    contactRows.push(contactItems.slice(i, i + 2));
+  }
+
   return (
     <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
@@ -86,15 +126,15 @@ export function SupportScreen() {
         right={
           // Jumps to your requests; with none there is nothing to jump to.
           openTickets > 0 ? (
-            <AppPressable
-              onPress={() => scrollRef.current?.scrollTo({ y: requestsY.current, animated: true })}
-              accessibilityRole="button"
+            <ActionPill
+              label="Messages"
+              icon="envelope.fill"
+              variant="muted"
+              size="md"
               accessibilityLabel={`Messages, ${openTickets} request${openTickets > 1 ? 's' : ''}`}
-              className="mr-2 flex-row items-center gap-2 rounded-full bg-surface-muted px-4 py-2.5"
-            >
-              <Icon name="envelope.fill" size={16} tone="foreground" />
-              <AppText className="text-label-md font-medium text-foreground">Messages</AppText>
-            </AppPressable>
+              onPress={() => scrollRef.current?.scrollTo({ y: requestsY.current, animated: true })}
+              className="mr-2"
+            />
           ) : undefined
         }
       />
@@ -144,29 +184,29 @@ export function SupportScreen() {
         <AnimatedView entering={enterFromBelow(2)}>
           <SectionHeader title="Get in touch" />
           {isSupportPending ? (
-            <AppView row className="flex-wrap justify-between gap-y-3">
-              {[0, 1, 2, 3].map((key) => (
-                <Skeleton key={key} className="h-[76px] w-[48%] rounded-3xl" />
+            <AppView className="gap-3">
+              {[0, 1].map((row) => (
+                <AppView key={row} row className="gap-3">
+                  <Skeleton className="h-[76px] flex-1 rounded-3xl" />
+                  <Skeleton className="h-[76px] flex-1 rounded-3xl" />
+                </AppView>
               ))}
             </AppView>
           ) : support ? (
-            <AppView row className="flex-wrap justify-between gap-y-3">
-              {support.phone?.trim() ? (
-                <ContactButton icon="phone.fill" label="Call us" onPress={handleCall} />
-              ) : null}
-              {support.email?.trim() ? (
-                <ContactButton icon="envelope.fill" label="Email us" onPress={handleEmail} />
-              ) : null}
-              {support.whatsapp ? (
-                <ContactButton icon="message.fill" label="WhatsApp" onPress={handleWhatsApp} />
-              ) : null}
-              {support.faqUrl ? (
-                <ContactButton
-                  icon="questionmark.circle"
-                  label="Help centre"
-                  onPress={handleOpenFaq}
-                />
-              ) : null}
+            <AppView className="gap-3">
+              {contactRows.map((pair, rowIndex) => (
+                <AppView key={pair[0]?.key ?? rowIndex} row className="items-stretch gap-3">
+                  {pair.map((item) => (
+                    <ContactButton
+                      key={item.key}
+                      icon={item.icon}
+                      label={item.label}
+                      onPress={item.onPress}
+                    />
+                  ))}
+                  {pair.length === 1 ? <AppView className="flex-1" /> : null}
+                </AppView>
+              ))}
             </AppView>
           ) : (
             <AppPressable

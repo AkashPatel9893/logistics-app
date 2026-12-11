@@ -38,38 +38,54 @@ export function BankList({
   const needle = query.trim().toLowerCase();
   const matches = needle ? options.filter((o) => o.label.toLowerCase().includes(needle)) : options;
   const selectedOffTiles = selectedCode !== null && !tiles.some((t) => t.code === selectedCode);
+  const rows: CheckoutOption[][] = [];
+  for (let i = 0; i < tiles.length; i += 2) {
+    rows.push(tiles.slice(i, i + 2));
+  }
 
   return (
     <AppView>
-      <AppView row className="flex-wrap gap-3 pt-2">
-        {tiles.map((option) => {
-          const isSelected = option.code === selectedCode;
-          return (
-            <AppPressable
-              key={option.code}
-              onPress={() => onSelect(option)}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: isSelected }}
-              accessibilityLabel={option.label}
-              className={cn(
-                'w-[47%] flex-row items-center rounded-2xl border p-3',
-                isSelected ? 'border-brand bg-brand-soft' : 'border-border',
-              )}
-            >
-              <AppView center className="mr-3 size-9 rounded-lg bg-surface-muted">
-                <AppText className="text-label-md font-bold text-foreground">
-                  {initial(option.label)}
-                </AppText>
-              </AppView>
-              <AppText
-                numberOfLines={2}
-                className="flex-1 text-label-sm font-medium text-foreground"
-              >
-                {option.label}
-              </AppText>
-            </AppPressable>
-          );
-        })}
+      <AppView className="gap-3 pt-2">
+        {rows.map((pair, rowIndex) => (
+          <AppView key={pair[0]?.code ?? rowIndex} row className="items-stretch gap-3">
+            {pair.map((option) => {
+              const isSelected = option.code === selectedCode;
+              return (
+                <AppPressable
+                  key={option.code}
+                  onPress={() => onSelect(option)}
+                  pressScale={0.97}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: isSelected }}
+                  accessibilityLabel={option.label}
+                  className={cn(
+                    'flex-1 flex-row items-center rounded-2xl border p-2.5',
+                    isSelected ? 'border-brand bg-brand-soft' : 'border-border bg-surface',
+                  )}
+                >
+                  <AppView center className="mr-2.5 size-8 shrink-0 rounded-lg bg-surface-muted">
+                    <AppText
+                      maxFontSizeMultiplier={1.1}
+                      className="text-label-sm font-bold text-foreground"
+                    >
+                      {initial(option.label)}
+                    </AppText>
+                  </AppView>
+                  <AppText
+                    numberOfLines={2}
+                    className={cn(
+                      'flex-1 text-label-sm font-medium',
+                      isSelected ? 'text-brand-strong' : 'text-foreground',
+                    )}
+                  >
+                    {option.label}
+                  </AppText>
+                </AppPressable>
+              );
+            })}
+            {pair.length === 1 ? <AppView className="flex-1" /> : null}
+          </AppView>
+        ))}
       </AppView>
 
       {options.length > tiles.length ? (

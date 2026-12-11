@@ -21,7 +21,7 @@ export const TYPE_SCALE = {
   'heading-sm': { size: 24, lineHeight: 32 },
   'heading-xs': { size: 20, lineHeight: 28 },
   'label-lg': { size: 18, lineHeight: 24 },
-  'label-md': { size: 16, lineHeight: 22 },
+  'label-md': { size: 16, lineHeight: 20 },
   'label-sm': { size: 14, lineHeight: 18 },
   'label-xs': { size: 12, lineHeight: 16 },
   'paragraph-lg': { size: 18, lineHeight: 28 },

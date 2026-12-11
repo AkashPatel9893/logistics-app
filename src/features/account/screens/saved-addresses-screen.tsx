@@ -67,13 +67,13 @@ function SmallIconButton({
   return (
     <AppPressable
       onPress={onPress}
-      hitSlop={4}
+      hitSlop={6}
       pressScale={0.9}
       accessibilityRole="button"
       accessibilityLabel={label}
-      className="size-11 items-center justify-center rounded-full active:bg-surface-muted"
+      className="size-9 items-center justify-center rounded-full active:bg-surface-muted"
     >
-      <Icon name={icon} size={20} tone={tone} />
+      <Icon name={icon} size={19} tone={tone} />
     </AppPressable>
   );
 }
@@ -95,7 +95,7 @@ function AddressCard({
   return (
     <AppView
       row
-      className="items-start rounded-3xl border border-border/60 bg-surface py-3.5 pl-3.5 pr-1.5 shadow-card-subtle"
+      className="items-start rounded-3xl border border-border/60 bg-surface py-3.5 pl-3.5 pr-2 shadow-card-subtle"
     >
       <AppView center className="mr-3.5 mt-0.5 size-11 rounded-full bg-surface-muted">
         <Icon name={LABEL_ICON[address.label] ?? 'mappin'} size={19} tone="foreground" />
@@ -116,14 +116,19 @@ function AddressCard({
           </AppView>
         ) : null}
       </AppView>
-      <AppView className="items-center">
+      <AppView row className="-mr-1 -mt-1 items-center">
         <SmallIconButton
           icon={address.isFavorite ? 'heart.fill' : 'heart'}
           tone="brand"
           label={address.isFavorite ? 'Remove from favourites' : 'Add to favourites'}
           onPress={onToggleFavorite}
         />
-        <CloseButton onPress={onDelete} label={`Delete ${address.name}`} tone="icon-subtle" />
+        <CloseButton
+          onPress={onDelete}
+          label={`Delete ${address.name}`}
+          tone="icon-subtle"
+          className="size-9"
+        />
       </AppView>
     </AppView>
   );
@@ -162,7 +167,13 @@ export function SavedAddressesScreen() {
           {title}
           <AppView className="items-center py-16">
             <AppText className="text-center text-label-sm text-muted">{errorMessage}</AppText>
-            <Button label="Try again" variant="ghost" size="sm" onPress={() => refetch()} />
+            <Button
+              label="Try again"
+              variant="primary"
+              size="md"
+              className="mt-4"
+              onPress={() => refetch()}
+            />
           </AppView>
         </AppView>
       ) : addresses.length === 0 ? (
@@ -203,9 +214,11 @@ export function SavedAddressesScreen() {
               </AnimatedView>
             ),
           )}
-          <AppView row className="mt-3 items-center justify-center gap-1.5 px-6">
-            <Icon name="heart" size={13} tone="subtle" />
-            <AppText className="text-center text-label-xs text-subtle">
+          <AppView row className="mt-3 self-center items-start gap-1.5 px-6">
+            <AppView className="mt-0.5 shrink-0">
+              <Icon name="heart" size={13} tone="subtle" />
+            </AppView>
+            <AppText className="shrink text-label-xs text-subtle">
               Tap the heart next to a place while searching to save it
             </AppText>
           </AppView>

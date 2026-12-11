@@ -18,7 +18,7 @@ import {
 } from '@/theme/motion';
 
 /** Every step's header row is this tall, so the headers cross-fade in one slot. */
-export const MORPH_HEADER_HEIGHT = 64;
+export const MORPH_HEADER_HEIGHT = 72;
 
 const MORPH_MS = DURATION.sheet + 40;
 /** How far (px) or how fast the top must be dragged before the sheet moves to the next step. */
@@ -158,7 +158,7 @@ export function MorphSheet({
             key={`header-${stepKey}`}
             entering={fadeIn}
             exiting={fadeOut}
-            className={`absolute inset-0 ${surfaceClassName}`}
+            className={`absolute inset-0 justify-center ${surfaceClassName}`}
           >
             {header}
           </AnimatedView>
@@ -209,7 +209,7 @@ export function SheetHeaderRow({
   onPress?: () => void;
   accessibilityHint?: string;
 }) {
-  const rowClassName = `h-full flex-row items-center px-3 ${bordered ? 'border-b border-border/60' : ''}`;
+  const rowClassName = `h-full flex-row items-center pl-3 pr-3.5 ${bordered ? 'border-b border-border/60 pt-2' : ''}`;
   const content = (
     <>
       <AppView center className="mr-3 size-11 rounded-full bg-surface-muted">

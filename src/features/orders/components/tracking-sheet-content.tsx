@@ -139,7 +139,8 @@ export function TrackingSheetContent({
         <Button
           label="Book again"
           variant="secondary"
-          className="mt-4 h-12 rounded-2xl"
+          size="md"
+          className="mt-4"
           loading={rebookingId === order.id}
           onPress={() => void rebook(order)}
         />

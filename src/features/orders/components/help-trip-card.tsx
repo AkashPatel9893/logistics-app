@@ -23,11 +23,7 @@ export function HelpTripList({
           order={trip}
           onPress={onPress}
           pressHint="Get help with this trip"
-          trailing={
-            <AppView className="pl-1 pr-1">
-              <Icon name="chevron.right" size={16} tone="icon-subtle" />
-            </AppView>
-          }
+          trailing={<Icon name="chevron.right" size={16} tone="icon-subtle" />}
         />
       ))}
     </AppView>

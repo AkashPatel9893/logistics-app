@@ -25,8 +25,12 @@ export function ScreenHeader({
     <AppView
       pointerEvents={floating ? 'box-none' : 'auto'}
       className={cn(
-        'flex-row items-center px-4 pt-safe-offset-2',
-        floating ? 'absolute inset-x-0 top-0 z-10 justify-between' : 'pb-4',
+        'flex-row items-center gap-3 px-4 pt-safe-offset-2',
+        floating
+          ? !onBack && !title && right
+            ? 'absolute inset-x-0 top-0 z-10 justify-end'
+            : 'absolute inset-x-0 top-0 z-10 justify-between'
+          : 'pb-4',
         className,
       )}
     >
@@ -35,7 +39,7 @@ export function ScreenHeader({
         <AppText
           accessibilityRole="header"
           numberOfLines={1}
-          className="ml-3 flex-1 text-heading-xs font-bold tracking-tight text-foreground"
+          className="flex-1 text-heading-xs font-bold tracking-tight text-foreground"
         >
           {title}
         </AppText>

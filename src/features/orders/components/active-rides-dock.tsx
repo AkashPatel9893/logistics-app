@@ -24,8 +24,8 @@ import {
   type ActiveOrderSummary,
 } from '../hooks/use-active-orders';
 
-const CARD_HEIGHT = 54;
-const CARD_HEIGHT_WITH_DOTS = 62;
+const CARD_HEIGHT = 56;
+const CARD_HEIGHT_WITH_DOTS = 68;
 const ICON_SIZE = 38;
 const DOT_SIZE = 5;
 const DOT_ACTIVE_WIDTH = 14;
@@ -68,17 +68,28 @@ function RideInfo({ order }: { order: ActiveOrderSummary }) {
   return (
     <AppView row className="flex-1 items-center">
       <AppView className="flex-1 justify-center pr-2">
-        <AppText numberOfLines={1} className="text-label-sm font-bold text-brand-foreground">
+        <AppText
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.15}
+          className="text-label-sm font-bold text-brand-foreground"
+        >
           {order.status}
         </AppText>
-        <AppText numberOfLines={1} className="text-label-xs font-medium text-brand-foreground/85">
+        <AppText
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.15}
+          className="text-label-xs font-medium text-brand-foreground/85"
+        >
           {subtitle}
         </AppText>
       </AppView>
       {order.estimatedTime ? (
-        <AppView row className="mr-2 gap-1 rounded-full bg-white/20 px-2 py-[3px]">
+        <AppView row className="mr-2 shrink-0 gap-1 rounded-full bg-white/20 px-2 py-[3px]">
           <Icon name="clock" size={11} tone="brand-foreground" />
-          <AppText className="text-label-xs font-bold tabular-nums text-brand-foreground">
+          <AppText
+            maxFontSizeMultiplier={1.1}
+            className="text-label-xs font-bold tabular-nums text-brand-foreground"
+          >
             {order.estimatedTime}
           </AppText>
         </AppView>
@@ -182,8 +193,8 @@ export function ActiveRidesDock() {
             exiting={exiting}
             className={
               isMulti
-                ? 'absolute inset-0 flex-row pb-2.5 pl-2 pr-2 pt-2'
-                : 'absolute inset-0 flex-row px-2'
+                ? 'absolute inset-0 flex-row items-center pb-3.5 pl-2 pr-2 pt-1.5'
+                : 'absolute inset-0 flex-row items-center px-2'
             }
           >
             <AppView

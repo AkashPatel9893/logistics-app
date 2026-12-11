@@ -180,8 +180,8 @@ export function TripConfirmationScreen() {
               if (h > 0) setHeaderHeight(h);
             }}
           >
-            <AppView className="items-center pt-2.5 pb-2">
-              <AppView className="h-1 w-10 rounded-full bg-border-strong/60" />
+            <AppView className="items-center pb-2 pt-2.5">
+              <AppView className="h-1 w-9 rounded-full bg-border-strong/60" />
             </AppView>
 
             <TripStatusStrip />
@@ -189,7 +189,7 @@ export function TripConfirmationScreen() {
             {/* The trip summary drops under the title when both don't fit on one line. */}
             <AppView
               row
-              className="flex-wrap items-baseline justify-between gap-x-3 px-4 pb-2.5 pt-1"
+              className="flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-4 pb-2.5 pt-1"
             >
               <AppText
                 accessibilityRole="header"
@@ -269,7 +269,7 @@ export function TripConfirmationScreen() {
 
       <AppView
         onLayout={(event) => setFooterHeight(Math.round(event.nativeEvent.layout.height))}
-        className="absolute inset-x-0 bottom-0 z-20 border-t border-divider bg-surface px-5 pb-safe-offset-3 pt-3"
+        className="absolute inset-x-0 bottom-0 z-20 border-t border-divider bg-surface px-4 pb-safe-offset-3 pt-3"
       >
         {selected && (selected.priority.available || selected.priority.active) ? (
           <AppPressable
@@ -295,41 +295,48 @@ export function TripConfirmationScreen() {
             <AppView
               center
               className={cn(
-                'size-5 rounded-md border-[1.5px]',
+                'size-5 rounded-md border-2',
                 draft.priority && selected.priority.active
                   ? 'border-brand bg-brand'
-                  : 'border-border-strong',
+                  : 'border-border-strong bg-surface',
               )}
             >
               {draft.priority && selected.priority.active ? (
-                <Icon name="checkmark" size={12} tone="brand-foreground" weight="bold" />
+                <Icon name="checkmark" size={12} tone="brand-foreground" />
               ) : null}
             </AppView>
           </AppPressable>
         ) : null}
 
-        <AppPressable
-          onPress={handleContinue}
+        <Button
+          label={selected ? `Proceed with ${selected.name}` : 'Next'}
+          variant="primary"
+          align="between"
           disabled={!selected || quote.isPending}
-          pressScale={0.98}
-          accessibilityRole="button"
           accessibilityLabel={
             selected
               ? `Proceed with ${selected.name}, ${formatFare(selected.breakdown.total)}`
               : 'Next'
           }
-          className="h-14 flex-row items-center justify-between rounded-2xl bg-inverse pl-5 pr-2.5"
-        >
-          <AppText
-            numberOfLines={1}
-            className="shrink text-label-lg font-bold text-inverse-foreground"
-          >
-            {selected ? `Proceed with ${selected.name}` : 'Next'}
-          </AppText>
-          <AppView center className="size-9 rounded-full bg-inverse-foreground/20">
-            <Icon name="arrow.right" size={18} tone="inverse-foreground" />
-          </AppView>
-        </AppPressable>
+          onPress={handleContinue}
+          className="pl-5 pr-2.5"
+          textClassName="text-label-lg font-bold"
+          rightIcon={
+            <AppView
+              center
+              className={cn(
+                'size-9 shrink-0 rounded-full',
+                !selected || quote.isPending ? 'bg-disabled-fg/15' : 'bg-inverse-foreground/20',
+              )}
+            >
+              <Icon
+                name="arrow.right"
+                size={18}
+                tone={!selected || quote.isPending ? 'disabled-fg' : 'inverse-foreground'}
+              />
+            </AppView>
+          }
+        />
       </AppView>
     </AppView>
   );

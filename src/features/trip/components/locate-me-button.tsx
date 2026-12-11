@@ -1,7 +1,7 @@
-import { AppSpinner } from '@/components/feedback';
 import { AnimatedView } from '@/components/layout';
-import { AppPressable, Icon } from '@/components/ui';
-import { useAnimatedStyle, type SharedValue } from '@/theme/motion';
+import { MapFab } from '@/components/ui';
+import { useWindowDimensions } from '@/services/native/native';
+import { Extrapolation, interpolate, useAnimatedStyle, type SharedValue } from '@/theme/motion';
 
 export interface LocateMeButtonProps {
   onPress: () => void;
@@ -17,23 +17,26 @@ export function LocateMeButton({
   bottomOffset,
   animatedBottom,
 }: LocateMeButtonProps) {
-  const followStyle = useAnimatedStyle(() => ({
-    bottom: (animatedBottom ? animatedBottom.get() : bottomOffset) + 16,
-  }));
+  const { height: windowHeight } = useWindowDimensions();
+  const fadeStart = windowHeight * 0.56;
+  const fadeEnd = windowHeight * 0.66;
+
+  const followStyle = useAnimatedStyle(() => {
+    const pos = animatedBottom ? animatedBottom.get() : bottomOffset;
+    return {
+      bottom: Math.min(pos, fadeEnd) + 14,
+      opacity: interpolate(pos, [fadeStart, fadeEnd], [1, 0], Extrapolation.CLAMP),
+    };
+  });
+
   return (
-    <AnimatedView pointerEvents="box-none" style={followStyle} className="absolute right-4 z-[999]">
-      <AppPressable
-        onPress={onPress}
-        disabled={isLocating}
-        accessibilityRole="button"
+    <AnimatedView pointerEvents="box-none" style={followStyle} className="absolute right-4 z-20">
+      <MapFab
+        icon="scope"
+        loading={isLocating}
         accessibilityLabel="Use my current location"
-        accessibilityState={{ busy: isLocating }}
-        style={{ opacity: isLocating ? 0.7 : 1 }}
-        className="size-[52px] items-center justify-center rounded-full border border-border bg-surface shadow-locate"
-      >
-        {/* Icon only: the target glyph is understood without words (screen readers get the label). */}
-        {isLocating ? <AppSpinner tone="brand" /> : <Icon name="scope" size={24} tone="brand" />}
-      </AppPressable>
+        onPress={onPress}
+      />
     </AnimatedView>
   );
 }

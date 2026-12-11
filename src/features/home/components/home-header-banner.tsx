@@ -66,7 +66,7 @@ export function HomeHeaderBanner({
           'relative w-full overflow-hidden rounded-b-[36px] bg-brand',
           compact ? 'px-5' : 'px-6',
         )}
-        style={{ paddingTop: topInset, paddingBottom: compact ? 38 : 44 }}
+        style={{ paddingTop: topInset, paddingBottom: compact ? 40 : 44 }}
       >
         <AppView
           row
@@ -96,7 +96,7 @@ export function HomeHeaderBanner({
                   adjustsFontSizeToFit
                   minimumFontScale={0.85}
                   importantForAccessibility="no"
-                  maxFontSizeMultiplier={1}
+                  allowFontScaling={false}
                   className={cn(
                     compact
                       ? 'text-heading-xs font-bold tracking-[-0.3px] text-brand-foreground'
@@ -122,68 +122,76 @@ export function HomeHeaderBanner({
               source={HERO_TRUCK_IMAGE}
               contentFit="contain"
               priority="high"
-              className="size-full scale-115"
+              className="size-full"
             />
           </AnimatedView>
         </AppView>
       </AppView>
 
       <AnimatedView entering={enterFromBelow(0)} className="z-20 -mt-8 px-4">
-        <AppView className="w-full flex-row rounded-3xl border border-border/70 bg-surface p-3 pl-2 shadow-hero-card">
-          {/* The map's markers joined by the route line: green dot (pickup), dark square (drop),
-              each centred on its row (pickup 48 high, 8 gap, drop field 56 high). */}
-          <AppView accessible={false} className="w-9 items-center pt-4">
-            <PinGlyph kind="pickup" size={16} />
-            <AppView className="my-0.5 h-10 w-[2px] rounded-full bg-foreground" />
-            <PinGlyph kind="drop" size={16} />
+        <AppView className="w-full rounded-3xl border border-border/70 bg-surface p-3 pl-2 shadow-hero-card">
+          {/* Each row owns its half of the connecting line so both pins stay centred on their
+              row at every text size. */}
+          <AppView className="flex-row items-stretch">
+            <AppView accessible={false} className="w-9 items-center">
+              <AppView className="flex-1" />
+              <PinGlyph kind="pickup" size={16} />
+              <AppView className="mt-0.5 w-[2px] flex-1 bg-foreground" />
+            </AppView>
+            <AppView className="flex-1 pb-1">
+              <AppPressable
+                onPress={onPress}
+                accessibilityLabel={
+                  isLocationUnavailable
+                    ? 'Pick up from: location unavailable. Tap to set the pickup.'
+                    : `Pick up from: ${formattedAddress}. Tap to change.`
+                }
+                accessibilityRole="button"
+                pressScale={0.98}
+                className="min-h-12 flex-row items-center py-1 pl-1.5"
+              >
+                <AppView className="flex-1 pr-2">
+                  <AppText className="text-label-xs font-medium text-muted">Pickup</AppText>
+                  <AppText
+                    numberOfLines={1}
+                    className={cn(
+                      'text-label-md font-semibold tracking-tight',
+                      isLocationUnavailable ? 'text-warning' : 'text-foreground',
+                    )}
+                  >
+                    {formattedAddress}
+                  </AppText>
+                </AppView>
+                <Icon name="chevron.right" size={17} tone="icon-subtle" />
+              </AppPressable>
+            </AppView>
           </AppView>
 
-          <AppView className="flex-1 gap-2">
-            <AppPressable
-              onPress={onPress}
-              accessibilityLabel={
-                isLocationUnavailable
-                  ? 'Pick up from: location unavailable. Tap to set the pickup.'
-                  : `Pick up from: ${formattedAddress}. Tap to change.`
-              }
-              accessibilityRole="button"
-              pressScale={0.98}
-              className="min-h-12 flex-row items-center py-1 pl-1.5"
-            >
-              <AppView className="flex-1 pr-2">
-                <AppText className="text-label-xs font-medium text-muted">Pickup</AppText>
+          <AppView className="flex-row items-stretch">
+            <AppView accessible={false} className="w-9 items-center">
+              <AppView className="mb-0.5 w-[2px] flex-1 bg-foreground" />
+              <PinGlyph kind="drop" size={16} />
+              <AppView className="flex-1" />
+            </AppView>
+            <AppView className="flex-1 pt-1">
+              <AppPressable
+                onPress={onPressDrop}
+                accessibilityLabel="Where is it going? Set the drop location"
+                accessibilityRole="button"
+                pressScale={0.98}
+                className="min-h-14 flex-row items-center rounded-2xl bg-surface-muted py-2 pl-4 pr-2.5"
+              >
                 <AppText
                   numberOfLines={1}
-                  className={cn(
-                    'text-label-md font-semibold tracking-tight',
-                    isLocationUnavailable
-                      ? 'text-amber-600 dark:text-amber-500'
-                      : 'text-foreground',
-                  )}
+                  className="flex-1 pr-2 text-label-lg font-bold tracking-tight text-foreground"
                 >
-                  {formattedAddress}
+                  Where is it going?
                 </AppText>
-              </AppView>
-              <Icon name="chevron.right" size={17} tone="icon-subtle" weight="medium" />
-            </AppPressable>
-
-            <AppPressable
-              onPress={onPressDrop}
-              accessibilityLabel="Where is it going? Set the drop location"
-              accessibilityRole="button"
-              pressScale={0.98}
-              className="min-h-14 flex-row items-center rounded-2xl bg-surface-muted py-2 pl-4 pr-2.5"
-            >
-              <AppText
-                numberOfLines={1}
-                className="flex-1 pr-2 text-label-lg font-bold tracking-tight text-foreground"
-              >
-                Where is it going?
-              </AppText>
-              <AppView center className="size-9 rounded-full bg-inverse">
-                <Icon name="arrow.right" size={16} tone="inverse-foreground" weight="bold" />
-              </AppView>
-            </AppPressable>
+                <AppView center className="size-9 shrink-0 rounded-full bg-inverse">
+                  <Icon name="arrow.right" size={16} tone="inverse-foreground" />
+                </AppView>
+              </AppPressable>
+            </AppView>
           </AppView>
         </AppView>
       </AnimatedView>

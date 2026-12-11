@@ -1,5 +1,5 @@
 import { AppImage } from '@/components/media';
-import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { AppPressable, AppText, AppView, CloseButton, Icon } from '@/components/ui';
 import { Alert } from '@/services/native/native';
 import {
   ImagePickerUnavailableError,
@@ -52,16 +52,14 @@ export function ClaimPhotosField({ photos, onChange, disabled = false }: ClaimPh
               style={{ width: '100%', height: '100%' }}
               accessibilityLabel={`Photo ${i + 1}`}
             />
-            <AppPressable
-              onPress={() => onChange(photos.filter((p) => p.uri !== photo.uri))}
-              disabled={disabled}
-              hitSlop={6}
-              accessibilityRole="button"
-              accessibilityLabel={`Remove photo ${i + 1}`}
-              className="absolute right-1 top-1 rounded-full bg-black/60"
-            >
-              <Icon name="xmark.circle.fill" size={20} tone="brand-foreground" />
-            </AppPressable>
+            <CloseButton
+              variant="clear"
+              onPress={() => {
+                if (!disabled) onChange(photos.filter((p) => p.uri !== photo.uri));
+              }}
+              label={`Remove photo ${i + 1}`}
+              className="absolute right-1 top-1 bg-inverse/75"
+            />
           </AppView>
         ))}
         {left > 0 ? (
@@ -70,10 +68,12 @@ export function ClaimPhotosField({ photos, onChange, disabled = false }: ClaimPh
             disabled={disabled}
             accessibilityRole="button"
             accessibilityLabel="Add photo"
-            className="size-20 items-center justify-center gap-1 rounded-xl border border-dashed border-border-strong active:bg-surface-muted"
+            className="min-h-20 min-w-20 items-center justify-center gap-1 rounded-xl border border-dashed border-border-strong px-1.5 active:bg-surface-muted"
           >
             <Icon name="plus" size={20} tone="foreground" />
-            <AppText className="text-label-xs font-medium text-foreground">Add photo</AppText>
+            <AppText className="text-center text-label-xs font-medium text-foreground">
+              Add photo
+            </AppText>
           </AppPressable>
         ) : null}
       </AppView>

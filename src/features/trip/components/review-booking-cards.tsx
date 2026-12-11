@@ -1,6 +1,15 @@
 import { THEME_PALETTE } from '@/theme';
 import { Skeleton } from '@/components/feedback';
-import { AppPressable, AppText, AppView, Button, Icon, IconBadge } from '@/components/ui';
+import {
+  ActionPill,
+  AppPressable,
+  AppText,
+  AppView,
+  Button,
+  Icon,
+  IconBadge,
+  StatusTag,
+} from '@/components/ui';
 import { PinGlyph } from '@/components/media';
 import { VehicleImage } from '@/components/media/vehicle-image';
 import { getErrorMessage } from '@/utils/error';
@@ -65,17 +74,26 @@ export function ReviewVehicleCard({
       </AppView>
 
       <AppView className="mx-3.5 border-t border-divider" />
-      <AppView row className="px-3.5 pt-3.5">
-        <AppView accessible={false} className="mr-3 w-5 items-center pt-[3px]">
-          <PinGlyph kind="pickup" size={14} />
-          <AppView className="my-1 h-6 w-[2px] rounded-full bg-foreground" />
-          <PinGlyph kind="drop" size={14} />
+      <AppView className="px-3.5 pt-3.5">
+        <AppView className="flex-row items-stretch">
+          <AppView accessible={false} className="mr-3 w-5 items-center">
+            <AppView className="flex-1" />
+            <PinGlyph kind="pickup" size={14} />
+            <AppView className="mt-0.5 w-[2px] flex-1 bg-foreground" />
+          </AppView>
+          <AppView className="flex-1 justify-center pb-1.5">
+            <AppText numberOfLines={1} className="text-label-md font-semibold text-foreground">
+              {draft.pickupLabel || 'Pickup'}
+            </AppText>
+          </AppView>
         </AppView>
-        <AppView className="flex-1 gap-3">
-          <AppText numberOfLines={1} className="text-label-md font-semibold text-foreground">
-            {draft.pickupLabel || 'Pickup'}
-          </AppText>
-          <AppView row className="items-center gap-2">
+        <AppView className="flex-row items-stretch">
+          <AppView accessible={false} className="mr-3 w-5 items-center">
+            <AppView className="mb-0.5 w-[2px] flex-1 bg-foreground" />
+            <PinGlyph kind="drop" size={14} />
+            <AppView className="flex-1" />
+          </AppView>
+          <AppView row className="flex-1 items-center gap-2 pt-1.5">
             <AppText
               numberOfLines={1}
               className="shrink text-label-md font-semibold text-foreground"
@@ -83,11 +101,7 @@ export function ReviewVehicleCard({
               {draft.dropLabel || 'Drop'}
             </AppText>
             {stops > 0 ? (
-              <AppView className="rounded-full bg-surface-muted px-2 py-0.5">
-                <AppText className="text-label-xs font-semibold text-muted">
-                  +{stops} {stops === 1 ? 'stop' : 'stops'}
-                </AppText>
-              </AppView>
+              <StatusTag label={`+${stops} ${stops === 1 ? 'stop' : 'stops'}`} tone="neutral" />
             ) : null}
           </AppView>
         </AppView>
@@ -128,14 +142,13 @@ export function ReviewOffersCard({
     >
       <IconBadge
         name="percent"
+        size="lg"
+        shape="circle"
         iconSize={18}
         tone={couponCode ? 'success' : 'brand'}
-        className={cn(
-          'mr-3.5 size-11 rounded-full',
-          couponCode ? 'bg-success/10' : 'bg-brand-soft',
-        )}
+        className={cn('mr-3.5', couponCode ? 'bg-success-soft' : 'bg-brand-soft')}
       />
-      <AppView className="flex-1">
+      <AppView className="flex-1 pr-3">
         <AppText className="text-label-md font-bold text-foreground">
           {couponCode ? `${couponCode} applied` : 'Apply coupon'}
         </AppText>
@@ -239,11 +252,13 @@ export function ReviewGoodsCard({
       >
         <IconBadge
           name={goods?.icon ?? 'shippingbox.fill'}
+          size="lg"
+          shape="circle"
           tone="brand"
           iconSize={18}
-          className="mr-3.5 size-11 rounded-full bg-brand-soft"
+          className="mr-3.5 bg-brand-soft"
         />
-        <AppView className="flex-1">
+        <AppView className="flex-1 pr-3">
           <AppText className="text-label-md font-bold text-foreground">
             {goods?.label ?? 'Choose goods type'}
           </AppText>
@@ -286,7 +301,7 @@ export function ReviewRulesCard({ rules }: { rules: readonly string[] }) {
       <AppView className="gap-2">
         {rules.map((rule) => (
           <AppView key={rule} row className="items-start">
-            <AppView className="mr-2.5 mt-[7px] size-1 rounded-full bg-subtle" />
+            <AppText className="mr-2 text-label-sm text-subtle">•</AppText>
             <AppText className="flex-1 text-label-sm text-muted">{rule}</AppText>
           </AppView>
         ))}
@@ -298,16 +313,17 @@ export function ReviewRulesCard({ rules }: { rules: readonly string[] }) {
 /** The payment selector in the bottom bar: icon, "Cash" and a chevron, as one quiet pill. */
 export function ReviewPaymentButton({ mode, onPress }: { mode: PaymentMode; onPress: () => void }) {
   return (
-    <AppPressable
-      onPress={onPress}
-      accessibilityRole="button"
+    <ActionPill
+      label={mode.label}
+      variant="muted"
+      size="md"
+      icon={mode.icon}
+      iconTone="success"
+      rightIcon="chevron.down"
+      rightIconTone="muted"
       accessibilityLabel={`Payment mode: ${mode.label}, ${mode.hint}. Change`}
-      pressScale={0.97}
-      className="h-11 flex-row items-center gap-2 self-start rounded-full bg-surface-muted pl-3 pr-3.5 active:bg-border"
-    >
-      <Icon name={mode.icon} size={18} tone="success" />
-      <AppText className="text-label-md font-semibold text-foreground">{mode.label}</AppText>
-      <Icon name="chevron.down" size={14} tone="muted" />
-    </AppPressable>
+      onPress={onPress}
+      className="pl-3 pr-3.5"
+    />
   );
 }

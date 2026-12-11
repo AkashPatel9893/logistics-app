@@ -1,5 +1,5 @@
 import type { ComponentPropsWithRef } from 'react';
-import { Text, useWindowDimensions } from 'react-native';
+import { Platform, Text, useWindowDimensions } from 'react-native';
 
 import { TYPE_SCALE, type TypeStyle } from '@/theme/typography';
 import { cn } from '@/utils/cn';
@@ -89,6 +89,8 @@ export function resolveSansFontFamily(classes: string): string | undefined {
   return fontFamily;
 }
 
+const ANDROID_TEXT_RESET = Platform.OS === 'android' ? { includeFontPadding: false } : null;
+
 export function AppText({
   variant = 'body',
   className,
@@ -109,7 +111,12 @@ export function AppText({
       {...props}
       {...scale.props}
       className={mergedClasses}
-      style={[fontFamily ? { fontFamily, fontWeight: 'normal' } : null, scale.style, style]}
+      style={[
+        ANDROID_TEXT_RESET,
+        fontFamily ? { fontFamily, fontWeight: 'normal' } : null,
+        scale.style,
+        style,
+      ]}
     />
   );
 }

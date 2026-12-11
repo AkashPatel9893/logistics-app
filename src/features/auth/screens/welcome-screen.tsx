@@ -3,7 +3,7 @@ import { useWindowDimensions, type ImageSourcePropType } from 'react-native';
 
 import { AnimatedView, FocusAwareStatusBar } from '@/components/layout';
 import { AppImage } from '@/components/media';
-import { AppPressable, AppText, AppView, Button } from '@/components/ui';
+import { ActionPill, AppText, AppView, Button } from '@/components/ui';
 import { Gesture, GestureDetector } from '@/services/native/gesture';
 import { haptics } from '@/services/native/haptics';
 import { useRouter } from '@/services/navigation';
@@ -119,7 +119,7 @@ function SlideCard({ slide, index, imageSize, position }: SlideCardProps) {
       </AppView>
 
       <AnimatedView style={textStyle} className="min-h-[148px] w-full max-w-[340px] items-center">
-        <AppText className="text-center text-heading-md font-bold tracking-[-0.8px] text-foreground">
+        <AppText className="text-center text-heading-md font-bold text-foreground">
           {slide.title}
         </AppText>
         <AppText className="mt-3 text-center text-paragraph-md text-muted">
@@ -151,7 +151,7 @@ export function WelcomeScreen() {
   const [isDragging, setIsDragging] = useState(false);
   const position = useSharedValue(0);
 
-  const imageSize = Math.round(Math.min(width * 0.88, height * 0.44, 400));
+  const imageSize = Math.round(Math.min(width * 0.84, height * 0.4, 360));
   const isLastSlide = activeIndex === SLIDES.length - 1;
 
   const goTo = useCallback(
@@ -232,24 +232,21 @@ export function WelcomeScreen() {
     <AppView className="flex-1 bg-background pb-safe pt-safe">
       <FocusAwareStatusBar />
 
-      <AppView row className="h-14 items-center justify-between px-6">
+      <AppView row className="min-h-14 items-center justify-between px-6 py-2">
         <AppText className="text-heading-xs font-extrabold tracking-[-0.6px] text-foreground">
           Ryno
         </AppText>
 
         {!isLastSlide ? (
-          <AppPressable
-            onPress={completeWelcome}
-            accessibilityRole="button"
+          <ActionPill
+            label="Skip"
+            variant="muted"
+            size="sm"
             accessibilityLabel="Skip introduction"
-            pressScale={0.95}
-            hitSlop={8}
-            className="h-9 justify-center rounded-full bg-surface-muted px-4"
-          >
-            <AppText className="text-label-sm font-semibold text-foreground">Skip</AppText>
-          </AppPressable>
+            onPress={completeWelcome}
+          />
         ) : (
-          <AppView className="h-9" />
+          <AppView className="h-8" />
         )}
       </AppView>
 
@@ -279,12 +276,7 @@ export function WelcomeScreen() {
           ))}
         </AppView>
 
-        <Button
-          label={isLastSlide ? 'Get started' : 'Next'}
-          onPress={handleNext}
-          className="h-14 rounded-full"
-          textClassName="text-label-md font-semibold"
-        />
+        <Button label={isLastSlide ? 'Get started' : 'Next'} onPress={handleNext} />
       </AppView>
     </AppView>
   );

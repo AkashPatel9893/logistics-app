@@ -21,10 +21,11 @@ export function MoreButton({
   return (
     <AppPressable
       onPress={onPress}
+      pressScale={0.92}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       className={cn(
-        'size-12 flex-row items-center justify-center gap-1 rounded-2xl bg-surface-muted',
+        'size-12 shrink-0 flex-row items-center justify-center gap-1 rounded-2xl bg-surface-muted active:bg-border',
         className,
       )}
     >
@@ -44,13 +45,13 @@ export function PinCard({ pin }: { pin: string }) {
       className="mt-4 items-center rounded-3xl bg-brand px-5 py-4"
     >
       <Icon name="lock.fill" size={18} tone="brand-foreground" />
-      <AppView className="ml-3 flex-1">
+      <AppView className="ml-3 flex-1 pr-3">
         <AppText className="text-label-md font-semibold text-brand-foreground">Your PIN</AppText>
         <AppText className="text-label-xs text-brand-foreground/80">
           Share it with your driver at pickup
         </AppText>
       </AppView>
-      <AppText className="text-heading-xl font-bold tracking-[2px] text-brand-foreground">
+      <AppText className="shrink-0 pl-0.5 text-heading-xl font-bold tabular-nums tracking-[2px] text-brand-foreground">
         {pin}
       </AppText>
     </AppView>
@@ -178,6 +179,8 @@ export function DriverCard({
           {driver.vehiclePlate ? (
             <AppText
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
               accessibilityLabel={`Vehicle registration ${driver.vehiclePlate}`}
               className="text-heading-sm font-bold tracking-tight text-foreground"
             >
@@ -198,19 +201,23 @@ export function DriverCard({
         {onChat ? (
           <AppPressable
             onPress={onChat}
+            pressScale={0.96}
             accessibilityRole="button"
             accessibilityLabel={
               chatUnread > 0
                 ? `Message driver, ${chatUnread} unread ${chatUnread === 1 ? 'message' : 'messages'}`
                 : 'Message driver'
             }
-            className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-2xl bg-surface-muted"
+            className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-2xl bg-surface-muted active:bg-border"
           >
             <Icon name="message.fill" size={17} tone="foreground" />
             <AppText className="text-label-md font-medium text-foreground">Message</AppText>
             {chatUnread > 0 ? (
               <AppView center className="h-5 min-w-5 rounded-full bg-brand px-1.5">
-                <AppText className="text-label-xs font-bold tabular-nums text-brand-foreground">
+                <AppText
+                  maxFontSizeMultiplier={1.1}
+                  className="text-label-xs font-bold tabular-nums text-brand-foreground"
+                >
                   {chatUnread > 9 ? '9+' : chatUnread}
                 </AppText>
               </AppView>
@@ -222,9 +229,10 @@ export function DriverCard({
         {onCall ? (
           <AppPressable
             onPress={onCall}
+            pressScale={0.92}
             accessibilityRole="button"
             accessibilityLabel="Call driver"
-            className="size-12 items-center justify-center rounded-2xl bg-surface-muted"
+            className="size-12 shrink-0 items-center justify-center rounded-2xl bg-surface-muted active:bg-border"
           >
             <Icon name="phone.fill" size={18} tone="foreground" />
           </AppPressable>

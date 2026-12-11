@@ -22,7 +22,7 @@ function ResendCode({ secondsLeft, isResending, onResend }: ResendCodeProps) {
   return (
     <AppView className="mt-5">
       {secondsLeft > 0 ? (
-        <AppText className="text-label-sm font-medium tabular-nums text-muted">
+        <AppText className="py-1 text-label-sm font-medium tabular-nums text-muted">
           Resend code via SMS in 00:{String(secondsLeft).padStart(2, '0')}
         </AppText>
       ) : (
@@ -85,7 +85,7 @@ export function OtpVerificationScreen() {
               shakeKey={otp.shakeKey}
             />
 
-            <AppView className="mt-2 min-h-[20px] justify-center">
+            <AppView className="mt-2 min-h-6 justify-center">
               {otp.validationError ? (
                 <AnimatedView entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)}>
                   <AppText className="text-label-sm font-medium text-error">

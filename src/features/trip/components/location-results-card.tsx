@@ -68,10 +68,12 @@ export function LocationResultsCard({
     <AnimatedView layout={resultsLayout} className="mx-1">
       {isLoading && results.length === 0 ? (
         // Shimmer rows shaped like results, so the list doesn't jump when they arrive.
-        <AppView className="gap-1 px-3 py-2">
+        <AppView className="px-3 py-1">
           {[0, 1, 2].map((row) => (
-            <AppView key={row} row className="items-center py-3">
-              <Skeleton className="mr-4 size-9 rounded-full" />
+            <AppView key={row} row className="items-center py-3.5">
+              <AppView center className="mr-3 w-14">
+                <Skeleton className="size-9 rounded-full" />
+              </AppView>
               <AppView className="flex-1 gap-2">
                 <Skeleton className="h-4 w-3/5 rounded-md" />
                 <Skeleton className="h-3 w-4/5 rounded-md" />
@@ -95,7 +97,7 @@ export function LocationResultsCard({
             onPress={onSelect}
             onToggleFavorite={onToggleFavorite}
           />
-          {index < results.length - 1 ? <Divider insetClassName="ml-[72px]" /> : null}
+          {index < results.length - 1 ? <Divider insetClassName="ml-[80px] mr-3" /> : null}
         </AnimatedView>
       ))}
     </AnimatedView>

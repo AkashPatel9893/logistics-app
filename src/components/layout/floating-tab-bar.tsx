@@ -47,13 +47,13 @@ const TABS: readonly TabConfig[] = [
 ];
 
 /** The bar's own height, above the home-indicator inset. */
-const BAR_HEIGHT = 58;
+const BAR_HEIGHT = 60;
 /** Kept in the inset so screens (and the active-rides dock's slack) keep the same spacing. */
 const DOCK_GAP = 8;
 
 function useBarBottomInset() {
   const insets = useAppSafeAreaInsets();
-  return Math.max(insets.bottom, 8);
+  return insets.bottom;
 }
 
 /** How much a tab screen's content must leave clear at the bottom for the bar. */
@@ -99,6 +99,9 @@ function TabButton({ tab, isActive, onPress }: TabButtonProps) {
         />
       </AnimatedView>
       <AppText
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.85}
         className={cn(
           'mt-1 text-label-xs',
           isActive ? 'font-semibold text-foreground' : 'font-medium text-muted',
@@ -128,7 +131,7 @@ export function FloatingTabBar({ activeTab, onTabChange }: FloatingTabBarProps) 
       className="absolute inset-x-0 bottom-0 z-30 border-t border-divider bg-surface"
       style={{ paddingBottom: bottomInset }}
     >
-      <AppView row style={{ height: BAR_HEIGHT }}>
+      <AppView row className="items-stretch" style={{ minHeight: BAR_HEIGHT }}>
         {TABS.map((tab) => (
           <TabButton
             key={tab.name}

@@ -54,7 +54,7 @@ export function GoodsClaimCard({ order }: { order: Order }) {
             <AppView className="mr-3 size-10 items-center justify-center rounded-xl bg-brand-soft">
               <Icon name="shippingbox.fill" size={18} tone="brand" />
             </AppView>
-            <AppView className="flex-1">
+            <AppView className="flex-1 pr-2">
               <AppText className="text-label-md font-bold text-foreground">
                 Goods damaged or lost?
               </AppText>
@@ -75,7 +75,7 @@ function RefundRow({ refund }: { refund: NonNullable<Order['refund']> }) {
   const when = refund.completedAt ?? refund.initiatedAt;
   return (
     <Card variant="elevated" className="flex-row items-center rounded-3xl p-4">
-      <AppView className="flex-1">
+      <AppView className="flex-1 pr-3">
         <AppText className="text-label-md font-bold text-foreground">
           {REFUND_STATUS[refund.status] ?? 'Refund'}
         </AppText>
@@ -83,7 +83,7 @@ function RefundRow({ refund }: { refund: NonNullable<Order['refund']> }) {
           <AppText className="mt-0.5 text-label-xs text-muted">{formatShortDate(when)}</AppText>
         ) : null}
       </AppView>
-      <AppText className="text-label-md font-bold tabular-nums text-foreground">
+      <AppText className="shrink-0 text-label-md font-bold tabular-nums text-foreground">
         {formatFare(refund.amount)}
       </AppText>
     </Card>
@@ -175,7 +175,6 @@ function ClaimSheet({ order, onClose }: { order: Order | null; onClose: () => vo
       footer={
         <Button
           label="File claim"
-          className="h-14"
           disabled={!type}
           loading={file.isPending || upload.isPending}
           onPress={() => void submit()}

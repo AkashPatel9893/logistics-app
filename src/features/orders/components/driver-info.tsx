@@ -59,8 +59,11 @@ export function DriverInfo({ driver, onCall, onChat, searching = false }: Driver
         {driver.vehiclePlate ? (
           <AppView className="mt-1.5 self-start rounded-md border border-foreground/70 bg-surface px-2 py-0.5">
             <AppText
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
               accessibilityLabel={`Vehicle registration ${driver.vehiclePlate}`}
-              className="text-label-sm font-bold tracking-[1px] text-foreground"
+              className="pl-px text-label-sm font-bold tracking-[1px] text-foreground"
             >
               {driver.vehiclePlate}
             </AppText>
@@ -70,8 +73,10 @@ export function DriverInfo({ driver, onCall, onChat, searching = false }: Driver
       {onChat ? (
         <AppPressable
           onPress={onChat}
+          pressScale={0.92}
+          accessibilityRole="button"
           accessibilityLabel="Chat with driver"
-          className="ml-3 size-11 items-center justify-center rounded-full bg-brand-tint"
+          className="ml-2 size-11 shrink-0 items-center justify-center rounded-full bg-brand-tint"
         >
           <Icon name="message.fill" size={18} tone="brand" />
         </AppPressable>
@@ -79,8 +84,10 @@ export function DriverInfo({ driver, onCall, onChat, searching = false }: Driver
       {onCall ? (
         <AppPressable
           onPress={onCall}
+          pressScale={0.92}
+          accessibilityRole="button"
           accessibilityLabel="Call driver"
-          className="ml-3 size-11 items-center justify-center rounded-full bg-brand"
+          className="ml-2 size-11 shrink-0 items-center justify-center rounded-full bg-brand"
         >
           <Icon name="phone.fill" size={18} tone="brand-foreground" />
         </AppPressable>

@@ -1,6 +1,14 @@
 import type { ReactNode } from 'react';
 
-import { AppPressable, AppText, AppView, Icon, IconBadge, type IconName } from '@/components/ui';
+import {
+  AppPressable,
+  AppText,
+  AppView,
+  Divider,
+  IconBadge,
+  RadioIndicator,
+  type IconName,
+} from '@/components/ui';
 import type { ThemeColor } from '@/theme/use-theme-color';
 import { cn } from '@/utils/cn';
 
@@ -39,48 +47,39 @@ export function MethodRow({
       <AppPressable
         onPress={onPress}
         disabled={disabled}
+        dimOnDisabled={false}
         accessibilityRole="radio"
         accessibilityState={{ checked: selected, disabled }}
         accessibilityLabel={`${title}. ${subtitle}`}
         className="flex-row items-center"
       >
         {letter ? (
-          <AppView center className={cn('mr-4 size-11 rounded-xl', tint)}>
-            <AppText className="text-label-md font-bold text-foreground">{letter}</AppText>
+          <AppView center className={cn('mr-4 size-11 shrink-0 rounded-xl', tint)}>
+            <AppText
+              maxFontSizeMultiplier={1.1}
+              className="text-label-md font-bold text-foreground"
+            >
+              {letter}
+            </AppText>
           </AppView>
         ) : (
           <IconBadge
             name={icon ?? 'wallet'}
             tone={tone}
             iconSize={20}
-            className={cn('mr-4 size-11 rounded-xl', tint)}
+            className={cn('mr-4 size-11 shrink-0 rounded-xl', tint)}
           />
         )}
-        <AppView
-          row
-          className={cn(
-            'flex-1 items-center py-4',
-            !isLast && !(selected && children) && 'border-b border-divider',
-          )}
-        >
+        <AppView row className="flex-1 items-center py-4">
           <AppView className="flex-1 pr-3">
             <AppText className="text-label-md font-medium text-foreground">{title}</AppText>
             <AppText className="mt-0.5 text-label-sm text-muted">{subtitle}</AppText>
           </AppView>
-          {disabled ? null : selected ? (
-            <AppView center className="size-6 rounded-full bg-foreground">
-              <Icon name="checkmark" size={14} tone="background" />
-            </AppView>
-          ) : (
-            <AppView className="size-6 rounded-full border-2 border-border" />
-          )}
+          {disabled ? null : <RadioIndicator selected={selected} />}
         </AppView>
       </AppPressable>
-      {selected && children ? (
-        <AppView className={cn('pb-4 pl-[60px]', !isLast && 'border-b border-divider')}>
-          {children}
-        </AppView>
-      ) : null}
+      {selected && children ? <AppView className="pb-4 pl-[60px]">{children}</AppView> : null}
+      {!isLast ? <Divider className="ml-[60px]" /> : null}
     </AppView>
   );
 }

@@ -50,12 +50,16 @@ export function Avatar({ name = '', source, size = 'md', className }: AvatarProp
       center
       accessibilityLabel={name || undefined}
       className={cn(
-        'rounded-full border border-avatar-border bg-avatar',
+        'overflow-hidden rounded-full border border-avatar-border bg-avatar',
         sizeClasses.box,
         className,
       )}
     >
-      <AppText className={cn('font-bold text-avatar-foreground', sizeClasses.text)}>
+      <AppText
+        numberOfLines={1}
+        maxFontSizeMultiplier={1.05}
+        className={cn('text-center font-bold text-avatar-foreground', sizeClasses.text)}
+      >
         {getInitials(name) || '?'}
       </AppText>
     </AppView>

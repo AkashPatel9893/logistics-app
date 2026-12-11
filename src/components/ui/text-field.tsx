@@ -24,17 +24,17 @@ const VARIANTS = {
   outlined: {
     label: 'mb-1.5 text-label-sm font-bold text-foreground-emphasis',
     required: 'text-label-sm font-bold text-danger',
-    field: 'min-h-14 flex-row items-center rounded-2xl border bg-surface px-4',
+    field: 'min-h-14 flex-row gap-2 rounded-2xl border bg-surface px-4',
     idleBorder: 'border-border',
     input: 'flex-1 self-stretch py-2 text-label-md font-semibold text-foreground',
-    error: 'mt-1 ml-1 text-label-xs font-medium text-error',
+    error: 'mt-1 text-label-xs font-medium text-error',
   },
   filled: {
     label: 'mb-1.5 text-label-xs font-semibold text-muted',
     required: 'text-label-xs font-semibold text-danger',
-    field: 'rounded-xl border bg-surface-muted',
+    field: 'min-h-12 flex-row gap-2 rounded-xl border bg-surface-muted px-4',
     idleBorder: 'border-transparent',
-    input: 'px-4 py-3 text-label-sm font-medium text-foreground',
+    input: 'flex-1 self-stretch py-2.5 text-label-sm font-medium text-foreground',
     error: 'mt-1 text-label-xs font-medium text-error',
   },
 } as const;
@@ -67,6 +67,7 @@ export function TextField({
       <AppView
         className={cn(
           styles.field,
+          inputProps.multiline ? 'items-start' : 'items-center',
           error ? 'border-error' : highlighted ? 'border-brand' : styles.idleBorder,
           isLocked && 'bg-surface-muted',
         )}
@@ -83,7 +84,7 @@ export function TextField({
       {error ? (
         <AppText className={styles.error}>{error}</AppText>
       ) : hint ? (
-        <AppText className="mt-1 ml-1 text-label-xs text-subtle">{hint}</AppText>
+        <AppText className="mt-1 text-label-xs text-subtle">{hint}</AppText>
       ) : null}
     </AppView>
   );

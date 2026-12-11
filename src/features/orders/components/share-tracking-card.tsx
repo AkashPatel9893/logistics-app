@@ -1,5 +1,4 @@
-import { AppSpinner } from '@/components/feedback';
-import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { ActionPill, AppText, AppView } from '@/components/ui';
 
 export interface ShareTrackingCardProps {
   deliveryOtp: string;
@@ -13,10 +12,10 @@ export function ShareTrackingCard({ deliveryOtp, isSharing, onShare }: ShareTrac
       row
       className="mt-4 items-center rounded-3xl border border-border/60 bg-surface p-4 shadow-card-subtle"
     >
-      <AppView className="flex-1">
+      <AppView className="flex-1 pr-3">
         <AppText className="text-label-sm text-muted">Receiver&apos;s delivery code</AppText>
         {deliveryOtp ? (
-          <AppText className="mt-0.5 text-heading-sm font-bold tracking-[3px] text-foreground">
+          <AppText className="mt-0.5 text-heading-sm font-bold tabular-nums tracking-[3px] text-foreground">
             {deliveryOtp}
           </AppText>
         ) : (
@@ -25,19 +24,16 @@ export function ShareTrackingCard({ deliveryOtp, isSharing, onShare }: ShareTrac
           </AppText>
         )}
       </AppView>
-      <AppPressable
-        onPress={onShare}
-        disabled={isSharing || !deliveryOtp}
+      <ActionPill
+        label="Share"
+        icon="square.and.arrow.up"
+        variant="muted"
+        size="md"
+        loading={isSharing}
+        disabled={!deliveryOtp}
         accessibilityLabel="Share the delivery code with the receiver"
-        className="flex-row items-center gap-1.5 rounded-full bg-surface-muted px-4 py-2.5"
-      >
-        {isSharing ? (
-          <AppSpinner />
-        ) : (
-          <Icon name="square.and.arrow.up" size={15} tone="foreground" />
-        )}
-        <AppText className="text-label-md font-medium text-foreground">Share</AppText>
-      </AppPressable>
+        onPress={onShare}
+      />
     </AppView>
   );
 }

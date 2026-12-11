@@ -8,7 +8,7 @@ import type { OfferBanner } from '@/types/api-models';
 import { ENTER_EASE_OUT, FadeInRight } from '@/theme/motion';
 import { useWindowDimensions } from '@/services/native/native';
 
-const SIDE_PADDING = 20;
+const SIDE_PADDING = 16;
 const CARD_GAP = 12;
 const CARD_WIDTH_RATIO = 0.86;
 const OFFER_BANNER_ASPECT_RATIO = 1200 / 440;
@@ -36,11 +36,12 @@ export function OfferBannerCarousel({
   onTrackBanner,
 }: OfferBannerCarouselProps) {
   const { width } = useWindowDimensions();
-  const cardWidth = Math.round((width - SIDE_PADDING * 2) * CARD_WIDTH_RATIO);
-  const cardHeight = Math.round(cardWidth / OFFER_BANNER_ASPECT_RATIO);
   const [failedIds, setFailedIds] = useState<ReadonlySet<string>>(new Set());
   const visible = banners.filter((banner) => !failedIds.has(banner.id));
   const firstId = visible[0]?.id;
+  const fullWidth = width - SIDE_PADDING * 2;
+  const cardWidth = visible.length === 1 ? fullWidth : Math.round(fullWidth * CARD_WIDTH_RATIO);
+  const cardHeight = Math.round(cardWidth / OFFER_BANNER_ASPECT_RATIO);
 
   useEffect(() => {
     markSeen(
@@ -84,6 +85,7 @@ export function OfferBannerCarousel({
                 onSelectBanner?.(banner);
               }}
               disabled={!onSelectBanner}
+              dimOnDisabled={false}
               pressScale={0.98}
               accessibilityRole="button"
               accessibilityLabel={

@@ -28,7 +28,7 @@ export function LoginHero() {
   return (
     <AppView
       className="w-full overflow-hidden rounded-b-[36px] bg-brand px-6"
-      style={{ paddingTop: topInset, paddingBottom: compact ? 36 : 44 }}
+      style={{ paddingTop: topInset, paddingBottom: compact ? 40 : 44 }}
     >
       <AppView
         row
@@ -42,13 +42,13 @@ export function LoginHero() {
           {/* The hero copy keeps its design size: it is decoration, and grown it wraps to three
               lines and pushes the number field under the keyboard. */}
           <AppText
-            maxFontSizeMultiplier={1}
+            allowFontScaling={false}
             className="text-label-sm font-medium text-brand-foreground/85"
           >
             Welcome to Ryno
           </AppText>
           <AppText
-            maxFontSizeMultiplier={1}
+            allowFontScaling={false}
             className={
               compact
                 ? 'mt-1 text-heading-xs font-bold tracking-[-0.3px] text-brand-foreground'
@@ -72,7 +72,7 @@ export function LoginHero() {
             contentFit="contain"
             priority="high"
             accessible={false}
-            className="size-full scale-115"
+            className="size-full"
           />
         </AnimatedView>
       </AppView>

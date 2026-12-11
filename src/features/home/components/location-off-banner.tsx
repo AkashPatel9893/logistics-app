@@ -1,4 +1,3 @@
-import { THEME_PALETTE } from '@/theme';
 import { AnimatedView } from '@/components/layout';
 import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
 import { DURATION, FadeIn, FadeOut } from '@/theme/motion';
@@ -35,19 +34,20 @@ export function LocationOffBanner({ reason, onPress }: LocationOffBannerProps) {
         accessibilityRole="button"
         accessibilityLabel={`${copy.title}. ${copy.subtitle}`}
         accessibilityHint={copy.action}
-        className="flex-row items-center rounded-2xl border border-amber-500/30 bg-amber-50 px-3.5 py-3 dark:bg-amber-500/10"
+        className="flex-row items-center gap-3 rounded-2xl border border-warning/30 bg-warning-soft px-3.5 py-3"
       >
-        <AppView center className="mr-3 size-9 rounded-full bg-amber-500/15">
-          <Icon name="location" size={18} color={THEME_PALETTE.warningAmber} />
+        <AppView center className="size-9 shrink-0 rounded-full bg-warning/15">
+          <Icon name="location" size={18} tone="warning" />
         </AppView>
-        <AppView className="flex-1 pr-2">
+        <AppView className="flex-1">
           <AppText className="text-label-sm font-bold text-foreground">{copy.title}</AppText>
-          <AppText numberOfLines={2} className="mt-0.5 text-label-xs text-muted">
-            {copy.subtitle}
-          </AppText>
+          <AppText className="mt-0.5 text-label-xs text-muted">{copy.subtitle}</AppText>
         </AppView>
-        <AppView className="rounded-full bg-neutral-900 px-3.5 py-2 dark:bg-white">
-          <AppText className="text-label-sm font-bold text-white dark:text-neutral-900">
+        <AppView className="min-h-8 shrink-0 items-center justify-center rounded-full bg-inverse px-3.5 py-1.5">
+          <AppText
+            numberOfLines={1}
+            className="text-label-sm font-semibold text-inverse-foreground"
+          >
             {copy.action}
           </AppText>
         </AppView>

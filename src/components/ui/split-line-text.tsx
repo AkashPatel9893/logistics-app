@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+import { useWindowDimensions } from '@/services/native/native';
+
 import { AppText } from './app-text';
 import { AppView } from './app-view';
 
@@ -17,15 +19,17 @@ type SplitLineTextProps = {
  * gets its own line instead, so the text breaks at the dot and never ends in "…" mid-phrase.
  */
 export function SplitLineText({ parts, className, containerClassName }: SplitLineTextProps) {
+  const { width, fontScale } = useWindowDimensions();
   const shown = parts.filter((part): part is string => Boolean(part));
   const text = shown.join(' · ');
+  const layoutKey = `${text}|${Math.round(width)}|${fontScale.toFixed(2)}`;
   const [splitFor, setSplitFor] = useState<string | null>(null);
 
-  if (shown.length > 1 && splitFor === text) {
+  if (shown.length > 1 && splitFor === layoutKey) {
     return (
       <AppView className={containerClassName}>
-        {shown.map((part) => (
-          <AppText key={part} numberOfLines={1} className={className}>
+        {shown.map((part, index) => (
+          <AppText key={`${index}-${part}`} numberOfLines={2} className={className}>
             {part}
           </AppText>
         ))}
@@ -37,7 +41,7 @@ export function SplitLineText({ parts, className, containerClassName }: SplitLin
       <AppText
         className={className}
         onTextLayout={(event) => {
-          if (shown.length > 1 && event.nativeEvent.lines.length > 1) setSplitFor(text);
+          if (shown.length > 1 && event.nativeEvent.lines.length > 1) setSplitFor(layoutKey);
         }}
       >
         {text}

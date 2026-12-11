@@ -18,7 +18,7 @@ import {
   StopPin,
   Svg,
 } from '@/components/media';
-import { AppPressable, AppView, Icon } from '@/components/ui';
+import { AppView, MapFab } from '@/components/ui';
 import { useWindowDimensions } from '@/services/native/native';
 import { Extrapolation, interpolate, useAnimatedStyle, type SharedValue } from '@/theme/motion';
 import { useThemeColor } from '@/theme/use-theme-color';
@@ -130,7 +130,7 @@ export function TripRouteMap({
         .catch(() => {});
     }, 80);
     return () => clearTimeout(timer);
-  }, [bottomInset, bounds, windowHeight]);
+  }, [bottomInset, bounds, topContentHeight, windowHeight]);
 
   const fadeStart = windowHeight * 0.68;
   const fadeEnd = windowHeight * 0.78;
@@ -231,16 +231,7 @@ export function TripRouteMap({
 
       {bounds ? (
         <AnimatedView style={recenterStyle} className="absolute right-4 z-10">
-          <AppPressable
-            onPress={handleFitRoute}
-            pressScale={0.92}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel="Recenter route"
-            className="size-11 items-center justify-center rounded-full border border-black/5 bg-surface shadow-search"
-          >
-            <Icon name="scope" size={20} tone="foreground" />
-          </AppPressable>
+          <MapFab icon="scope" accessibilityLabel="Recenter route" onPress={handleFitRoute} />
         </AnimatedView>
       ) : null}
     </AppView>

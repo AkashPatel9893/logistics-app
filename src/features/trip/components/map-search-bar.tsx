@@ -201,7 +201,9 @@ export function MapSearchBar({
             accessibilityLabel="Go back"
             className="size-full items-center justify-center rounded-full bg-surface shadow-search"
           >
-            <Icon name="chevron.left" size={22} tone="foreground" />
+            <AppView className="-ml-0.5">
+              <Icon name="chevron.left" size={22} tone="foreground" />
+            </AppView>
           </AppPressable>
         </AnimatedView>
       ) : null}
@@ -210,8 +212,8 @@ export function MapSearchBar({
         pointerEvents="box-none"
         style={[{ top, right: SIDE, height: BAR_HEIGHT }, barStyle]}
         className={cn(
-          'absolute z-20 flex-row items-center rounded-full border-[1.5px] bg-surface pl-4 pr-1.5 shadow-search',
-          isFocused ? 'border-brand' : 'border-transparent',
+          'absolute z-20 flex-row items-center rounded-full border-[1.5px] bg-surface pl-4 shadow-search',
+          isFocused ? 'border-brand pr-1.5' : 'border-transparent pr-4',
         )}
       >
         <Icon name="magnifyingglass" size={18} tone={isFocused ? 'foreground' : 'icon-subtle'} />
@@ -233,7 +235,7 @@ export function MapSearchBar({
           returnKeyType="search"
           onSubmitEditing={() => results[0] && handlePick(results[0])}
           autoCorrect={false}
-          className="flex-1 p-0 text-label-md font-medium text-foreground"
+          className="flex-1 self-stretch p-0 text-label-md font-medium text-foreground"
         />
         {isSearching || isResolving ? (
           <AppView center className="size-8">
@@ -242,7 +244,7 @@ export function MapSearchBar({
         ) : null}
         {isFocused ? (
           <AnimatedView style={crossStyle}>
-            <CloseButton onPress={closeSearch} label="Close search" />
+            <CloseButton variant="filled" onPress={closeSearch} label="Close search" />
           </AnimatedView>
         ) : null}
         {onRequestFocus ? (
@@ -292,7 +294,12 @@ export function MapSearchBar({
         <AnimatedView
           entering={FadeIn.duration(DURATION.small)}
           exiting={FadeOut.duration(DURATION.small)}
-          style={{ top: top + BAR_HEIGHT + 8, left: SIDE, right: SIDE }}
+          style={{
+            top: top + BAR_HEIGHT + 8,
+            left: SIDE,
+            right: SIDE,
+            maxHeight: SUGGESTIONS_MAX_HEIGHT,
+          }}
           className="absolute z-20 overflow-hidden rounded-2xl bg-surface shadow-search"
         >
           {showEmpty ? (
@@ -303,26 +310,30 @@ export function MapSearchBar({
               subtitle={`Nothing matches “${trimmed}”. Try a landmark or area name.`}
             />
           ) : (
-            results.map((place, index) => (
-              <AppView key={place.id}>
-                <AppPressable
-                  onPress={() => handlePick(place)}
-                  accessibilityLabel={`${place.name}, ${place.address}`}
-                  className="flex-row items-center px-4 py-3 active:bg-surface-muted"
-                >
-                  <Icon name="mappin" size={18} tone="icon-subtle" />
-                  <AppView className="ml-3.5 flex-1">
-                    <HighlightedName name={place.name} query={trimmed} />
-                    <AppText numberOfLines={1} className="mt-0.5 text-label-xs text-muted">
-                      {place.address}
-                    </AppText>
-                  </AppView>
-                </AppPressable>
-                {index < results.length - 1 ? (
-                  <AppView className="ml-[50px] h-px bg-border/70" />
-                ) : null}
-              </AppView>
-            ))
+            <AppScrollView keyboardShouldPersistTaps="handled">
+              {results.map((place, index) => (
+                <AppView key={place.id}>
+                  <AppPressable
+                    onPress={() => handlePick(place)}
+                    accessibilityLabel={`${place.name}, ${place.address}`}
+                    className="flex-row items-center px-4 py-3 active:bg-surface-muted"
+                  >
+                    <AppView center className="size-8 rounded-full bg-surface-muted">
+                      <Icon name="mappin" size={15} tone="foreground" />
+                    </AppView>
+                    <AppView className="ml-3 flex-1">
+                      <HighlightedName name={place.name} query={trimmed} />
+                      <AppText numberOfLines={1} className="mt-0.5 text-label-xs text-muted">
+                        {place.address}
+                      </AppText>
+                    </AppView>
+                  </AppPressable>
+                  {index < results.length - 1 ? (
+                    <AppView className="ml-[60px] h-px bg-border/70" />
+                  ) : null}
+                </AppView>
+              ))}
+            </AppScrollView>
           )}
         </AnimatedView>
       ) : null}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { cn } from '@/utils/cn';
 import { haptics } from '@/services/native/haptics';
+import { useWindowDimensions } from '@/services/native/native';
 import {
   useAnimatedStyle,
   useReducedMotion,
@@ -89,16 +90,17 @@ function OtpCell({ char, isActive, isCursorVisible, hasError }: OtpCellProps) {
       center
       style={[{ height: CELL_HEIGHT }, animatedStyle]}
       className={cn(
-        'max-w-[58px] flex-1 rounded-2xl border',
+        'max-w-[58px] flex-1 rounded-2xl border-2',
         hasError
-          ? 'border-2 border-error bg-error/10'
+          ? 'border-error bg-error/10'
           : isActive
-            ? 'border-2 border-brand bg-surface'
+            ? 'border-brand bg-surface'
             : 'border-border bg-surface shadow-sm shadow-black/5',
       )}
     >
       {isFilled ? (
         <AppText
+          maxFontSizeMultiplier={1.1}
           className={cn('text-heading-md font-bold', hasError ? 'text-error' : 'text-foreground')}
         >
           {char}
@@ -121,6 +123,7 @@ export function OtpInput({
   hasError = false,
   shakeKey = 0,
 }: OtpInputProps) {
+  const { width } = useWindowDimensions();
   const inputRef = useRef<AppTextInputInstance>(null);
   const [isFocused, setIsFocused] = useState(false);
   const isCursorVisible = useBlink(isFocused);
@@ -151,7 +154,7 @@ export function OtpInput({
         row
         pointerEvents="none"
         style={shakeStyle}
-        className="w-full justify-center gap-2.5"
+        className={cn('w-full justify-center', width <= 375 ? 'gap-2' : 'gap-2.5')}
       >
         {Array.from({ length }, (_, index) => (
           <OtpCell

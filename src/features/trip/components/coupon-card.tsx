@@ -1,4 +1,4 @@
-import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { ActionPill, AppText, AppView, StatusTag } from '@/components/ui';
 import type { Coupon } from '@/types/api-models';
 import { cn } from '@/utils/cn';
 
@@ -18,8 +18,8 @@ export interface CouponCardProps {
 }
 
 /**
- * One offer as a clean white card: the discount, its title and terms, the code in a chip, and an
- * "Apply" text button (or "Applied" with "Remove" once it's on the trip).
+ * One offer as a clean white card: the discount, its title and terms, the code chip aligned with
+ * the Apply/Remove pill, and any eligibility conditions neatly below.
  */
 export function CouponCard({ coupon, isApplied, onApply, onRemove }: CouponCardProps) {
   const conditions = [
@@ -39,8 +39,8 @@ export function CouponCard({ coupon, isApplied, onApply, onRemove }: CouponCardP
         isApplied ? 'border-success' : 'border-border/60',
       )}
     >
-      <AppView row className="items-start">
-        <AppView className="flex-1 pr-3">
+      <AppView row className="items-start gap-3">
+        <AppView className="flex-1">
           <AppText className="text-label-lg font-bold tracking-tight text-foreground">
             {discountHeadline(coupon)}
           </AppText>
@@ -48,45 +48,31 @@ export function CouponCard({ coupon, isApplied, onApply, onRemove }: CouponCardP
           {detail ? <AppText className="mt-0.5 text-label-sm text-muted">{detail}</AppText> : null}
         </AppView>
         {isApplied ? (
-          <AppView row className="items-center gap-1 rounded-full bg-success/10 px-2.5 py-1">
-            <Icon name="checkmark.circle.fill" size={14} tone="success" />
-            <AppText className="text-label-xs font-semibold text-success">Applied</AppText>
-          </AppView>
+          <StatusTag label="Applied" tone="success" icon="checkmark.circle.fill" />
         ) : null}
       </AppView>
 
-      <AppView row className="mt-3.5 items-center">
-        <AppView className="flex-1 pr-3">
-          <AppView className="self-start rounded-lg bg-surface-muted px-2.5 py-1">
-            <AppText className="text-label-sm font-bold tracking-widest text-foreground">
-              {coupon.code}
-            </AppText>
-          </AppView>
-          {conditions.length > 0 ? (
-            <AppText className="mt-2 text-label-xs text-subtle">{conditions.join(' · ')}</AppText>
-          ) : null}
+      <AppView row className="mt-3.5 items-center justify-between gap-3">
+        <AppView className="rounded-lg bg-surface-muted px-2.5 py-1.5">
+          <AppText className="text-label-sm font-bold tracking-wider text-foreground">
+            {coupon.code}
+          </AppText>
         </AppView>
-        <AppPressable
+        <ActionPill
+          label={isApplied ? 'Remove' : 'Apply'}
+          variant={isApplied ? 'muted' : 'inverse'}
+          size="sm"
           onPress={isApplied ? onRemove : onApply}
-          accessibilityRole="button"
           accessibilityLabel={
             isApplied ? `Remove coupon ${coupon.code}` : `Apply coupon ${coupon.code}`
           }
-          className={cn(
-            'h-10 items-center justify-center rounded-full px-4',
-            isApplied ? 'bg-surface-muted' : 'bg-inverse',
-          )}
-        >
-          <AppText
-            className={cn(
-              'text-label-sm font-semibold',
-              isApplied ? 'text-foreground' : 'text-inverse-foreground',
-            )}
-          >
-            {isApplied ? 'Remove' : 'Apply'}
-          </AppText>
-        </AppPressable>
+          className="min-h-10 px-4"
+        />
       </AppView>
+
+      {conditions.length > 0 ? (
+        <AppText className="mt-2.5 text-label-xs text-subtle">{conditions.join(' · ')}</AppText>
+      ) : null}
     </AppView>
   );
 }

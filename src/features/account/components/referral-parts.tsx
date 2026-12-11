@@ -1,4 +1,4 @@
-import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { AppPressable, AppText, AppView, Button, Divider, Icon } from '@/components/ui';
 import { cn } from '@/utils/cn';
 import { formatFare, formatShortDate } from '@/utils/format';
 
@@ -28,26 +28,26 @@ export function ReferralCodeCard({ code, onShare }: { code: string; onShare: () 
   return (
     <AppView className="mt-4 rounded-3xl border border-divider bg-background p-5">
       <AppText className="text-label-sm font-medium text-muted">Your referral code</AppText>
-      <AppView className="mt-2 items-center rounded-2xl border border-dashed border-border-strong bg-surface-muted py-4">
+      <AppView className="mt-2 items-center rounded-2xl border border-dashed border-border-strong bg-surface-muted px-4 py-4">
         <AppText
           selectable
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
           accessibilityLabel={`Your referral code ${code.split('').join(' ')}`}
-          className="text-heading-md font-bold tracking-[6px] text-foreground"
+          className="pl-[6px] text-center text-heading-md font-bold tracking-[6px] text-foreground"
         >
           {code}
         </AppText>
       </AppView>
-      <AppPressable
+      <Button
+        label="Share invite"
+        variant="primary"
+        size="lg"
+        leftIcon={<Icon name="square.and.arrow.up" size={18} tone="inverse-foreground" />}
         onPress={onShare}
-        accessibilityRole="button"
-        accessibilityLabel="Share invite"
-        className="mt-4 h-14 flex-row items-center justify-center gap-2 rounded-2xl bg-inverse active:opacity-85"
-      >
-        <Icon name="square.and.arrow.up" size={18} tone="inverse-foreground" />
-        <AppText className="text-label-md font-semibold text-inverse-foreground">
-          Share invite
-        </AppText>
-      </AppPressable>
+        className="mt-4"
+      />
     </AppView>
   );
 }
@@ -61,14 +61,16 @@ export function ReferralEarnedRow({ amount, onPress }: { amount: number; onPress
       accessibilityLabel={`Earned so far ${formatFare(amount)}. Open wallet`}
       className="mt-4 flex-row items-center rounded-2xl bg-surface-muted px-4 py-4 active:opacity-80"
     >
-      <AppView className="flex-1">
+      <AppView className="flex-1 pr-3">
         <AppText className="text-label-sm text-muted">Earned so far</AppText>
         <AppText className="mt-0.5 text-heading-xs font-bold tabular-nums text-foreground">
           {formatFare(amount)}
         </AppText>
       </AppView>
-      <AppText className="mr-1 text-label-sm font-medium text-foreground">In your wallet</AppText>
-      <Icon name="chevron.right" size={16} tone="muted" />
+      <AppView row className="shrink-0 items-center gap-1">
+        <AppText className="text-label-sm font-medium text-foreground">In your wallet</AppText>
+        <Icon name="chevron.right" size={16} tone="muted" />
+      </AppView>
     </AppPressable>
   );
 }
@@ -87,10 +89,15 @@ export function ReferralSteps() {
       </AppText>
       {STEPS.map((step, index) => (
         <AppView key={step} row className="mt-4 items-start">
-          <AppView center className="mr-3 size-7 rounded-full bg-surface-muted">
-            <AppText className="text-label-sm font-bold text-foreground">{index + 1}</AppText>
+          <AppView center className="mr-3 mt-0.5 size-6 rounded-full bg-surface-muted">
+            <AppText
+              maxFontSizeMultiplier={1.1}
+              className="text-label-xs font-bold tabular-nums text-foreground"
+            >
+              {index + 1}
+            </AppText>
           </AppView>
-          <AppText className="flex-1 pt-0.5 text-paragraph-md text-foreground">{step}</AppText>
+          <AppText className="flex-1 text-paragraph-md text-foreground">{step}</AppText>
         </AppView>
       ))}
     </AppView>
@@ -115,30 +122,35 @@ export function ReferralFriendRow({ friend, isLast }: { friend: ReferralFriend; 
   const status = friendStatus(friend);
   const initial = friend.name.trim().charAt(0).toUpperCase() || '?';
   return (
-    <AppView row className="items-center py-3">
-      <AppView center className="mr-3 size-11 rounded-full bg-surface-muted">
-        <AppText className="text-label-md font-bold text-foreground">{initial}</AppText>
-      </AppView>
-      <AppView className={cn('flex-1 py-1', !isLast && 'border-b border-divider pb-4')}>
-        <AppView row className="items-center justify-between">
-          <AppText numberOfLines={1} className="flex-1 text-label-md font-medium text-foreground">
-            {friend.name}
+    <AppView>
+      <AppView row className="items-center py-3.5">
+        <AppView center className="mr-3 size-11 rounded-full bg-surface-muted">
+          <AppText maxFontSizeMultiplier={1.1} className="text-label-md font-bold text-foreground">
+            {initial}
           </AppText>
-          {friend.joinedAt ? (
-            <AppText className="ml-2 text-label-sm text-muted">
-              {formatShortDate(friend.joinedAt)}
-            </AppText>
-          ) : null}
         </AppView>
-        <AppText
-          className={cn(
-            'mt-0.5 text-label-sm',
-            status.done ? 'font-medium text-success' : 'text-muted',
-          )}
-        >
-          {status.text}
-        </AppText>
+        <AppView className="flex-1">
+          <AppView row className="items-center justify-between gap-2">
+            <AppText numberOfLines={1} className="flex-1 text-label-md font-medium text-foreground">
+              {friend.name}
+            </AppText>
+            {friend.joinedAt ? (
+              <AppText className="shrink-0 text-label-sm text-muted">
+                {formatShortDate(friend.joinedAt)}
+              </AppText>
+            ) : null}
+          </AppView>
+          <AppText
+            className={cn(
+              'mt-0.5 text-label-sm',
+              status.done ? 'font-medium text-success' : 'text-muted',
+            )}
+          >
+            {status.text}
+          </AppText>
+        </AppView>
       </AppView>
+      {!isLast ? <Divider className="ml-14" /> : null}
     </AppView>
   );
 }

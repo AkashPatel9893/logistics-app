@@ -45,7 +45,7 @@ export function ReferFriendsScreen() {
       ) : null}
 
       {referral.isPending ? (
-        <AppView className="p-4">
+        <AppView className="px-5 pt-2">
           <SkeletonCardList count={3} />
         </AppView>
       ) : referral.isError || !info?.code ? (

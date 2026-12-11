@@ -9,8 +9,7 @@ import {
   useAppSafeAreaInsets,
   useLargeTitle,
 } from '@/components/layout';
-import { AppPressable, AppText, AppView, Button, CloseButton, TextField } from '@/components/ui';
-import { cn } from '@/utils/cn';
+import { AppText, AppView, Button, ChoiceChip, CloseButton, TextField } from '@/components/ui';
 import { formatFare } from '@/utils/format';
 import { goBack, useRouter } from '@/services/navigation';
 import { TOPUP_MAX, TOPUP_MIN, TOPUP_PRESETS } from '@/features/payments';
@@ -56,45 +55,30 @@ export function AddMoneyScreen() {
             keyboardType="number-pad"
             autoFocus
             inputClassName="text-heading-md font-bold tabular-nums"
-            leading={
-              <AppText className="mr-2 text-heading-md font-bold text-foreground">₹</AppText>
-            }
+            leading={<AppText className="text-heading-md font-bold text-foreground">₹</AppText>}
             error={error}
-            className="mt-8"
+            className="mt-5"
           />
 
-          <AppView row className="mt-4 flex-wrap gap-2">
-            {TOPUP_PRESETS.map((preset) => {
-              const selected = amount === preset;
-              return (
-                <AppPressable
-                  key={preset}
-                  onPress={() => setText(String(preset))}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: selected }}
-                  className={cn(
-                    'rounded-full border px-4 py-2.5',
-                    selected ? 'border-brand bg-brand-soft' : 'border-border bg-surface',
-                  )}
-                >
-                  <AppText
-                    className={cn(
-                      'text-label-md font-semibold',
-                      selected ? 'text-brand-strong' : 'text-foreground',
-                    )}
-                  >
-                    {formatFare(preset)}
-                  </AppText>
-                </AppPressable>
-              );
-            })}
+          <AppView row className="mt-4 items-stretch gap-2">
+            {TOPUP_PRESETS.map((preset) => (
+              <ChoiceChip
+                key={preset}
+                label={formatFare(preset)}
+                selected={amount === preset}
+                accessibilityRole="radio"
+                onPress={() => setText(String(preset))}
+                className="flex-1 px-2"
+                textClassName="tabular-nums"
+              />
+            ))}
           </AppView>
         </LargeTitleScrollView>
 
         <AppView className="border-t border-divider px-5 pb-safe-offset-3 pt-3">
           <Button
             label={valid ? `Continue with ${formatFare(amount)}` : 'Continue'}
-            variant="brand"
+            variant="primary"
             size="lg"
             disabled={!valid}
             onPress={() =>

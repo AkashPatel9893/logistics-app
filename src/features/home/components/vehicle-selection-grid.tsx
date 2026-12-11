@@ -56,7 +56,7 @@ function VehicleRow({ vehicle, onPress }: VehicleRowProps) {
       accessibilityRole="button"
       accessibilityLabel={vehicleLabel(vehicle, capacity, bestFor)}
       pressScale={0.98}
-      className="flex-row items-center rounded-3xl border border-border/60 bg-surface py-2 pl-2 pr-3 shadow-card-subtle"
+      className="flex-row items-center rounded-3xl border border-border/60 bg-surface py-2.5 pl-2 pr-3 shadow-card-subtle"
     >
       <AppView center className="h-[56px] w-[68px]">
         <VehicleImage

@@ -64,7 +64,7 @@ function renderSpeechBubble(
       <Path d={tailPath} fill="#FFFFFF" />
       <SvgText
         x={pillX + pillW / 2}
-        y={pillY + 15.5}
+        y={pillY + 14.8}
         textAnchor="middle"
         fontFamily="PlusJakartaSans_600SemiBold"
         fontSize={11.5}
@@ -135,7 +135,7 @@ export function MapPin({
     return <PinGlyph kind={arrow === 'up' ? 'pickup' : 'drop'} color={color} />;
   }
 
-  const pillW = Math.min(136, Math.max(42, Math.ceil(shortLabel.length * 6.5 + 16)));
+  const pillW = Math.min(152, Math.max(46, Math.ceil(shortLabel.length * 7.6 + 18)));
   const boxW = (pillW + 10) * 2;
   const cx = boxW / 2;
 

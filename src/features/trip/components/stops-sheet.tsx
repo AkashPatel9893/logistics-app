@@ -55,7 +55,7 @@ export function StopsSheet({
   const canAdd = stops.length < maxDrops;
   const canRemove = stops.length > 1;
   // Every row keeps the cross column's width, so the card's right edge lines up.
-  const outsideColumn = canRemove ? <AppView className="w-11" /> : null;
+  const outsideColumn = canRemove ? <AppView className="w-9" /> : null;
 
   return (
     <AppView
@@ -67,11 +67,11 @@ export function StopsSheet({
       </AppView>
       <AppText
         accessibilityRole="header"
-        className="mt-2 text-center text-heading-xs font-bold text-foreground"
+        className="mt-2 px-4 text-center text-heading-xs font-bold text-foreground"
       >
         {mode === 'edit' ? 'Edit locations' : 'Add stops'}
       </AppText>
-      <AppText className="mb-4 mt-0.5 text-center text-label-xs text-muted">
+      <AppText className="mb-4 mt-0.5 px-4 text-center text-label-xs text-muted">
         {stops.length}/{maxDrops} drops{canRemove ? ' · hold ≡ and drag to reorder' : ''}
       </AppText>
 
@@ -89,7 +89,7 @@ export function StopsSheet({
             onPress={onPressPickup}
             accessibilityRole="button"
             accessibilityLabel={`Pickup: ${draft.pickupLabel || 'not set'}. Tap to change.`}
-            className="flex-1 flex-row items-center rounded-t-2xl bg-surface-muted"
+            className="relative flex-1 flex-row items-center rounded-t-2xl bg-surface-muted"
           >
             <Rail first>
               <StopBadge kind="pickup" />
@@ -97,7 +97,11 @@ export function StopsSheet({
             <RowText
               title={placeLine(draft.pickupLabel, draft.pickupAddress) || 'Pickup location'}
               subtitle={pickupContact}
-              divider
+              endPad
+            />
+            <AppView
+              pointerEvents="none"
+              className="absolute bottom-0 left-12 right-0 h-px bg-border/70"
             />
           </AppPressable>
           {outsideColumn}
@@ -120,14 +124,17 @@ export function StopsSheet({
               onDragChange={setIsDragging}
               accessibilityLabel={`Reorder stop ${index + 1}`}
               cardClassName={isLastInCard ? 'rounded-b-2xl' : undefined}
+              divider={!isLastInCard}
               trailing={
                 canRemove ? (
-                  <CloseButton
-                    onPress={() => onRemoveStop(index)}
-                    label={`Remove stop ${index + 1}`}
-                    tone="icon"
-                    className="self-center"
-                  />
+                  <AppView center className="w-9">
+                    <CloseButton
+                      onPress={() => onRemoveStop(index)}
+                      label={`Remove stop ${index + 1}`}
+                      tone="icon"
+                      className="-mr-1.5"
+                    />
+                  </AppView>
                 ) : null
               }
             >
@@ -149,13 +156,13 @@ export function StopsSheet({
                     title={placeLine(stop.label, stop.address)}
                     subtitle={contact || 'Add receiver details'}
                     warn={Boolean(stop.region && !stop.details)}
-                    divider={!isLastInCard}
+                    endPad={stops.length === 1}
                   />
                 ) : (
                   <RowText
                     title={isFinal ? 'Where to drop?' : `Add stop ${index + 1}`}
                     placeholder
-                    divider={!isLastInCard}
+                    endPad={stops.length === 1}
                   />
                 )}
               </AppPressable>
@@ -174,7 +181,7 @@ export function StopsSheet({
               <Rail last>
                 <Icon name="plus" size={20} tone="foreground" />
               </Rail>
-              <RowText title="Add a stop" placeholder />
+              <RowText title="Add a stop" placeholder endPad />
             </AppPressable>
             {outsideColumn}
           </AppView>
@@ -189,11 +196,9 @@ export function StopsSheet({
       <AppView className="px-4 pt-4">
         <Button
           label={!canConfirm ? 'Add details for every stop' : mode ? 'Done' : 'Select vehicle'}
-          variant="brand"
+          variant="primary"
           disabled={!canConfirm}
           onPress={onConfirm}
-          className="h-auto rounded-2xl py-3.5"
-          textClassName="text-label-md"
         />
       </AppView>
     </AppView>
@@ -228,18 +233,16 @@ function RowText({
   subtitle,
   placeholder = false,
   warn = false,
-  divider = false,
+  endPad = false,
 }: {
   title: string;
   subtitle?: string;
   placeholder?: boolean;
   warn?: boolean;
-  divider?: boolean;
+  endPad?: boolean;
 }) {
   return (
-    <AppView
-      className={cn('h-full flex-1 justify-center pr-2', divider && 'border-b border-border/70')}
-    >
+    <AppView className={cn('h-full flex-1 justify-center', endPad ? 'pr-4' : 'pr-2')}>
       <AppText
         numberOfLines={1}
         className={cn(
@@ -252,10 +255,7 @@ function RowText({
       {subtitle ? (
         <AppText
           numberOfLines={1}
-          className={cn(
-            'mt-0.5 text-label-xs',
-            warn ? 'font-semibold text-amber-600' : 'text-muted',
-          )}
+          className={cn('mt-0.5 text-label-xs', warn ? 'font-semibold text-warning' : 'text-muted')}
         >
           {subtitle}
         </AppText>

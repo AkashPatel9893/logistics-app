@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
 
 import { Skeleton } from '@/components/feedback';
-import { AppPressable, AppText, AppView, Card, Icon } from '@/components/ui';
+import { AppPressable, AppText, AppView, Card, Icon, StatusTag } from '@/components/ui';
 import { VehicleImage } from '@/components/media/vehicle-image';
 import type { Order, OrderStatus } from '@/types/api-models';
-import { cn } from '@/utils/cn';
 import { formatFare, formatOrderTime } from '@/utils/format';
 
 import { useOrderVehicle } from '../hooks/use-order-vehicle';
@@ -19,35 +18,7 @@ export function statusTone(status: OrderStatus): 'success' | 'danger' | 'brand' 
 }
 
 export function StatusBadge({ status }: { status: OrderStatus }) {
-  const tone = statusTone(status);
-  return (
-    <AppView
-      row
-      className={cn(
-        'items-center gap-1 self-start rounded-full px-2.5 py-1',
-        tone === 'success' ? 'bg-success/10' : tone === 'danger' ? 'bg-danger/10' : 'bg-brand-soft',
-      )}
-    >
-      <AppView
-        className={cn(
-          'size-1.5 rounded-full',
-          tone === 'success' ? 'bg-success' : tone === 'danger' ? 'bg-danger' : 'bg-brand',
-        )}
-      />
-      <AppText
-        className={cn(
-          'text-label-xs font-bold uppercase tracking-wide',
-          tone === 'success'
-            ? 'text-success'
-            : tone === 'danger'
-              ? 'text-danger'
-              : 'text-brand-strong',
-        )}
-      >
-        {ORDER_STAGE_LABEL[status]}
-      </AppText>
-    </AppView>
-  );
+  return <StatusTag label={ORDER_STAGE_LABEL[status]} tone={statusTone(status)} dot />;
 }
 
 export interface OrderCardProps {
@@ -79,7 +50,7 @@ export function OrderCard({ order, onPress, action }: OrderCardProps) {
               style={{ width: 56, height: 42 }}
             />
           </AppView>
-          <AppView className="flex-1">
+          <AppView className="flex-1 pr-2">
             <AppText numberOfLines={1} className="text-label-md font-bold text-foreground">
               {vehicle.name}
             </AppText>
@@ -87,7 +58,7 @@ export function OrderCard({ order, onPress, action }: OrderCardProps) {
               {order.createdAt ? formatOrderTime(Date.parse(order.createdAt)) : `#${order.number}`}
             </AppText>
           </AppView>
-          <AppText className="mr-1 text-label-md font-bold tabular-nums text-foreground">
+          <AppText className="mr-1 shrink-0 text-label-md font-bold tabular-nums text-foreground">
             {amount != null ? formatFare(amount) : '—'}
           </AppText>
           <Icon name="chevron.right" size={15} tone="icon-subtle" />
@@ -100,9 +71,12 @@ export function OrderCard({ order, onPress, action }: OrderCardProps) {
         ) : null}
       </AppPressable>
 
-      <AppView row className="items-center justify-between border-t border-divider px-4 py-3">
+      <AppView
+        row
+        className="flex-wrap items-center justify-between gap-2 border-t border-divider px-4 py-3"
+      >
         <StatusBadge status={order.status} />
-        {action}
+        {action ? <AppView className="ml-auto">{action}</AppView> : null}
       </AppView>
     </Card>
   );

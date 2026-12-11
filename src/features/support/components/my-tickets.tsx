@@ -1,5 +1,5 @@
 import { Skeleton } from '@/components/feedback';
-import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { AppPressable, AppText, AppView, Icon, StatusTag } from '@/components/ui';
 import type { SupportTicketSummary } from '@/types/api-models';
 import { formatShortDate } from '@/utils/format';
 
@@ -64,17 +64,17 @@ export function MyTickets({
               {t.createdAt ? ` · ${formatShortDate(t.createdAt)}` : ''}
             </AppText>
           </AppView>
-          <AppText
-            className={`mr-2 text-label-xs font-bold ${
+          <StatusTag
+            label={ticketStatusLabel(t.status)}
+            tone={
               t.status === 'WAITING_CUSTOMER'
-                ? 'text-brand-strong'
+                ? 'brand'
                 : isTicketDone(t.status)
-                  ? 'text-muted'
-                  : 'text-foreground-secondary'
-            }`}
-          >
-            {ticketStatusLabel(t.status)}
-          </AppText>
+                  ? 'success'
+                  : 'neutral'
+            }
+            className="mr-2 self-center"
+          />
           <Icon name="chevron.right" size={13} tone="icon-subtle" />
         </AppPressable>
       ))}

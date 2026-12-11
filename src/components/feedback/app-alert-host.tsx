@@ -8,10 +8,10 @@ import {
 } from '@/services/native/app-alert';
 import { DIALOG_ENTER } from '@/theme/motion';
 
-import { AppPressable } from '@/components/ui/app-pressable';
 import { AppText } from '@/components/ui/app-text';
 import { AppView } from '@/components/ui/app-view';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/utils/cn';
 
 /**
  * The app's alert, like Uber's dialogs: a white card with a left-aligned title and message, then
@@ -53,7 +53,7 @@ export function AppAlertHost() {
           <Pressable
             onPress={() => {}}
             accessibilityRole="alert"
-            className="rounded-3xl bg-surface px-6 pb-4 pt-6"
+            className={cn('rounded-3xl bg-surface px-6 pt-6', cancel ? 'pb-4' : 'pb-6')}
           >
             <AppText className="text-heading-xs font-bold text-foreground">{alert.title}</AppText>
             {alert.message ? (
@@ -62,33 +62,20 @@ export function AppAlertHost() {
             <AppView className="mt-6 gap-2">
               {ordered.map((button, index) => {
                 const key = `${button.text ?? 'OK'}-${index}`;
-                if (button === cancel) {
-                  return (
-                    <AppPressable
-                      key={key}
-                      onPress={() => press(button)}
-                      accessibilityRole="button"
-                      className="h-12 items-center justify-center rounded-2xl active:bg-surface-muted"
-                    >
-                      <AppText className="text-label-md font-semibold text-foreground">
-                        {button.text ?? 'Cancel'}
-                      </AppText>
-                    </AppPressable>
-                  );
-                }
                 return (
                   <Button
                     key={key}
-                    label={button.text ?? 'OK'}
+                    label={button.text ?? (button === cancel ? 'Cancel' : 'OK')}
                     size="md"
                     variant={
-                      button.style === 'destructive'
-                        ? 'destructive'
-                        : button === primary
-                          ? 'brand'
-                          : 'secondary'
+                      button === cancel
+                        ? 'ghost'
+                        : button.style === 'destructive'
+                          ? 'destructive'
+                          : button === primary
+                            ? 'primary'
+                            : 'secondary'
                     }
-                    textClassName="text-label-md"
                     onPress={() => press(button)}
                   />
                 );
