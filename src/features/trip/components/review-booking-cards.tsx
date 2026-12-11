@@ -1,20 +1,18 @@
 import { THEME_PALETTE } from '@/theme';
-import { Skeleton } from '@/components/feedback';
 import {
   ActionPill,
   AppPressable,
   AppText,
   AppView,
-  Button,
   Icon,
   IconBadge,
+  SplitLineText,
   StatusTag,
 } from '@/components/ui';
 import { PinGlyph } from '@/components/media';
 import { VehicleImage } from '@/components/media/vehicle-image';
-import { getErrorMessage } from '@/utils/error';
 import { useTranslation } from '@/lib/i18n';
-import { type CouponCheck, type RideQuote, type RideQuoteOption } from '@/types/api-models';
+import { type CouponCheck, type RideQuoteOption, type VehicleType } from '@/types/api-models';
 import { cn } from '@/utils/cn';
 import { formatFare } from '@/utils/format';
 import { type TripDraft } from '@/store';
@@ -23,6 +21,11 @@ import { type GoodsType } from './goods-type-sheet';
 import { type PaymentMode } from '../payment-mode';
 
 const CARD = 'rounded-3xl border border-border/60 bg-surface shadow-card-subtle';
+
+function formatCargoSize(size: VehicleType['cargoSizeCm']): string | null {
+  if (!size) return null;
+  return `${size.length}×${size.width}×${size.height} cm`;
+}
 
 /** A section heading above its card, like the other redesigned pages. */
 export function ReviewSectionTitle({ children }: { children: string }) {
@@ -39,14 +42,18 @@ export function ReviewSectionTitle({ children }: { children: string }) {
 /** The vehicle, its ETA, and the route (pickup dot to drop square) with a link to the details. */
 export function ReviewVehicleCard({
   selected,
+  cargoSizeCm,
   draft,
   onPressAddressDetails,
 }: {
   selected: RideQuoteOption | null;
+  cargoSizeCm?: VehicleType['cargoSizeCm'];
   draft: TripDraft;
   onPressAddressDetails: () => void;
 }) {
   const stops = draft.midStops.length;
+  const cargoLabel = formatCargoSize(cargoSizeCm ?? null);
+
   return (
     <AppView className={cn(CARD, 'overflow-hidden')}>
       <AppView row className="items-center px-3.5 pb-3 pt-3.5">
@@ -61,10 +68,12 @@ export function ReviewVehicleCard({
           <AppText numberOfLines={1} className="text-label-lg font-bold text-foreground">
             {selected?.name ?? 'Your vehicle'}
           </AppText>
-          {selected?.description ? (
-            <AppText numberOfLines={1} className="mt-0.5 text-label-sm text-muted">
-              {selected.description}
-            </AppText>
+          {selected?.description || cargoLabel ? (
+            <SplitLineText
+              parts={[selected?.description || null, cargoLabel]}
+              className="text-label-sm text-muted"
+              containerClassName="mt-0.5"
+            />
           ) : null}
           {selected?.etaMinutes != null ? (
             <AppText className="mt-0.5 text-label-sm font-semibold text-success">
@@ -133,38 +142,62 @@ export function ReviewOffersCard({
   onPressOffers: () => void;
   onRemoveCoupon: () => void;
 }) {
+  const isApplied = Boolean(couponCode && coupon?.valid);
+  const isRejected = Boolean(couponCode && coupon && !coupon.valid);
+  const isChecking = Boolean(couponCode && !coupon);
+
+  const title = isApplied
+    ? `${couponCode} applied`
+    : isRejected
+      ? `${couponCode} not applied`
+      : isChecking
+        ? `Checking ${couponCode}…`
+        : 'Apply coupon';
+
+  const accessibilityLabel = isApplied
+    ? `Coupon ${couponCode} applied. Change`
+    : isRejected
+      ? `Coupon ${couponCode} not applied. ${coupon?.valid === false ? coupon.reason : ''} Change`
+      : isChecking
+        ? `Checking coupon ${couponCode}`
+        : 'Apply coupon';
+
   return (
     <AppPressable
       onPress={onPressOffers}
       accessibilityRole="button"
-      accessibilityLabel={couponCode ? `Coupon ${couponCode} applied. Change` : 'Apply coupon'}
+      accessibilityLabel={accessibilityLabel}
       pressScale={0.98}
-      className={cn(CARD, 'flex-row items-center p-3.5')}
+      className={cn(CARD, 'flex-row items-center p-3.5', isRejected && 'border-danger-border')}
     >
       <IconBadge
-        name="percent"
+        name={isRejected ? 'exclamationmark.bubble.fill' : 'percent'}
         size="lg"
         shape="circle"
         iconSize={18}
-        tone={couponCode ? 'success' : 'brand'}
-        className={cn('mr-3.5', couponCode ? 'bg-success-soft' : 'bg-brand-soft')}
+        tone={isApplied ? 'success' : isRejected ? 'danger' : 'brand'}
+        className={cn(
+          'mr-3.5',
+          isApplied ? 'bg-success-soft' : isRejected ? 'bg-danger-soft' : 'bg-brand-soft',
+        )}
       />
       <AppView className="flex-1 pr-3">
-        <AppText className="text-label-md font-bold text-foreground">
-          {couponCode ? `${couponCode} applied` : 'Apply coupon'}
+        <AppText
+          className={cn('text-label-md font-bold', isRejected ? 'text-danger' : 'text-foreground')}
+        >
+          {title}
         </AppText>
-        {couponCode && coupon ? (
-          <AppText
-            className={cn(
-              'mt-0.5 text-label-sm',
-              coupon.valid ? 'font-semibold text-success' : 'text-error',
-            )}
-          >
-            {coupon.valid ? `You save ${formatFare(coupon.discount)}` : coupon.reason}
+        {isApplied && coupon?.valid ? (
+          <AppText className="mt-0.5 text-label-sm font-semibold text-success">
+            You save {formatFare(coupon.discount)}
           </AppText>
-        ) : !couponCode ? (
+        ) : isRejected && coupon && !coupon.valid ? (
+          <AppText className="mt-0.5 text-label-sm font-medium text-error">{coupon.reason}</AppText>
+        ) : isChecking ? (
+          <AppText className="mt-0.5 text-label-sm text-muted">Checking offer eligibility…</AppText>
+        ) : (
           <AppText className="mt-0.5 text-label-sm text-muted">See offers for this trip</AppText>
-        ) : null}
+        )}
       </AppView>
       {couponCode ? (
         <AppPressable
@@ -179,49 +212,6 @@ export function ReviewOffersCard({
         <Icon name="chevron.right" size={15} tone="icon-subtle" />
       )}
     </AppPressable>
-  );
-}
-
-export function ReviewFareCard({
-  selected,
-  quoteData,
-  isError,
-  error,
-  onChooseAnother,
-  onRetry,
-}: {
-  selected: RideQuoteOption | null;
-  quoteData: RideQuote | undefined;
-  isError: boolean;
-  error: unknown;
-  onChooseAnother: () => void;
-  onRetry: () => void;
-}) {
-  // Only the total is shown (in the bottom bar); this card is just for the no-fare states.
-  if (selected) return null;
-  return (
-    <AppView className={cn(CARD, 'p-4')}>
-      {quoteData ? (
-        <AppView className="items-center py-4">
-          <AppText className="text-center text-label-sm text-muted">
-            This vehicle is no longer available.
-          </AppText>
-          <Button label="Choose another" variant="ghost" size="sm" onPress={onChooseAnother} />
-        </AppView>
-      ) : isError ? (
-        <AppView className="items-center py-4">
-          <AppText className="text-center text-label-sm text-muted">
-            {getErrorMessage(error)}
-          </AppText>
-          <Button label="Try again" variant="ghost" size="sm" onPress={onRetry} />
-        </AppView>
-      ) : (
-        <AppView row className="mt-1 items-end justify-between">
-          <Skeleton className="h-3.5 w-32 rounded-md" />
-          <Skeleton className="h-7 w-20 rounded-lg" />
-        </AppView>
-      )}
-    </AppView>
   );
 }
 
@@ -311,47 +301,31 @@ export function ReviewRulesCard({ rules }: { rules: readonly string[] }) {
   );
 }
 
-/** Porter-style GSTIN card on Review Booking for Input Tax Credit invoices. */
-export function ReviewGstinCard({ gstin, onPress }: { gstin: string | null; onPress: () => void }) {
+/** Disabled GSTIN placeholder on Review Booking until backend GSTIN tax invoices launch. */
+export function ReviewGstinCard() {
+  const { t } = useTranslation();
   return (
-    <AppPressable
-      onPress={onPress}
-      pressScale={0.98}
-      accessibilityRole="button"
-      accessibilityLabel={gstin ? `GSTIN ${gstin}. Edit` : 'Have a GST Number? Add GSTIN'}
-      className={cn(CARD, 'flex-row items-center p-3.5')}
+    <AppView
+      accessible
+      accessibilityLabel="GST Number (GSTIN), coming soon. GSTIN tax invoices are coming soon."
+      className={cn(CARD, 'flex-row items-center p-3.5 opacity-80')}
     >
       <IconBadge
         name="receipt"
         size="lg"
         shape="circle"
         iconSize={18}
-        tone={gstin ? 'success' : 'brand'}
-        className={cn('mr-3.5', gstin ? 'bg-success-soft' : 'bg-brand-soft')}
+        tone="muted"
+        className="mr-3.5 bg-surface-muted"
       />
       <AppView className="flex-1 pr-2.5">
-        <AppText className="text-label-md font-bold text-foreground">
-          {gstin ? 'GSTIN added' : 'Have a GST Number?'}
-        </AppText>
-        <AppText className="mt-0.5 text-label-xs text-muted">
-          {gstin
-            ? `${gstin} · Added to your invoice`
-            : 'Get invoices with GSTIN to claim Input Tax Credit'}
-        </AppText>
+        <AppView row className="flex-wrap items-center gap-2">
+          <AppText className="text-label-md font-bold text-foreground">{t('gstin.title')}</AppText>
+          <StatusTag label={t('common.soon')} tone="neutral" />
+        </AppView>
+        <AppText className="mt-0.5 text-label-xs text-muted">{t('gstin.comingSoonShort')}</AppText>
       </AppView>
-      <AppView
-        className={cn(
-          'shrink-0 rounded-xl border px-3 py-1.5',
-          gstin ? 'border-border bg-surface-muted' : 'border-brand-border bg-brand-soft',
-        )}
-      >
-        <AppText
-          className={cn('text-label-xs font-bold', gstin ? 'text-foreground' : 'text-brand-strong')}
-        >
-          {gstin ? 'Edit' : 'Add GSTIN'}
-        </AppText>
-      </AppView>
-    </AppPressable>
+    </AppView>
   );
 }
 

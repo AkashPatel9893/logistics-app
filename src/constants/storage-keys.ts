@@ -10,6 +10,5 @@ export const STORAGE_KEYS = {
   USER: 'auth_user',
   LAST_GOODS_CATEGORY: 'last_goods_category',
   LAST_PAYMENT_MODE: 'last_payment_mode',
-  CUSTOMER_GSTIN: 'customer_gstin_v1',
   RECENT_ADDRESSES: 'ryno_recent_addresses_v3',
 } as const;

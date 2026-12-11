@@ -1,14 +1,44 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { GeoPoint, SavedAddress } from '@/types/api-models';
-import { placesApi, type SaveAddressInput, type UpdateAddressInput } from '@/services/api/places';
+import type { GeoPoint, SavedAddress, SavedContact } from '@/types/api-models';
+import {
+  placesApi,
+  type CreateSavedContactInput,
+  type SaveAddressInput,
+  type UpdateAddressInput,
+} from '@/services/api/places';
 
 import { queryKeys } from '@/constants/query-keys';
+
+const MIN_PLACE_QUERY_LENGTH = 2;
+const MAX_PLACE_QUERY_LENGTH = 120;
+const CONTACTS_STALE_MS = 1000 * 60 * 5;
 
 export function useSavedAddresses() {
   return useQuery({
     queryKey: queryKeys.addresses,
     queryFn: ({ signal }) => placesApi.listAddresses(signal),
+  });
+}
+
+export function useSavedContacts() {
+  return useQuery({
+    queryKey: queryKeys.savedContacts,
+    queryFn: ({ signal }) => placesApi.listContacts(signal),
+    staleTime: CONTACTS_STALE_MS,
+  });
+}
+
+export function useCreateSavedContact() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateSavedContactInput) => placesApi.createContact(input),
+    onSuccess: (contact) => {
+      queryClient.setQueryData<SavedContact[]>(queryKeys.savedContacts, (list) =>
+        list ? [contact, ...list.filter((c) => c.id !== contact.id)] : [contact],
+      );
+      queryClient.invalidateQueries({ queryKey: queryKeys.savedContacts });
+    },
   });
 }
 
@@ -65,11 +95,11 @@ export function useToggleFavoriteAddress() {
 }
 
 export function usePlaceSearch(query: string, near?: GeoPoint | null) {
-  const q = query.trim();
+  const q = query.trim().slice(0, MAX_PLACE_QUERY_LENGTH);
   return useQuery({
     queryKey: [...queryKeys.placeSearch(q), near?.latitude.toFixed(2), near?.longitude.toFixed(2)],
     queryFn: ({ signal }) => placesApi.search(q, signal, near),
-    enabled: q.length >= 3,
+    enabled: q.length >= MIN_PLACE_QUERY_LENGTH,
     staleTime: 1000 * 60 * 10,
   });
 }

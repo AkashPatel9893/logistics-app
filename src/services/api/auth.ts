@@ -22,7 +22,17 @@ interface RawOtpRequestResponse {
 interface RawOtpVerifyResponse {
   access_token: string;
   refresh_token: string;
-  user?: { id?: string };
+  user?: { id?: string; email?: string | null; name?: string | null };
+}
+
+interface RawCustomerPreferences {
+  language?: string | null;
+  push_enabled?: boolean | null;
+  sms_enabled?: boolean | null;
+  email_enabled?: boolean | null;
+  whatsapp_enabled?: boolean | null;
+  marketing_opt_in?: boolean | null;
+  refund_destination?: string | null;
 }
 
 interface RawCustomerProfile {
@@ -72,14 +82,18 @@ function toPhone(mobile: string): string {
 }
 
 export const authApi = {
-  endSession: async (accessToken: string): Promise<void> => {
+  endSession: async (accessToken: string, allSessions = false): Promise<void> => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 5_000);
     try {
       await fetch(`${API_BASE_URL.replace(/\/+$/, '')}/auth/logout`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ all_sessions: false }),
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+          'X-Client-App': 'customer',
+        },
+        body: JSON.stringify({ all_sessions: allSessions }),
         signal: controller.signal,
       });
     } catch {
@@ -88,7 +102,7 @@ export const authApi = {
     }
   },
 
-  sendOtp: async (identifier: string): Promise<OtpChallenge> => {
+  sendOtp: async (identifier: string, otpLength = 6): Promise<OtpChallenge> => {
     const phone = toPhone(identifier);
     const res = await request<RawOtpRequestResponse>({
       method: 'POST',
@@ -96,7 +110,7 @@ export const authApi = {
       data: { phone, app_type: 'CUSTOMER' },
     });
     return {
-      otpLength: 6,
+      otpLength,
       resendInSeconds: 30,
       expiresInSeconds: res?.expires_in_seconds ?? 300,
     };
@@ -131,8 +145,8 @@ export const authApi = {
       refreshToken: res.refresh_token,
       user: {
         id: profile?.id ?? res.user?.id ?? '',
-        email: '',
-        name: profile?.display_name ?? '',
+        email: profile?.email ?? res.user?.email ?? '',
+        name: profile?.display_name ?? res.user?.name ?? '',
         phone,
         usageType: 'personal',
         isOnboarded: profile !== null,
@@ -198,11 +212,10 @@ export const authApi = {
   },
 
   updateName: async (name: string): Promise<User> => {
-    const current = await request<RawCustomerProfile>({ url: '/customers/me' });
     const res = await request<RawCustomerProfile>({
       method: 'PUT',
       url: '/customers/me',
-      data: { display_name: name, preferred_language: current.preferred_language },
+      data: { display_name: name, preferred_language: getSelectedLanguage() },
     });
     return {
       id: res.id,
@@ -221,6 +234,23 @@ export const authApi = {
       method: 'PUT',
       url: '/customers/me',
       data: { display_name: current.display_name, preferred_language: code },
+    });
+  },
+
+  syncPreferencesLanguage: async (code: LanguageCode): Promise<void> => {
+    const current = await request<RawCustomerPreferences>({ url: '/customers/me/preferences' });
+    await request<RawCustomerPreferences>({
+      method: 'PUT',
+      url: '/customers/me/preferences',
+      data: {
+        language: code,
+        push_enabled: current.push_enabled ?? true,
+        sms_enabled: current.sms_enabled ?? true,
+        email_enabled: current.email_enabled ?? false,
+        whatsapp_enabled: current.whatsapp_enabled ?? false,
+        marketing_opt_in: current.marketing_opt_in ?? false,
+        refund_destination: current.refund_destination === 'WALLET' ? 'WALLET' : 'SOURCE',
+      },
     });
   },
 

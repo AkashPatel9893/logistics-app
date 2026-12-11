@@ -9,6 +9,7 @@ export class ApiError extends Error {
     readonly kind: ApiErrorKind,
     readonly status: number | null = null,
     readonly code: string | null = null,
+    readonly details: Record<string, unknown> | null = null,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -56,8 +57,9 @@ export function parseHttpPayloadError(status: number, payload: unknown): ApiErro
   const code =
     (typeof data?.error === 'string' && data.error.length > 0 ? data.error : null) ??
     (typeof data?.code === 'string' && data.code.length > 0 ? data.code : null);
+  const details = isRecord(data?.details) ? data.details : null;
 
-  return new ApiError(detailMsg ?? message ?? FALLBACK_MESSAGE, 'http', status, code);
+  return new ApiError(detailMsg ?? message ?? FALLBACK_MESSAGE, 'http', status, code, details);
 }
 
 export function toApiError(error: unknown, signal?: AbortSignal): ApiError {

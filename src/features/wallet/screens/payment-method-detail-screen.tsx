@@ -21,7 +21,7 @@ import { useTranslation } from '@/lib/i18n';
 import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
 import { enterFromBelow } from '@/theme/motion';
 
-import { useWallet } from '../api/use-wallet-queries';
+import { useWalletBalance } from '../api/use-wallet-queries';
 import { OnlineMethodsView } from '../components/online-methods-view';
 
 type WalletMethodParam = 'online' | 'cash' | 'upi';
@@ -94,8 +94,9 @@ export function PaymentMethodDetailScreen() {
   const { scrollY, scrollRef, onScroll } = useLargeTitle();
 
   const [defaultModeId, setDefaultModeId] = useState<PaymentModeId>(() => loadLastPaymentMode().id);
-  const walletQuery = useWallet(method === 'online');
-  const optionsQuery = useCheckoutOptions();
+  const isOnline = method === 'online';
+  const walletQuery = useWalletBalance(isOnline);
+  const optionsQuery = useCheckoutOptions(isOnline);
   const modeId = targetModeId(method);
   const matchingMode = PAYMENT_MODES.find((m) => m.id === modeId) ?? null;
   const isDefault = defaultModeId === modeId;
@@ -169,6 +170,7 @@ export function PaymentMethodDetailScreen() {
             </AppText>
             <OnlineMethodsView
               balance={walletQuery.data?.balance ?? null}
+              cardsEnabled={optionsQuery.data ? optionsQuery.data.cards : null}
               bankCount={optionsQuery.data?.netbanking.length ?? 0}
               walletCount={optionsQuery.data?.wallets.length ?? 0}
               onAddMoney={() => router.push('/add-money')}

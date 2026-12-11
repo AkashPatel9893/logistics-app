@@ -1,4 +1,4 @@
-import type { OrderStatus } from '@/types/api-models';
+import type { Order, OrderStatus } from '@/types/api-models';
 
 export const ORDER_STAGE_LABEL: Record<OrderStatus, string> = {
   searching: 'Finding driver',
@@ -35,6 +35,8 @@ const FINISHED_STATUSES = new Set<OrderStatus>([
   'delivery_failed',
 ]);
 
+const TERMINAL_STATUSES = new Set<OrderStatus>(['delivered', 'cancelled', 'delivery_failed']);
+
 const ON_THE_ROAD_STATUSES = new Set<OrderStatus>([
   'heading_to_pickup',
   'arrived_at_pickup',
@@ -52,6 +54,11 @@ const CANCELLABLE_STATUSES = new Set<OrderStatus>([
 
 export function isFinishedOrder(status: OrderStatus): boolean {
   return FINISHED_STATUSES.has(status);
+}
+
+/** True when the backend considers the order permanently closed (no further documents/payment/tracking). */
+export function isTerminalOrder(status: OrderStatus): boolean {
+  return TERMINAL_STATUSES.has(status);
 }
 
 export function isOnTheRoadOrder(status: OrderStatus): boolean {
@@ -92,4 +99,31 @@ export const TRACKING_STEPS: { id: OrderStatus; label: string }[] = [
 /** How the customer chose to pay at booking, for receipts and trip details. */
 export function chosenMethodLabel(method: 'CASH' | 'UPI' | 'ONLINE'): string {
   return method === 'UPI' ? 'UPI' : method === 'ONLINE' ? 'Paid online' : 'Cash';
+}
+
+const PRETTY_PAYMENT_METHOD: Record<string, string> = {
+  CASH: 'Cash',
+  UPI: 'UPI',
+  UPI_INTENT: 'UPI',
+  UPI_COLLECT: 'UPI',
+  UPI_QR: 'UPI',
+  WALLET: 'Wallet',
+  NETBANKING: 'Netbanking',
+  CARD: 'Card',
+  CREDIT_CARD: 'Card',
+  DEBIT_CARD: 'Card',
+  ONLINE: 'Online',
+};
+
+/** Pretty-formats raw backend payment method codes (`CASH`, `WALLET`, `NETBANKING`, `CARD`, `UPI`). */
+export function formatPaymentMethodLabel(order: Order): string {
+  const raw = order.payment.methodLabel.trim();
+  if (!raw || raw === '—') return chosenMethodLabel(order.payment.chosenMethod);
+  const key = raw.toUpperCase().replace(/\s+/g, '_');
+  if (PRETTY_PAYMENT_METHOD[key]) return PRETTY_PAYMENT_METHOD[key];
+  if (/^[A-Z0-9_]+$/.test(raw)) {
+    const words = raw.toLowerCase().replace(/_/g, ' ');
+    return words.charAt(0).toUpperCase() + words.slice(1);
+  }
+  return raw;
 }

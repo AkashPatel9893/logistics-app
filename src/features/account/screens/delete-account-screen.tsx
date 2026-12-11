@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 
 import { AppRefreshControl, AppSpinner } from '@/components/feedback';
 import {
@@ -9,16 +10,25 @@ import {
   LargeTitleBar,
 } from '@/components/layout';
 import { AppText, AppView, Button } from '@/components/ui';
+import { queryKeys } from '@/constants/query-keys';
+import {
+  formatRetryWait,
+  getRetryAfterSeconds,
+  OTP_ERROR_CODES,
+  OTP_RESET_COOLDOWN_CODES,
+  resolveOtpLength,
+} from '@/features/auth';
+import { useAppRules } from '@/features/trip';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { useTranslation } from '@/lib/i18n';
 import { haptics } from '@/services/native/haptics';
 import { Alert, Keyboard } from '@/services/native/native';
 import { goBack, useRouter } from '@/services/navigation';
-import { logOut, useTripStore } from '@/store';
+import { signOut, useTripStore } from '@/store';
 import { enterFromBelow, useSharedValue } from '@/theme/motion';
 import { toApiError } from '@/utils/error';
 
-import { createDeletionIdempotencyKey } from '../api/deletion-api';
+import { createDeletionIdempotencyKey, type DeletionStatus } from '../api/deletion-api';
 import {
   useDeletionStatus,
   useRequestDeletionOtp,
@@ -27,8 +37,8 @@ import {
 import { DeletionOtpStep } from '../components/deletion-otp-step';
 import { DELETION_REASON_OPTIONS, DeletionReviewStep } from '../components/deletion-review-step';
 
-const OTP_LENGTH = 6;
 const RESEND_COOLDOWN_SECONDS = 30;
+const MAX_REASON_LENGTH = 500;
 
 function formatScheduledDate(iso: string | null): string | null {
   if (!iso) return null;
@@ -39,8 +49,12 @@ function formatScheduledDate(iso: string | null): string | null {
 
 export function DeleteAccountScreen() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { t } = useTranslation();
   const scrollY = useSharedValue(0);
+
+  const appRules = useAppRules();
+  const otpLength = resolveOtpLength(appRules.otpLength);
 
   const statusQuery = useDeletionStatus();
   const requestOtp = useRequestDeletionOtp();
@@ -56,6 +70,7 @@ export function DeleteAccountScreen() {
   const [otpError, setOtpError] = useState<string | null>(null);
   const [shakeKey, setShakeKey] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(0);
+  const [alreadyScheduledFallback, setAlreadyScheduledFallback] = useState(false);
 
   const idempotencyKeyRef = useRef<string>(createDeletionIdempotencyKey());
   const isCountingDown = secondsLeft > 0;
@@ -74,13 +89,23 @@ export function DeleteAccountScreen() {
 
   const resolveReason = (): string | null => {
     if (!selectedReasonId) return null;
-    if (selectedReasonId === 'other') return customReason.trim() || 'Other';
+    if (selectedReasonId === 'other') {
+      const note = customReason.trim();
+      return note ? `OTHER: ${note}`.slice(0, MAX_REASON_LENGTH) : 'OTHER';
+    }
     const match = DELETION_REASON_OPTIONS.find((opt) => opt.id === selectedReasonId);
-    return match ? t(match.labelKey) : null;
+    return match ? match.code : null;
   };
 
-  const status = statusQuery.data;
-  const canProceedToOtp = Boolean(status?.canDelete) && (!status?.walletAckRequired || walletAck);
+  const rawStatus = statusQuery.data;
+  const status: DeletionStatus | undefined = rawStatus
+    ? alreadyScheduledFallback && rawStatus.state !== 'SCHEDULED'
+      ? { ...rawStatus, state: 'SCHEDULED', canDelete: false }
+      : rawStatus
+    : undefined;
+  const isScheduled = status?.state === 'SCHEDULED';
+  const canProceedToOtp =
+    !isScheduled && Boolean(status?.canDelete) && (!status?.walletAckRequired || walletAck);
 
   const handleRequestOtp = async () => {
     Keyboard.dismiss();
@@ -94,6 +119,21 @@ export function DeleteAccountScreen() {
       setStep('otp');
     } catch (err) {
       const apiErr = toApiError(err);
+      const retryAfter = getRetryAfterSeconds(apiErr);
+      if (apiErr.status === 429 || retryAfter !== null) {
+        if (retryAfter !== null) setSecondsLeft(retryAfter);
+        const waitMsg =
+          retryAfter !== null
+            ? `Too many OTP requests. Please wait ${formatRetryWait(retryAfter)} and try again.`
+            : apiErr.message;
+        if (step === 'otp') {
+          haptics.error();
+          setOtpError(waitMsg);
+        } else {
+          Alert.alert(t('delete.title'), waitMsg);
+        }
+        return;
+      }
       if (apiErr.code === 'ACCOUNT_DELETION_BLOCKED') {
         void statusQuery.refetch();
       }
@@ -103,7 +143,7 @@ export function DeleteAccountScreen() {
 
   const handleConfirmDeletion = async (codeOverride?: string) => {
     const code = (codeOverride ?? otpCode).trim();
-    if (code.length < OTP_LENGTH || scheduleDeletion.isPending) return;
+    if (code.length < otpLength || scheduleDeletion.isPending) return;
     Keyboard.dismiss();
     setOtpError(null);
     try {
@@ -117,22 +157,51 @@ export function DeleteAccountScreen() {
       const body = dateStr
         ? t('delete.scheduledBody', { date: dateStr })
         : t('delete.scheduledBodyFallback', { days: result.graceDays });
-      Alert.alert(t('delete.scheduledTitle'), body, [
-        {
-          text: t('common.done'),
-          onPress: () => {
-            useTripStore.getState().reset();
-            logOut();
-          },
-        },
-      ]);
+      // Backend already revoked all sessions; clear local session immediately (no redundant
+      // /auth/logout call) so dismissing or pressing Android back can never keep a dead session.
+      useTripStore.getState().reset();
+      signOut();
+      Alert.alert(t('delete.scheduledTitle'), body, [{ text: t('common.done') }], {
+        cancelable: false,
+      });
     } catch (err) {
       const apiErr = toApiError(err);
-      if (apiErr.status === 422 || apiErr.code?.startsWith('OTP_')) {
+      const retryAfter = getRetryAfterSeconds(apiErr);
+      if (apiErr.status === 429 || retryAfter !== null) {
         haptics.error();
+        if (retryAfter !== null) setSecondsLeft(retryAfter);
+        setOtpError(
+          retryAfter !== null
+            ? `Too many attempts. Please wait ${formatRetryWait(retryAfter)} and try again.`
+            : apiErr.message,
+        );
+        setShakeKey((k) => k + 1);
+        return;
+      }
+      if (
+        apiErr.status === 422 ||
+        (apiErr.code !== null && OTP_ERROR_CODES.has(apiErr.code)) ||
+        apiErr.code?.startsWith('OTP_')
+      ) {
+        haptics.error();
+        setOtpCode('');
         setOtpError(apiErr.message);
         setShakeKey((k) => k + 1);
         resetIdempotencyKey();
+        if (apiErr.code !== null && OTP_RESET_COOLDOWN_CODES.has(apiErr.code)) {
+          setSecondsLeft(0);
+        }
+        return;
+      }
+      if (apiErr.code === 'ACCOUNT_DELETION_ALREADY_SCHEDULED') {
+        setOtpCode('');
+        setOtpError(null);
+        setStep('review');
+        await queryClient.invalidateQueries({ queryKey: queryKeys.deletionStatus });
+        const refreshed = await statusQuery.refetch();
+        if (refreshed.data?.state !== 'SCHEDULED') {
+          setAlreadyScheduledFallback(true);
+        }
         return;
       }
       if (
@@ -153,6 +222,11 @@ export function DeleteAccountScreen() {
       return;
     }
     goBack(router);
+  };
+
+  const handleSignOutScheduled = () => {
+    useTripStore.getState().reset();
+    signOut();
   };
 
   return (
@@ -225,10 +299,10 @@ export function DeleteAccountScreen() {
           <AnimatedView entering={enterFromBelow(0)} className="mt-5">
             <DeletionOtpStep
               phoneMasked={phoneMasked}
-              otpLength={OTP_LENGTH}
+              otpLength={otpLength}
               code={otpCode}
               onChangeCode={(next) => {
-                setOtpCode(next);
+                setOtpCode(next.slice(0, otpLength));
                 if (otpError) setOtpError(null);
                 resetIdempotencyKey();
               }}
@@ -245,20 +319,29 @@ export function DeleteAccountScreen() {
 
       <AppView className="border-t border-divider bg-surface px-5 pb-safe-offset-3 pt-3">
         {step === 'review' ? (
-          <Button
-            label={t('delete.continueCta')}
-            variant="destructive"
-            size="lg"
-            disabled={!canProceedToOtp}
-            loading={requestOtp.isPending}
-            onPress={() => void handleRequestOtp()}
-          />
+          isScheduled ? (
+            <Button
+              label={t('account.logout')}
+              variant="secondary"
+              size="lg"
+              onPress={handleSignOutScheduled}
+            />
+          ) : (
+            <Button
+              label={t('delete.continueCta')}
+              variant="destructive"
+              size="lg"
+              disabled={!canProceedToOtp}
+              loading={requestOtp.isPending}
+              onPress={() => void handleRequestOtp()}
+            />
+          )
         ) : (
           <Button
             label={t('delete.confirmCta')}
             variant="destructive"
             size="lg"
-            disabled={otpCode.length < OTP_LENGTH}
+            disabled={otpCode.length < otpLength}
             loading={scheduleDeletion.isPending}
             onPress={() => void handleConfirmDeletion()}
           />

@@ -5,7 +5,10 @@ import { ActionPill, AppView, MapFab } from '@/components/ui';
 import { ONLINE_PAYMENTS_ENABLED } from '@/constants/env';
 import { goBack, useIsFocused, useLocalSearchParams, useRouter } from '@/services/navigation';
 
+import { useOrderChat } from '../api/use-order-chat';
+import { CancelTripSheet } from '../components/cancel-trip-sheet';
 import { OrderDetails } from '../components/order-details';
+import { RateTripSheet } from '../components/rate-trip-sheet';
 import { TrackingMap } from '../components/tracking-map';
 import { TrackingSheet, useTrackingSheetHeight } from '../components/tracking-sheet';
 import {
@@ -18,17 +21,15 @@ import {
   TrackingNotFoundState,
   TrackingSkeleton,
 } from '../components/tracking-status-fallback';
-import { CancelTripSheet } from '../components/cancel-trip-sheet';
-import { RateTripSheet } from '../components/rate-trip-sheet';
 import { TripDetailsSheet } from '../components/trip-details-sheet';
 import { BookingCancelledSheet, ShareStopSheet } from '../components/trip-sheets';
-import { useOrderChat } from '../api/use-order-chat';
 import { useOrderTracking } from '../hooks/use-order-tracking';
 import { useOrderTrackingActions } from '../hooks/use-order-tracking-actions';
 import { canRebook, useRebook } from '../hooks/use-rebook';
+import { getOrderPayableTotal } from '../order-amount';
 import { isCancellableOrder, isFinishedOrder, isOnTheRoadOrder } from '../order-stage-labels';
 
-/** How often the tracking screen checks for new driver messages. */
+/** How often the tracking screen polls for unread messages when chat WS is disconnected. */
 const CHAT_UNREAD_POLL_MS = 20_000;
 
 /** The map's floating buttons sit in this band under the status bar. */
@@ -66,12 +67,11 @@ export function OrderTrackingScreen() {
       prev !== 'delivered' &&
       status === 'delivered' &&
       order &&
-      order.rating == null &&
-      actions.userRating == null
+      !actions.alreadyRated
     ) {
       setShowRatePrompt(true);
     }
-  }, [order, actions.userRating]);
+  }, [order, actions.alreadyRated]);
 
   if (orderQuery.isPending) return <TrackingSkeleton onBack={() => goBack(router)} />;
 
@@ -88,19 +88,49 @@ export function OrderTrackingScreen() {
 
   if (!order) return <TrackingNotFoundState onHome={() => router.replace('/home')} />;
 
+  const payableAmount = getOrderPayableTotal(order);
+  const openCheckout = () =>
+    router.push({
+      pathname: '/checkout',
+      params: {
+        for: 'order',
+        orderId: order.id,
+        ...(payableAmount != null ? { amount: String(payableAmount) } : {}),
+      },
+    });
+  const isCancellable = isCancellableOrder(order.status);
+
   if (isFinishedOrder(order.status)) {
+    const canRetryPayment =
+      order.status === 'payment_failed' && ONLINE_PAYMENTS_ENABLED && order.payment.dueOnline;
+
     return (
       <>
         <OrderDetails
           order={order}
           rating={actions.userRating ?? order.rating}
+          alreadyRated={actions.alreadyRated}
           isRating={actions.isRating}
           onBack={() => goBack(router)}
           onHelp={() => router.push({ pathname: '/support', params: { orderId: order.id } })}
-          onRate={actions.handleRate}
-          onRebook={canRebook(order) ? () => void rebook(order) : undefined}
+          onRate={(stars) => actions.handleRate(stars)}
+          onRebook={!canRetryPayment && canRebook(order) ? () => void rebook(order) : undefined}
+          onRetryPayment={canRetryPayment ? openCheckout : undefined}
+          onCancelTrip={
+            order.status === 'payment_failed' && isCancellable
+              ? () => setSheet('cancel')
+              : undefined
+          }
+          isCancelling={actions.isCancelling}
           isRebooking={rebookingId === order.id}
           routePaused={!isFocused}
+        />
+        <CancelTripSheet
+          visible={sheet === 'cancel'}
+          onClose={() => setSheet(null)}
+          hasDriver={Boolean(order.driver)}
+          isCancelling={actions.isCancelling}
+          onSubmit={actions.handleCancel}
         />
         <BookingCancelledSheet
           visible={showCancelled}
@@ -109,17 +139,22 @@ export function OrderTrackingScreen() {
           fee={order.cancellationFee}
         />
         <RateTripSheet
-          visible={showRatePrompt && actions.userRating == null && order.rating == null}
+          visible={showRatePrompt && !actions.alreadyRated}
           driverName={order.driver?.name || 'your driver'}
           isSubmitting={actions.isRating}
-          onRate={actions.handleRate}
+          onRate={(stars, comment) =>
+            actions.handleRate(stars, comment, () => setShowRatePrompt(false))
+          }
           onClose={() => setShowRatePrompt(false)}
         />
       </>
     );
   }
 
-  const shareableStops = order.stops.filter((s) => s.status !== 'completed' && s.id);
+  const shareableStops = order.stops.filter(
+    (s) =>
+      s.status !== 'completed' && s.status !== 'code_verified' && s.status !== 'failed' && s.id,
+  );
   const handleHeaderShare = () => {
     if (order.stops.length <= 1) {
       void actions.handleShare(order.stops[0]?.id || undefined);
@@ -133,8 +168,6 @@ export function OrderTrackingScreen() {
   };
 
   const openSupport = () => router.push({ pathname: '/support', params: { orderId: order.id } });
-  // A "no driver found" order is still cancellable by the customer (backend CUSTOMER_CANCELLABLE).
-  const isCancellable = isCancellableOrder(order.status);
 
   return (
     <AppView className="flex-1 bg-canvas">
@@ -182,15 +215,7 @@ export function OrderTrackingScreen() {
           chatUnread={chat.data?.unreadCount ?? 0}
           onOpenDetails={() => setSheet('details')}
           onShare={(stopId, code) => void actions.handleShare(stopId, code)}
-          onPayOnline={
-            ONLINE_PAYMENTS_ENABLED
-              ? () =>
-                  router.push({
-                    pathname: '/checkout',
-                    params: { for: 'order', orderId: order.id },
-                  })
-              : undefined
-          }
+          onPayOnline={ONLINE_PAYMENTS_ENABLED ? openCheckout : undefined}
         />
       </TrackingSheet>
 

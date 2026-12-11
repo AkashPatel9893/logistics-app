@@ -2,16 +2,22 @@ import { useState } from 'react';
 
 import { ChatThread } from '@/components/layout/chat-thread';
 import { FocusAwareStatusBar, ScreenHeader } from '@/components/layout';
-import { AppText, AppView } from '@/components/ui';
-import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
+import { AppText, AppView, StatusTag } from '@/components/ui';
+import { TripStatusStrip } from '@/features/orders';
 import {
   useReplyToTicket,
   useSupportTickets,
   useTicketMessages,
 } from '@/features/support/api/use-support-queries';
+import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
 
-import { ticketStatusLabel } from '../ticket-status';
-import { TripStatusStrip } from '@/features/orders';
+import {
+  isTicketDone,
+  ticketCategoryLabel,
+  ticketPriorityLabel,
+  ticketStatusLabel,
+  ticketStatusTone,
+} from '../ticket-status';
 
 const AUTHORS: Record<string, string> = {
   AGENT: 'RYNO Support',
@@ -24,7 +30,8 @@ export function SupportTicketScreen() {
   const { ticketId = '' } = useLocalSearchParams<{ ticketId?: string }>();
   const tickets = useSupportTickets();
   const ticket = tickets.data?.find((t) => t.id === ticketId);
-  const messages = useTicketMessages(ticketId);
+  const ticketDone = Boolean(ticket && isTicketDone(ticket.status));
+  const messages = useTicketMessages(ticketId, ticketDone);
   const reply = useReplyToTicket(ticketId);
   const [error, setError] = useState<string>();
 
@@ -39,6 +46,8 @@ export function SupportTicketScreen() {
     }
   };
 
+  const priorityLabel = ticketPriorityLabel(ticket?.priority);
+
   return (
     <AppView className="flex-1 bg-background">
       <FocusAwareStatusBar />
@@ -50,12 +59,24 @@ export function SupportTicketScreen() {
       <ChatThread
         header={
           ticket ? (
-            <AppView className="mb-2 rounded-2xl bg-surface-muted p-3.5">
+            <AppView className="mb-2 rounded-2xl border border-border/60 bg-surface p-3.5 shadow-card-subtle">
+              <AppView row className="mb-2 flex-wrap items-center gap-1.5">
+                <StatusTag
+                  label={ticketStatusLabel(ticket.status)}
+                  tone={ticketStatusTone(ticket.status)}
+                />
+                {ticket.category ? (
+                  <StatusTag label={ticketCategoryLabel(ticket.category)} tone="neutral" />
+                ) : null}
+                {priorityLabel ? (
+                  <StatusTag
+                    label={priorityLabel}
+                    tone={ticket.priority === 'URGENT' ? 'danger' : 'warning'}
+                  />
+                ) : null}
+              </AppView>
               <AppText className="text-label-md font-bold text-foreground">
                 {ticket.subject}
-              </AppText>
-              <AppText className="mt-1 text-label-sm text-muted">
-                {ticketStatusLabel(ticket.status)}
               </AppText>
               {ticket.resolutionNote ? (
                 <AppText className="mt-2 text-label-sm text-foreground-secondary">

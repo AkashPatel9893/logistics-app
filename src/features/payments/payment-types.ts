@@ -6,11 +6,12 @@
 
 import type { UpiAppId } from '@/constants/payment-logos';
 
-/** The methods our own checkout offers. Cards come later (PCI scope and a WebView rebuild). */
+/** The methods our own checkout offers (cards open Easebuzz's hosted card-only page). */
 export type CheckoutMethod =
   | { kind: 'RYNO_WALLET' }
   | { kind: 'UPI_INTENT'; app?: UpiAppId }
   | { kind: 'UPI_COLLECT'; vpa: string }
+  | { kind: 'CARD' }
   | { kind: 'NETBANKING'; bankCode: string; label: string }
   | { kind: 'WALLET'; bankCode: string; label: string };
 
@@ -30,13 +31,33 @@ export type CheckoutTarget = { kind: 'order'; orderId: string } | { kind: 'topup
 
 export type PaymentState = 'open' | 'paid' | 'failed';
 
+export type PaymentPurpose =
+  'ORDER' | 'ORDER_PREPAYMENT' | 'ORDER_POSTPAYMENT' | 'WALLET_TOPUP' | string;
+
+export interface PaymentRefund {
+  id: string;
+  refundReference: string;
+  kind: string;
+  destination: string;
+  amount: number;
+  status: string;
+  reason: string;
+  requestedAt: string;
+  processedAt: string | null;
+}
+
 export interface PaymentRecord {
   id: string;
   orderId: string | null;
+  paymentReference: string | null;
+  purpose: PaymentPurpose | null;
   amount: number;
+  refundedAmount: number;
   status: string;
   state: PaymentState;
+  paidAt: string | null;
   failureCode: string | null;
+  refunds: PaymentRefund[];
 }
 
 export interface CheckoutOption {
@@ -48,6 +69,7 @@ export interface CheckoutOption {
 export interface CheckoutOptions {
   upiIntent: boolean;
   upiCollect: boolean;
+  cards: boolean;
   netbanking: CheckoutOption[];
   wallets: CheckoutOption[];
 }
@@ -55,8 +77,8 @@ export interface CheckoutOptions {
 /** Ryno's deep link the backend's success/failure page sends the in-app browser to. */
 export const PAYMENT_RETURN_URL = 'ryno://payments/return';
 
-/** A UPI ID: name@handle (letters, digits, dot, dash, underscore; handle of letters). */
-export const VPA_PATTERN = /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9.-]{1,63}$/;
+/** A UPI ID: name@handle (matches backend `payment/checkout.py` VPA_PATTERN). */
+export const VPA_PATTERN = /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9.-]{1,64}$/;
 
 export const TOPUP_PRESETS = [200, 500, 1000, 2000] as const;
 export const TOPUP_MIN = 10;

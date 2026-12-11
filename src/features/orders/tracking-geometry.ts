@@ -118,7 +118,9 @@ export function buildLiveEta(
   const isMultiStop = !isToPickup && order.stops.length > 1;
   if (isMultiStop) {
     if (!eta) {
-      const nextIndex = order.stops.findIndex((stop) => stop.status !== 'completed');
+      const nextIndex = order.stops.findIndex(
+        (stop) => stop.status !== 'completed' && stop.status !== 'failed',
+      );
       const nextStop = nextIndex >= 0 ? order.route[nextIndex + 1] : undefined;
       if (!nextStop) return null;
       const km = distanceKm(live.location, nextStop) * STRAIGHT_TO_ROAD_FACTOR;

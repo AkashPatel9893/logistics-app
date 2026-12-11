@@ -8,6 +8,7 @@ import {
   type GatewayCheckoutMethod,
   type NextAction,
   type PaymentRecord,
+  type PaymentRefund,
   type PaymentState,
 } from '../payment-types';
 
@@ -17,12 +18,29 @@ import {
  */
 const PAYMENT_TIMEOUT_MS = 45_000;
 
+interface RawPaymentRefund {
+  id: string;
+  refund_reference?: string | null;
+  kind?: string | null;
+  destination?: string | null;
+  amount?: number | string | null;
+  status?: string | null;
+  reason?: string | null;
+  requested_at?: string | null;
+  processed_at?: string | null;
+}
+
 interface RawPayment {
   id: string;
   order_id?: string | null;
+  payment_reference?: string | null;
+  purpose?: string | null;
   amount: number | string;
+  refunded_amount?: number | string | null;
   status: string;
+  paid_at?: string | null;
   failure_code?: string | null;
+  refunds?: RawPaymentRefund[] | null;
 }
 
 interface RawOption {
@@ -34,6 +52,7 @@ interface RawOption {
 interface RawOptions {
   upi_intent?: boolean | null;
   upi_collect?: boolean | null;
+  cards?: boolean | null;
   netbanking?: RawOption[] | null;
   wallets?: RawOption[] | null;
 }
@@ -56,14 +75,33 @@ function stateOf(status: string): PaymentState {
   return 'open';
 }
 
+function mapRefund(raw: RawPaymentRefund): PaymentRefund {
+  return {
+    id: String(raw.id),
+    refundReference: raw.refund_reference ? String(raw.refund_reference) : '',
+    kind: raw.kind ? String(raw.kind) : '',
+    destination: raw.destination ? String(raw.destination) : '',
+    amount: Number(raw.amount ?? 0) || 0,
+    status: raw.status ? String(raw.status) : '',
+    reason: raw.reason ? String(raw.reason) : '',
+    requestedAt: raw.requested_at ?? '',
+    processedAt: raw.processed_at ?? null,
+  };
+}
+
 function mapPayment(raw: RawPayment): PaymentRecord {
   return {
     id: String(raw.id),
     orderId: raw.order_id ? String(raw.order_id) : null,
+    paymentReference: raw.payment_reference ? String(raw.payment_reference) : null,
+    purpose: raw.purpose ? String(raw.purpose) : null,
     amount: Number(raw.amount) || 0,
+    refundedAmount: Number(raw.refunded_amount ?? 0) || 0,
     status: raw.status,
     state: stateOf(raw.status),
+    paidAt: raw.paid_at ?? null,
     failureCode: raw.failure_code ?? null,
+    refunds: (raw.refunds ?? []).map(mapRefund),
   };
 }
 
@@ -92,6 +130,8 @@ function methodBody(method: GatewayCheckoutMethod): Record<string, string> {
       return { method: 'UPI_INTENT' };
     case 'UPI_COLLECT':
       return { method: 'UPI_COLLECT', vpa: method.vpa.trim() };
+    case 'CARD':
+      return { method: 'CARD' };
     case 'NETBANKING':
       return { method: 'NETBANKING', bank_code: method.bankCode };
     case 'WALLET':
@@ -100,8 +140,9 @@ function methodBody(method: GatewayCheckoutMethod): Record<string, string> {
 }
 
 /** Our backend's `payment_method_type` for checkout payments (`WALLET` captures Ryno credits directly). */
-function methodType(method: CheckoutMethod): 'UPI' | 'NETBANKING' | 'WALLET' {
+function methodType(method: CheckoutMethod): 'UPI' | 'CARD' | 'NETBANKING' | 'WALLET' {
   if (method.kind === 'RYNO_WALLET') return 'WALLET';
+  if (method.kind === 'CARD') return 'CARD';
   return method.kind === 'UPI_INTENT' || method.kind === 'UPI_COLLECT' ? 'UPI' : 'NETBANKING';
 }
 
@@ -111,6 +152,7 @@ export const paymentsApi = {
     return {
       upiIntent: raw.upi_intent !== false,
       upiCollect: raw.upi_collect !== false,
+      cards: raw.cards === true,
       netbanking: mapOptions(raw.netbanking),
       wallets: mapOptions(raw.wallets),
     };
@@ -159,6 +201,16 @@ export const paymentsApi = {
         url: `/payments/${paymentId}/easebuzz/start`,
         headers: { 'Idempotency-Key': idempotencyKey },
         data: { ...methodBody(method), return_url: PAYMENT_RETURN_URL },
+        timeout: PAYMENT_TIMEOUT_MS,
+      }),
+    ),
+
+  /** Re-opens a `FAILED` payment for a fresh attempt (also moves prepaid `PAYMENT_FAILED` orders back to `PAYMENT_PENDING`). */
+  retry: async (paymentId: string): Promise<PaymentRecord> =>
+    mapPayment(
+      await request<RawPayment>({
+        method: 'POST',
+        url: `/payments/${paymentId}/retry`,
         timeout: PAYMENT_TIMEOUT_MS,
       }),
     ),

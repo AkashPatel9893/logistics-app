@@ -721,3 +721,164 @@
   - Visually inspected updated `icon.png`, `splash-icon.png`, `App-Icon-1024x1024@1x.png`, `drawable-xxxhdpi/splashscreen_logo.png`, and adaptive foreground preview on `#FF5A1F`.
   - Pixel audit verified `remaining_dark_opaque_px: 0` across all icons and splash assets, and verified `RGB` mode (no alpha) on iOS AppIcon.
 - **Open Blockers / Handoff Notes:** Rebuilding native Android (`pnpm run android`) / iOS (`pnpm run ios`) will install the updated white-arrow launcher & splash icon onto simulators/devices.
+
+---
+
+## CP-20261211-021-W5 — Hardened Auth OTP, Account Deletion, Language Sync, Settings Preferences, Legal Copy & GSTIN Coming Soon (`logistics-app`)
+
+- **Timestamp:** 2026-12-11 23:30 IST
+- **Agent / API / Author:** Antigravity Worker 5 (Subagent `fe2e5a30-b81d-4107-8374-6ecb7a211b3e`, parent `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-020`
+- **Work Summary:**
+  - **Batch C (`device.app_version`):** Updated `deviceInfo()` in `src/services/native/device.ts` to include `app_version` (from `Constants.expoConfig?.version ?? Constants.expoRuntimeVersion`, max 32 chars) matching backend `DeviceInfo` on `POST /auth/otp/verify`.
+  - **P1 #15 (`DeleteAccountScreen` Hardening):** Switched post-schedule session teardown from deferred `logOut()` to immediate `useTripStore.getState().reset(); signOut();` + `{ cancelable: false }` confirmation alert (eliminating dead sessions on Android back and redundant `POST /auth/logout`); added `409 ACCOUNT_DELETION_ALREADY_SCHEDULED` refetch + scheduled-state banner in `DeletionReviewStep` and logout footer CTA; cleared `otpCode` on 422 / `OTP_INVALID` / `OTP_EXPIRED` / `OTP_ATTEMPTS_EXCEEDED` and reset resend cooldown on `OTP_EXPIRED` / `OTP_ATTEMPTS_EXCEEDED`; switched `reason` payload from localized display text to canonical codes (`NO_LONGER_NEEDED`, `PRICING_TOO_HIGH`, `SWITCHED_SERVICE`, `PRIVACY_CONCERNS`, `OTHER` / `OTHER: <note>`); wired dynamic `otpLength` from `useAppRules()` and 429 `details.retry_after_seconds` countdown + wait copy.
+  - **P1 #20 (Language Sync Race & Settings Preferences):** Updated `useChangeLanguage` (`src/hooks/use-change-language.ts`) + `authApi.syncPreferencesLanguage` (`src/services/api/auth.ts`) to immediately switch local UI language and then **await** both `PUT /customers/me` and `PUT /customers/me/preferences` BEFORE invalidating `['rides', 'quote']`, `['config', 'rules']`, `['content']`, and `queryKeys.preferences`. Fixed `SettingsScreen` to always send live `getSelectedLanguage()` on preference toggles, removed duplicate preference mutation on language switch, surfaced explicit `Alert.alert` on `PUT /customers/me/preferences` failure in `use-preferences-query.ts`, and added **"Sign out of all devices"** (`logOut(true)`) in `SettingsScreen` (plus `"This device"` vs `"All devices"` in `use-account-overview.ts`).
+  - **P1 #26 (Dynamic Auth OTP & Profile Sync):** Created `src/features/auth/otp-helpers.ts` (exported via `src/features/auth/index.ts`); wired dynamic `useAppRules().otpLength` and 429 `details.retry_after_seconds` countdown/wait messaging across `useLoginForm`, `useOtpVerification`, `OtpVerificationScreen` (`MM:SS` formatting when `>= 60s`), and `useEmailVerification`. Fixed `useAccountOverview` and `useProfileQuery` (`use-auth-queries.ts`) to prefer refreshed `profileQuery.data?.name` over stale `authStore.user?.name` and keep `authStore.setUser` synced while preserving `email` and `phone`.
+  - **P2 (Legal Copy & GSTIN Coming Soon):** Updated Privacy Policy section 5 in `src/features/auth/screens/legal-screen.tsx` to note self-service account deletion via **Account → Settings → Delete account** (as well as Ryno Support). Removed local-only `gstin-storage.ts` import and editable GSTIN inputs from `src/features/account/screens/edit-profile-screen.tsx`, replacing with a read-only `GST Number (GSTIN)` preview card with `Soon` `StatusTag` pill.
+- **Files Touched / Created:**
+  - `src/services/native/device.ts` — Included `app_version` in `deviceInfo()`.
+  - `src/services/api/auth.ts` — Added `syncPreferencesLanguage`, dynamic `otpLength` param on `sendOtp`, `verifyOtp` email/name preservation, and `updateName` live `getSelectedLanguage()`.
+  - `src/hooks/use-change-language.ts` — Awaited profile + preferences language sync before invalidating quote, rules, content, and preferences queries.
+  - `src/features/auth/otp-helpers.ts`, `src/features/auth/index.ts` — Shared OTP length validation, `retry_after_seconds` parsing, wait duration & `MM:SS` formatters, and OTP error code sets.
+  - `src/features/auth/api/use-auth-queries.ts` — Synced `useProfileQuery` / `useUpdateProfile` / `useUpdateProfileName` with `useAuthStore.setUser`; accepted `{ phone, otpLength }` in `useSendOtp`.
+  - `src/features/auth/hooks/use-login-form.ts`, `src/features/auth/hooks/use-otp-verification.ts`, `src/features/auth/screens/otp-verification-screen.tsx` — Dynamic `useAppRules().otpLength`, 429 `retry_after_seconds` timer + wait messaging, expired/exceeded cooldown reset, and `MM:SS` countdown display.
+  - `src/features/auth/screens/legal-screen.tsx` — Updated Privacy Policy §5 deletion copy.
+  - `src/features/account/api/use-preferences-query.ts` — Surfaced explicit `Alert.alert` on `PUT /customers/me/preferences` failure.
+  - `src/features/account/screens/settings-screen.tsx` — Sent live `getSelectedLanguage()` on toggle patches, deduplicated language sync, and added `Sign out of all devices` (`logOut(true)`).
+  - `src/features/account/hooks/use-account-overview.ts` — Preferred refreshed `profileQuery.data?.name`, synced `authStore.setUser`, and added `This device` / `All devices` logout options.
+  - `src/features/account/hooks/use-email-verification.ts` — Surfaced 429 `retry_after_seconds` wait messaging on email OTP send.
+  - `src/features/account/components/deletion-review-step.tsx`, `src/features/account/components/deletion-otp-step.tsx`, `src/features/account/screens/delete-account-screen.tsx` — Canonical reason codes, scheduled state banner + `409 ACCOUNT_DELETION_ALREADY_SCHEDULED` refetch, immediate `signOut()` + non-cancelable alert, OTP clear & cooldown reset, dynamic `otpLength`, and 429 `retry_after_seconds` handling.
+  - `src/features/account/screens/edit-profile-screen.tsx` — Removed `gstin-storage.ts` usage and replaced editable GSTIN input with read-only `GST Number (GSTIN)` `Soon` preview card.
+  - `checkpoint.md` — Appended `CP-20261211-021-W5`.
+- **API / Schema / Contract Impact:** Sends `device.app_version` on `POST /auth/otp/verify`, canonical reason codes on `POST /me/deletion`, `all_sessions: true` on `POST /auth/logout` for all-devices sign-out, and awaits `PUT /customers/me` + `PUT /customers/me/preferences` before localized refetches. Backend (`ryno-logis-fastapi-backend`) remains strictly read-only/untouched.
+- **Verification Run:**
+  - `pnpm run arch:check:strict` — 0 violations in any Worker 5 file (13/14 metrics 0/0; 2 pre-existing in-flight orphans in sibling `orders` & `support` folders).
+  - `npx eslint --max-warnings=0 <18 Worker 5 files>` — PASS (0 warnings, 0 errors).
+  - `npx prettier --check <18 Worker 5 files>` — PASS (all matched files formatted).
+  - `pnpm run typecheck` — 0 Worker-5-originated errors (the 3 `appRules.otpLength` errors in Worker 5 files stem from Worker 2's in-flight `use-catalog-queries.ts` `queryKeys.appRules` signature update and resolve automatically once Worker 2 completes).
+  - `git -C ../ryno-logis-fastapi-backend status -s` — Clean (untouched).
+- **Open Blockers / Handoff Notes:**
+  - Phase 2 can delete `src/services/gstin-storage.ts` once Worker 2 also removes its imports in `trip`.
+  - New English UI strings introduced by Worker 5 are listed in the handoff message for Phase 2 5-language i18n localization (`en`/`kn`/`hi`/`ta`/`te`).
+
+---
+
+## CP-20261211-021-W4 — Live Support Chat Bot (`/support-chat`), All Tickets Screen (`/support-tickets`), General/Account Ticket Creation & Realtime Socket Fixes (`logistics-app`)
+
+- **Timestamp:** 2026-12-11 23:45 IST
+- **Agent / API / Author:** Antigravity Worker 4 (Conversation `24676721-4f80-4ca6-be76-3e46db843ef9`, parent `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-020`
+- **Work Summary:**
+  - **P1 #23 — Realtime Socket & Support Tickets Fixes:**
+    - Hardened `subscribeAuthedSocket` (`src/services/realtime/authed-socket.ts`): silently ignores `reauthenticated` control frames alongside `error` and `pong` without resetting `retries`/`authRetried` (preventing 4401 reconnect loops) or forwarding them to `onEvent`; added `onFinal` callback and clean socket teardown when `isFinal` fires (`chat_closed` / closed snapshot).
+    - Stopped 30s fallback REST polling permanently in `useTicketMessages` (`src/features/support/api/use-support-queries.ts`) whenever a ticket is `RESOLVED`/`CLOSED` or `chat_closed` arrives (no longer flips `isLive` to `false` and restarts polling).
+    - Mapped `category` and `priority` on `SupportTicketSummary` in `content-api.ts` and added category/status/priority label & tone helpers in `ticket-status.ts`.
+    - Fixed `SupportScreen` open-tickets pill to count ONLY non-closed tickets (`!isTicketDone(t.status)`), removed the dead-end 5-ticket cap with a `"View all tickets"` link + footer row navigating to `/support-tickets`, and built `SupportTicketsScreen` (`src/app/support-tickets.tsx`) displaying ALL tickets with `All` / `Open` / `Closed` filter chips, status/category/priority pills, and tap-to-open `/support-ticket`.
+    - Upgraded `ReportIssueSheet` & `useReportIssueForm` so `orderId` is optional (`"General or account issue"` with optional recent-trip chips) and included the `ACCOUNT` category option, plus added a direct `"General or account issue"` entry row on `SupportScreen`.
+  - **Batch C — Full 24×7 Live Support Chat Bot (`/support-chat`):**
+    - Verified all 6 REST endpoints (`POST /support/chats`, `GET /support/chats/{id}`, `POST /support/chats/{id}/messages`, `POST /support/chats/{id}/topics/{code}`, `POST /support/chats/{id}/handoff`, `POST /support/chats/{id}/ticket`) and `/ws/support/chats/{id}` read-only against `ryno-logis-fastapi-backend/backend/app/modules/support/{chat_router,live_chat,router,models,service,realtime}.py` and `core/ws.py`.
+    - Implemented typed API module `support-chat-api.ts` and React Query hooks (`useOpenSupportChat`, `useSupportChatSession`, `useSendSupportChatMessage`, `useChooseSupportChatTopic`, `useHandoffSupportChat`, `useRaiseSupportChatTicket`) in `use-support-queries.ts` using `queryKeys.supportChat` and live WebSocket syncing via `subscribeAuthedSocket` (stopping WS & polling permanently on `chat_closed`).
+    - Built modular `SupportChatScreen` (`support-chat-screen.tsx`, `use-support-chat-screen.ts`, `support-chat-bubbles.tsx`, `support-chat-composer.tsx`, `raise-chat-ticket-sheet.tsx`) with live status pill (`Bot assistant` / `Waiting for agent` / `Agent connected` / `Ticket raised` / `Closed`), live team hours indicator, interactive bot action chips (`TOPIC` / `HANDOFF` / `RAISE_TICKET`), quick `"Talk to a human"` and `"Create ticket"` actions, stable `client_message_id` per draft/retry, keyboard-safe composer, and `"Start new chat"` recovery after close.
+    - Added prominent `"Chat with Ryno Support"` (`24×7`) hero card (`LiveChatHeroCard`) on `SupportScreen`, barrel-exported screens from `src/features/support/index.ts`, and created 1-line route re-exports `src/app/support-chat.tsx` and `src/app/support-tickets.tsx`.
+- **Files Touched / Created:**
+  - `src/services/realtime/authed-socket.ts` — Ignored `reauthenticated` control frames, prevented `retries`/`authRetried` reset on control frames, added `onFinal` and clean final close teardown.
+  - `src/features/support/ticket-status.ts` — Added `ASSIGNED` label, `ticketStatusTone`, `ticketCategoryLabel`, and `ticketPriorityLabel`.
+  - `src/features/support/api/content-api.ts` — Mapped `category` and `priority` on `SupportTicketSummary`.
+  - `src/features/support/api/support-chat-api.ts` — New client + mappers for all 6 live support chat REST endpoints and `createClientMessageId()`.
+  - `src/features/support/api/use-support-queries.ts` — Stopped 30s REST polling on closed tickets / `chat_closed`, added all live support chat hooks + WS sync.
+  - `src/features/support/support-chat-types.ts` — Shared `LiveSupportChat` & `actionChipKey` helper keeping `components/` free of `api/` imports.
+  - `src/features/support/hooks/use-report-issue-form.ts`, `src/features/support/components/report-issue-sheet.tsx` — Optional `orderId`, general/account issue mode, `ACCOUNT` category, optional trip chips.
+  - `src/features/support/hooks/use-support-screen.ts`, `src/features/support/screens/support-screen.tsx`, `src/features/support/components/live-chat-hero-card.tsx`, `src/features/support/components/my-tickets.tsx` — 24×7 live chat hero card, non-closed open-ticket counter, general/account issue entry, and `"View all tickets"` link + footer.
+  - `src/features/support/screens/support-ticket-screen.tsx` — Passed closed state to `useTicketMessages` and rendered status/category/priority pills.
+  - `src/features/support/screens/support-tickets-screen.tsx`, `src/app/support-tickets.tsx` — Full uncapped ticket list screen with filter chips and 1-line route re-export.
+  - `src/features/support/hooks/use-support-chat-screen.ts`, `src/features/support/components/{support-chat-bubbles,support-chat-composer,raise-chat-ticket-sheet}.tsx`, `src/features/support/screens/support-chat-screen.tsx`, `src/app/support-chat.tsx` — Full 24×7 live support chat bot UI and 1-line route re-export.
+  - `src/features/support/index.ts` — Barrel exports for all 4 support screens.
+  - `checkpoint.md` — Appended `CP-20261211-021-W4`.
+- **API / Schema / Contract Impact:** Wired existing backend live support chat endpoints (`POST /support/chats`, `GET /support/chats/{id}`, `POST /support/chats/{id}/messages`, `POST /support/chats/{id}/topics/{code}`, `POST /support/chats/{id}/handoff`, `POST /support/chats/{id}/ticket`, `WS /ws/support/chats/{id}`) and optional `order_id: null` + `ACCOUNT` category on `POST /support/tickets`. Backend (`ryno-logis-fastapi-backend`) strictly read-only/untouched.
+- **Verification Run:**
+  - `pnpm run arch:check:strict` — 0 violations in any Worker 4 file (13/14 metrics 0/0; only pre-existing sibling worker finding in `features/payments/screens/checkout-screen.tsx`).
+  - `npx tsc --noEmit` — 0 TypeScript errors in any Worker 4 file.
+  - `npx eslint --max-warnings=0 src/services/realtime/authed-socket.ts src/features/support src/app/support-chat.tsx src/app/support-tickets.tsx` — PASS (0 errors, 0 warnings).
+  - `npx prettier --check` on all 23 owned/touched files — PASS.
+  - `git -C ../ryno-logis-fastapi-backend status -s` — Clean (untouched).
+- **Open Blockers / Handoff Notes:**
+  - New English UI strings introduced across `SupportScreen`, `SupportTicketsScreen`, `SupportChatScreen`, `ReportIssueSheet`, `RaiseChatTicketSheet`, and `ticket-status.ts` are enumerated in the handoff message for Phase 2 5-language i18n localization (`en`/`kn`/`hi`/`ta`/`te`).
+
+---
+
+## CP-20261211-022 — Full Backend Parity Implementation (Batches A, B & C) + Frontend-Only "Coming Soon" Alignment (`logistics-app`)
+
+- **Timestamp:** 2026-12-11 23:49 IST
+- **Agent / API / Author:** Antigravity Coordinator + 5 Parallel `self` Workers (Conversation `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-020`, `CP-20261211-021-W4`, `CP-20261211-021-W5`
+- **Work Summary:**
+  - Executed all 12 P0 bugs (Batch A), 14 P1 mismatches (Batch B), all 16 unimplemented backend-backed customer routes/features (Batch C), and aligned frontend-only features without backend support to clean disabled **`Soon` / Coming soon** states using Phase 0 shared contracts + 5 parallel domain workers + Phase 2 integration & 5-language i18n.
+  - **Phase 0 (Shared Contracts, Auth/Refresh & Push Routing):**
+    - Preserved `ApiError.details` globally (`src/utils/error.ts`), expanded `queryKeys` (language-aware `appRules`, `nearbyVehicles`, `savedContacts`, `orderDocuments`, `uploadUrl`, `walletBalance`, `supportChat`) and `api-models.ts`, registered `/support-chat` & `/support-tickets` in `root-layout.tsx`, and upgraded `use-push-notifications.ts` to route `ticket_id` → `/support-ticket`, `chat_id` → `/support-chat`, `CHAT_MESSAGE`/`message_id` → `/order-chat`, and `order_id` → `/order-tracking` with identifier dedup.
+    - Fixed P0 #1 & #2 in `client.ts` & `auth-store.ts`: synced `useAuthStore.token` on `onTokenRefreshed`, read latest `getToken()?.accessToken` in `logOut(allSessions?)`, distinguished HTTP 401/403 vs transient network/5xx errors during refresh so brief network drops never force-logout customers, and removed dead `/auth/login` check.
+  - **Worker 1 (Payments, Wallet & Prepaid Coming Soon):**
+    - Fixed `-₹-200.00` wallet debit double-minus (`Math.abs`), mapped `balanceAfter`/`orderId`/`rawKind` with tappable order rows, and added `useWalletBalance` (`GET /wallet`) for balance-only views (`Account`, `Checkout`, `PayWith`, `PaymentMethodDetail`).
+    - Fixed `ryno://payments/return` deep-link order misrouting (derives `orderId` & `for` from `GET /payments/{id}` `purpose`/`orderId`), mapped `paymentReference`/`paidAt`/`refunds`, fixed HTTP 201 `status: "FAILED"` checkout idempotency retry loop, wired `POST /payments/{id}/retry` (`useRetryPayment`), fixed `VPA_PATTERN` `{1,64}`, added `409 INSUFFICIENT_BALANCE` / `409 PAYMENT_ALREADY_PAID` / `422 METHOD_UNAVAILABLE` recovery, enabled backend-driven live Easebuzz hosted `CARD` checkout (`options.cards` + `method: "CARD"`), and fixed `PaymentStatusScreen` `mode === 'verify'` exit trap + cache-writing `/sync` gated on `state === 'open'`.
+    - Removed unsupported `ONLINE` booking mode from `POST /orders` and added disabled **`Pay online before trip` · `Soon`** preview row on `PayWithScreen`.
+  - **Worker 2 (Places, Contacts, Nearby Vehicles, Booking/Quotes & GSTIN Coming Soon):**
+    - Fixed un-favorite permanently deleting saved addresses (`PATCH { is_favorite: false }`), fixed `keepPreviousData` stale-quote booking race (disabled Book/Proceed during `quote.isFetching || quote.isPlaceholderData`), added single-vehicle `catalogApi.quoteVehicle`, fixed rejected coupon styling (danger tone, never green `"applied"`), fixed pre-discount fare math & `DISTANCE_CHARGE` slab labels, added expandable `ReviewFareCard` breakdown + `priority.amount`, enforced 3–32 char coupon validation, removed `/min/i` overwrite of non-English booking notes and false `"Fare includes toll"` claim, wired `GET /config?language=` & `quote_ttl_seconds`.
+    - Wired backend `GET /places/{place_id}` & `GET /places/reverse` fallbacks with stable session tokens, stopped OS `geocodeAsync` spam when Places succeeds, fixed `address_line_2` (`houseNumber`) / `'shop'`/`'work'` / `saveContact` address bugs, wired `GET/POST /customers/me/contacts` into `SavedContactsSheet`, wired `GET /vehicles/nearby` (`count` & ETA) + `cargoSizeCm` on Home & vehicle rows, and hardened Marketing Banner UUID / `deepLink` / logout cleanup guards.
+    - Replaced misleading local-only GSTIN editor (`ReviewGstinCard`, deleted `gstin-sheet.tsx` & `gstin-storage.ts`) with disabled **`GST Number (GSTIN)` · `Soon`** card.
+  - **Worker 3 (Orders, Tracking WS, Chat WS, Commercial Documents, Claims, Ratings & Shared Tracking):**
+    - Added `'PAID'` to `PAID_PAYMENT_STATUSES`, unified single-count `getOrderPayableTotal(order)` (`hasFinalAmount`) fixing all tip double-count/under-count bugs, added `PaymentFailedBanner` (`Retry payment` + `Cancel trip`) on `PAYMENT_FAILED` orders, fixed `tracking-socket.ts` 4401 & terminal-snapshot reconnect loops + live WS `eta` events, fixed `STOP_SERVICE_IN_PROGRESS` → `'arrived_at_drop'` + `CODE_VERIFIED`/`FAILED`/`WAYPOINT` stops, routed pending-order replay through stale-quote recovery (`COUPON_EXPIRED`/`COUPON_ALREADY_USED`), and fixed `cancelledAt` (`res.cancellation.cancelled_at`) & `TrackingShare.expiresAt` (`expires_at`).
+    - Upgraded `useOrderChat` to live `WS /ws/orders/{id}/chat` + `before`/`older_cursor` pagination + draft-stable `client_message_id`; built `OrderDocumentsCard` (`GET/POST /orders/{id}/documents`); added `GET /uploads/{id}` signed thumbnails + 10 MB / magic-byte MIME / dedup / 2-decimal validation on `GoodsClaimCard` & `ClaimSheet`; persisted local ratings in MMKV (`rated-orders-storage.ts`) with `ALREADY_RATED` lock & optional 500-char `comment`; fixed `SharedTrackingScreen` (removed fabricated driver name, added `etaMinutes`/`deliveredAt`/`stale` banner); added itemized `OrderReceiptCard` invoice lines & `VOID` check, `OrderStatusTimeline` timestamps, `Priority` badges, and `useRebook` `midStops` serviceability + instruction preservation.
+  - **Workers 4 & 5:** Logged individually in `CP-20261211-021-W4` (24×7 Live Support Chat Bot, uncapped `/support-tickets`, general/account tickets, closed-chat polling fix) and `CP-20261211-021-W5` (`device.app_version`, `DeleteAccountScreen` hardening, language sync ordering, `Settings` `"Sign out of all devices"`, dynamic `otpLength` & 429 `retry_after_seconds`, GSTIN Coming soon on `EditProfileScreen`).
+  - **Phase 2 Integration & i18n:** Removed orphan `src/services/gstin-storage.ts` & `STORAGE_KEYS.CUSTOMER_GSTIN`, switched `useAccountOverview` to `useWalletBalance`, and added 10 new 5-language translation keys across `en`, `kn`, `hi`, `ta`, `te` (214 total keys, 0 placeholder mismatches).
+- **Files Touched / Created:**
+  - Phase 0 & 2 Shared: `src/utils/error.ts`, `src/constants/{query-keys,storage-keys}.ts`, `src/types/api-models.ts`, `src/services/api/{client,auth}.ts`, `src/store/auth-store.ts`, `src/providers/{root-layout,use-push-notifications}.ts`, `src/lib/i18n/translations/{en,kn,hi,ta,te}.ts`, deleted `src/services/gstin-storage.ts`.
+  - Worker 1: `src/features/payments/**` (incl. new `card-option-section.tsx`), `src/features/wallet/**`, `src/features/trip/{payment-mode.ts,screens/pay-with-screen.tsx}`.
+  - Worker 2: `src/services/api/{places,catalog}.ts`, `src/services/location/geocoding.ts`, `src/features/home/**`, `src/features/trip/**` (new `review-fare-card.tsx`, deleted `gstin-sheet.tsx`).
+  - Worker 3: `src/services/realtime/{tracking-socket,events}.ts`, `src/services/native/image-picker.ts`, `src/features/orders/**` (new `rated-orders-storage.ts`, `order-chat-socket.ts`, `claim-sheet.tsx`, `order-documents-card.tsx`), `src/features/shared-tracking/screens/shared-tracking-screen.tsx`.
+  - Workers 4 & 5: See `CP-20261211-021-W4` & `CP-20261211-021-W5`.
+- **API / Schema / Contract Impact:** Wired all 16 previously unimplemented customer/shared backend routes and aligned request/response mappings with live FastAPI schemas; backend (`ryno-logis-fastapi-backend`) remained strictly read-only / untouched.
+- **Verification Run:**
+  - `pnpm run arch:check:strict` — **PASS (14/14, 0/0 across every check)**
+  - `pnpm run typecheck` — **PASS (0 errors)**
+  - `pnpm run lint:strict` (`--max-warnings=0`) — **PASS (0 errors, 0 warnings)**
+  - `pnpm run format:check` — **PASS**
+  - 5-language placeholder parity check — **PASS (214 keys × 5 locales, 0 errors)**
+  - `git -C ../ryno-logis-fastapi-backend status -s` — **CLEAN (strictly untouched)**
+  - Live Android (`emulator-5554`, `com.ryno.app`) visual QA via Argent — Verified Home (`cargoSizeCm` on vehicle cards), Edit Profile (`GST Number (GSTIN) · Soon`), Help (`Chat with Ryno Support 24×7` + `General or account issue`), live `/support-chat` (`POST /support/chats` connected live with `TKT-261211-RBH5QSHR`, live team hours, 6 interactive bot chips, `Talk to a human` & `Create ticket`), Wallet → Pay online (dynamic backend-driven `cards` flag), and Settings (`Sign out of all devices` + `Delete account`).
+- **Open Blockers / Handoff Notes:** None for `logistics-app`. Backend items documented in `TODO.md` / `backend_user_app_parity_audit.md` remain for backend team (`ryno-logis-fastapi-backend` read-only).
+
+---
+
+## CP-20261211-023 — Removed All Itemized Price Breakdowns App-Wide (Total & Before/After Discount Only) (`logistics-app`)
+
+- **Timestamp:** 2026-12-12 01:12 IST
+- **Agent / API / Author:** Antigravity (Conversation `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-022`
+- **Work Summary:**
+  - Per user directive, removed every itemized price/fee breakdown (`Base fare`, `Distance`, `Minimum fare adjustment`, `Platform fee`, `Subtotal`, `Tax`, tip split, and Priority `+₹X` fee pill) across the entire Customer App so customers only ever see the **total price** (and original price + discount when a coupon/discount applies).
+  - Updated `ReviewFareCard` & `ReviewBookingScreen` so no `"Fare summary"` breakdown card renders when a quote is loaded (sticky footer already shows total and `original - discount` when discounted; `ReviewFareCard` renders only for loading/error/unavailable fallback).
+  - Updated `OrderReceiptCard` to remove `invoice.lines[]`, `Subtotal`, and `Tax` rows — showing strictly `Total` (plus `Total fare` strikethrough + `Discount` in green when a discount was applied), while preserving `Voided` status and `Download invoice (PDF)`.
+  - Updated `OrderFareCard` (total + optional discount only; removed `Driver tip included` split), `TripDetailsSheet` (removed `incl. ₹X tip` subtitle split), and `TripConfirmationScreen` (removed `+₹X` pill on Priority matching toggle).
+- **Files Touched / Created:**
+  - `src/features/trip/components/review-fare-card.tsx` — Removed expandable breakdown; fallback card only when `!selected`.
+  - `src/features/trip/screens/review-booking-screen.tsx` — Removed `Fare summary` section when quote is loaded.
+  - `src/features/orders/components/order-receipt-card.tsx` — Removed itemized `invoice.lines`, `Subtotal`, and `Tax`; total & optional discount only.
+  - `src/features/orders/components/order-fare-card.tsx` — Total & optional discount only (no tip breakdown sub-row).
+  - `src/features/orders/components/trip-details-sheet.tsx` — Total + payment method/timing only (no tip split).
+  - `src/features/trip/screens/trip-confirmation-screen.tsx` — Removed `+₹X` fee pill from Priority toggle.
+  - `checkpoint.md` — Appended `CP-20261211-023`.
+- **API / Schema / Contract Impact:** UI-only; backend (`ryno-logis-fastapi-backend`) untouched.
+- **Verification Run:**
+  - `pnpm run arch:check:strict` — PASS (14/14, 0/0)
+  - `pnpm run typecheck` — PASS (0 errors)
+  - `pnpm run lint:strict` (`--max-warnings=0`) — PASS (0 warnings, 0 errors)
+  - `pnpm run format:check` — PASS
+  - Live Android (`emulator-5554`) visual verification on `Review Booking` (top & scrolled bottom) — Confirmed zero itemized breakdown lines; only total price shown.
+- **Open Blockers / Handoff Notes:** None.

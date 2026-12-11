@@ -1,15 +1,14 @@
 import { useState } from 'react';
 
-import { BookingSheet, SheetOption } from '@/components/feedback/booking-sheet';
 import { Skeleton } from '@/components/feedback';
-import { AppPressable, AppText, AppView, Button, Card, Icon, TextField } from '@/components/ui';
-import { getErrorMessage } from '@/utils/error';
+import { AppImage } from '@/components/media';
+import { AppPressable, AppText, AppView, Card, Icon } from '@/components/ui';
+import { openExternalUrl } from '@/services/native/native';
 import type { GoodsClaim, Order } from '@/types/api-models';
 import { formatFare, formatShortDate } from '@/utils/format';
-import { Alert } from '@/services/native/native';
-import type { PickedImage } from '@/services/native/image-picker';
-import { useFileGoodsClaim, useGoodsClaim, useUploadClaimPhoto } from '../hooks/use-order-actions';
-import { ClaimPhotosField } from './claim-photos-field';
+
+import { useGoodsClaim, useUploadUrl } from '../hooks/use-order-actions';
+import { ClaimSheet } from './claim-sheet';
 
 const CLAIM_STATUS: Record<string, string> = {
   SUBMITTED: 'We are checking your claim.',
@@ -74,7 +73,7 @@ export function GoodsClaimCard({ order }: { order: Order }) {
 function RefundRow({ refund }: { refund: NonNullable<Order['refund']> }) {
   const when = refund.completedAt ?? refund.initiatedAt;
   return (
-    <Card variant="elevated" className="flex-row items-center rounded-3xl p-4">
+    <Card variant="elevated" className="mb-3 flex-row items-center rounded-3xl p-4">
       <AppView className="flex-1 pr-3">
         <AppText className="text-label-md font-bold text-foreground">
           {REFUND_STATUS[refund.status] ?? 'Refund'}
@@ -90,8 +89,34 @@ function RefundRow({ refund }: { refund: NonNullable<Order['refund']> }) {
   );
 }
 
+function ClaimPhotoThumb({ uploadId, index }: { uploadId: string; index: number }) {
+  const { data: url, isPending } = useUploadUrl(uploadId);
+
+  if (isPending) {
+    return <Skeleton className="size-16 rounded-xl" />;
+  }
+  if (!url) return null;
+
+  return (
+    <AppPressable
+      onPress={() => openExternalUrl(url, 'Could not open this photo.')}
+      accessibilityRole="button"
+      accessibilityLabel={`View claim photo ${index + 1}`}
+      className="size-16 overflow-hidden rounded-xl border border-divider bg-surface-muted"
+    >
+      <AppImage
+        source={{ uri: url }}
+        contentFit="cover"
+        style={{ width: '100%', height: '100%' }}
+      />
+    </AppPressable>
+  );
+}
+
 function ClaimStatus({ claim }: { claim: GoodsClaim }) {
   const decided = claim.status === 'APPROVED' || claim.status === 'PARTIAL';
+  const photoIds = claim.photoUploadIds ?? [];
+
   return (
     <Card variant="elevated" className="rounded-3xl p-4">
       <AppText className="text-label-md font-bold text-foreground">
@@ -107,120 +132,26 @@ function ClaimStatus({ claim }: { claim: GoodsClaim }) {
           ? ` Agreed amount ${formatFare(claim.decidedAmount)}. Our team will contact you about payment.`
           : ''}
       </AppText>
+      {claim.claimedAmount != null ? (
+        <AppText className="mt-1.5 text-label-xs font-medium text-foreground">
+          Claimed amount: {formatFare(claim.claimedAmount)}
+        </AppText>
+      ) : null}
+      {claim.decidedAt ? (
+        <AppText className="mt-1 text-label-xs text-muted">
+          Decided on {formatShortDate(claim.decidedAt)}
+        </AppText>
+      ) : null}
+      {claim.description ? (
+        <AppText className="mt-2 text-paragraph-sm text-muted">{claim.description}</AppText>
+      ) : null}
+      {photoIds.length > 0 ? (
+        <AppView row className="mt-3 flex-wrap gap-2">
+          {photoIds.map((uploadId, index) => (
+            <ClaimPhotoThumb key={uploadId} uploadId={uploadId} index={index} />
+          ))}
+        </AppView>
+      ) : null}
     </Card>
-  );
-}
-
-function ClaimSheet({ order, onClose }: { order: Order | null; onClose: () => void }) {
-  const file = useFileGoodsClaim();
-  const upload = useUploadClaimPhoto();
-  const [photos, setPhotos] = useState<PickedImage[]>([]);
-  // Photos already sent, by local uri, so a retry after a failed claim doesn't upload them again.
-  const [uploaded, setUploaded] = useState<Record<string, string>>({});
-  const [type, setType] = useState<'DAMAGED' | 'LOST' | null>(null);
-  const [details, setDetails] = useState('');
-  const [amount, setAmount] = useState('');
-  const [error, setError] = useState<string>();
-
-  const uploadPhotos = async (): Promise<string[]> => {
-    const ids: string[] = [];
-    const done = { ...uploaded };
-    for (const photo of photos) {
-      done[photo.uri] ??= await upload.mutateAsync(photo);
-      ids.push(done[photo.uri]!);
-      setUploaded({ ...done });
-    }
-    return ids;
-  };
-
-  const submit = async () => {
-    if (!order || !type) return;
-    const description = details.trim();
-    if (description.length < 10)
-      return setError('Tell us what happened in at least 10 characters.');
-    const value = amount.trim() ? Number(amount) : undefined;
-    if (value !== undefined && !(value > 0))
-      return setError('Enter the amount in rupees, or leave it empty.');
-    setError(undefined);
-    let photoUploadIds: string[];
-    try {
-      photoUploadIds = await uploadPhotos();
-    } catch (e) {
-      return setError(`A photo could not be uploaded. ${getErrorMessage(e)}`);
-    }
-    file.mutate(
-      { orderId: order.id, type, description, claimedAmount: value, photoUploadIds },
-      {
-        onSuccess: (claim) => {
-          onClose();
-          setType(null);
-          setDetails('');
-          setAmount('');
-          setPhotos([]);
-          setUploaded({});
-          Alert.alert('Claim filed', `Claim ${claim.number}. Our team will review it.`);
-        },
-        onError: (e) => setError(getErrorMessage(e)),
-      },
-    );
-  };
-
-  return (
-    <BookingSheet
-      visible={order !== null}
-      onClose={onClose}
-      size="full"
-      title="Goods damaged or lost?"
-      subtitle={order ? `Trip #${order.number}` : undefined}
-      footer={
-        <Button
-          label="File claim"
-          disabled={!type}
-          loading={file.isPending || upload.isPending}
-          onPress={() => void submit()}
-        />
-      }
-    >
-      <AppView className="gap-2">
-        <SheetOption
-          label="Goods were damaged"
-          icon="shippingbox.fill"
-          selected={type === 'DAMAGED'}
-          onPress={() => setType('DAMAGED')}
-        />
-        <SheetOption
-          label="Goods were lost"
-          icon="questionmark.circle"
-          selected={type === 'LOST'}
-          onPress={() => setType('LOST')}
-        />
-      </AppView>
-      <TextField
-        className="mt-3"
-        value={details}
-        onChangeText={setDetails}
-        placeholder="What happened? Which items?"
-        multiline
-        maxLength={2000}
-        inputClassName="min-h-[96px]"
-        textAlignVertical="top"
-        accessibilityLabel="What happened"
-      />
-      <TextField
-        className="mt-3"
-        value={amount}
-        onChangeText={(v) => setAmount(v.replace(/[^\d.]/g, ''))}
-        placeholder="Value of the goods in ₹ (optional)"
-        keyboardType="decimal-pad"
-        maxLength={10}
-        accessibilityLabel="Value of the goods in rupees"
-      />
-      <ClaimPhotosField
-        photos={photos}
-        onChange={setPhotos}
-        disabled={file.isPending || upload.isPending}
-      />
-      {error ? <AppText className="mt-2 text-label-sm text-error">{error}</AppText> : null}
-    </BookingSheet>
   );
 }

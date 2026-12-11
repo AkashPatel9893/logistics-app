@@ -67,6 +67,8 @@ export interface RideQuoteOption {
   imageUrl: string | null;
   etaMinutes: number | null;
   tripMinutes: number | null;
+  nearbyCount?: number | null;
+  expiresAt?: string | null;
   isRecommended: boolean;
   /** "Read before booking" notes priced from this quote's fare card; undefined = use the app's own. */
   bookingNotes?: string[];
@@ -117,6 +119,20 @@ export interface SavedAddress {
   lastUsedAt: string;
 }
 
+export interface SavedContact {
+  id: string;
+  name: string;
+  phone: string;
+  label: string | null;
+  lastUsedAt: string | null;
+}
+
+export interface NearbyVehicleSummary {
+  vehicleTypeId: string;
+  count: number;
+  nearestEtaMinutes: number | null;
+}
+
 export type OrderStatus =
   | 'searching'
   | 'heading_to_pickup'
@@ -162,10 +178,11 @@ export interface OrderStopProgress {
   id: string;
   number: number;
   label: string;
+  stopType?: 'PICKUP' | 'DROP' | 'WAYPOINT';
   contactName: string;
   instruction: string | null;
   contactPhone: string;
-  status: 'pending' | 'arrived' | 'completed';
+  status: 'pending' | 'arrived' | 'code_verified' | 'completed' | 'failed';
   code: string;
 }
 
@@ -194,6 +211,7 @@ export interface Order {
     payable: number | null;
     couponCode: string | null;
     distanceKm: number | null;
+    hasFinalAmount?: boolean;
   };
   payment: {
     methodLabel: string;
@@ -220,6 +238,9 @@ export interface Order {
   activeWaiting: ActiveStopWaiting | null;
   rating: number | null;
   cancelledAt: string | null;
+  pickedUpAt?: string | null;
+  deliveredAt?: string | null;
+  refundEligible?: boolean;
   /** Why it was cancelled ("NO_DRIVER_FOUND" when the search ran out and Ryno cancelled it). */
   cancelReasonCode: string | null;
   /** While searching: when Ryno stops looking for a driver and cancels the order. */
@@ -240,11 +261,26 @@ export interface OrderRefund {
 }
 
 export interface GoodsClaim {
+  id?: string;
   number: string;
   type: 'DAMAGED' | 'LOST';
   status: string;
+  description?: string | null;
   claimedAmount: number | null;
   decidedAmount: number | null;
+  decidedAt?: string | null;
+  photoUploadIds?: string[];
+  createdAt: string;
+}
+
+export type OrderDocumentType = 'INVOICE' | 'EWAY_BILL' | 'CHALLAN' | 'LR' | 'OTHER';
+
+export interface OrderDocument {
+  id: string;
+  documentType: OrderDocumentType | string;
+  uploadId: string;
+  referenceNumber: string | null;
+  fileUrl: string | null;
   createdAt: string;
 }
 
@@ -323,6 +359,9 @@ export interface WalletTransaction {
   createdAt: string;
   amount: number;
   kind: 'debit' | 'credit';
+  balanceAfter?: number | null;
+  orderId?: string | null;
+  rawKind?: string;
 }
 
 export interface Wallet {
@@ -364,6 +403,8 @@ export interface SupportTicket {
 
 export interface SupportTicketSummary extends SupportTicket {
   subject: string;
+  category?: SupportCategory | string;
+  priority?: string | null;
   orderId: string | null;
   resolutionNote: string | null;
   createdAt: string;
@@ -374,6 +415,39 @@ export interface SupportMessage {
   sender: string;
   body: string;
   createdAt: string;
+}
+
+export interface SupportChatAction {
+  type: string;
+  label: string;
+  payload?: Record<string, unknown>;
+}
+
+export interface SupportChatMessage {
+  id: string;
+  sender: string;
+  body: string;
+  actions: SupportChatAction[];
+  createdAt: string;
+}
+
+export interface SupportChatSession {
+  id: string;
+  status: string;
+  orderId: string | null;
+  handoffAvailable: boolean;
+  queuePosition: number | null;
+  messages: SupportChatMessage[];
+  createdAt: string;
+  closedAt: string | null;
+}
+
+export interface SupportLiveHours {
+  isOpen: boolean;
+  timezone: string;
+  opensAt: string | null;
+  closesAt: string | null;
+  message: string | null;
 }
 
 export interface AccountIdentity {

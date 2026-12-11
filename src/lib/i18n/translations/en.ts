@@ -238,6 +238,20 @@ export const en = {
     'Your account is scheduled for permanent deletion on {{date}}. You have been signed out of all devices. Sign in again before {{date}} to cancel.',
   'delete.scheduledBodyFallback':
     'Your account is scheduled for permanent deletion in {{days}} days. You have been signed out of all devices. Sign in again before then to cancel.',
+
+  // Parity & Coming Soon
+  'settings.signOutAll': 'Sign out of all devices',
+  'settings.signOutAllSubtitle': 'Log out of Ryno on every phone you’re signed in on',
+  'gstin.title': 'GST Number (GSTIN)',
+  'gstin.comingSoonShort': 'GSTIN tax invoices are coming soon',
+  'gstin.comingSoonProfile':
+    'GSTIN tax invoices are coming soon. You’ll be able to add your GSTIN here once enabled.',
+  'payWith.onlineBeforeTrip': 'Pay online before trip',
+  'payWith.onlineBeforeTripSubtitle': 'UPI apps, cards, netbanking & Ryno credits',
+  'support.liveChatTitle': 'Chat with Ryno Support',
+  'support.liveChatSubtitle':
+    'Get instant answers from our assistant or connect with our support team.',
+  'support.liveChatBadge': '24×7',
 } as const;
 
 export type TranslationKey = keyof typeof en;

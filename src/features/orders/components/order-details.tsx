@@ -14,22 +14,25 @@ import {
   AppPressable,
   AppText,
   AppView,
+  Button,
   CloseButton,
   Icon,
   StatusTag,
   type IconName,
 } from '@/components/ui';
+import { enterFromBelow } from '@/theme/motion';
 import type { Order } from '@/types/api-models';
 import { cn } from '@/utils/cn';
 import { formatFare } from '@/utils/format';
-import { enterFromBelow } from '@/theme/motion';
 
 import { useOrderVehicle } from '../hooks/use-order-vehicle';
+import { getOrderPayableTotal } from '../order-amount';
 import { orderDateTime } from '../order-dates';
-import { ORDER_STAGE_LABEL, chosenMethodLabel } from '../order-stage-labels';
+import { formatPaymentMethodLabel, ORDER_STAGE_LABEL } from '../order-stage-labels';
 import { DeliveryRating } from './delivery-rating';
 import { GoodsClaimCard } from './goods-claim-card';
 import { statusTone } from './order-card';
+import { OrderDocumentsCard } from './order-documents-card';
 import { OrderFareCard } from './order-fare-card';
 import { OrderReceiptCard } from './order-receipt-card';
 import { OrderRoute } from './order-route';
@@ -39,50 +42,103 @@ import { TripRoutePreview } from './trip-route-preview';
 export interface OrderDetailsProps {
   order: Order;
   rating: number | null;
+  alreadyRated?: boolean;
   isRating: boolean;
   onRate: (rating: number) => void;
   onBack: () => void;
   onHelp: () => void;
   /** Shown as a "Rebook" pill when given. */
   onRebook?: () => void;
+  /** Shown on payment_failed orders so the customer can retry online payment. */
+  onRetryPayment?: () => void;
+  /** Shown on payment_failed orders when still cancellable. */
+  onCancelTrip?: () => void;
+  isCancelling?: boolean;
   /** Pause the route sweep, e.g. while another screen covers this one. */
   routePaused?: boolean;
   isRebooking?: boolean;
 }
 
+function PaymentFailedBanner({
+  amount,
+  onRetryPayment,
+  onCancelTrip,
+  isCancelling,
+}: {
+  amount: number | null;
+  onRetryPayment?: () => void;
+  onCancelTrip?: () => void;
+  isCancelling: boolean;
+}) {
+  return (
+    <AppView className="mt-5 rounded-3xl border border-danger/30 bg-danger/10 p-4">
+      <AppView row className="items-center gap-2">
+        <Icon name="exclamationmark.bubble.fill" size={18} tone="danger" />
+        <AppText className="flex-1 text-label-md font-bold text-foreground">
+          Payment did not go through
+        </AppText>
+      </AppView>
+      <AppText className="mt-1 text-paragraph-sm text-foreground-secondary">
+        Retry payment to dispatch a driver for this order, or cancel the trip.
+      </AppText>
+      <AppView className="mt-3 gap-2">
+        {onRetryPayment ? (
+          <Button
+            label={amount != null ? `Pay ${formatFare(amount)} · Retry payment` : 'Retry payment'}
+            variant="primary"
+            size="md"
+            onPress={onRetryPayment}
+          />
+        ) : null}
+        {onCancelTrip ? (
+          <Button
+            label="Cancel trip"
+            variant="destructive-soft"
+            size="md"
+            loading={isCancelling}
+            onPress={onCancelTrip}
+          />
+        ) : null}
+      </AppView>
+    </AppView>
+  );
+}
+
 /**
- * A finished trip, laid out like Uber's Trip details: close button and centred title, a still
- * map of the route, "{vehicle} trip" with the date, fare and status, action pills, the stops,
- * info rows (driver, payment, rating), the fare breakdown, the trip timeline, then Help & safety.
+ * A finished (or payment-failed) trip, laid out like Uber's Trip details: close button and
+ * centred title, route map, "{vehicle} trip" with date, fare, status, recovery/action controls,
+ * stops, info rows, fare/receipt card, commercial documents, timeline, and Help & safety.
  */
 export function OrderDetails({
   order,
   rating,
+  alreadyRated = false,
   isRating,
   onRate,
   onBack,
   onHelp,
   onRebook,
+  onRetryPayment,
+  onCancelTrip,
+  isCancelling = false,
   isRebooking = false,
   routePaused = false,
 }: OrderDetailsProps) {
   const isDelivered = order.status === 'delivered';
+  const isPaymentFailed = order.status === 'payment_failed';
   const { scrollY, titleY, scrollRef, onScroll } = useLargeTitle(-1);
   const vehicle = useOrderVehicle(order);
   const title = `${vehicle.name} trip`;
-  // Where the title row sits in the page, and the title within it (centred beside the picture).
   const titleRow = useRef({ y: -1, inner: -1 });
   const placeTitle = () => {
     const { y, inner } = titleRow.current;
     if (y >= 0 && inner >= 0) titleY.set(y + inner);
   };
   const tone = statusTone(order.status);
-  const amount =
-    order.status === 'cancelled' ? (order.cancellationFee ?? 0) : order.pricing.payable;
+  const payable = getOrderPayableTotal(order);
+  const amount = order.status === 'cancelled' ? (order.cancellationFee ?? 0) : payable;
   const when = orderDateTime(order.createdAt) ?? `Order #${order.number}`;
-  const rawMethod = order.payment.methodLabel.trim();
-  const paymentLabel =
-    rawMethod && rawMethod !== '—' ? rawMethod : chosenMethodLabel(order.payment.chosenMethod);
+  const paymentLabel = formatPaymentMethodLabel(order);
   const driver = order.driver
     ? [order.driver.name, order.driver.vehiclePlate].filter(Boolean).join(' · ')
     : 'No driver assigned';
@@ -90,8 +146,6 @@ export function OrderDetails({
   return (
     <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
-      {/* One title, "{vehicle} trip": it scrolls with the page below the map, then moves into the
-          bar and shrinks there (no separate "Trip details" label). */}
       <LargeTitleBar
         title={title}
         scrollY={scrollY}
@@ -112,7 +166,6 @@ export function OrderDetails({
 
         <AppView
           row
-          // The visible title is drawn by the bar; this row tells it where the title rests.
           onLayout={(event) => {
             titleRow.current.y = event.nativeEvent.layout.y;
             placeTitle();
@@ -139,7 +192,19 @@ export function OrderDetails({
         <AppText className="mt-1 text-label-md tabular-nums text-foreground">
           {amount != null ? formatFare(amount) : '—'}
         </AppText>
-        <StatusTag label={ORDER_STAGE_LABEL[order.status]} tone={tone} className="mt-2" />
+        <AppView row className="mt-2 flex-wrap items-center gap-2">
+          <StatusTag label={ORDER_STAGE_LABEL[order.status]} tone={tone} />
+          {order.isPriority ? <StatusTag label="Priority" tone="brand" /> : null}
+        </AppView>
+
+        {isPaymentFailed && (onRetryPayment || onCancelTrip) ? (
+          <PaymentFailedBanner
+            amount={payable}
+            onRetryPayment={onRetryPayment}
+            onCancelTrip={onCancelTrip}
+            isCancelling={isCancelling}
+          />
+        ) : null}
 
         <AppView row className="mt-5 flex-wrap gap-3">
           {onRebook ? (
@@ -179,6 +244,7 @@ export function OrderDetails({
             <DeliveryRating
               driverName={order.driver?.name || 'your driver'}
               rating={rating}
+              alreadyRated={alreadyRated}
               isSubmitting={isRating}
               onRate={onRate}
             />
@@ -188,6 +254,8 @@ export function OrderDetails({
         <AnimatedView entering={enterFromBelow(1)} className="mt-6">
           {isDelivered ? <OrderReceiptCard order={order} /> : <OrderFareCard order={order} />}
         </AnimatedView>
+
+        <OrderDocumentsCard order={order} />
 
         <OrderStatusTimeline orderId={order.id} />
 

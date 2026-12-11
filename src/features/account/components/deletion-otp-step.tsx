@@ -1,5 +1,6 @@
 import { AnimatedView } from '@/components/layout';
 import { AppPressable, AppText, AppView, OtpInput } from '@/components/ui';
+import { formatCountdownMmSs } from '@/features/auth';
 import { useTranslation } from '@/lib/i18n';
 import { haptics } from '@/services/native/haptics';
 import { FadeIn, FadeOut } from '@/theme/motion';
@@ -30,6 +31,10 @@ export function DeletionOtpStep({
   onResend,
 }: DeletionOtpStepProps) {
   const { t } = useTranslation();
+  const countdownLabel =
+    secondsLeft < 60
+      ? t('otp.resendIn', { seconds: String(secondsLeft).padStart(2, '0') })
+      : `Resend code via SMS in ${formatCountdownMmSs(secondsLeft)}`;
 
   return (
     <AppView>
@@ -61,7 +66,7 @@ export function DeletionOtpStep({
         <AppView className="mt-4">
           {secondsLeft > 0 ? (
             <AppText className="py-1 text-label-sm font-medium tabular-nums text-muted">
-              {t('otp.resendIn', { seconds: String(secondsLeft).padStart(2, '0') })}
+              {countdownLabel}
             </AppText>
           ) : (
             <AppPressable

@@ -6,16 +6,17 @@ import { LegacyLocation } from '@/services/location/location';
 import { getUser } from '@/services/auth/token-storage';
 import { request } from './client';
 import { APP_RESTRICTION_HEADERS } from './directions';
-import type { AddressLabel, GeoPoint, Place, SavedAddress } from '@/types/api-models';
+import type { AddressLabel, GeoPoint, Place, SavedAddress, SavedContact } from '@/types/api-models';
 
 export interface SaveAddressInput {
   name: string;
   address: string;
   location: GeoPoint | null;
   customName?: string;
-  label?: 'home' | 'shop' | 'other';
+  label?: 'home' | 'shop' | 'work' | 'other';
+  houseNumber?: string;
   isFavorite?: boolean;
-  contact?: { name: string; phone: string };
+  contact?: { name: string; phone: string; houseNumber?: string };
 }
 
 export interface UpdateAddressInput {
@@ -28,6 +29,16 @@ export interface UpdateAddressInput {
   location?: GeoPoint | null;
 }
 
+type ContactType = 'PERSONAL' | 'RECEIVER' | 'SENDER' | 'EMERGENCY';
+
+export interface CreateSavedContactInput {
+  name: string;
+  phone: string;
+  contactType: ContactType;
+  email?: string | null;
+  isDefault?: boolean;
+}
+
 function toAddressLabel(label: string | null | undefined): AddressLabel {
   const value = label?.toLowerCase();
   if (value === 'home') return 'home';
@@ -35,8 +46,25 @@ function toAddressLabel(label: string | null | undefined): AddressLabel {
   return 'other';
 }
 
-function titleCase(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
+function toBackendLabel(label: SaveAddressInput['label'] | AddressLabel | undefined): string {
+  const value = label?.toLowerCase();
+  if (value === 'home') return 'HOME';
+  if (value === 'work' || value === 'shop') return 'WORK';
+  return 'OTHER';
+}
+
+function displayLabelFor(label: AddressLabel): string | null {
+  if (label === 'home') return 'Home';
+  if (label === 'work') return 'Shop';
+  return null;
+}
+
+function formatIndianPhone(phone: string | null | undefined): string | undefined {
+  const trimmed = phone?.trim();
+  if (!trimmed) return undefined;
+  const digits = trimmed.replace(/\D/g, '');
+  if (digits.length < 10) return undefined;
+  return trimmed.startsWith('+') ? trimmed : `+91${digits.slice(-10)}`;
 }
 
 interface RawSavedAddress {
@@ -51,6 +79,7 @@ interface RawSavedAddress {
   latitude?: number | string | null;
   longitude?: number | string | null;
   contact_name?: string | null;
+  contact_phone?: string | null;
   contact_phone_e164?: string | null;
   updated_at?: string | null;
 }
@@ -61,28 +90,45 @@ interface RawPlaceSuggestion {
   address: string;
 }
 
+interface RawPlaceDetail {
+  id: string;
+  name: string;
+  address: string;
+  latitude: number | string;
+  longitude: number | string;
+}
+
+interface RawSavedContact {
+  id: string;
+  name: string;
+  phone_e164: string;
+  email?: string | null;
+  contact_type?: string | null;
+  is_default?: boolean;
+}
+
 function mapSavedAddress(res: RawSavedAddress, overrides?: Partial<SavedAddress>): SavedAddress {
+  const mappedLabel = toAddressLabel(res.label);
   const landmark = res.landmark?.trim();
-  const defaultName =
-    landmark ||
-    (res.label && res.label.toUpperCase() !== 'OTHER' ? titleCase(res.label) : res.address_line_1);
+  const defaultName = landmark || displayLabelFor(mappedLabel) || res.address_line_1;
   const city = res.city?.trim();
   const hasCity = city ? res.address_line_1.toLowerCase().includes(city.toLowerCase()) : true;
+  const lat = res.latitude != null ? Number(res.latitude) : Number.NaN;
+  const lng = res.longitude != null ? Number(res.longitude) : Number.NaN;
+  const phone = res.contact_phone_e164 ?? res.contact_phone ?? '';
 
   return {
     id: res.id,
     name: defaultName,
     address: hasCity ? res.address_line_1 : `${res.address_line_1}, ${city}`,
-    label: toAddressLabel(res.label),
+    label: mappedLabel,
     isFavorite: Boolean(res.is_favorite ?? res.is_default),
     location:
-      res.latitude && res.longitude
-        ? { latitude: Number(res.latitude), longitude: Number(res.longitude) }
-        : null,
+      Number.isFinite(lat) && Number.isFinite(lng) ? { latitude: lat, longitude: lng } : null,
     contact: res.contact_name
       ? {
           name: res.contact_name,
-          phone: res.contact_phone_e164 ?? '',
+          phone,
           houseNumber: res.address_line_2 ?? '',
         }
       : null,
@@ -91,17 +137,36 @@ function mapSavedAddress(res: RawSavedAddress, overrides?: Partial<SavedAddress>
   };
 }
 
+function mapSavedContact(raw: RawSavedContact): SavedContact {
+  return {
+    id: String(raw.id),
+    name: raw.name,
+    phone: raw.phone_e164,
+    label: raw.contact_type ?? null,
+    lastUsedAt: null,
+  };
+}
+
 const GOOGLE_API_KEY = env.GOOGLE_MAPS_API_KEY;
 const PLACES_AUTOCOMPLETE_URL = 'https://places.googleapis.com/v1/places:autocomplete';
 const PLACES_DETAILS_URL = 'https://places.googleapis.com/v1/places';
+const MAX_PLACE_QUERY_LENGTH = 120;
+const PLACE_ID_PATTERN = /^[A-Za-z0-9_-]{1,512}$/;
 
-let sessionToken = `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+function createSessionToken(): string {
+  return `s${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+}
+
+let sessionToken = createSessionToken();
 const newSessionToken = () => {
-  sessionToken = `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+  sessionToken = createSessionToken();
 };
 
 export const placesApi = {
   search: async (q: string, signal?: AbortSignal, near?: GeoPoint | null): Promise<Place[]> => {
+    const trimmed = q.trim().slice(0, MAX_PLACE_QUERY_LENGTH);
+    if (trimmed.length < 2) return [];
+
     if (GOOGLE_API_KEY) {
       try {
         const res = await fetch(PLACES_AUTOCOMPLETE_URL, {
@@ -113,7 +178,7 @@ export const placesApi = {
             ...APP_RESTRICTION_HEADERS,
           },
           body: JSON.stringify({
-            input: q,
+            input: trimmed,
             sessionToken,
             includedRegionCodes: ['in'],
             ...(near
@@ -160,8 +225,10 @@ export const placesApi = {
     }
 
     try {
-      const fallbackToken = `session-${Date.now()}`;
-      const params: Record<string, string | number> = { q, session_token: fallbackToken };
+      const params: Record<string, string | number> = {
+        q: trimmed,
+        session_token: sessionToken,
+      };
       if (near) {
         params.lat = near.latitude;
         params.lng = near.longitude;
@@ -185,26 +252,72 @@ export const placesApi = {
   },
 
   getPlaceLocation: async (placeId: string, signal?: AbortSignal): Promise<GeoPoint | null> => {
-    if (!GOOGLE_API_KEY) return null;
-    const id = placeId.replace(/^place:/, '');
-    try {
-      const res = await fetch(
-        `${PLACES_DETAILS_URL}/${encodeURIComponent(id)}?sessionToken=${sessionToken}`,
-        {
-          signal,
-          headers: {
-            'X-Goog-Api-Key': GOOGLE_API_KEY,
-            'X-Goog-FieldMask': 'location',
-            ...APP_RESTRICTION_HEADERS,
+    const isGooglePrefixed = placeId.startsWith('place:');
+    const rawId = isGooglePrefixed ? placeId.slice('place:'.length) : placeId;
+    if (!rawId) return null;
+
+    const token = sessionToken;
+    if (isGooglePrefixed && GOOGLE_API_KEY) {
+      try {
+        const res = await fetch(
+          `${PLACES_DETAILS_URL}/${encodeURIComponent(rawId)}?sessionToken=${encodeURIComponent(token)}`,
+          {
+            signal,
+            headers: {
+              'X-Goog-Api-Key': GOOGLE_API_KEY,
+              'X-Goog-FieldMask': 'location',
+              ...APP_RESTRICTION_HEADERS,
+            },
           },
-        },
-      );
+        );
+        if (res.ok) {
+          newSessionToken();
+          const body = (await res.json()) as { location?: { latitude: number; longitude: number } };
+          if (body.location) {
+            return { latitude: body.location.latitude, longitude: body.location.longitude };
+          }
+        }
+      } catch {}
+    }
+
+    if (!PLACE_ID_PATTERN.test(rawId)) return null;
+    try {
+      const detail = await request<RawPlaceDetail>({
+        url: `/places/${encodeURIComponent(rawId)}`,
+        params: { session_token: token },
+        signal,
+      });
       newSessionToken();
-      if (!res.ok) return null;
-      const body = (await res.json()) as { location?: { latitude: number; longitude: number } };
-      return body.location
-        ? { latitude: body.location.latitude, longitude: body.location.longitude }
+      const lat = Number(detail.latitude);
+      const lng = Number(detail.longitude);
+      return Number.isFinite(lat) && Number.isFinite(lng)
+        ? { latitude: lat, longitude: lng }
         : null;
+    } catch {
+      return null;
+    }
+  },
+
+  reverseGeocode: async (
+    point: GeoPoint,
+    signal?: AbortSignal,
+  ): Promise<{ id: string; name: string; address: string; location: GeoPoint } | null> => {
+    try {
+      const detail = await request<RawPlaceDetail | null>({
+        url: '/places/reverse',
+        params: { lat: point.latitude, lng: point.longitude },
+        signal,
+      });
+      if (!detail || (!detail.name?.trim() && !detail.address?.trim())) return null;
+      const lat = Number(detail.latitude);
+      const lng = Number(detail.longitude);
+      return {
+        id: detail.id,
+        name: detail.name?.trim() ?? '',
+        address: detail.address?.trim() ?? '',
+        location:
+          Number.isFinite(lat) && Number.isFinite(lng) ? { latitude: lat, longitude: lng } : point,
+      };
     } catch {
       return null;
     }
@@ -222,26 +335,25 @@ export const placesApi = {
     if (!address?.city || !address.region || !address.postalCode) {
       throw new Error('Could not determine the city, state and postal code for this location.');
     }
-    const contactName = input.contact?.name || getUser()?.name;
+    const contactName = input.contact?.name?.trim() || getUser()?.name?.trim();
     if (!contactName) throw new Error('Add a contact name before saving this address.');
-    const contactPhone = input.contact?.phone
-      ? input.contact.phone.startsWith('+')
-        ? input.contact.phone
-        : `+91${input.contact.phone.replace(/\D/g, '').slice(-10)}`
-      : userPhone;
+    const contactPhone = formatIndianPhone(input.contact?.phone) ?? formatIndianPhone(userPhone);
     if (!contactPhone) throw new Error('Add a contact phone number before saving this address.');
 
+    const backendLabel = toBackendLabel(input.label);
+    const houseNumber = (input.houseNumber ?? input.contact?.houseNumber)?.trim() || null;
     const landmark =
-      input.customName || (input.label && input.label !== 'other' ? undefined : input.name);
+      input.customName?.trim() || (backendLabel !== 'OTHER' ? undefined : input.name.trim());
 
     const res = await request<RawSavedAddress>({
       method: 'POST',
       url: '/customers/me/addresses',
       data: {
-        label: (input.label ?? 'other').toUpperCase(),
+        label: backendLabel,
         contact_name: contactName,
         contact_phone: contactPhone,
         address_line_1: input.address,
+        ...(houseNumber ? { address_line_2: houseNumber } : {}),
         city: address.city,
         state: address.region,
         postal_code: address.postalCode,
@@ -253,16 +365,8 @@ export const placesApi = {
       },
     });
     return mapSavedAddress(res, {
-      name:
-        input.label && input.label !== 'other'
-          ? titleCase(input.label)
-          : (input.customName ?? input.name),
-      address: res.address_line_1,
-      label: toAddressLabel(input.label),
-      isFavorite: Boolean(res.is_favorite ?? input.isFavorite ?? res.is_default),
       location: input.location,
-      contact: input.contact ? { ...input.contact, houseNumber: '' } : null,
-      lastUsedAt: new Date().toISOString(),
+      isFavorite: Boolean(res.is_favorite ?? input.isFavorite ?? res.is_default),
     });
   },
 
@@ -279,24 +383,20 @@ export const placesApi = {
       ((input.label === 'home' && trimmedName.toLowerCase() === 'home') ||
         (input.label === 'work' &&
           (trimmedName.toLowerCase() === 'shop' || trimmedName.toLowerCase() === 'work')));
-    const digits = input.contactPhone?.replace(/\D/g, '') ?? '';
-    const formattedPhone =
-      digits.length >= 10
-        ? input.contactPhone?.trim().startsWith('+')
-          ? input.contactPhone.trim()
-          : `+91${digits.slice(-10)}`
-        : undefined;
+    const formattedPhone = formatIndianPhone(input.contactPhone);
 
     const res = await request<RawSavedAddress>({
       method: 'PATCH',
       url: `/customers/me/addresses/${id}`,
       data: {
-        ...(input.label ? { label: input.label.toUpperCase() } : {}),
+        ...(input.label ? { label: toBackendLabel(input.label) } : {}),
         ...(input.address?.trim() ? { address_line_1: input.address.trim() } : {}),
         ...(trimmedName !== undefined
           ? { landmark: isDefaultLabelName || trimmedName.length === 0 ? null : trimmedName }
           : {}),
-        ...(input.houseNumber !== undefined ? { address_line_2: input.houseNumber.trim() } : {}),
+        ...(input.houseNumber !== undefined
+          ? { address_line_2: input.houseNumber.trim() || null }
+          : {}),
         ...(input.contactName?.trim() ? { contact_name: input.contactName.trim() } : {}),
         ...(formattedPhone ? { contact_phone: formattedPhone } : {}),
         ...(location && geo
@@ -317,24 +417,17 @@ export const placesApi = {
     id: string,
     contact: { name: string; phone: string; houseNumber: string },
   ): Promise<SavedAddress> => {
+    const formattedPhone = formatIndianPhone(contact.phone) ?? contact.phone.trim();
     const res = await request<RawSavedAddress>({
       method: 'PATCH',
       url: `/customers/me/addresses/${id}`,
       data: {
-        contact_name: contact.name,
-        contact_phone: contact.phone,
-        address_line_2: contact.houseNumber,
+        contact_name: contact.name.trim(),
+        contact_phone: formattedPhone,
+        address_line_2: contact.houseNumber.trim() || null,
       },
     });
-    return mapSavedAddress(res, {
-      name: res.label ?? res.address_line_1,
-      address: res.address_line_1,
-      location:
-        res.latitude != null && res.longitude != null
-          ? { latitude: Number(res.latitude), longitude: Number(res.longitude) }
-          : null,
-      contact: { name: contact.name, phone: contact.phone, houseNumber: contact.houseNumber },
-    });
+    return mapSavedAddress(res);
   },
 
   toggleFavorite: async (id: string, isFavorite: boolean): Promise<SavedAddress> => {
@@ -348,5 +441,26 @@ export const placesApi = {
 
   deleteAddress: (id: string) => {
     return request<null>({ method: 'DELETE', url: `/customers/me/addresses/${id}` });
+  },
+
+  listContacts: async (signal?: AbortSignal): Promise<SavedContact[]> => {
+    const res = await request<RawSavedContact[]>({ url: '/customers/me/contacts', signal });
+    return (res ?? []).map(mapSavedContact);
+  },
+
+  createContact: async (input: CreateSavedContactInput): Promise<SavedContact> => {
+    const phone = formatIndianPhone(input.phone) ?? input.phone.trim();
+    const res = await request<RawSavedContact>({
+      method: 'POST',
+      url: '/customers/me/contacts',
+      data: {
+        name: input.name.trim(),
+        phone,
+        contact_type: input.contactType,
+        ...(input.email?.trim() ? { email: input.email.trim() } : {}),
+        is_default: input.isDefault ?? false,
+      },
+    });
+    return mapSavedContact(res);
   },
 };

@@ -5,7 +5,7 @@ import { kvStorage } from '@/services/storage';
 import { runSessionCleanups } from '@/utils/session-cleanup';
 
 import { authApi } from '@/services/api/auth';
-import { setUnauthorizedHandler } from '@/services/api/client';
+import { onTokenRefreshed, setUnauthorizedHandler } from '@/services/api/client';
 import type { AuthSession, User } from '@/types/api-models';
 import {
   getToken,
@@ -74,12 +74,19 @@ export const useAuthStore = _useAuthStore;
 
 export const signOut = () => _useAuthStore.getState().signOut();
 
-export function logOut() {
-  const accessToken = _useAuthStore.getState().token?.accessToken;
-  if (accessToken) void authApi.endSession(accessToken);
+export function logOut(allSessions = false) {
+  const accessToken = getToken()?.accessToken ?? _useAuthStore.getState().token?.accessToken;
+  if (accessToken) void authApi.endSession(accessToken, allSessions);
   signOut();
 }
 export const hydrateAuth = () => _useAuthStore.getState().hydrate();
+
+onTokenRefreshed(() => {
+  const refreshed = getToken();
+  if (refreshed && _useAuthStore.getState().status === 'signIn') {
+    _useAuthStore.setState({ token: refreshed });
+  }
+});
 
 setUnauthorizedHandler(() => {
   if (_useAuthStore.getState().status === 'signIn') signOut();

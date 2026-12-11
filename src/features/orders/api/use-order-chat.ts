@@ -1,21 +1,124 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useIsFocused } from 'expo-router';
 
-import { type ChatThread, ordersApi } from '@/features/orders/api/orders-api';
-
 import { queryKeys } from '@/constants/query-keys';
+import {
+  mapChatMessage,
+  ordersApi,
+  type ChatMessage,
+  type ChatThread,
+} from '@/features/orders/api/orders-api';
+
+import { subscribeToOrderChat, type OrderChatSocketEvent } from './order-chat-socket';
 
 const CHAT_POLL_MS = 10_000;
 
-/** The order's chat; `pollMs` sets how often it refreshes while shown (10 s on the chat screen). */
+function mergeMessages(existing: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] {
+  const byId = new Map<string, ChatMessage>();
+  for (const m of existing) byId.set(m.id, m);
+  for (const m of incoming) byId.set(m.id, m);
+  return [...byId.values()].sort((a, b) => {
+    const diff = Date.parse(a.createdAt) - Date.parse(b.createdAt);
+    return Number.isFinite(diff) && diff !== 0 ? diff : a.id.localeCompare(b.id);
+  });
+}
+
+function applyChatEvent(prev: ChatThread | undefined, event: OrderChatSocketEvent): ChatThread {
+  if (event.type === 'snapshot') {
+    const incoming = Array.isArray(event.items) ? event.items.map(mapChatMessage) : [];
+    const hadEarlier = Boolean(prev && prev.messages.length > incoming.length);
+    return {
+      messages: hadEarlier && prev ? mergeMessages(prev.messages, incoming) : incoming,
+      olderCursor: hadEarlier && prev ? prev.olderCursor : (event.older_cursor ?? null),
+      open: Boolean(event.chat_open),
+      unreadCount: Math.max(0, Number(event.unread_count) || 0),
+    };
+  }
+  if (event.type === 'message') {
+    const msg = mapChatMessage(event);
+    const messages = prev
+      ? prev.messages.some((m) => m.id === msg.id)
+        ? prev.messages
+        : [...prev.messages, msg]
+      : [msg];
+    const unreadDelta = !msg.mine && !prev?.messages.some((m) => m.id === msg.id) ? 1 : 0;
+    return {
+      messages,
+      olderCursor: prev?.olderCursor ?? null,
+      open: prev?.open ?? true,
+      unreadCount: (prev?.unreadCount ?? 0) + unreadDelta,
+    };
+  }
+  if (event.type === 'read') {
+    if (!prev) {
+      return { messages: [], olderCursor: null, open: true, unreadCount: 0 };
+    }
+    return event.reader_role?.toUpperCase() === 'CUSTOMER' ? { ...prev, unreadCount: 0 } : prev;
+  }
+  return {
+    messages: prev?.messages ?? [],
+    olderCursor: prev?.olderCursor ?? null,
+    open: false,
+    unreadCount: prev?.unreadCount ?? 0,
+  };
+}
+
+/**
+ * The order's chat over `WS /ws/orders/{orderId}/chat`, falling back to REST polling only while
+ * the socket is disconnected and the chat is still open.
+ */
 export function useOrderChat(orderId: string | undefined, pollMs = CHAT_POLL_MS) {
-  return useQuery({
+  const isFocused = useIsFocused();
+  const queryClient = useQueryClient();
+  const [liveOrderId, setLiveOrderId] = useState<string | null>(null);
+  const wsLive = Boolean(orderId && isFocused && liveOrderId === orderId);
+
+  const query = useQuery({
     queryKey: queryKeys.orderChat(orderId ?? ''),
     queryFn: ({ signal }) => ordersApi.getChat(orderId!, signal),
     enabled: Boolean(orderId),
-    subscribed: useIsFocused(),
-    refetchInterval: (query) => (query.state.data?.open === false ? false : pollMs),
+    subscribed: isFocused,
+    refetchInterval: (q) => (q.state.data?.open === false || wsLive ? false : pollMs),
+  });
+
+  const isClosed = query.data?.open === false;
+
+  useEffect(() => {
+    if (!orderId || !isFocused || isClosed) return;
+    const unsubscribe = subscribeToOrderChat(
+      orderId,
+      (event) => {
+        queryClient.setQueryData<ChatThread>(queryKeys.orderChat(orderId), (prev) =>
+          applyChatEvent(prev, event),
+        );
+      },
+      (live) => setLiveOrderId(live ? orderId : null),
+    );
+    return () => {
+      unsubscribe();
+      setLiveOrderId(null);
+    };
+  }, [orderId, isFocused, isClosed, queryClient]);
+
+  return query;
+}
+
+/** Loads the next older page via `?before=<older_cursor>` and prepends it to the thread cache. */
+export function useLoadOlderChat(orderId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (before: string) => ordersApi.getChat(orderId, undefined, before),
+    onSuccess: (older) => {
+      queryClient.setQueryData<ChatThread>(queryKeys.orderChat(orderId), (prev) => {
+        if (!prev) return older;
+        return {
+          ...prev,
+          messages: mergeMessages(older.messages, prev.messages),
+          olderCursor: older.olderCursor,
+        };
+      });
+    },
   });
 }
 
@@ -40,7 +143,8 @@ export function useMarkChatRead(orderId: string) {
 export function useSendChat(orderId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: string) => ordersApi.sendChat({ id: orderId, body }),
+    mutationFn: ({ body, clientMessageId }: { body: string; clientMessageId: string }) =>
+      ordersApi.sendChat({ id: orderId, body, clientMessageId }),
     onSuccess: (message) => {
       queryClient.setQueryData<ChatThread>(queryKeys.orderChat(orderId), (thread) =>
         thread && !thread.messages.some((m) => m.id === message.id)

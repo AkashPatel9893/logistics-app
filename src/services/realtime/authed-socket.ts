@@ -15,6 +15,8 @@ export interface AuthedSocketHandlers<E> {
   onLiveChange?: (live: boolean) => void;
   /** Stop reconnecting after this event (e.g. the chat was closed). */
   isFinal?: (event: E) => boolean;
+  /** Called once when a final event ends the subscription (caller should stop fallback polling). */
+  onFinal?: (event: E) => void;
 }
 
 /**
@@ -77,24 +79,44 @@ export function subscribeAuthedSocket<E extends { type: string }>(
       } catch {
         return;
       }
-      if (event.type === 'error' || event.type === 'pong') return;
+      if (
+        !event ||
+        typeof event.type !== 'string' ||
+        event.type === 'error' ||
+        event.type === 'pong' ||
+        event.type === 'reauthenticated'
+      ) {
+        return;
+      }
       retries = 0;
       authRetried = false;
-      setLive(true);
-      handlers.onEvent(event);
       if (handlers.isFinal?.(event)) {
         stopped = true;
+        clearPing();
+        if (reconnectTimer) {
+          clearTimeout(reconnectTimer);
+          reconnectTimer = null;
+        }
+        handlers.onEvent(event);
+        handlers.onFinal?.(event);
         setLive(false);
+        const current = socket;
+        socket = null;
+        current?.close(1000, 'Final');
+        return;
       }
+      setLive(true);
+      handlers.onEvent(event);
     };
     ws.onclose = (event) => {
       if (socket !== ws) return;
       socket = null;
       clearPing();
       setLive(false);
+      if (stopped) return;
       if (event.code !== UNAUTHORIZED) {
         scheduleReconnect();
-      } else if (!authRetried && !stopped) {
+      } else if (!authRetried) {
         authRetried = true;
         void refreshSessionToken().then((refreshedToken) => {
           if (refreshedToken && !stopped) connect();

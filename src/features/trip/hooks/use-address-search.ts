@@ -17,7 +17,8 @@ export {
   type DisplayAddress,
 } from '../recent-addresses';
 
-const LIVE_SEARCH_MIN_LENGTH = 3;
+const LIVE_SEARCH_MIN_LENGTH = 2;
+const LIVE_SEARCH_MAX_LENGTH = 120;
 const LIVE_SEARCH_DEBOUNCE_MS = 650;
 
 function fromSaved(address: SavedAddress): DisplayAddress {
@@ -74,11 +75,11 @@ function mergeSavedAndRecent(
   return merged;
 }
 
-function useGeocodedResult(query: string) {
+function useGeocodedResult(query: string, enabled: boolean) {
   const [result, setResult] = useState<{ query: string; value: GeocodedSearchResult | null }>();
 
   useEffect(() => {
-    if (query.length < LIVE_SEARCH_MIN_LENGTH) return;
+    if (!enabled || query.length < LIVE_SEARCH_MIN_LENGTH) return;
     let cancelled = false;
     searchAddress(query)
       .catch(() => null)
@@ -88,12 +89,12 @@ function useGeocodedResult(query: string) {
     return () => {
       cancelled = true;
     };
-  }, [query]);
+  }, [enabled, query]);
 
   const isCurrent = result?.query === query;
   return {
-    result: isCurrent ? result.value : null,
-    isSearching: query.length >= LIVE_SEARCH_MIN_LENGTH && !isCurrent,
+    result: enabled && isCurrent ? result.value : null,
+    isSearching: enabled && query.length >= LIVE_SEARCH_MIN_LENGTH && !isCurrent,
   };
 }
 
@@ -102,11 +103,16 @@ export function useAddressSearch(
   filterSavedOnly = false,
   near: GeoPoint | null = null,
 ) {
-  const trimmedQuery = query.trim();
+  const trimmedQuery = query.trim().slice(0, LIVE_SEARCH_MAX_LENGTH);
   const debouncedQuery = useDebouncedValue(trimmedQuery, LIVE_SEARCH_DEBOUNCE_MS);
   const { data: addresses = [], isLoading: isLoadingAddresses } = useSavedAddresses();
-  const places = usePlaceSearch(debouncedQuery, near);
-  const geocoded = useGeocodedResult(debouncedQuery);
+  const places = usePlaceSearch(filterSavedOnly ? '' : debouncedQuery, near);
+  const shouldFallbackGeocode =
+    !filterSavedOnly &&
+    debouncedQuery.length >= LIVE_SEARCH_MIN_LENGTH &&
+    !places.isFetching &&
+    (places.data?.length ?? 0) === 0;
+  const geocoded = useGeocodedResult(debouncedQuery, shouldFallbackGeocode);
 
   const allItems = mergeSavedAndRecent(loadLocalRecentAddresses(), addresses.map(fromSaved));
   const baseList = filterSavedOnly ? allItems.filter((a) => a.isSaved || a.isFavorite) : allItems;

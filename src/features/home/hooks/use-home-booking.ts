@@ -56,15 +56,20 @@ export function useHomeBooking({ isPickupUnavailable = false }: UseHomeBookingOp
   };
 
   const selectOfferBanner = (banner: OfferBanner) => {
+    const target = bannerTarget(banner.deepLink);
+    if (target) {
+      if (banner.couponCode) useTripStore.getState().setCouponCode(banner.couponCode);
+      if (target.kind === 'web') void openInAppBrowser(target.url);
+      else router.push(target.path as Href);
+      return;
+    }
     if (banner.couponCode) {
       const trip = startDraft();
       trip.setCouponCode(banner.couponCode);
       router.push(locationSearchHref());
       return;
     }
-    const target = bannerTarget(banner.deepLink);
-    if (target?.kind === 'web') void openInAppBrowser(target.url);
-    else router.push(target?.kind === 'app' ? (target.path as Href) : '/offers');
+    router.push('/offers');
   };
 
   return {

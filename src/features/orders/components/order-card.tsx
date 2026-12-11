@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 
 import { Skeleton } from '@/components/feedback';
-import { AppPressable, AppText, AppView, Card, Icon, StatusTag } from '@/components/ui';
 import { VehicleImage } from '@/components/media/vehicle-image';
+import { AppPressable, AppText, AppView, Card, Icon, StatusTag } from '@/components/ui';
 import type { Order, OrderStatus } from '@/types/api-models';
 import { formatFare, formatOrderTime } from '@/utils/format';
 
 import { useOrderVehicle } from '../hooks/use-order-vehicle';
+import { getOrderPayableTotal } from '../order-amount';
 import { ORDER_STAGE_LABEL } from '../order-stage-labels';
 import { OrderRoute } from './order-route';
 
@@ -31,7 +32,7 @@ export function OrderCard({ order, onPress, action }: OrderCardProps) {
   const vehicle = useOrderVehicle(order);
   const hasPlaces = Boolean(order.pickup.label || order.drop.label);
   const amount =
-    order.status === 'cancelled' ? (order.cancellationFee ?? 0) : order.pricing.payable;
+    order.status === 'cancelled' ? (order.cancellationFee ?? 0) : getOrderPayableTotal(order);
 
   return (
     <Card variant="elevated" className="mb-3 overflow-hidden rounded-3xl p-0">
@@ -75,7 +76,10 @@ export function OrderCard({ order, onPress, action }: OrderCardProps) {
         row
         className="flex-wrap items-center justify-between gap-2 border-t border-divider px-4 py-3"
       >
-        <StatusBadge status={order.status} />
+        <AppView row className="flex-wrap items-center gap-1.5">
+          <StatusBadge status={order.status} />
+          {order.isPriority ? <StatusTag label="Priority" tone="brand" /> : null}
+        </AppView>
         {action ? <AppView className="ml-auto">{action}</AppView> : null}
       </AppView>
     </Card>

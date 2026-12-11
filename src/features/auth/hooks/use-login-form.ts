@@ -1,14 +1,18 @@
 import { useState } from 'react';
 
-import { getErrorMessage } from '@/utils/error';
+import { useSendOtp } from '@/features/auth/api/use-auth-queries';
+import { useAppRules } from '@/features/trip';
 import { useRouter } from '@/services/navigation';
 import { STORAGE_KEYS, useStorageBoolean, useStorageString } from '@/services/storage';
-import { useSendOtp } from '@/features/auth/api/use-auth-queries';
+import { toApiError } from '@/utils/error';
 
+import { formatRetryWait, getRetryAfterSeconds, resolveOtpLength } from '../otp-helpers';
 import { phoneLoginSchema } from '../schema';
 
 export function useLoginForm() {
   const router = useRouter();
+  const appRules = useAppRules();
+  const otpLength = resolveOtpLength(appRules.otpLength);
 
   const [cachedPhone, setCachedPhone] = useStorageString(STORAGE_KEYS.CACHED_PHONE);
   const [phone, setPhone] = useState(() => cachedPhone ?? '');
@@ -44,18 +48,33 @@ export function useLoginForm() {
     }
     const cleanPhone = parsed.data.phone;
     setCachedPhone(cleanPhone);
-    sendOtp.mutate(cleanPhone, {
-      onSuccess: (challenge) =>
-        router.push({
-          pathname: '/otp',
-          params: {
-            phone: cleanPhone,
-            otpLength: String(challenge.otpLength),
-            resendIn: String(challenge.resendInSeconds),
-          },
-        }),
-      onError: (error) => setValidationError(getErrorMessage(error)),
-    });
+    sendOtp.mutate(
+      { phone: cleanPhone, otpLength },
+      {
+        onSuccess: (challenge) =>
+          router.push({
+            pathname: '/otp',
+            params: {
+              phone: cleanPhone,
+              otpLength: String(resolveOtpLength(challenge.otpLength, otpLength)),
+              resendIn: String(challenge.resendInSeconds),
+            },
+          }),
+        onError: (error) => {
+          const apiErr = toApiError(error);
+          const retryAfter = getRetryAfterSeconds(apiErr);
+          if (apiErr.status === 429 || retryAfter !== null) {
+            setValidationError(
+              retryAfter !== null
+                ? `Too many OTP requests. Please wait ${formatRetryWait(retryAfter)} and try again.`
+                : apiErr.message,
+            );
+            return;
+          }
+          setValidationError(apiErr.message);
+        },
+      },
+    );
   };
 
   return {

@@ -30,7 +30,6 @@ export const DEFAULT_BOOKING_RULES: readonly string[] = [
   'Fare includes free time for loading and unloading; extra time is charged per minute.',
   'Fare may change if the route or location changes.',
   'Parking charges are to be paid by the customer.',
-  'Fare includes toll and permit charges, if any.',
   "We don't allow overloading.",
 ];
 
@@ -56,11 +55,12 @@ export function buildVehicleBookingRules(
   fallbackRules: readonly string[],
   allowance: LoadingAllowance | null,
 ): readonly string[] {
-  const base = pickNotice(serverRules, fallbackRules);
-  if (!allowance || serverRules?.some((rule) => /min/i.test(rule))) return base;
+  // Always trust non-empty server rules verbatim so localized notes (hi/kn/ta/te) are never overwritten.
+  if (serverRules && serverRules.length > 0) return serverRules;
+  if (!allowance) return fallbackRules;
   const rate = Number.isInteger(allowance.ratePerMinute)
     ? String(allowance.ratePerMinute)
     : allowance.ratePerMinute.toFixed(1);
   const specific = `Fare includes ${allowance.freeMinutes} mins free loading and unloading time; ₹${rate}/min charged thereafter.`;
-  return [specific, ...base.slice(1)];
+  return [specific, ...fallbackRules.slice(1)];
 }

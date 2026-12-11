@@ -86,6 +86,7 @@ export function OffersScreen() {
                 placeholder="Enter a promo code"
                 autoCapitalize="characters"
                 autoCorrect={false}
+                maxLength={32}
                 returnKeyType="done"
                 onSubmitEditing={handleTypedApply}
                 accessibilityLabel="Coupon code"

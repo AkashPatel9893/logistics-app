@@ -15,6 +15,7 @@ import { enterFromBelow } from '@/theme/motion';
 import { goBack, useFocusEffect, useRouter } from '@/services/navigation';
 import { TripStatusStrip } from '@/features/orders';
 import { useAppRules, useRideQuote } from '@/features/trip/api/use-catalog-queries';
+import { useVehicleCatalog } from '@/queries/use-vehicle-catalog';
 import { useAuthStore, useTripStore } from '@/store';
 
 import {
@@ -31,12 +32,9 @@ import {
   saveLastGoodsType,
   type GoodsType,
 } from '../components/goods-type-sheet';
-import { GstinSheet } from '../components/gstin-sheet';
 import { loadLastPaymentMode } from '../payment-mode';
-import { loadSavedGstin, saveGstin } from '@/services/gstin-storage';
 import { RestrictedItemsSheet } from '../components/restricted-items-sheet';
 import {
-  ReviewFareCard,
   ReviewGoodsCard,
   ReviewGstinCard,
   ReviewOffersCard,
@@ -45,9 +43,10 @@ import {
   ReviewSectionTitle,
   ReviewVehicleCard,
 } from '../components/review-booking-cards';
+import { ReviewFareCard } from '../components/review-fare-card';
 import { useBookOrder } from '../hooks/use-book-order';
 
-type Sheet = 'addresses' | 'goods' | 'restricted' | 'gstin' | null;
+type Sheet = 'addresses' | 'goods' | 'restricted' | null;
 
 export function ReviewBookingScreen() {
   const router = useRouter();
@@ -55,22 +54,24 @@ export function ReviewBookingScreen() {
   const { scrollY, scrollRef, onScroll } = useLargeTitle();
   const draft = useTripStore((s) => s.draft);
   const user = useAuthStore((s) => s.user);
-  const quote = useRideQuote({
-    pickup: draft.pickupRegion,
-    drop: draft.dropRegion,
-    via: draft.midStops.flatMap((stop) => (stop.region ? [stop.region] : [])),
-    couponCode: draft.couponCode,
-    priority: draft.priority,
-  });
+  const catalogQuery = useVehicleCatalog();
+  const quote = useRideQuote(
+    {
+      pickup: draft.pickupRegion,
+      drop: draft.dropRegion,
+      via: draft.midStops.flatMap((stop) => (stop.region ? [stop.region] : [])),
+      couponCode: draft.couponCode,
+      priority: draft.priority,
+    },
+    { vehicleId: draft.selectedVehicleId },
+  );
   const appRules = useAppRules();
   const [goods, setGoods] = useState<GoodsType | null>(loadLastGoodsType);
-  const [gstin, setGstin] = useState<string | null>(loadSavedGstin);
   const [paymentMode, setPaymentMode] = useState(loadLastPaymentMode);
   // Pay with saves the choice; pick it up whenever this screen is back in front.
   useFocusEffect(
     useCallback(() => {
       setPaymentMode(loadLastPaymentMode());
-      setGstin(loadSavedGstin());
     }, []),
   );
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -80,11 +81,22 @@ export function ReviewBookingScreen() {
 
   const options = quote.data?.options ?? [];
   const selected = options.find((o) => o.vehicleId === draft.selectedVehicleId) ?? null;
+  const catalogVehicles = catalogQuery.data
+    ? [...catalogQuery.data.featured, ...catalogQuery.data.standard]
+    : [];
+  const selectedCargoSize =
+    catalogVehicles.find((v) => v.id === selected?.vehicleId)?.cargoSizeCm ?? null;
+
+  const isQuoteRefreshing = quote.isFetching || quote.isPlaceholderData;
   const loadingAllowance = getVehicleLoadingAllowance(selected?.vehicleCode, selected?.name);
   // The quote's notes carry this fare card's numbers (free minutes, ₹/min), so they win over /config.
+  const serverBookingRules =
+    selected?.bookingNotes && selected.bookingNotes.length > 0
+      ? selected.bookingNotes
+      : appRules.bookingRules;
   const bookingRules = buildVehicleBookingRules(
-    selected?.bookingNotes,
-    pickNotice(appRules.bookingRules, DEFAULT_BOOKING_RULES),
+    serverBookingRules,
+    DEFAULT_BOOKING_RULES,
     loadingAllowance,
   );
   const restrictedItems = pickNotice(
@@ -129,6 +141,7 @@ export function ReviewBookingScreen() {
         <AnimatedView entering={enterFromBelow(0)}>
           <ReviewVehicleCard
             selected={selected}
+            cargoSizeCm={selectedCargoSize}
             draft={draft}
             onPressAddressDetails={() => setSheet('addresses')}
           />
@@ -138,31 +151,28 @@ export function ReviewBookingScreen() {
         <AnimatedView entering={enterFromBelow(2)}>
           <ReviewOffersCard
             couponCode={draft.couponCode}
-            coupon={selected?.coupon ?? null}
+            coupon={isQuoteRefreshing ? null : (selected?.coupon ?? null)}
             onPressOffers={() => router.push('/offers')}
             onRemoveCoupon={() => useTripStore.getState().setCouponCode(null)}
           />
         </AnimatedView>
 
         <AnimatedView entering={enterFromBelow(3)} className="mt-3">
-          <ReviewGstinCard gstin={gstin} onPress={() => setSheet('gstin')} />
+          <ReviewGstinCard />
         </AnimatedView>
 
-        {selected ? null : (
-          <>
-            <ReviewSectionTitle>Fare</ReviewSectionTitle>
-            <AnimatedView entering={enterFromBelow(3)}>
-              <ReviewFareCard
-                selected={selected}
-                quoteData={quote.data}
-                isError={quote.isError}
-                error={quote.error}
-                onChooseAnother={() => goBack(router)}
-                onRetry={() => quote.refetch()}
-              />
-            </AnimatedView>
-          </>
-        )}
+        {!selected ? (
+          <AnimatedView entering={enterFromBelow(3)}>
+            <ReviewFareCard
+              selected={selected}
+              quoteData={quote.data}
+              isError={quote.isError}
+              error={quote.error}
+              onChooseAnother={() => goBack(router)}
+              onRetry={() => quote.refetch()}
+            />
+          </AnimatedView>
+        ) : null}
 
         <ReviewSectionTitle>{t('review.whatSending')}</ReviewSectionTitle>
         <AnimatedView entering={enterFromBelow(4)}>
@@ -204,9 +214,11 @@ export function ReviewBookingScreen() {
         <Button
           label={ctaLabel}
           variant="primary"
-          disabled={!selected}
-          loading={isBooking}
-          onPress={bookOrder}
+          disabled={!selected || isQuoteRefreshing}
+          loading={isBooking || isQuoteRefreshing}
+          onPress={() => {
+            if (!isQuoteRefreshing) bookOrder();
+          }}
         />
       </AppView>
 
@@ -215,6 +227,7 @@ export function ReviewBookingScreen() {
         onClose={closeSheet}
         draft={draft}
         option={selected}
+        cargoSizeCm={selectedCargoSize}
         fallbackSender={fallbackSender}
       />
       <RestrictedItemsSheet
@@ -228,15 +241,6 @@ export function ReviewBookingScreen() {
         onConfirm={(picked) => {
           setGoods(picked);
           saveLastGoodsType(picked);
-        }}
-        onClose={closeSheet}
-      />
-      <GstinSheet
-        visible={sheet === 'gstin'}
-        value={gstin}
-        onSave={(next) => {
-          setGstin(next);
-          saveGstin(next);
         }}
         onClose={closeSheet}
       />

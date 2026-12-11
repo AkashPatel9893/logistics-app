@@ -1,5 +1,13 @@
 import { ApiError } from '@/utils/error';
-import type { CreateOrderInput, Order, OrderStatus, SharedTracking } from '@/types/api-models';
+import type {
+  CreateOrderInput,
+  Order,
+  OrderStatus,
+  OrderStopProgress,
+  SharedTracking,
+} from '@/types/api-models';
+
+import { getStoredOrderRating } from '../rated-orders-storage';
 
 export interface RawOrderStop {
   id?: string | number;
@@ -11,6 +19,7 @@ export interface RawOrderStop {
   instruction?: string | null;
   contact_name?: string | null;
   contact_phone?: string | null;
+  status?: string | null;
 }
 
 export interface RawTripStopExecution {
@@ -100,6 +109,8 @@ export interface RawOrderResponse {
   rating?: number | null;
   my_rating?: number | null;
   cancelled_at?: string | null;
+  picked_up_at?: string | null;
+  delivered_at?: string | null;
   search_expires_at?: string | null;
   requested_at?: string | null;
   items?:
@@ -110,7 +121,12 @@ export interface RawOrderResponse {
         weight_kg?: number | string | null;
       }[]
     | null;
-  cancellation?: { fee_amount?: number | string | null; reason_code?: string | null } | null;
+  cancellation?: {
+    fee_amount?: number | string | null;
+    reason_code?: string | null;
+    cancelled_at?: string | null;
+    refund_eligible?: boolean | null;
+  } | null;
   refund?: {
     status: string;
     amount: number | string;
@@ -169,7 +185,33 @@ export interface RawSharedTrackingResponse {
 
 /** Raw order statuses in which the customer can pay the fare online (Easebuzz checkout). */
 const ONLINE_DUE_STATUSES = new Set(['PAYMENT_PENDING', 'PAYMENT_FAILED', 'AWAITING_PAYMENT']);
-const PAID_PAYMENT_STATUSES = new Set(['SUCCESS', 'PARTIALLY_REFUNDED', 'REFUNDED']);
+const PAID_PAYMENT_STATUSES = new Set(['PAID', 'SUCCESS', 'PARTIALLY_REFUNDED', 'REFUNDED']);
+
+function isDropOrWaypoint(stopType?: string): boolean {
+  return stopType === 'DROP' || stopType === 'WAYPOINT';
+}
+
+function mapStopStatus(rawStatus: string | null | undefined): OrderStopProgress['status'] {
+  switch (rawStatus) {
+    case 'COMPLETED':
+      return 'completed';
+    case 'CODE_VERIFIED':
+      return 'code_verified';
+    case 'FAILED':
+      return 'failed';
+    case 'ARRIVED':
+    case 'IN_SERVICE':
+      return 'arrived';
+    default:
+      return 'pending';
+  }
+}
+
+function mapStopType(rawType?: string): OrderStopProgress['stopType'] {
+  if (rawType === 'WAYPOINT') return 'WAYPOINT';
+  if (rawType === 'PICKUP') return 'PICKUP';
+  return 'DROP';
+}
 
 /** "Building materials", "Boxes × 3 · 40 kg": the first item that has a description. */
 function goodsLabel(items: RawOrderResponse['items']): string | null {
@@ -201,11 +243,11 @@ export function mapFastApiStatus(status: string): OrderStatus {
       return 'arrived_at_pickup';
     case 'IN_TRANSIT':
     case 'PICKED_UP':
-    case 'STOP_SERVICE_IN_PROGRESS':
     case 'STOP_COMPLETED':
       return 'pickup_complete';
     case 'ARRIVED_DROP':
     case 'ARRIVED_AT_STOP':
+    case 'STOP_SERVICE_IN_PROGRESS':
     case 'ARRIVED_AT_FINAL_DESTINATION':
     case 'DELIVERY_IN_PROGRESS':
     case 'DRIVER_ARRIVED_AT_DROP':
@@ -243,7 +285,10 @@ export function mapFastApiOrder(
   const orderNumber = res.order_number ?? `ORD-${orderId.slice(0, 8)}`;
   const rawStops = res.stops ?? [];
   const pickupStop = rawStops.find((s) => s.stop_type === 'PICKUP') || rawStops[0];
-  const dropStop = rawStops.findLast((s) => s.stop_type === 'DROP') || rawStops[1];
+  const dropStop =
+    rawStops.findLast((s) => s.stop_type === 'DROP') ||
+    rawStops.findLast((s) => isDropOrWaypoint(s.stop_type)) ||
+    rawStops[1];
 
   const trip = tripTracking?.trip;
   const orderStatus = mapFastApiStatus(res.status);
@@ -269,15 +314,29 @@ export function mapFastApiOrder(
   }
 
   const tripStops = trip?.stops ?? [];
-  const dropExecutions = tripStops.filter((s) => s.stop_type === 'DROP');
+  const dropExecutions = tripStops.filter((s) => isDropOrWaypoint(s.stop_type));
   const dropExecution =
-    dropExecutions.find((s) => s.status !== 'COMPLETED') ?? dropExecutions.at(-1);
+    dropExecutions.find((s) => s.status !== 'COMPLETED' && s.status !== 'FAILED') ??
+    dropExecutions.at(-1);
   const waitingExecution = tripStops.find(
     (s) =>
       (s.status === 'ARRIVED' || s.status === 'IN_SERVICE') &&
       (s.waiting_started_at || s.arrived_at) &&
       !s.waiting_ended_at,
   );
+
+  const tipTotal = Number(res.tip_total ?? 0) || 0;
+  const quotedAmount = optionalAmount(res.quoted_amount ?? res.total_amount);
+  const finalAmount = optionalAmount(res.final_amount);
+  const hasFinalAmount = finalAmount !== null;
+  // Backend `final_amount` already includes `tip_total`; `quoted_amount` does not.
+  const payable = hasFinalAmount
+    ? finalAmount
+    : quotedAmount !== null
+      ? status === 'cancelled'
+        ? quotedAmount
+        : quotedAmount + tipTotal
+      : null;
 
   return {
     id: orderId,
@@ -306,7 +365,7 @@ export function mapFastApiOrder(
           : (input?.drop?.contact ?? null),
     },
     isPriority: Boolean(res.is_priority),
-    tipTotal: Number(res.tip_total ?? 0) || 0,
+    tipTotal,
     tipOptions:
       res.tip_options && Array.isArray(res.tip_options.amounts)
         ? {
@@ -322,9 +381,10 @@ export function mapFastApiOrder(
       imageUrl: res.vehicle?.image_url ?? res.vehicle_type_image_url ?? null,
     },
     pricing: {
-      fare: optionalAmount(res.quoted_amount ?? res.total_amount),
+      fare: quotedAmount,
       discount: optionalAmount(res.discount_amount),
-      payable: optionalAmount(res.final_amount ?? res.quoted_amount ?? res.total_amount),
+      payable,
+      hasFinalAmount,
       couponCode: null,
       distanceKm: res.estimated_distance_meters
         ? Number((res.estimated_distance_meters / 1000).toFixed(1))
@@ -377,11 +437,12 @@ export function mapFastApiOrder(
       { latitude: pickupLat, longitude: pickupLng },
       ...rawStops
         .filter((s) => s !== pickupStop && s !== dropStop)
+        .sort((a, b) => a.sequence_number - b.sequence_number)
         .map((s) => ({ latitude: Number(s.latitude), longitude: Number(s.longitude) })),
       { latitude: dropLat, longitude: dropLng },
     ],
     stops: rawStops
-      .filter((s) => s.stop_type === 'DROP')
+      .filter((s) => isDropOrWaypoint(s.stop_type))
       .sort((a, b) => a.sequence_number - b.sequence_number)
       .map((s, index) => {
         const execution = dropExecutions.find(
@@ -391,15 +452,11 @@ export function mapFastApiOrder(
           id: String(s.id ?? ''),
           number: index + 1,
           label: s.address_line_1 ?? '',
+          stopType: mapStopType(s.stop_type),
           contactName: s.contact_name ?? '',
           instruction: s.instruction ?? null,
           contactPhone: s.contact_phone ?? '',
-          status:
-            execution?.status === 'COMPLETED'
-              ? ('completed' as const)
-              : execution?.status === 'ARRIVED' || execution?.status === 'IN_SERVICE'
-                ? ('arrived' as const)
-                : ('pending' as const),
+          status: mapStopStatus(execution?.status ?? s.status),
           code: execution?.delivery_otp ?? '',
         };
       }),
@@ -432,8 +489,14 @@ export function mapFastApiOrder(
           ratePerMinute: optionalAmount(waitingExecution.waiting_rate_per_minute),
         }
       : null,
-    rating: res.my_rating ?? res.rating ?? null,
-    cancelledAt: res.cancelled_at ?? null,
+    rating: res.my_rating ?? res.rating ?? getStoredOrderRating(orderId),
+    cancelledAt: res.cancellation?.cancelled_at ?? res.cancelled_at ?? null,
+    pickedUpAt: res.picked_up_at ?? null,
+    deliveredAt: res.delivered_at ?? null,
+    refundEligible:
+      res.cancellation?.refund_eligible != null
+        ? Boolean(res.cancellation.refund_eligible)
+        : undefined,
     cancelReasonCode: res.cancellation?.reason_code ?? null,
     searchExpiresAt: res.search_expires_at ?? null,
     requestedAt: res.requested_at ?? null,
@@ -473,26 +536,29 @@ export function mapFastApiSharedTracking(res: RawSharedTrackingResponse): Shared
         ? res.eta_minutes
         : null;
 
-  const vehicleName = String(
-    res?.vehicle?.type_name ?? res?.vehicle_name ?? res?.vehicleName ?? '',
-  );
-  const driver = res?.driver
+  const vehicleTypeName = res?.vehicle?.type_name ?? res?.vehicle_name ?? res?.vehicleName ?? '';
+  const vehicleModel = res?.vehicle?.model ?? '';
+  const vehiclePlate = res?.vehicle?.registration_number ?? '';
+  const vehicleParts = [
+    vehicleTypeName.trim(),
+    vehicleModel.trim() &&
+    vehicleModel.trim().toLowerCase() !== vehicleTypeName.trim().toLowerCase()
+      ? vehicleModel.trim()
+      : '',
+    vehiclePlate.trim(),
+  ].filter(Boolean);
+  const vehicleName = vehicleParts.join(' · ');
+
+  // Never fabricate a driver from vehicle details when backend omits `driver`.
+  const driver = res?.driver?.name?.trim()
     ? {
-        name: String(res.driver.name ?? ''),
+        name: res.driver.name.trim(),
         rating: res.driver.rating != null ? Number(res.driver.rating) : null,
         phone: res.driver.phone ?? null,
         vehicleLabel: String(res.driver.vehicle_label ?? res.driver.vehicleLabel ?? ''),
         vehiclePlate: String(res.driver.vehicle_plate ?? res.driver.vehiclePlate ?? ''),
       }
-    : res?.vehicle
-      ? {
-          name: vehicleName,
-          rating: null,
-          phone: null,
-          vehicleLabel: String(res.vehicle.model ?? ''),
-          vehiclePlate: String(res.vehicle.registration_number ?? ''),
-        }
-      : null;
+    : null;
 
   const route = Array.isArray(res?.route)
     ? res.route

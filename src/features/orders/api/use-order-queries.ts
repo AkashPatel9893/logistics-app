@@ -1,10 +1,13 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useIsFocused } from 'expo-router';
 
-import type { CreateOrderInput, Order } from '@/types/api-models';
-import { ordersApi } from '@/features/orders/api/orders-api';
-
 import { queryKeys } from '@/constants/query-keys';
+import {
+  ordersApi,
+  type OrderCommercialDocument,
+  type UploadOrderDocumentInput,
+} from '@/features/orders/api/orders-api';
+import type { CreateOrderInput, Order } from '@/types/api-models';
 
 const ACTIVE_STATUSES = new Set<Order['status']>([
   'searching',
@@ -108,7 +111,8 @@ export function useCancelOrder() {
 export function useRateOrder() {
   const cacheOrder = useCacheOrder();
   return useMutation({
-    mutationFn: ({ id, rating }: { id: string; rating: number }) => ordersApi.rate(id, rating),
+    mutationFn: ({ id, rating, comment }: { id: string; rating: number; comment?: string }) =>
+      ordersApi.rate(id, rating, comment),
     onSuccess: cacheOrder,
   });
 }
@@ -141,7 +145,8 @@ export function useSharedTracking(token: string | undefined) {
     refetchInterval: (query) =>
       query.state.data &&
       query.state.data.status !== 'delivered' &&
-      query.state.data.status !== 'cancelled'
+      query.state.data.status !== 'cancelled' &&
+      query.state.data.status !== 'delivery_failed'
         ? SHARED_TRACKING_POLL_MS
         : false,
   });
@@ -161,6 +166,40 @@ export function useGoodsClaim(orderId: string, enabled: boolean) {
     queryKey: queryKeys.goodsClaim(orderId),
     queryFn: ({ signal }) => ordersApi.getGoodsClaim(orderId, signal),
     enabled,
+  });
+}
+
+/** Short-lived signed URL for an uploaded photo (e.g. a goods claim photo). */
+export function useUploadUrl(uploadId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.uploadUrl(uploadId ?? ''),
+    queryFn: ({ signal }) => ordersApi.getUploadSignedUrl(uploadId!, signal),
+    enabled: Boolean(uploadId),
+    staleTime: 5 * 60_000,
+    retry: 1,
+  });
+}
+
+/** Commercial documents (e-Way Bill, Commercial Invoice, Delivery Challan, etc.) on an order. */
+export function useOrderDocuments(orderId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.orderDocuments(orderId ?? ''),
+    queryFn: ({ signal }) => ordersApi.listDocuments(orderId!, signal),
+    enabled: Boolean(orderId) && enabled,
+  });
+}
+
+export function useUploadOrderDocument(orderId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Omit<UploadOrderDocumentInput, 'orderId'>) =>
+      ordersApi.uploadDocument({ ...input, orderId }),
+    onSuccess: (doc) => {
+      queryClient.setQueryData<OrderCommercialDocument[]>(
+        queryKeys.orderDocuments(orderId),
+        (prev) => (prev ? [...prev, doc] : [doc]),
+      );
+    },
   });
 }
 

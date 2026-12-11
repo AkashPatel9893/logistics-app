@@ -1,26 +1,28 @@
 import { AppText, AppView, ChoiceChip, Icon } from '@/components/ui';
-import { getErrorMessage } from '@/utils/error';
-import type { Order } from '@/types/api-models';
-import { formatFare } from '@/utils/format';
 import { Alert } from '@/services/native/native';
-import { useAddTip } from '../hooks/use-order-actions';
+import type { Order } from '@/types/api-models';
+import { getErrorMessage } from '@/utils/error';
+import { formatFare } from '@/utils/format';
 
-/** While searching: three quick extras for the driver (added straight away) and the price so far. */
+import { useAddTip } from '../hooks/use-order-actions';
+import { getOrderPayableTotal } from '../order-amount';
+
+/** While searching: quick extras for the driver (added straight away) and the price so far. */
 export function TipCard({ order }: { order: Order }) {
   const addTip = useAddTip();
   const options = order.tipOptions;
   if (!options || options.amounts.length === 0) return null;
 
   const pendingAmount = addTip.isPending ? addTip.variables?.amount : null;
-  const current = order.pricing.payable != null ? order.pricing.payable + order.tipTotal : null;
+  const current = getOrderPayableTotal(order);
 
   return (
     <AppView className="mt-4 rounded-3xl border border-border/60 bg-surface p-4 shadow-card-subtle">
       <AppText className="text-heading-xs font-bold tracking-tight text-foreground">
         Add extra to get a faster pickup
       </AppText>
-      <AppView row className="mt-3 items-stretch gap-2">
-        {options.amounts.slice(0, 3).map((amount) => {
+      <AppView row className="mt-3 flex-wrap items-stretch gap-2">
+        {options.amounts.map((amount) => {
           const tooMuch = amount > options.remaining;
           const isSending = pendingAmount === amount;
           return (
@@ -39,7 +41,7 @@ export function TipCard({ order }: { order: Order }) {
                   },
                 )
               }
-              className="flex-1 px-2"
+              className="min-w-[28%] flex-1 px-2"
               textClassName="tabular-nums"
             />
           );

@@ -28,7 +28,7 @@ export function LocationListItem({
   onPress,
   onToggleFavorite,
 }: LocationListItemProps) {
-  const isSavedOrFav = item.isFavorite || item.isSaved;
+  const isFavorite = item.isFavorite;
 
   return (
     <AppPressable
@@ -74,22 +74,24 @@ export function LocationListItem({
         onPress={() => onToggleFavorite(item)}
         pressScale={0.92}
         hitSlop={12}
-        accessibilityLabel={isSavedOrFav ? `Unsave ${item.name}` : `Save ${item.name}`}
+        accessibilityLabel={
+          isFavorite ? `Remove ${item.name} from favorites` : `Save ${item.name} to favorites`
+        }
         className="w-14 shrink-0 items-center justify-center pl-2"
       >
         <Icon
-          name={isSavedOrFav ? 'heart.fill' : 'heart'}
+          name={isFavorite ? 'heart.fill' : 'heart'}
           size={22}
-          tone={isSavedOrFav ? 'brand' : 'icon-subtle'}
+          tone={isFavorite ? 'brand' : 'icon-subtle'}
         />
         <AppText
           numberOfLines={1}
           className={cn(
             'mt-0.5 text-label-xs font-bold uppercase tracking-wider',
-            isSavedOrFav ? 'text-brand' : 'text-subtle',
+            isFavorite ? 'text-brand' : 'text-subtle',
           )}
         >
-          {isSavedOrFav ? 'SAVED' : 'SAVE'}
+          {isFavorite ? 'SAVED' : 'SAVE'}
         </AppText>
       </AppPressable>
     </AppPressable>

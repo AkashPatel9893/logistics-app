@@ -15,18 +15,22 @@ import {
   AppText,
   AppView,
   CloseButton,
+  Icon,
+  IconBadge,
   type IconName,
 } from '@/components/ui';
-import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { HelpTripList, HelpTripListSkeleton } from '@/features/orders';
-import { enterFromBelow } from '@/theme/motion';
+import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { goBack, useRouter } from '@/services/navigation';
+import { enterFromBelow } from '@/theme/motion';
 
 import { useSupportTickets } from '../api/use-support-queries';
 import { ContactButton } from '../components/contact-button';
+import { LiveChatHeroCard } from '../components/live-chat-hero-card';
 import { MyTickets } from '../components/my-tickets';
 import { ReportIssueSheet } from '../components/report-issue-sheet';
 import { useSupportScreen } from '../hooks/use-support-screen';
+import { isTicketDone } from '../ticket-status';
 
 function SectionHeader({
   title,
@@ -47,7 +51,7 @@ function SectionHeader({
       </AppText>
       {action && onAction ? (
         <AppPressable onPress={onAction} hitSlop={8} accessibilityRole="button" className="py-1">
-          <AppText className="text-label-md font-medium text-foreground">{action}</AppText>
+          <AppText className="text-label-md font-medium text-brand-strong">{action}</AppText>
         </AppPressable>
       ) : null}
     </AppView>
@@ -55,9 +59,9 @@ function SectionHeader({
 }
 
 /**
- * Help: a close button with a "Messages" pill (jumps to your requests, shown once there are any), a large title, then
- * "Select a trip" (the latest three, or the trip it was opened from; tapping one reports an issue
- * with it), your requests, and two-up tiles to reach us or open the help centre.
+ * Help: 24×7 live support chat hero, open-request pill (counts only open tickets),
+ * trip + general/account issue reporting, recent tickets with "View all tickets",
+ * and contact channels.
  */
 export function SupportScreen() {
   const router = useRouter();
@@ -68,8 +72,11 @@ export function SupportScreen() {
     support,
     isSupportPending,
     refetchSupport,
+    reportSheetOpen,
     reportFor,
-    setReportFor,
+    openReportForTrip,
+    openGeneralReport,
+    closeReportSheet,
     handleCall,
     handleEmail,
     handleWhatsApp,
@@ -81,7 +88,12 @@ export function SupportScreen() {
   const onRefresh = () => void refresh(refetchAll);
   const { scrollY, scrollRef, onScroll } = useLargeTitle();
   const requestsY = useRef(0);
-  const openTickets = (tickets.data ?? []).length;
+  const allTickets = tickets.data ?? [];
+  const openTickets = allTickets.filter((t) => !isTicketDone(t.status)).length;
+
+  const openLiveChat = () => {
+    router.push(orderId ? { pathname: '/support-chat', params: { orderId } } : '/support-chat');
+  };
 
   const contactItems: { key: string; icon: IconName; label: string; onPress: () => void }[] = [];
   if (support?.phone?.trim()) {
@@ -124,14 +136,13 @@ export function SupportScreen() {
         scrollY={scrollY}
         leading={<CloseButton onPress={() => goBack(router)} />}
         right={
-          // Jumps to your requests; with none there is nothing to jump to.
           openTickets > 0 ? (
             <ActionPill
-              label="Messages"
+              label={`Open (${openTickets})`}
               icon="envelope.fill"
               variant="muted"
-              size="md"
-              accessibilityLabel={`Messages, ${openTickets} request${openTickets > 1 ? 's' : ''}`}
+              size="sm"
+              accessibilityLabel={`${openTickets} open request${openTickets > 1 ? 's' : ''}`}
               onPress={() => scrollRef.current?.scrollTo({ y: requestsY.current, animated: true })}
               className="mr-2"
             />
@@ -147,41 +158,76 @@ export function SupportScreen() {
       >
         <LargeTitle title="Help" />
 
+        <AnimatedView entering={enterFromBelow(0)}>
+          <LiveChatHeroCard onPress={openLiveChat} />
+        </AnimatedView>
+
         {orderPending ? (
           <AppView>
             <SectionHeader title="Select a trip" />
             <HelpTripListSkeleton />
           </AppView>
-        ) : trips.length ? (
-          <AnimatedView entering={enterFromBelow(0)}>
+        ) : (
+          <AnimatedView entering={enterFromBelow(1)}>
             <SectionHeader
-              title={orderId ? 'This trip' : 'Select a trip'}
-              action={orderId ? undefined : 'View all'}
-              onAction={() => router.push('/orders')}
+              title={trips.length ? (orderId ? 'This trip' : 'Select a trip') : 'Report an issue'}
+              action={!orderId && trips.length ? 'View all' : undefined}
+              onAction={!orderId && trips.length ? () => router.push('/orders') : undefined}
             />
-            <HelpTripList trips={trips} onPress={setReportFor} />
+            {trips.length ? <HelpTripList trips={trips} onPress={openReportForTrip} /> : null}
+            <AppPressable
+              onPress={openGeneralReport}
+              pressScale={0.98}
+              accessibilityRole="button"
+              accessibilityLabel="General or account issue"
+              className={`flex-row items-center gap-3 rounded-3xl border border-border/60 bg-surface px-4 py-3.5 shadow-card-subtle ${
+                trips.length ? 'mt-3' : ''
+              }`}
+            >
+              <IconBadge
+                name="person.fill"
+                size="sm"
+                shape="rounded"
+                tone="brand-strong"
+                className="bg-brand-soft"
+              />
+              <AppView className="flex-1">
+                <AppText className="text-label-md font-semibold text-foreground">
+                  General or account issue
+                </AppText>
+                <AppText className="mt-0.5 text-label-xs text-muted">
+                  Account, wallet, payment, or non-trip help
+                </AppText>
+              </AppView>
+              <Icon name="chevron.right" size={14} tone="icon-subtle" />
+            </AppPressable>
           </AnimatedView>
-        ) : null}
+        )}
 
         <AnimatedView
-          entering={enterFromBelow(1)}
+          entering={enterFromBelow(2)}
           onLayout={(event) => {
             requestsY.current = event.nativeEvent.layout.y;
           }}
         >
-          <SectionHeader title="Your requests" />
+          <SectionHeader
+            title="Your requests"
+            action={allTickets.length > 0 ? 'View all tickets' : undefined}
+            onAction={allTickets.length > 0 ? () => router.push('/support-tickets') : undefined}
+          />
           <MyTickets
-            tickets={tickets.data ?? []}
+            tickets={allTickets}
             isPending={tickets.isPending}
             isError={tickets.isError}
             onRetry={() => void tickets.refetch()}
             onSelectTicket={(ticketId) =>
               router.push({ pathname: '/support-ticket', params: { ticketId } })
             }
+            onViewAll={() => router.push('/support-tickets')}
           />
         </AnimatedView>
 
-        <AnimatedView entering={enterFromBelow(2)}>
+        <AnimatedView entering={enterFromBelow(3)}>
           <SectionHeader title="Get in touch" />
           {isSupportPending ? (
             <AppView className="gap-3">
@@ -221,7 +267,12 @@ export function SupportScreen() {
         </AnimatedView>
       </LargeTitleScrollView>
 
-      <ReportIssueSheet order={reportFor} onClose={() => setReportFor(null)} />
+      <ReportIssueSheet
+        visible={reportSheetOpen}
+        order={reportFor}
+        trips={trips}
+        onClose={closeReportSheet}
+      />
     </AppView>
   );
 }

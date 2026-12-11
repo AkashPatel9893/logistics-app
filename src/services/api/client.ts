@@ -27,7 +27,10 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
   onUnauthorized = handler;
 }
 
-let refresh: { version: number; promise: Promise<string | null> } | null = null;
+type RefreshOutcome =
+  { status: 'ok'; token: string } | { status: 'expired' } | { status: 'transient' };
+
+let refresh: { version: number; promise: Promise<RefreshOutcome> } | null = null;
 
 const tokenRefreshListeners = new Set<(accessToken: string) => void>();
 
@@ -207,9 +210,9 @@ async function executeRequest<T>(
   return unwrapData<T>(payload);
 }
 
-async function refreshAccessToken(version: number): Promise<string | null> {
+async function refreshAccessToken(version: number): Promise<RefreshOutcome> {
   const currentToken = getToken();
-  if (!currentToken?.refreshToken) return null;
+  if (!currentToken?.refreshToken) return { status: 'expired' };
 
   try {
     const res = await fetch(buildUrl('/auth/refresh'), {
@@ -218,7 +221,8 @@ async function refreshAccessToken(version: number): Promise<string | null> {
       body: JSON.stringify({ refresh_token: currentToken.refreshToken }),
       timeoutMs: REQUEST_TIMEOUT_MS,
     });
-    if (!res.ok) return null;
+    if (res.status === 401 || res.status === 403) return { status: 'expired' };
+    if (!res.ok) return { status: 'transient' };
     const payload = await parseResponseBody(res);
     const data = unwrapData<Record<string, unknown> | null>(payload);
     const accessToken =
@@ -231,19 +235,21 @@ async function refreshAccessToken(version: number): Promise<string | null> {
           ? data.refresh_token
           : currentToken.refreshToken;
       const newToken = { accessToken, refreshToken };
-      if (!setRefreshedToken(newToken, version)) return null;
+      if (!setRefreshedToken(newToken, version)) return { status: 'transient' };
       tokenRefreshListeners.forEach((listener) => {
         try {
           listener(accessToken);
         } catch {}
       });
-      return accessToken;
+      return { status: 'ok', token: accessToken };
     }
-  } catch {}
-  return null;
+    return { status: 'transient' };
+  } catch {
+    return { status: 'transient' };
+  }
 }
 
-export function refreshSessionToken(): Promise<string | null> {
+function refreshSessionWithOutcome(): Promise<RefreshOutcome> {
   const version = getSessionVersion();
   if (!refresh || refresh.version !== version) {
     const pending = refreshAccessToken(version);
@@ -255,6 +261,11 @@ export function refreshSessionToken(): Promise<string | null> {
   return refresh.promise;
 }
 
+export async function refreshSessionToken(): Promise<string | null> {
+  const outcome = await refreshSessionWithOutcome();
+  return outcome.status === 'ok' ? outcome.token : null;
+}
+
 export async function request<T>(config: ApiRequestConfig): Promise<T> {
   const version = getSessionVersion();
   try {
@@ -263,21 +274,23 @@ export async function request<T>(config: ApiRequestConfig): Promise<T> {
     const apiError = toApiError(error, config.signal);
     const url = config.url ?? '';
     const isAuthEndpoint =
-      url.includes('/auth/login') || url.includes('/auth/otp') || url.includes('/auth/refresh');
+      url.includes('/auth/otp') || url.includes('/auth/refresh') || url.includes('/auth/logout');
 
     if (apiError.isUnauthorized && !isAuthEndpoint && version === getSessionVersion()) {
-      const newAccessToken = await refreshSessionToken();
+      const outcome = await refreshSessionWithOutcome();
       if (version !== getSessionVersion()) throw apiError;
-      if (newAccessToken) {
+      if (outcome.status === 'ok') {
         try {
-          return await executeRequest<T>(config, newAccessToken);
+          return await executeRequest<T>(config, outcome.token);
         } catch (retryError) {
           const normalized = toApiError(retryError, config.signal);
           if (normalized.isUnauthorized && version === getSessionVersion()) onUnauthorized?.();
           throw normalized;
         }
       }
-      onUnauthorized?.();
+      if (outcome.status === 'expired') {
+        onUnauthorized?.();
+      }
     }
     throw apiError;
   }

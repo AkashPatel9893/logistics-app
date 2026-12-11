@@ -270,7 +270,12 @@ export function WalletScreen() {
           ) : (
             wallet.transactions.map((transaction, index) => (
               <AnimatedView key={transaction.id} entering={listItemEnter(index + 1)}>
-                <TransactionRow transaction={transaction} />
+                <TransactionRow
+                  transaction={transaction}
+                  onPressOrder={(orderId) =>
+                    router.push({ pathname: '/order-tracking', params: { orderId } })
+                  }
+                />
               </AnimatedView>
             ))
           )}

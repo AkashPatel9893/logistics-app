@@ -4,15 +4,15 @@ import type { RideQuoteOption } from '@/types/api-models';
 import { useAppRules, useRideQuote } from '@/features/trip/api/use-catalog-queries';
 import { useAuthStore, useTripStore } from '@/store';
 
-const isTataAce = (option: RideQuoteOption) =>
-  option.vehicleCode === 'TATA_ACE' || /tata\s*ace/i.test(option.name);
-
-const hasDriversNearby = (option: RideQuoteOption) => option.etaMinutes != null;
+const hasDriversNearby = (option: RideQuoteOption) =>
+  (option.nearbyCount ?? 0) > 0 || option.etaMinutes != null;
 
 function withRecommendation(options: readonly RideQuoteOption[]): RideQuoteOption[] {
-  const cmsPick = options.find((o) => o.isRecommended) ?? options.find(isTataAce);
+  const cmsPick = options.find((o) => o.isRecommended);
   const pick =
-    cmsPick && hasDriversNearby(cmsPick) ? cmsPick : (options.find(hasDriversNearby) ?? cmsPick);
+    cmsPick && hasDriversNearby(cmsPick)
+      ? cmsPick
+      : (options.find(hasDriversNearby) ?? cmsPick ?? null);
   return options.map((option) => ({ ...option, isRecommended: option === pick }));
 }
 
@@ -34,14 +34,13 @@ export function useVehicleOptionsQuote() {
   }, []);
 
   const [arrivalVehicleId] = useState(draft.selectedVehicleId);
-  const options = withRecommendation(quote.data?.options ?? []).sort(
-    (a, b) =>
-      Number(b.vehicleId === arrivalVehicleId) - Number(a.vehicleId === arrivalVehicleId) ||
-      Number(b.isRecommended) - Number(a.isRecommended) ||
-      Number(hasDriversNearby(b)) - Number(hasDriversNearby(a)),
-  );
+  // Preserve backend catalog sort_order; preselect user's Home choice, else first nearby vehicle.
+  const options = withRecommendation(quote.data?.options ?? []);
   const selected =
-    options.find((o) => o.vehicleId === draft.selectedVehicleId) ?? options[0] ?? null;
+    options.find((o) => o.vehicleId === draft.selectedVehicleId) ??
+    options.find((o) => o.isRecommended) ??
+    options[0] ??
+    null;
 
   const fallbackSender = user ? { name: user.name ?? '', phone: user.phone ?? '' } : null;
 

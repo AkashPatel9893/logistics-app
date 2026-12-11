@@ -1,5 +1,4 @@
 import { type IconName } from '@/components/ui';
-import { PREPAID_ONLINE_ENABLED } from '@/constants/env';
 import { STORAGE_KEYS } from '@/constants/storage-keys';
 import { kvStorage } from '@/services/storage';
 
@@ -10,18 +9,15 @@ export interface PaymentMode {
   label: string;
   hint: string;
   icon: IconName;
-  /** "now": paid online before a driver is found (Easebuzz). "after": paid after delivery. */
+  /** "now": prepaid online before booking (not yet accepted by POST /orders). "after": paid after delivery. */
   when: 'now' | 'after';
 }
 
-const ONLINE_MODE: PaymentMode = {
-  id: 'ONLINE',
-  label: 'Pay now',
-  hint: 'UPI, netbanking or wallet',
-  icon: 'smartphone',
-  when: 'now',
-};
-
+/**
+ * Payment modes accepted by backend `POST /orders` (`ChosenPaymentMethod = CASH | UPI`).
+ * Backend rejects `payment_method: "ONLINE"` with HTTP 422 on order creation — online payment
+ * (UPI apps, cards, netbanking, Ryno credits) is available on active trips and after delivery.
+ */
 export const PAYMENT_MODES: readonly PaymentMode[] = [
   {
     id: 'CASH',
@@ -37,7 +33,6 @@ export const PAYMENT_MODES: readonly PaymentMode[] = [
     icon: 'iphone',
     when: 'after',
   },
-  ...(PREPAID_ONLINE_ENABLED ? [ONLINE_MODE] : []),
 ];
 
 const LAST_PAYMENT_MODE_KEY = STORAGE_KEYS.LAST_PAYMENT_MODE;
@@ -48,7 +43,9 @@ export function loadLastPaymentMode(): PaymentMode {
 }
 
 export function saveLastPaymentMode(mode: PaymentMode): void {
-  kvStorage.setString(LAST_PAYMENT_MODE_KEY, mode.id);
+  const allowed = PAYMENT_MODES.find((item) => item.id === mode.id);
+  if (!allowed) return;
+  kvStorage.setString(LAST_PAYMENT_MODE_KEY, allowed.id);
 }
 
 export function clearLastPaymentMode(): void {

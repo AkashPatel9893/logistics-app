@@ -63,7 +63,7 @@ export function clearLocalRecentAddresses(): void {
 export function updateLocalRecentFavorite(id: string, isFavorite: boolean): void {
   const existing = loadLocalRecentAddresses();
   const updated = existing.map((a) =>
-    a.id === id ? { ...a, isFavorite, isSaved: isFavorite } : a,
+    a.id === id ? { ...a, isFavorite, isSaved: a.isSaved || isFavorite } : a,
   );
   cachedRecentAddresses = updated;
   kvStorage.setString(RECENT_ADDRESSES_STORAGE_KEY, JSON.stringify(updated));

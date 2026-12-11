@@ -10,6 +10,8 @@ import type {
 interface RawSupportTicket {
   id: string | number;
   ticket_number?: string | null;
+  category?: string | null;
+  priority?: string | null;
   status?: string | null;
   subject?: string | null;
   order_id?: string | number | null;
@@ -35,6 +37,8 @@ function mapTicket(row: RawSupportTicket): SupportTicketSummary {
   return {
     id: String(row.id),
     number: String(row.ticket_number ?? ''),
+    category: row.category ? String(row.category) : undefined,
+    priority: row.priority ? String(row.priority) : null,
     status: String(row.status ?? ''),
     subject: String(row.subject ?? ''),
     orderId: row.order_id ? String(row.order_id) : null,

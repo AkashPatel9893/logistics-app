@@ -38,8 +38,13 @@ function statusLabel(order: Order): string {
   return ORDER_STAGE_LABEL[order.status];
 }
 
-function StatusPill({ order }: { order: Order }) {
-  return <StatusTag label={statusLabel(order)} tone={statusTone(order.status)} />;
+function StatusPills({ order }: { order: Order }) {
+  return (
+    <AppView row className="flex-wrap items-center gap-1.5">
+      <StatusTag label={statusLabel(order)} tone={statusTone(order.status)} />
+      {order.isPriority ? <StatusTag label="Priority" tone="brand" /> : null}
+    </AppView>
+  );
 }
 
 /** The left rail: "5:14" over "AM", then a dot on a line that runs on to the next trip. */
@@ -139,15 +144,15 @@ export function OrderHistoryRow({
                 {meta}
               </AppText>
               {action ? null : (
-                <AppView row className="mt-2 flex-wrap items-center gap-2">
-                  <StatusPill order={order} />
+                <AppView className="mt-2">
+                  <StatusPills order={order} />
                 </AppView>
               )}
             </AppView>
           </AppView>
           {action ? (
             <AppView row className="mt-2.5 flex-wrap items-center justify-between gap-2">
-              <StatusPill order={order} />
+              <StatusPills order={order} />
               <AppView className="ml-auto">{action}</AppView>
             </AppView>
           ) : null}

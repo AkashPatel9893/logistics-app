@@ -6,9 +6,11 @@ import { Alert } from '@/services/native/native';
 import { goBack, useRouter } from '@/services/navigation';
 import type { AddressLabel } from '@/types/api-models';
 import {
+  useCreateSavedContact,
   useSaveAddress,
   useSaveAddressContact,
   useSavedAddresses,
+  useSavedContacts,
   useUpdateAddress,
 } from '@/features/trip/api/use-address-queries';
 import { useAuthStore, useTripStore, type TripDraft } from '@/store';
@@ -29,6 +31,19 @@ import {
 } from './use-select-location-map';
 
 const SAME_PLACE_KM = 0.1;
+
+function contactTypeSubtitle(label: string | null): string {
+  switch (label?.toUpperCase()) {
+    case 'SENDER':
+      return 'Saved sender';
+    case 'RECEIVER':
+      return 'Saved receiver';
+    case 'EMERGENCY':
+      return 'Emergency contact';
+    default:
+      return 'Saved contact';
+  }
+}
 
 interface UseMapLocationDetailsFormOptions {
   picker: ActivePickerMode;
@@ -59,11 +74,13 @@ export function useMapLocationDetailsForm({
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const { data: addresses } = useSavedAddresses();
+  const { data: serverContacts = [] } = useSavedContacts();
   const savedAddress =
     picker.mode === 'confirm' ? addresses?.find((a) => a.id === picker.addressId) : undefined;
   const updateAddress = useUpdateAddress();
   const saveContact = useSaveAddressContact();
   const saveAddress = useSaveAddress();
+  const createContact = useCreateSavedContact();
 
   const [saveAs, setSaveAs] = useState<SaveAsLabel | null>(null);
   const [customName, setCustomName] = useState('');
@@ -251,9 +268,31 @@ export function useMapLocationDetailsForm({
           address: label,
           location: region,
           label: saveAs,
+          houseNumber: stopDetails.houseNumber,
           customName: saveAs === 'other' ? customName.trim() || undefined : undefined,
-          contact: { name: details.contactName, phone: details.contactPhone },
+          contact: {
+            name: details.contactName,
+            phone: details.contactPhone,
+            houseNumber: stopDetails.houseNumber,
+          },
         });
+      }
+
+      const enteredLocal = toLocalPhone(details.contactPhone);
+      const ownLocal = toLocalPhone(user?.phone);
+      const alreadySavedContact =
+        !enteredLocal ||
+        enteredLocal === ownLocal ||
+        serverContacts.some((contact) => toLocalPhone(contact.phone) === enteredLocal);
+      if (!alreadySavedContact) {
+        createContact.mutate(
+          {
+            name: details.contactName,
+            phone: details.contactPhone,
+            contactType: isPickup ? 'SENDER' : 'RECEIVER',
+          },
+          { onError: () => undefined },
+        );
       }
 
       navigateAfterConfirm();
@@ -279,6 +318,9 @@ export function useMapLocationDetailsForm({
       out.push({ key: local, name: cleanName, phone: local, subtitle: sub });
     };
     push(user?.name, user?.phone, 'My number');
+    for (const contact of serverContacts) {
+      push(contact.name, contact.phone, contactTypeSubtitle(contact.label));
+    }
     for (const addr of addresses ?? []) {
       push(addr.contact?.name, addr.contact?.phone, addr.name);
     }

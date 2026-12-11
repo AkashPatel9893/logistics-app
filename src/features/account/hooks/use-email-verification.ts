@@ -1,7 +1,13 @@
 import { useState } from 'react';
 
-import { ApiError, getErrorMessage } from '@/utils/error';
-import { useIdentity, useRequestEmailCode, useVerifyEmail } from '@/features/auth';
+import {
+  formatRetryWait,
+  getRetryAfterSeconds,
+  useIdentity,
+  useRequestEmailCode,
+  useVerifyEmail,
+} from '@/features/auth';
+import { ApiError, getErrorMessage, toApiError } from '@/utils/error';
 
 const CODE_ERRORS: Record<string, string> = {
   OTP_INVALID: 'Wrong code. Check the email and try again.',
@@ -49,7 +55,19 @@ export function useEmailVerification() {
         setSentTo(trimmed);
         setCode('');
       },
-      onError: (e) => setError(getErrorMessage(e)),
+      onError: (e) => {
+        const apiErr = toApiError(e);
+        const retryAfter = getRetryAfterSeconds(apiErr);
+        if (apiErr.status === 429 || retryAfter !== null) {
+          setError(
+            retryAfter !== null
+              ? `Too many requests. Please wait ${formatRetryWait(retryAfter)} and try again.`
+              : apiErr.message,
+          );
+          return;
+        }
+        setError(apiErr.message);
+      },
     });
   };
 

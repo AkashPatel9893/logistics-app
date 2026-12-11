@@ -54,6 +54,15 @@ export async function geocodeAddress(text: string): Promise<GeoPoint | null> {
   }
 }
 
+const RESOLVABLE_PLACE_ID = /^[A-Za-z0-9_-]{1,512}$/;
+
+function canResolveByPlaceId(id: string): boolean {
+  if (!id || id === 'current-location') return false;
+  if (id.startsWith('place:')) return true;
+  if (id.startsWith('recent:') || id.startsWith('live:')) return false;
+  return RESOLVABLE_PLACE_ID.test(id);
+}
+
 export async function resolvePlaceCoordinates(place: {
   id: string;
   name: string;
@@ -61,7 +70,7 @@ export async function resolvePlaceCoordinates(place: {
   location: GeoPoint | null;
 }): Promise<GeoPoint | null> {
   if (place.location) return place.location;
-  if (place.id.startsWith('place:')) {
+  if (canResolveByPlaceId(place.id)) {
     const resolved = await placesApi.getPlaceLocation(place.id);
     if (resolved) return resolved;
   }
@@ -71,10 +80,11 @@ export async function resolvePlaceCoordinates(place: {
 export async function reverseGeocodeLabel(point: GeoPoint, fallback: string): Promise<string> {
   try {
     const [place] = await withGeocoderTimeout(LegacyLocation.reverseGeocodeAsync(point));
-    return formatPlaceLabel(place) || fallback;
-  } catch {
-    return fallback;
-  }
+    const label = formatPlaceLabel(place);
+    if (label) return label;
+  } catch {}
+  const remote = await placesApi.reverseGeocode(point);
+  return remote?.name || remote?.address || fallback;
 }
 
 export interface ResolvedPlace {
@@ -84,6 +94,12 @@ export interface ResolvedPlace {
 
 const placeCache = new Map<string, ResolvedPlace>();
 const cacheKey = (point: GeoPoint) => `${point.latitude.toFixed(4)},${point.longitude.toFixed(4)}`;
+
+function rememberResolvedPlace(point: GeoPoint, resolved: ResolvedPlace): void {
+  if (!resolved.label && !resolved.address) return;
+  if (placeCache.size > 200) placeCache.clear();
+  placeCache.set(cacheKey(point), resolved);
+}
 
 export function peekResolvedPlace(point: GeoPoint): ResolvedPlace | undefined {
   return placeCache.get(cacheKey(point));
@@ -102,13 +118,18 @@ export async function reverseGeocodePlace(
     );
     const resolved = { label: formatPlaceLabel(place), address: area.join(', ') };
     if (resolved.label || resolved.address) {
-      if (placeCache.size > 200) placeCache.clear();
-      placeCache.set(cacheKey(point), resolved);
+      rememberResolvedPlace(point, resolved);
+      return { ...resolved, label: resolved.label || fallback };
     }
+  } catch {}
+
+  const remote = await placesApi.reverseGeocode(point);
+  if (remote && (remote.name || remote.address)) {
+    const resolved = { label: remote.name, address: remote.address };
+    rememberResolvedPlace(point, resolved);
     return { ...resolved, label: resolved.label || fallback };
-  } catch {
-    return { label: fallback, address: '' };
   }
+  return { label: fallback, address: '' };
 }
 
 export interface GeocodedSearchResult {

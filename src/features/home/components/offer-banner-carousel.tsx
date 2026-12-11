@@ -7,6 +7,7 @@ import { AppPressable, AppText } from '@/components/ui';
 import type { OfferBanner } from '@/types/api-models';
 import { ENTER_EASE_OUT, FadeInRight } from '@/theme/motion';
 import { useWindowDimensions } from '@/services/native/native';
+import { registerSessionCleanup } from '@/utils/session-cleanup';
 
 const SIDE_PADDING = 16;
 const CARD_GAP = 12;
@@ -14,6 +15,10 @@ const CARD_WIDTH_RATIO = 0.86;
 const OFFER_BANNER_ASPECT_RATIO = 1200 / 440;
 
 const seen = new Set<string>();
+
+registerSessionCleanup(() => {
+  seen.clear();
+});
 
 function markSeen(
   banner: OfferBanner | undefined,

@@ -1,15 +1,16 @@
-import { chosenMethodLabel } from '../order-stage-labels';
 import type { ReactNode } from 'react';
 
-import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { AppPressable, AppText, AppView, Icon, StatusTag } from '@/components/ui';
+import { Alert } from '@/services/native/native';
 import type { Order } from '@/types/api-models';
 import { getErrorMessage } from '@/utils/error';
 import { formatFare } from '@/utils/format';
 import { placeLine } from '@/utils/place-line';
-import { Alert } from '@/services/native/native';
 
 import { useOpenInvoicePdf, useOrderInvoice } from '../hooks/use-order-actions';
+import { getOrderPayableTotal } from '../order-amount';
 import { orderDateTime } from '../order-dates';
+import { formatPaymentMethodLabel } from '../order-stage-labels';
 
 const SCALLOPS = 16;
 const DASHES = 22;
@@ -52,26 +53,36 @@ function Divider() {
   return <AppView className="my-3 h-px bg-divider" />;
 }
 
+function parseMoney(raw: string | undefined): number | null {
+  if (raw == null || raw === '') return null;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 /**
- * A delivered trip's receipt, drawn as a paper ticket: a scalloped top edge, the drop place,
- * the total (one amount, never a breakdown), how it was paid, the trip date and invoice number,
- * then a torn-off foot with the thank-you line and the invoice PDF link.
+ * A delivered trip's receipt, drawn as a paper ticket: scalloped top edge, drop place, total
+ * (with before/after discount only when a discount applies — never an itemized fee breakdown),
+ * payment method, date, invoice number, and PDF download link (suppressed when voided).
  */
 export function OrderReceiptCard({ order }: { order: Order }) {
   const invoiceQuery = useOrderInvoice(order.id, true);
   const openPdf = useOpenInvoicePdf();
   const invoice = invoiceQuery.data;
+  const isVoid = invoice?.status?.toUpperCase() === 'VOID';
 
-  const invoiceTotal = invoice ? Number(invoice.total_amount) : null;
-  const total =
-    invoiceTotal != null && Number.isFinite(invoiceTotal)
-      ? invoiceTotal
-      : order.pricing.payable != null
-        ? order.pricing.payable + order.tipTotal
+  const invoiceTotal = invoice ? parseMoney(invoice.total_amount) : null;
+  const invoiceDiscount = invoice ? parseMoney(invoice.discount_amount) : null;
+  const discountAmount =
+    invoiceDiscount != null && invoiceDiscount > 0
+      ? invoiceDiscount
+      : order.pricing.discount != null && order.pricing.discount > 0
+        ? order.pricing.discount
         : null;
-  const rawMethod = order.payment.methodLabel.trim();
-  const method =
-    rawMethod && rawMethod !== '—' ? rawMethod : chosenMethodLabel(order.payment.chosenMethod);
+
+  const total = invoiceTotal != null ? invoiceTotal : getOrderPayableTotal(order);
+  const originalTotal =
+    total != null && discountAmount != null && discountAmount > 0 ? total + discountAmount : null;
+  const method = formatPaymentMethodLabel(order);
   const isCash = /^cash$/i.test(method);
   const deliveredTo = placeLine(order.drop.label, order.drop.street) || order.drop.label;
 
@@ -84,18 +95,42 @@ export function OrderReceiptCard({ order }: { order: Order }) {
       </AppView>
 
       <AppView className="px-5 pb-4 pt-7">
-        <AppText
-          accessibilityRole="header"
-          className="text-center text-heading-xs font-bold tracking-tight text-foreground"
-        >
-          Payment receipt
-        </AppText>
+        <AppView className="items-center gap-1.5">
+          <AppText
+            accessibilityRole="header"
+            className="text-center text-heading-xs font-bold tracking-tight text-foreground"
+          >
+            Payment receipt
+          </AppText>
+          {isVoid ? <StatusTag label="Voided" tone="danger" /> : null}
+        </AppView>
         <Divider />
         <ReceiptRow label="Delivered to">
           <ReceiptValue>{deliveredTo}</ReceiptValue>
         </ReceiptRow>
+
+        {originalTotal != null && discountAmount != null ? (
+          <>
+            <Divider />
+            <ReceiptRow label="Total fare">
+              <ReceiptValue className="text-right text-label-sm tabular-nums text-muted line-through">
+                {formatFare(originalTotal)}
+              </ReceiptValue>
+            </ReceiptRow>
+            <ReceiptRow label="Discount">
+              <ReceiptValue className="text-right text-label-sm font-medium tabular-nums text-success">
+                -{formatFare(discountAmount)}
+              </ReceiptValue>
+            </ReceiptRow>
+          </>
+        ) : null}
+
         <ReceiptRow label="Total" align="center">
-          <ReceiptValue className="text-right text-label-lg font-bold tabular-nums text-foreground">
+          <ReceiptValue
+            className={`text-right text-label-lg font-bold tabular-nums ${
+              isVoid ? 'text-muted line-through' : 'text-foreground'
+            }`}
+          >
             {total != null ? formatFare(total) : 'N/A'}
           </ReceiptValue>
         </ReceiptRow>
@@ -112,11 +147,11 @@ export function OrderReceiptCard({ order }: { order: Order }) {
                 tone={isCash ? 'success' : 'brand'}
               />
             </AppView>
-            <ReceiptValue>{isCash ? 'Cash' : method}</ReceiptValue>
+            <ReceiptValue>{method}</ReceiptValue>
           </AppView>
         </ReceiptRow>
         <ReceiptRow label="Trip date">
-          <ReceiptValue>{orderDateTime(order.createdAt) ?? '—'}</ReceiptValue>
+          <ReceiptValue>{orderDateTime(order.deliveredAt ?? order.createdAt) ?? '—'}</ReceiptValue>
         </ReceiptRow>
         <Divider />
         <ReceiptRow label={invoice ? 'Invoice no.' : 'Order no.'}>
@@ -138,9 +173,9 @@ export function OrderReceiptCard({ order }: { order: Order }) {
 
       <AppView className="items-center px-5 pb-4 pt-3">
         <AppText className="text-center text-label-sm text-subtle">
-          Thank you for shipping with Ryno!
+          {isVoid ? 'This invoice has been voided.' : 'Thank you for shipping with Ryno!'}
         </AppText>
-        {invoice ? (
+        {invoice && !isVoid ? (
           <AppPressable
             onPress={() =>
               openPdf.mutate(order.id, {

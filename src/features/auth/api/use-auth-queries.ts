@@ -1,22 +1,57 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { authApi } from '@/services/api/auth';
-import type { UsageType } from '@/types/api-models';
-import { useAuthStore } from '@/store/auth-store';
-
 import { queryKeys } from '@/constants/query-keys';
+import { authApi } from '@/services/api/auth';
+import { useAuthStore } from '@/store/auth-store';
+import type { UsageType, User } from '@/types/api-models';
+
+type SendOtpInput = string | { phone: string; otpLength?: number };
+
+function syncUserToStore(incoming: User): void {
+  const state = useAuthStore.getState();
+  if (state.status !== 'signIn' || !incoming.isOnboarded) return;
+  const existing = state.user;
+  const merged: User = {
+    ...(existing ?? incoming),
+    ...incoming,
+    id: incoming.id || existing?.id || '',
+    name: incoming.name || existing?.name || '',
+    email: incoming.email || existing?.email || '',
+    phone: incoming.phone ?? existing?.phone ?? null,
+    isOnboarded: true,
+  };
+  if (
+    !existing ||
+    existing.id !== merged.id ||
+    existing.name !== merged.name ||
+    existing.email !== merged.email ||
+    existing.phone !== merged.phone ||
+    existing.isOnboarded !== merged.isOnboarded
+  ) {
+    state.setUser(merged);
+  }
+}
 
 export function useProfileQuery() {
   const isOnboarded = useAuthStore((state) => state.user?.isOnboarded === true);
   return useQuery({
     queryKey: queryKeys.me,
-    queryFn: ({ signal }) => authApi.getMe(signal),
+    queryFn: async ({ signal }) => {
+      const profile = await authApi.getMe(signal);
+      syncUserToStore(profile);
+      return profile;
+    },
     enabled: isOnboarded,
   });
 }
 
 export function useSendOtp() {
-  return useMutation({ mutationFn: (phone: string) => authApi.sendOtp(phone) });
+  return useMutation({
+    mutationFn: (input: SendOtpInput) =>
+      typeof input === 'string'
+        ? authApi.sendOtp(input)
+        : authApi.sendOtp(input.phone, input.otpLength),
+  });
 }
 
 export function useVerifyOtp() {
@@ -36,7 +71,7 @@ export function useUpdateProfile() {
       referralCode?: string;
     }) => authApi.updateProfile(input),
     onSuccess: ({ user }) => {
-      useAuthStore.getState().setUser(user);
+      syncUserToStore(user);
       queryClient.setQueryData(queryKeys.me, user);
     },
   });
@@ -47,7 +82,7 @@ export function useUpdateProfileName() {
   return useMutation({
     mutationFn: authApi.updateName,
     onSuccess: (updated) => {
-      useAuthStore.getState().setUser(updated);
+      syncUserToStore(updated);
       queryClient.setQueryData(queryKeys.me, updated);
     },
   });

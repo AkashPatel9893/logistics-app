@@ -85,6 +85,7 @@ export function useHomeLocation() {
   return {
     pickupLabel,
     pickupAddress,
+    pickupRegion,
     isLocating,
     isLocationUnavailable: !isLocating && isUnavailableFor(pickupRegion),
     refreshLocation,

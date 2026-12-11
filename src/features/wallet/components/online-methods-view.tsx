@@ -84,6 +84,7 @@ function SmallIconBadge({ icon, tone, tint }: { icon: IconName; tone: ThemeColor
 
 export interface OnlineMethodsViewProps {
   balance: number | null;
+  cardsEnabled: boolean | null;
   bankCount: number;
   walletCount: number;
   onAddMoney: () => void;
@@ -94,6 +95,7 @@ export interface OnlineMethodsViewProps {
  */
 export function OnlineMethodsView({
   balance,
+  cardsEnabled,
   bankCount,
   walletCount,
   onAddMoney,
@@ -139,7 +141,14 @@ export function OnlineMethodsView({
         <MethodListRow
           leading={<SmallIconBadge icon="credit-card" tone="foreground" tint="bg-surface-muted" />}
           title={t('wallet.creditDebitCard')}
-          trailing={<StatusTag label={t('common.soon')} tone="neutral" />}
+          subtitle={cardsEnabled === true ? 'Visa, Mastercard & RuPay on Easebuzz' : undefined}
+          trailing={
+            cardsEnabled === true ? (
+              <StatusTag label="Active" tone="success" />
+            ) : cardsEnabled === false ? (
+              <StatusTag label={t('common.soon')} tone="neutral" />
+            ) : null
+          }
         />
 
         <MethodListRow

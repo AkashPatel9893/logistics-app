@@ -22,10 +22,16 @@ import {
 } from '@/components/ui';
 import { useChangeLanguage } from '@/hooks/use-change-language';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
-import { useTranslation, type LanguageCode, type TranslationKey } from '@/lib/i18n';
+import {
+  getSelectedLanguage,
+  useTranslation,
+  type LanguageCode,
+  type TranslationKey,
+} from '@/lib/i18n';
 import { haptics } from '@/services/native/haptics';
+import { Alert } from '@/services/native/native';
 import { goBack, useRouter } from '@/services/navigation';
-import { useThemeStore, type SelectedTheme } from '@/store/theme-store';
+import { logOut, useThemeStore, useTripStore, type SelectedTheme } from '@/store';
 import { enterFromBelow } from '@/theme/motion';
 import { cn } from '@/utils/cn';
 
@@ -139,14 +145,34 @@ export function SettingsScreen() {
   const controlsDisabled = prefsQuery.isLoading;
 
   const patchPreferences = (patch: Partial<CustomerPreferences>) => {
-    updatePrefs.mutate({ ...prefs, ...patch });
+    updatePrefs.mutate({
+      ...prefs,
+      ...patch,
+      // Always send the live active language so toggling notifications never reverts it.
+      language: patch.language ?? getSelectedLanguage(),
+    });
   };
 
   const handleSelectLanguage = (code: LanguageCode) => {
     changeLanguage(code);
-    if (prefsQuery.data) {
-      updatePrefs.mutate({ ...prefsQuery.data, language: code });
-    }
+  };
+
+  const handleSignOutAllDevices = () => {
+    Alert.alert(
+      'Sign out of all devices?',
+      'You will be signed out on this phone and every other device logged into your Ryno account.',
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: 'Sign out everywhere',
+          style: 'destructive',
+          onPress: () => {
+            useTripStore.getState().reset();
+            logOut(true);
+          },
+        },
+      ],
+    );
   };
 
   return (
@@ -305,29 +331,55 @@ export function SettingsScreen() {
 
         <AnimatedView entering={enterFromBelow(4)} className="mt-7">
           <SectionLabel>{t('settings.accountSection')}</SectionLabel>
-          <AppPressable
-            onPress={() => router.push('/delete-account')}
-            pressScale={0.99}
-            accessibilityRole="button"
-            accessibilityLabel={t('settings.deleteAccount')}
-            className="mt-2.5 flex-row items-center gap-3.5 rounded-3xl border border-danger-border bg-surface p-4 shadow-card-subtle active:bg-danger-soft/50"
-          >
-            <IconBadge
-              name="circle-alert"
-              tone="danger"
-              iconSize={20}
-              className="size-11 shrink-0 rounded-2xl bg-danger-soft"
-            />
-            <AppView className="min-w-0 flex-1">
-              <AppText className="text-label-md font-bold text-danger">
-                {t('settings.deleteAccount')}
-              </AppText>
-              <AppText className="mt-0.5 text-label-xs text-muted">
-                {t('settings.deleteAccountSubtitle')}
-              </AppText>
-            </AppView>
-            <Icon name="chevron.right" size={16} tone="icon-subtle" />
-          </AppPressable>
+          <AppView className="mt-2.5 overflow-hidden rounded-3xl border border-border/60 bg-surface shadow-card-subtle">
+            <AppPressable
+              onPress={handleSignOutAllDevices}
+              pressScale={0.99}
+              accessibilityRole="button"
+              accessibilityLabel={t('settings.signOutAll')}
+              className="flex-row items-center gap-3.5 p-4 active:bg-surface-muted/60"
+            >
+              <IconBadge
+                name="smartphone"
+                tone="foreground"
+                iconSize={20}
+                className="size-11 shrink-0 rounded-2xl bg-surface-muted"
+              />
+              <AppView className="min-w-0 flex-1">
+                <AppText className="text-label-md font-bold text-foreground">
+                  {t('settings.signOutAll')}
+                </AppText>
+                <AppText className="mt-0.5 text-label-xs text-muted">
+                  {t('settings.signOutAllSubtitle')}
+                </AppText>
+              </AppView>
+              <Icon name="chevron.right" size={16} tone="icon-subtle" />
+            </AppPressable>
+            <Divider className="ml-[70px]" />
+            <AppPressable
+              onPress={() => router.push('/delete-account')}
+              pressScale={0.99}
+              accessibilityRole="button"
+              accessibilityLabel={t('settings.deleteAccount')}
+              className="flex-row items-center gap-3.5 p-4 active:bg-danger-soft/50"
+            >
+              <IconBadge
+                name="circle-alert"
+                tone="danger"
+                iconSize={20}
+                className="size-11 shrink-0 rounded-2xl bg-danger-soft"
+              />
+              <AppView className="min-w-0 flex-1">
+                <AppText className="text-label-md font-bold text-danger">
+                  {t('settings.deleteAccount')}
+                </AppText>
+                <AppText className="mt-0.5 text-label-xs text-muted">
+                  {t('settings.deleteAccountSubtitle')}
+                </AppText>
+              </AppView>
+              <Icon name="chevron.right" size={16} tone="icon-subtle" />
+            </AppPressable>
+          </AppView>
         </AnimatedView>
       </LargeTitleScrollView>
 

@@ -27,9 +27,18 @@ export function useCouponInput() {
   };
 
   const handleTypedApply = async () => {
-    if (!code.trim() || validate.isPending) return;
+    const trimmed = code.trim();
+    if (!trimmed || validate.isPending) return;
+    if (trimmed.length < 3) {
+      setError('Coupon code must be at least 3 characters.');
+      return;
+    }
+    if (trimmed.length > 32) {
+      setError('Coupon code must be at most 32 characters.');
+      return;
+    }
     try {
-      const coupon = await validate.mutateAsync(code);
+      const coupon = await validate.mutateAsync(trimmed);
       applyCode(coupon.code);
     } catch (err) {
       setError(getErrorMessage(err));

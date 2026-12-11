@@ -230,4 +230,17 @@ export const kn: Record<TranslationKey, string> = {
     'ನಿಮ್ಮ ಖಾತೆಯನ್ನು {{date}} ರಂದು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲು ನಿಗದಿಪಡಿಸಲಾಗಿದೆ. ಎಲ್ಲಾ ಸಾಧನಗಳಿಂದ ಸೈನ್ ಔಟ್ ಮಾಡಲಾಗಿದೆ. ರದ್ದುಗೊಳಿಸಲು {{date}} ಮೊದಲು ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ.',
   'delete.scheduledBodyFallback':
     'ನಿಮ್ಮ ಖಾತೆಯನ್ನು {{days}} ದಿನಗಳಲ್ಲಿ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲು ನಿಗದಿಪಡಿಸಲಾಗಿದೆ. ಎಲ್ಲಾ ಸಾಧನಗಳಿಂದ ಸೈನ್ ಔಟ್ ಮಾಡಲಾಗಿದೆ. ರದ್ದುಗೊಳಿಸಲು ಅದಕ್ಕೂ ಮೊದಲು ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ.',
+
+  // Parity & Coming Soon
+  'settings.signOutAll': 'ಎಲ್ಲಾ ಸಾಧನಗಳಿಂದ ಸೈನ್ ಔಟ್ ಮಾಡಿ',
+  'settings.signOutAllSubtitle': 'ನೀವು ಸೈನ್ ಇನ್ ಆಗಿರುವ ಪ್ರತಿಯೊಂದು ಫೋನ್‌ನಿಂದ Ryno ಲಾಗ್ ಔಟ್ ಮಾಡಿ',
+  'gstin.title': 'GST ಸಂಖ್ಯೆ (GSTIN)',
+  'gstin.comingSoonShort': 'GSTIN ತೆರಿಗೆ ಇನ್‌ವಾಯ್ಸ್‌ಗಳು ಶೀಘ್ರದಲ್ಲೇ ಬರಲಿವೆ',
+  'gstin.comingSoonProfile':
+    'GSTIN ತೆರಿಗೆ ಇನ್‌ವಾಯ್ಸ್‌ಗಳು ಶೀಘ್ರದಲ್ಲೇ ಬರಲಿವೆ. ಸಕ್ರಿಯಗೊಳಿಸಿದ ನಂತರ ನಿಮ್ಮ GSTIN ಅನ್ನು ಇಲ್ಲಿ ಸೇರಿಸಬಹುದು.',
+  'payWith.onlineBeforeTrip': 'ಟ್ರಿಪ್ ಮೊದಲು ಆನ್‌ಲೈನ್ ಪಾವತಿಸಿ',
+  'payWith.onlineBeforeTripSubtitle': 'UPI ಆ್ಯಪ್‌ಗಳು, ಕಾರ್ಡ್‌ಗಳು, ನೆಟ್‌ಬ್ಯಾಂಕಿಂಗ್ ಮತ್ತು Ryno ಕ್ರೆಡಿಟ್ಸ್',
+  'support.liveChatTitle': 'Ryno ಬೆಂಬಲದೊಂದಿಗೆ ಚಾಟ್ ಮಾಡಿ',
+  'support.liveChatSubtitle': 'ನಮ್ಮ ಸಹಾಯಕರಿಂದ ತಕ್ಷಣದ ಉತ್ತರ ಪಡೆಯಿರಿ ಅಥವಾ ನಮ್ಮ ಬೆಂಬಲ ತಂಡದೊಂದಿಗೆ ಸಂಪರ್ಕ ಸಾಧಿಸಿ.',
+  'support.liveChatBadge': '24×7',
 };

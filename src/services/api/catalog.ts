@@ -6,10 +6,12 @@ import type {
   Coupon,
   CouponSummary,
   GeoPoint,
+  NearbyVehicleSummary,
   OfferBanner,
   RideQuote,
   RideQuoteOption,
   VehicleCatalog,
+  VehicleType,
 } from '@/types/api-models';
 
 export interface QuoteInput {
@@ -32,6 +34,7 @@ interface RawVehicleType {
   cargo_height_cm?: number | string | null;
   image_url?: string | null;
   is_recommended?: boolean;
+  sort_order?: number | null;
 }
 
 interface RawQuoteComponent {
@@ -49,6 +52,7 @@ interface RawPricingQuote {
   total_amount?: number | string | null;
   duration_seconds?: number | string | null;
   distance_meters?: number | string | null;
+  expires_at?: string | null;
   priority_available?: boolean;
   is_priority?: boolean;
   priority_amount?: number | string | null;
@@ -64,6 +68,7 @@ interface QuoteWithRejection extends RawPricingQuote {
 interface RawConfigResponse {
   max_order_stops?: number | string;
   otp_length?: number | string;
+  quote_ttl_seconds?: number | string;
   booking_rules?: unknown;
   restricted_items?: unknown;
 }
@@ -79,6 +84,7 @@ interface RawOfferBanner {
 interface RawNearbyResponse {
   vehicles?: {
     vehicle_type_id: string | number;
+    count?: number | null;
     nearest_eta_minutes?: number | null;
   }[];
 }
@@ -95,6 +101,11 @@ interface RawCoupon {
   valid_until?: string | null;
 }
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MIN_COUPON_LENGTH = 3;
+const MAX_COUPON_LENGTH = 32;
+const DEFAULT_QUOTE_TTL_SECONDS = 300;
+
 function requiredAmount(value: unknown): number {
   if (value == null || value === '' || !Number.isFinite(Number(value))) {
     throw new Error('The price is unavailable. Please try again.');
@@ -102,15 +113,26 @@ function requiredAmount(value: unknown): number {
   return Number(value);
 }
 
+function preDiscountFare(subtotal: number, tax: number, discount: number, total: number): number {
+  if (discount <= 0) return total;
+  if (tax > 0 && subtotal > discount) {
+    const preDiscountTax = tax * (subtotal / (subtotal - discount));
+    return Math.round(Math.max(subtotal + preDiscountTax, total + discount) * 100) / 100;
+  }
+  return Math.round(Math.max(subtotal + tax, total + discount) * 100) / 100;
+}
+
 function quoteAmounts(
   res: RawPricingQuote,
   couponCode: string | null,
   couponRejection: string | null,
 ) {
+  const subtotal = requiredAmount(res.subtotal);
+  const tax = requiredAmount(res.tax_amount);
   const total = requiredAmount(res.total_amount);
   const discount = requiredAmount(res.discount_amount);
   return {
-    fare: Math.round((total + discount) * 100) / 100,
+    fare: preDiscountFare(subtotal, tax, discount, total),
     coupon: !couponCode
       ? null
       : discount > 0
@@ -122,6 +144,27 @@ function quoteAmounts(
   };
 }
 
+function normalizeCouponForQuote(raw: string | null): {
+  code: string | null;
+  clientRejection: string | null;
+} {
+  const trimmed = raw?.trim() ?? '';
+  if (!trimmed) return { code: null, clientRejection: null };
+  if (trimmed.length < MIN_COUPON_LENGTH) {
+    return {
+      code: null,
+      clientRejection: `Coupon code must be at least ${MIN_COUPON_LENGTH} characters.`,
+    };
+  }
+  if (trimmed.length > MAX_COUPON_LENGTH) {
+    return {
+      code: null,
+      clientRejection: `Coupon code must be at most ${MAX_COUPON_LENGTH} characters.`,
+    };
+  }
+  return { code: trimmed.toUpperCase(), clientRejection: null };
+}
+
 function tripMinutes(res: RawPricingQuote): number | null {
   const seconds = Number(res.duration_seconds);
   if (seconds > 0) return Math.max(1, Math.ceil(seconds / 60));
@@ -129,24 +172,65 @@ function tripMinutes(res: RawPricingQuote): number | null {
   return meters > 0 ? estimateMinutesFromKm(meters / 1000) : null;
 }
 
+function sortRawVehicleTypes(items: readonly RawVehicleType[]): RawVehicleType[] {
+  return items
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => {
+      const orderA = a.item.sort_order ?? Number.MAX_SAFE_INTEGER;
+      const orderB = b.item.sort_order ?? Number.MAX_SAFE_INTEGER;
+      return orderA - orderB || a.index - b.index;
+    })
+    .map(({ item }) => item);
+}
+
+function mapRawVehicleType(v: RawVehicleType): VehicleType & { isRecommended?: boolean } {
+  const capacityKg = Number(v.max_payload_kg) || 0;
+  return {
+    id: v.id,
+    name: v.display_name || '—',
+    description: v.description ?? (capacityKg ? `${capacityKg} kg payload` : ''),
+    capacityKg,
+    code: v.code ?? null,
+    category: v.category ?? null,
+    cargoSizeCm:
+      v.cargo_length_cm && v.cargo_width_cm && v.cargo_height_cm
+        ? {
+            length: Number(v.cargo_length_cm),
+            width: Number(v.cargo_width_cm),
+            height: Number(v.cargo_height_cm),
+          }
+        : null,
+    imageUrl: v.image_url ?? null,
+    isRecommended: v.is_recommended === true,
+  };
+}
+
+function formatLineLabel(line: RawQuoteComponent): string {
+  const desc = line.description?.trim();
+  if (desc) return desc;
+  return line.component_type === 'DISTANCE_CHARGE' ? 'Distance charge' : line.component_type;
+}
+
 function mapRideQuoteOption(
-  vtype: RawVehicleType,
+  vehicle: VehicleType & { isRecommended?: boolean },
   res: QuoteWithRejection,
   couponCode: string | null,
-  etaByType: Map<string, number>,
+  nearby: NearbyVehicleSummary | null,
 ): RideQuoteOption {
+  const description =
+    vehicle.description || (vehicle.capacityKg ? `${vehicle.capacityKg} kg capacity` : '');
   return {
-    vehicleId: vtype.id,
+    vehicleId: vehicle.id,
     quoteId: res.id,
-    name: vtype.display_name || '—',
-    vehicleCode: vtype.code ?? null,
-    description:
-      vtype.description ??
-      (Number(vtype.max_payload_kg) ? `${Number(vtype.max_payload_kg)} kg capacity` : ''),
-    imageUrl: vtype.image_url ?? null,
-    etaMinutes: etaByType.get(String(vtype.id)) ?? null,
+    name: vehicle.name || '—',
+    vehicleCode: vehicle.code ?? null,
+    description,
+    imageUrl: vehicle.imageUrl ?? null,
+    etaMinutes: nearby?.nearestEtaMinutes ?? null,
+    nearbyCount: nearby?.count ?? null,
+    expiresAt: res.expires_at ?? null,
     tripMinutes: tripMinutes(res),
-    isRecommended: vtype.is_recommended === true,
+    isRecommended: vehicle.isRecommended === true,
     bookingNotes: toTextList(res.booking_notes),
     restrictedItems: toTextList(res.restricted_items),
     ...quoteAmounts(res, couponCode, res.couponRejection),
@@ -158,8 +242,7 @@ function mapRideQuoteOption(
     breakdown: {
       lines: (res.components ?? []).map((line) => ({
         type: line.component_type,
-        label:
-          line.component_type === 'DISTANCE_CHARGE' ? 'Extra distance charge' : line.description,
+        label: formatLineLabel(line),
         amount: requiredAmount(line.amount),
       })),
       subtotal: requiredAmount(res.subtotal),
@@ -170,9 +253,61 @@ function mapRideQuoteOption(
   };
 }
 
+async function fetchVehicleQuote(
+  vehicleTypeId: string,
+  stops: { latitude: number; longitude: number }[],
+  rawCouponCode: string | null,
+  priority: boolean,
+  signal?: AbortSignal,
+): Promise<QuoteWithRejection> {
+  const { code: normalizedCoupon, clientRejection } = normalizeCouponForQuote(rawCouponCode);
+
+  const postQuote = (couponCode: string | null, usePriority: boolean) =>
+    request<RawPricingQuote>({
+      method: 'POST',
+      url: '/pricing/quote',
+      data: {
+        vehicle_type_id: vehicleTypeId,
+        stops,
+        ...(couponCode ? { coupon_code: couponCode } : {}),
+        ...(usePriority ? { priority: true } : {}),
+      },
+      signal,
+    });
+
+  const execute = async (
+    couponCode: string | null,
+    usePriority: boolean,
+  ): Promise<QuoteWithRejection> => {
+    try {
+      return {
+        ...(await postQuote(couponCode, usePriority)),
+        couponRejection: clientRejection,
+      };
+    } catch (error) {
+      if (usePriority && error instanceof ApiError && error.code === 'PRIORITY_NOT_AVAILABLE') {
+        return execute(couponCode, false);
+      }
+      const isCouponError =
+        couponCode && error instanceof ApiError && error.code?.startsWith('COUPON_');
+      if (isCouponError) {
+        const fallback = await execute(null, usePriority);
+        return {
+          ...fallback,
+          couponRejection: error.message,
+        };
+      }
+      throw error;
+    }
+  };
+
+  return execute(normalizedCoupon, priority);
+}
+
 export interface AppRules {
   maxOrderStops: number;
   otpLength: number;
+  quoteTtlSeconds: number;
   bookingRules?: string[];
   restrictedItems?: string[];
 }
@@ -224,11 +359,18 @@ export const catalogApi = {
     }
   },
 
-  getRules: async (signal?: AbortSignal): Promise<AppRules> => {
-    const res = await request<RawConfigResponse>({ url: '/config', signal });
+  getRules: async (language?: string, signal?: AbortSignal): Promise<AppRules> => {
+    const res = await request<RawConfigResponse>({
+      url: '/config',
+      params: language ? { language } : undefined,
+      signal,
+    });
+    const quoteTtl = Number(res.quote_ttl_seconds);
     return {
       maxOrderStops: Number(res.max_order_stops),
       otpLength: Number(res.otp_length),
+      quoteTtlSeconds:
+        Number.isFinite(quoteTtl) && quoteTtl > 0 ? quoteTtl : DEFAULT_QUOTE_TTL_SECONDS,
       bookingRules: toTextList(res.booking_rules),
       restrictedItems: toTextList(res.restricted_items),
     };
@@ -244,24 +386,17 @@ export const catalogApi = {
 
   getVehicles: async (signal?: AbortSignal): Promise<VehicleCatalog> => {
     const res = await request<RawVehicleType[]>({ url: '/vehicle-types', signal });
-    const list = (res ?? []).map((v) => {
-      const capacityKg = Number(v.max_payload_kg) || 0;
+    const list: VehicleType[] = sortRawVehicleTypes(res ?? []).map((v) => {
+      const mapped = mapRawVehicleType(v);
       return {
-        id: v.id,
-        name: v.display_name || '—',
-        description: v.description ?? (capacityKg ? `${capacityKg} kg payload` : ''),
-        capacityKg,
-        code: v.code ?? null,
-        category: v.category ?? null,
-        cargoSizeCm:
-          v.cargo_length_cm && v.cargo_width_cm && v.cargo_height_cm
-            ? {
-                length: Number(v.cargo_length_cm),
-                width: Number(v.cargo_width_cm),
-                height: Number(v.cargo_height_cm),
-              }
-            : null,
-        imageUrl: v.image_url ?? null,
+        id: mapped.id,
+        name: mapped.name,
+        description: mapped.description,
+        capacityKg: mapped.capacityKg,
+        code: mapped.code,
+        category: mapped.category,
+        cargoSizeCm: mapped.cargoSizeCm,
+        imageUrl: mapped.imageUrl,
       };
     });
     return {
@@ -271,6 +406,7 @@ export const catalogApi = {
   },
 
   trackBanner: (campaignId: string, type: 'IMPRESSION' | 'CLICK'): void => {
+    if (!UUID_PATTERN.test(campaignId)) return;
     request({
       method: 'POST',
       url: '/marketing/events',
@@ -299,82 +435,92 @@ export const catalogApi = {
     return [];
   },
 
-  getNearbyEtas: async (point: GeoPoint, signal?: AbortSignal): Promise<Map<string, number>> => {
+  getNearbyVehicles: async (
+    lat: number,
+    lng: number,
+    signal?: AbortSignal,
+  ): Promise<NearbyVehicleSummary[]> => {
     const nearby = await request<RawNearbyResponse>({
       url: '/vehicles/nearby',
-      params: { lat: point.latitude, lng: point.longitude },
+      params: { lat, lng },
       signal,
     });
-    return new Map<string, number>(
-      (nearby?.vehicles ?? [])
-        .filter(
-          (v): v is { vehicle_type_id: string | number; nearest_eta_minutes: number } =>
-            typeof v.nearest_eta_minutes === 'number',
-        )
-        .map((v) => [String(v.vehicle_type_id), v.nearest_eta_minutes]),
-    );
+    return (nearby?.vehicles ?? []).map((v) => ({
+      vehicleTypeId: String(v.vehicle_type_id),
+      count: Math.max(0, Number(v.count) || 0),
+      nearestEtaMinutes: typeof v.nearest_eta_minutes === 'number' ? v.nearest_eta_minutes : null,
+    }));
   },
 
-  getQuote: async (input: QuoteInput, signal?: AbortSignal): Promise<RideQuote> => {
+  quoteVehicle: async (
+    vehicleId: string,
+    input: QuoteInput,
+    signal?: AbortSignal,
+    options?: { vehicle?: VehicleType | null; nearby?: NearbyVehicleSummary | null },
+  ): Promise<RideQuote> => {
     if (!input.pickup) throw new Error('Choose your pickup location to see prices.');
     if (!input.drop) throw new Error('Choose your drop location to see prices.');
-    const [types, etaByType] = await Promise.all([
-      request<RawVehicleType[]>({ url: '/vehicle-types', signal }),
-      catalogApi.getNearbyEtas(input.pickup, signal).catch(() => new Map<string, number>()),
-    ]);
     const stops = [input.pickup, ...(input.via ?? []), input.drop].map((point) => ({
       latitude: point.latitude,
       longitude: point.longitude,
     }));
 
-    const requestQuote = (vehicleTypeId: string, couponCode: string | null, priority: boolean) =>
-      request<RawPricingQuote>({
-        method: 'POST',
-        url: '/pricing/quote',
-        data: {
-          vehicle_type_id: vehicleTypeId,
-          stops,
-          ...(couponCode ? { coupon_code: couponCode } : {}),
-          ...(priority ? { priority: true } : {}),
-        },
-        signal,
-      });
+    const [vehicle, nearbyList, quoteRes] = await Promise.all([
+      options?.vehicle
+        ? Promise.resolve(options.vehicle)
+        : request<RawVehicleType[]>({ url: '/vehicle-types', signal }).then((list) => {
+            const found = (list ?? []).find((v) => v.id === vehicleId);
+            return found ? mapRawVehicleType(found) : null;
+          }),
+      options?.nearby !== undefined
+        ? Promise.resolve(options.nearby ? [options.nearby] : [])
+        : catalogApi
+            .getNearbyVehicles(input.pickup.latitude, input.pickup.longitude, signal)
+            .catch(() => [] as NearbyVehicleSummary[]),
+      fetchVehicleQuote(vehicleId, stops, input.couponCode, Boolean(input.priority), signal),
+    ]);
 
-    const quoteVehicle = async (
-      vehicleTypeId: string,
-      couponCode: string | null,
-      priority: boolean,
-    ): Promise<QuoteWithRejection> => {
-      try {
-        return {
-          ...(await requestQuote(vehicleTypeId, couponCode, priority)),
-          couponRejection: null,
-        };
-      } catch (error) {
-        if (priority && error instanceof ApiError && error.code === 'PRIORITY_NOT_AVAILABLE') {
-          return quoteVehicle(vehicleTypeId, couponCode, false);
-        }
-        const isCouponError =
-          couponCode && error instanceof ApiError && error.code?.startsWith('COUPON_');
-        if (isCouponError) {
-          const fallback = await quoteVehicle(vehicleTypeId, null, priority);
-          return {
-            ...fallback,
-            couponRejection: error.message,
-          };
-        }
-        throw error;
-      }
+    if (!vehicle) throw new Error('This vehicle is no longer available.');
+    const nearby = nearbyList.find((n) => n.vehicleTypeId === vehicle.id) ?? null;
+    const meters = Number(quoteRes.distance_meters);
+    return {
+      distanceKm: meters ? Number((meters / 1000).toFixed(1)) : null,
+      couponCode: input.couponCode,
+      options: [mapRideQuoteOption(vehicle, quoteRes, input.couponCode, nearby)],
     };
+  },
+
+  getQuote: async (
+    input: QuoteInput,
+    signal?: AbortSignal,
+    cachedVehicles?: VehicleType[],
+  ): Promise<RideQuote> => {
+    if (!input.pickup) throw new Error('Choose your pickup location to see prices.');
+    if (!input.drop) throw new Error('Choose your drop location to see prices.');
+    const [vehicles, nearbyList] = await Promise.all([
+      cachedVehicles && cachedVehicles.length > 0
+        ? Promise.resolve(cachedVehicles)
+        : request<RawVehicleType[]>({ url: '/vehicle-types', signal }).then((list) =>
+            sortRawVehicleTypes(list ?? []).map(mapRawVehicleType),
+          ),
+      catalogApi
+        .getNearbyVehicles(input.pickup.latitude, input.pickup.longitude, signal)
+        .catch(() => [] as NearbyVehicleSummary[]),
+    ]);
+    const nearbyByType = new Map(nearbyList.map((item) => [item.vehicleTypeId, item]));
+    const stops = [input.pickup, ...(input.via ?? []), input.drop].map((point) => ({
+      latitude: point.latitude,
+      longitude: point.longitude,
+    }));
 
     const quotes = await Promise.allSettled(
-      (types ?? []).map((vtype) =>
-        quoteVehicle(vtype.id, input.couponCode, Boolean(input.priority)),
+      vehicles.map((vehicle) =>
+        fetchVehicleQuote(vehicle.id, stops, input.couponCode, Boolean(input.priority), signal),
       ),
     );
 
     const priced = quotes.flatMap((quote, index) =>
-      quote.status === 'fulfilled' ? [{ vtype: types[index], res: quote.value }] : [],
+      quote.status === 'fulfilled' ? [{ vehicle: vehicles[index], res: quote.value }] : [],
     );
     if (priced.length === 0) {
       const failed = quotes.find((quote) => quote.status === 'rejected');
@@ -385,8 +531,8 @@ export const catalogApi = {
     return {
       distanceKm: meters ? Number((meters / 1000).toFixed(1)) : null,
       couponCode: input.couponCode,
-      options: priced.map(({ vtype, res }) =>
-        mapRideQuoteOption(vtype, res, input.couponCode, etaByType),
+      options: priced.map(({ vehicle, res }) =>
+        mapRideQuoteOption(vehicle, res, input.couponCode, nearbyByType.get(vehicle.id) ?? null),
       ),
     };
   },
@@ -408,6 +554,12 @@ export const catalogApi = {
 
   validateCoupon: async (code: string): Promise<CouponSummary> => {
     const wanted = code.trim().toUpperCase();
+    if (wanted.length < MIN_COUPON_LENGTH) {
+      throw new Error(`Coupon code must be at least ${MIN_COUPON_LENGTH} characters.`);
+    }
+    if (wanted.length > MAX_COUPON_LENGTH) {
+      throw new Error(`Coupon code must be at most ${MAX_COUPON_LENGTH} characters.`);
+    }
     const coupons = await request<RawCoupon[]>({ url: '/coupons' });
     const match = (coupons ?? []).find((c) => String(c.code).toUpperCase() === wanted);
     if (!match) throw new Error('This coupon code is not valid for your account.');

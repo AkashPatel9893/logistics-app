@@ -20,7 +20,9 @@ export function PaymentReturnScreen() {
   }>();
   const paymentId = params.paymentId ?? params.payment_id ?? '';
   const orderId = params.orderId ?? params.order_id ?? '';
-  const targetFor = params.for ?? (orderId ? 'order' : 'topup');
+  // Leave `for` empty when the deep link only carried `payment_id` so PaymentStatusScreen derives
+  // the real target (`order` vs `topup`) and `orderId` from `GET /payments/{id}` instead of forcing topup.
+  const targetFor = params.for ?? (orderId ? 'order' : '');
 
   useEffect(() => {
     if (paymentId) {

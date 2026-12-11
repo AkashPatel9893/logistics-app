@@ -11,17 +11,18 @@ import {
   useAppSafeAreaInsets,
   useLargeTitle,
 } from '@/components/layout';
-import { AppText, AppView, Button, CloseButton, Icon, StatusTag, TextField } from '@/components/ui';
+import { AppText, AppView, CloseButton, TextField } from '@/components/ui';
 import type { UpiAppId } from '@/constants/payment-logos';
-import { enterFromBelow } from '@/theme/motion';
-import { formatFare } from '@/utils/format';
-import { ApiError, getErrorMessage } from '@/utils/error';
-import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
 import { useOrder } from '@/features/orders';
-import { useWallet } from '@/features/wallet';
+import { useWalletBalance } from '@/features/wallet';
+import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
+import { enterFromBelow } from '@/theme/motion';
+import { ApiError, getErrorMessage } from '@/utils/error';
+import { formatFare } from '@/utils/format';
 
 import { useCheckoutOptions } from '../api/use-payment-queries';
 import { BankList } from '../components/bank-list';
+import { CardOptionSection, CheckoutStateCard } from '../components/card-option-section';
 import { PayBar } from '../components/pay-bar';
 import { RynoWalletCard } from '../components/ryno-wallet-card';
 import { CheckoutSectionHeader, UpiOptionRow } from '../components/upi-app-strip';
@@ -38,6 +39,7 @@ type Choice =
   | { kind: 'RYNO_WALLET' }
   | { kind: 'UPI_INTENT'; app?: UpiAppId }
   | { kind: 'UPI_COLLECT' }
+  | { kind: 'CARD' }
   | { kind: 'NETBANKING'; option: CheckoutOption }
   | { kind: 'WALLET'; option: CheckoutOption };
 
@@ -54,6 +56,8 @@ function toMethod(choice: Choice | null, vpa: string): CheckoutMethod | null {
       return { kind: 'UPI_INTENT', app: choice.app };
     case 'UPI_COLLECT':
       return VPA_PATTERN.test(vpa.trim()) ? { kind: 'UPI_COLLECT', vpa: vpa.trim() } : null;
+    case 'CARD':
+      return { kind: 'CARD' };
     case 'NETBANKING':
     case 'WALLET':
       return { kind: choice.kind, bankCode: choice.option.code, label: choice.option.label };
@@ -62,25 +66,36 @@ function toMethod(choice: Choice | null, vpa: string): CheckoutMethod | null {
 
 /**
  * Checkout: our own Easebuzz payment page. Recommended UPI apps, Pay by any UPI app + UPI ID,
- * cards, netbanking, and wallets. Pay hands the chosen method to the backend.
+ * hosted Easebuzz cards, netbanking, and wallets. Pay hands the chosen method to the backend.
  */
 export function CheckoutScreen() {
   const router = useRouter();
   const insets = useAppSafeAreaInsets();
   const { scrollY, scrollRef, onScroll } = useLargeTitle();
-  const params = useLocalSearchParams<{ for?: string; orderId?: string; amount?: string }>();
+  const params = useLocalSearchParams<{
+    for?: string;
+    orderId?: string;
+    amount?: string;
+    paymentId?: string;
+  }>();
   const target: CheckoutTarget =
     params.for === 'topup'
       ? { kind: 'topup', amount: Number(params.amount) || 0 }
       : { kind: 'order', orderId: params.orderId ?? '' };
+  const isInvalidTopup =
+    target.kind === 'topup' && (!Number.isFinite(target.amount) || target.amount <= 0);
   const orderQuery = useOrder(target.kind === 'order' ? target.orderId : undefined);
-  const walletQuery = useWallet(target.kind === 'order');
+  const walletQuery = useWalletBalance(target.kind === 'order');
   const amount =
-    target.kind === 'topup' ? target.amount : (orderQuery.data?.pricing.payable ?? null);
+    target.kind === 'topup'
+      ? target.amount > 0
+        ? target.amount
+        : null
+      : (orderQuery.data?.pricing.payable ?? null);
   const walletBalance = target.kind === 'order' ? (walletQuery.data?.balance ?? null) : null;
 
-  const optionsQuery = useCheckoutOptions();
-  const { pay, isStarting, error, clearError } = useCheckout(target);
+  const optionsQuery = useCheckoutOptions(!isInvalidTopup);
+  const { pay, isStarting, error, clearError } = useCheckout(target, params.paymentId);
   const { recommendedApps, otherApps, installedIds } = useInstalledUpiApps();
   const [choice, setChoice] = useState<Choice | null>(null);
   const [vpa, setVpa] = useState('');
@@ -98,6 +113,14 @@ export function CheckoutScreen() {
       ? 'Enter a UPI ID like name@bank'
       : undefined;
   const options = optionsQuery.data;
+  const hasOnlineMethod = Boolean(
+    options &&
+    (options.upiIntent ||
+      options.upiCollect ||
+      options.cards ||
+      options.netbanking.length > 0 ||
+      options.wallets.length > 0),
+  );
   const selectedUpiApp = choice?.kind === 'UPI_INTENT' ? choice.app : null;
   const selectedBank = choice?.kind === 'NETBANKING' ? choice.option.code : null;
   const selectedWallet = choice?.kind === 'WALLET' ? choice.option.code : null;
@@ -137,22 +160,39 @@ export function CheckoutScreen() {
             </AnimatedView>
           ) : null}
 
-          {optionsQuery.isPending ? (
+          {isInvalidTopup ? (
+            <CheckoutStateCard
+              title="Invalid top-up amount"
+              body="Enter a valid rupee amount to add money to your Ryno credits."
+              actionLabel="Go back"
+              onAction={() => goBack(router)}
+            />
+          ) : optionsQuery.isPending ? (
             <AppView className="mt-8">
               <SkeletonCardList count={3} />
             </AppView>
           ) : optionsQuery.isError || !options ? (
-            <AppView className="mt-10 items-center rounded-2xl bg-surface-muted p-6">
-              <AppText className="text-center text-label-md font-semibold text-foreground">
-                Online payment isn&apos;t available right now
-              </AppText>
-              <AppText className="mb-4 mt-1 text-center text-label-sm text-muted">
-                {optionsQuery.error instanceof ApiError && optionsQuery.error.status === 404
+            <CheckoutStateCard
+              title="Online payment isn't available right now"
+              body={
+                optionsQuery.error instanceof ApiError && optionsQuery.error.status === 404
                   ? 'Online payment is coming soon. You can still pay after delivery.'
-                  : getErrorMessage(optionsQuery.error)}
-              </AppText>
-              <Button label="Try again" size="md" onPress={() => optionsQuery.refetch()} />
-            </AppView>
+                  : getErrorMessage(optionsQuery.error)
+              }
+              actionLabel="Try again"
+              onAction={() => void optionsQuery.refetch()}
+            />
+          ) : !hasOnlineMethod ? (
+            <CheckoutStateCard
+              title="No online payment methods available right now"
+              body={
+                target.kind === 'order'
+                  ? 'You can pay with Ryno credits above or pay after delivery.'
+                  : 'Online top-ups are temporarily unavailable. Please try again later.'
+              }
+              actionLabel="Refresh options"
+              onAction={() => void optionsQuery.refetch()}
+            />
           ) : (
             <>
               {options.upiIntent ? (
@@ -225,23 +265,11 @@ export function CheckoutScreen() {
                 </AnimatedView>
               ) : null}
 
-              <AnimatedView entering={enterFromBelow(2)}>
-                <CheckoutSectionHeader title="Cards" />
-                <AppView className={LIST_CARD}>
-                  <AppView row className="items-center gap-3.5 px-4 py-3.5 opacity-60">
-                    <AppView
-                      center
-                      className="h-9 w-[54px] shrink-0 rounded-xl border border-border/80 bg-surface"
-                    >
-                      <Icon name="credit-card" size={20} tone="foreground" />
-                    </AppView>
-                    <AppText className="flex-1 text-label-md font-semibold text-foreground">
-                      Add credit or debit cards
-                    </AppText>
-                    <StatusTag label="Soon" tone="neutral" />
-                  </AppView>
-                </AppView>
-              </AnimatedView>
+              <CardOptionSection
+                enabled={options.cards}
+                selected={choice?.kind === 'CARD'}
+                onSelect={() => choose({ kind: 'CARD' })}
+              />
 
               {options.netbanking.length > 0 ? (
                 <AnimatedView entering={enterFromBelow(3)}>
@@ -278,7 +306,10 @@ export function CheckoutScreen() {
           )}
         </LargeTitleScrollView>
 
-        {amount !== null && (options || choice?.kind === 'RYNO_WALLET') ? (
+        {!isInvalidTopup &&
+        amount !== null &&
+        amount > 0 &&
+        (hasOnlineMethod || choice?.kind === 'RYNO_WALLET') ? (
           <PayBar
             amount={amount}
             disabled={method === null}

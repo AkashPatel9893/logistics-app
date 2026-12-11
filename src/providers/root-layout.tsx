@@ -88,6 +88,8 @@ function RootNavigator() {
       />
       <Stack.Screen name="payments/return" options={{ animation: transitions.fade }} />
       <Stack.Screen name="support" />
+      <Stack.Screen name="support-chat" />
+      <Stack.Screen name="support-tickets" />
       <Stack.Screen name="support-ticket" />
       <Stack.Screen name="edit-profile" />
       <Stack.Screen name="settings" />

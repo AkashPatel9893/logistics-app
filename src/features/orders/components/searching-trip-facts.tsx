@@ -1,7 +1,9 @@
 import { PinGlyph } from '@/components/media';
-import { AppText, AppView } from '@/components/ui';
+import { AppText, AppView, StatusTag } from '@/components/ui';
 import type { Order } from '@/types/api-models';
 import { formatFare } from '@/utils/format';
+
+import { getOrderPayableTotal } from '../order-amount';
 
 const PAYMENT_LABEL: Record<Order['payment']['chosenMethod'], string> = {
   CASH: 'Cash',
@@ -18,21 +20,19 @@ function Fact({ label }: { label: string }) {
 }
 
 /**
- * While looking for a driver, what was booked at a glance: where it goes, then the distance, the
- * drive time, the total with how it'll be paid (total only, no breakdown) and the goods. No pickup
- * ETA: there is no driver yet.
+ * While looking for a driver, what was booked at a glance: where it goes, then the drive time,
+ * the total (including any tip) with how it'll be paid, Priority tag when active, and the goods.
  */
 export function SearchingTripFacts({ order }: { order: Order }) {
   const drop = order.stops.length > 1 ? order.stops.at(-1)?.label : order.drop.label;
+  const total = getOrderPayableTotal(order);
   const facts = [
     order.etaMinutes ? `~${order.etaMinutes} min drive` : null,
-    order.pricing.payable != null
-      ? `${formatFare(order.pricing.payable)} · ${PAYMENT_LABEL[order.payment.chosenMethod]}`
-      : null,
+    total != null ? `${formatFare(total)} · ${PAYMENT_LABEL[order.payment.chosenMethod]}` : null,
     order.goodsLabel,
   ].filter((fact): fact is string => Boolean(fact));
 
-  if (!drop && facts.length === 0) return null;
+  if (!drop && facts.length === 0 && !order.isPriority) return null;
 
   return (
     <AppView className="mt-3 border-t border-divider pt-3">
@@ -48,8 +48,9 @@ export function SearchingTripFacts({ order }: { order: Order }) {
           </AppText>
         </AppView>
       ) : null}
-      {facts.length ? (
-        <AppView row className="mt-3 flex-wrap gap-2">
+      {facts.length > 0 || order.isPriority ? (
+        <AppView row className="mt-3 flex-wrap items-center gap-2">
+          {order.isPriority ? <StatusTag label="Priority" tone="brand" /> : null}
           {facts.map((fact) => (
             <Fact key={fact} label={fact} />
           ))}

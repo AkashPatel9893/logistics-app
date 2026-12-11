@@ -61,7 +61,7 @@ const PRIVACY_SECTIONS: readonly LegalSection[] = [
   },
   {
     heading: '5. Your Controls',
-    body: 'You can update your profile and saved addresses anytime in the Account section, manage location permissions in your device settings, or request account deletion through Ryno Support.',
+    body: 'You can update your profile and saved addresses anytime in the Account section, manage location permissions in your device settings, or schedule account deletion directly from Account → Settings → Delete account (as well as through Ryno Support).',
   },
 ];
 

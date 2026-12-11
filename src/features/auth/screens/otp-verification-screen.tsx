@@ -16,6 +16,7 @@ import { enterFromBelow, FadeIn, FadeOut } from '@/theme/motion';
 
 import { AuthStepFooter } from '../components/auth-step-footer';
 import { useOtpVerification } from '../hooks/use-otp-verification';
+import { formatCountdownMmSs } from '../otp-helpers';
 
 interface ResendCodeProps {
   secondsLeft: number;
@@ -26,11 +27,16 @@ interface ResendCodeProps {
 function ResendCode({ secondsLeft, isResending, onResend }: ResendCodeProps) {
   const { t } = useTranslation();
 
+  const countdownLabel =
+    secondsLeft < 60
+      ? t('otp.resendIn', { seconds: String(secondsLeft).padStart(2, '0') })
+      : `Resend code via SMS in ${formatCountdownMmSs(secondsLeft)}`;
+
   return (
     <AppView className="mt-5">
       {secondsLeft > 0 ? (
         <AppText className="py-1 text-label-sm font-medium tabular-nums text-muted">
-          {t('otp.resendIn', { seconds: String(secondsLeft).padStart(2, '0') })}
+          {countdownLabel}
         </AppText>
       ) : (
         <AppPressable

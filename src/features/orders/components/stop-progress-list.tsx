@@ -1,11 +1,13 @@
-import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { AppPressable, AppText, AppView, Icon, StatusTag } from '@/components/ui';
 import type { OrderStopProgress } from '@/types/api-models';
 import { cn } from '@/utils/cn';
 
 const STATUS_TEXT: Record<OrderStopProgress['status'], string> = {
   pending: 'On the way',
   arrived: 'Driver at this stop',
+  code_verified: 'Code verified',
   completed: 'Delivered',
+  failed: 'Delivery failed',
 };
 
 export function StopProgressList({
@@ -19,14 +21,24 @@ export function StopProgressList({
     <AppView className="mt-3 gap-2.5 rounded-2xl border border-divider bg-surface p-3">
       {stops.map((stop) => {
         const done = stop.status === 'completed';
+        const verified = stop.status === 'code_verified';
+        const failed = stop.status === 'failed';
+        const canShareCode =
+          !done && !verified && !failed && Boolean(stop.code) && Boolean(stop.id);
+
         return (
-          <AppView key={stop.number} className="flex-row items-center">
+          <AppView key={stop.id || String(stop.number)} className="flex-row items-center">
             <AppView
               center
-              className={cn('mr-3 size-7 shrink-0 rounded-full', done ? 'bg-success' : 'bg-brand')}
+              className={cn(
+                'mr-3 size-7 shrink-0 rounded-full',
+                done || verified ? 'bg-success' : failed ? 'bg-danger' : 'bg-brand',
+              )}
             >
-              {done ? (
+              {done || verified ? (
                 <Icon name="checkmark" size={13} tone="brand-foreground" />
+              ) : failed ? (
+                <Icon name="xmark.circle.fill" size={14} tone="brand-foreground" />
               ) : (
                 <AppText
                   maxFontSizeMultiplier={1.1}
@@ -40,11 +52,18 @@ export function StopProgressList({
               <AppText numberOfLines={1} className="text-label-sm font-bold text-foreground">
                 {stop.label || `Stop ${stop.number}`}
               </AppText>
-              <AppText numberOfLines={1} className="text-label-xs text-muted">
+              <AppText
+                numberOfLines={1}
+                className={cn('text-label-xs', failed ? 'text-danger' : 'text-muted')}
+              >
                 {[stop.contactName, STATUS_TEXT[stop.status]].filter(Boolean).join(' · ')}
               </AppText>
             </AppView>
-            {!done && stop.code && stop.id ? (
+            {verified ? (
+              <StatusTag label="Verified" tone="success" />
+            ) : failed ? (
+              <StatusTag label="Failed" tone="danger" />
+            ) : canShareCode ? (
               <AppPressable
                 onPress={() => onShare(stop)}
                 pressScale={0.95}

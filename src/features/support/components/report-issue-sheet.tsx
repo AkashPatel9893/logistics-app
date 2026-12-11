@@ -1,33 +1,70 @@
 import { BookingSheet, SheetOption } from '@/components/feedback/booking-sheet';
-import { AppView, Button, TextField } from '@/components/ui';
+import { AppScrollView } from '@/components/layout';
+import { AppText, AppView, Button, ChoiceChip, TextField } from '@/components/ui';
 import type { Order } from '@/types/api-models';
 
-import { REPORT_ISSUES, useReportIssueForm } from '../hooks/use-report-issue-form';
+import { useReportIssueForm } from '../hooks/use-report-issue-form';
 
 export interface ReportIssueSheetProps {
+  visible: boolean;
   order: Order | null;
+  trips?: Order[];
   onClose: () => void;
 }
 
-export function ReportIssueSheet({ order, onClose }: ReportIssueSheetProps) {
-  const { issue, setIssue, details, setDetails, isSubmitting, submit } = useReportIssueForm(
-    order,
-    onClose,
-  );
+export function ReportIssueSheet({ visible, order, trips = [], onClose }: ReportIssueSheetProps) {
+  const {
+    activeOrder,
+    options,
+    issue,
+    setIssue,
+    selectOrder,
+    details,
+    setDetails,
+    isSubmitting,
+    submit,
+  } = useReportIssueForm(visible, order, onClose);
+
+  const showTripPicker = order === null && trips.length > 0;
 
   return (
     <BookingSheet
-      visible={order !== null}
+      visible={visible}
       onClose={onClose}
       size="full"
       title="What went wrong?"
-      subtitle={order ? `Trip #${order.number}` : undefined}
+      subtitle={activeOrder ? `Trip #${activeOrder.number}` : 'General or account issue'}
       footer={
         <Button label="Report issue" disabled={!issue} loading={isSubmitting} onPress={submit} />
       }
     >
+      {showTripPicker ? (
+        <AppView className="mb-4">
+          <AppText className="mb-2 text-label-xs font-semibold uppercase tracking-wide text-muted">
+            Link to a trip (optional)
+          </AppText>
+          <AppScrollView horizontal contentContainerClassName="gap-2 pr-2">
+            <ChoiceChip
+              size="sm"
+              label="General / Account"
+              selected={activeOrder === null}
+              onPress={() => selectOrder(null)}
+            />
+            {trips.map((trip) => (
+              <ChoiceChip
+                key={trip.id}
+                size="sm"
+                label={`Trip #${trip.number}`}
+                selected={activeOrder?.id === trip.id}
+                onPress={() => selectOrder(trip)}
+              />
+            ))}
+          </AppScrollView>
+        </AppView>
+      ) : null}
+
       <AppView className="gap-2">
-        {REPORT_ISSUES.map((option) => (
+        {options.map((option) => (
           <SheetOption
             key={option.category}
             label={option.label}

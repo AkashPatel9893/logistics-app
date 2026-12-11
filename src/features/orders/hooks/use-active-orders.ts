@@ -1,7 +1,10 @@
-import { ORDER_STAGE_LABEL } from '@/features/orders/order-stage-labels';
-import type { OrderStatus } from '@/types/api-models';
+import { useQueryClient, type InfiniteData } from '@tanstack/react-query';
+
+import { queryKeys } from '@/constants/query-keys';
 import { isActiveOrder, useOrders } from '@/features/orders/api/use-order-queries';
+import { ORDER_STAGE_LABEL } from '@/features/orders/order-stage-labels';
 import { useRouter } from '@/services/navigation';
+import type { Order, OrderStatus } from '@/types/api-models';
 
 export interface ActiveOrderSummary {
   id: string;
@@ -14,8 +17,30 @@ export interface ActiveOrderSummary {
 
 export function useActiveOrders(): ActiveOrderSummary[] {
   const { data: orders } = useOrders();
+  const queryClient = useQueryClient();
+  const pagedData = queryClient.getQueryData<
+    InfiniteData<{ items: Order[]; nextCursor: string | null }>
+  >(queryKeys.orderPages);
 
-  return (orders ?? []).filter(isActiveOrder).map((order) => ({
+  // Merge the up-to-100 recent orders list with any deeper pages already loaded in Orders history.
+  const seen = new Set<string>();
+  const combined: Order[] = [];
+  for (const order of orders ?? []) {
+    if (!seen.has(order.id)) {
+      seen.add(order.id);
+      combined.push(order);
+    }
+  }
+  for (const page of pagedData?.pages ?? []) {
+    for (const order of page.items) {
+      if (!seen.has(order.id)) {
+        seen.add(order.id);
+        combined.push(order);
+      }
+    }
+  }
+
+  return combined.filter(isActiveOrder).map((order) => ({
     id: order.id,
     orderNumber: `Order #${order.number}`,
     stage: order.status,

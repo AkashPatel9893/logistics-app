@@ -16,14 +16,15 @@ import {
   IconBadge,
   QrScanIcon,
   RadioIndicator,
+  StatusTag,
 } from '@/components/ui';
 import { ONLINE_PAYMENTS_ENABLED } from '@/constants/env';
-import { useWallet } from '@/features/wallet';
+import { useWalletBalance } from '@/features/wallet';
 import { useTranslation } from '@/lib/i18n';
+import { goBack, useRouter } from '@/services/navigation';
+import { enterFromBelow } from '@/theme/motion';
 import { cn } from '@/utils/cn';
 import { formatFare } from '@/utils/format';
-import { enterFromBelow } from '@/theme/motion';
-import { goBack, useRouter } from '@/services/navigation';
 
 import {
   loadLastPaymentMode,
@@ -38,15 +39,10 @@ const METHOD_STYLE: Record<
   PaymentMode['id'],
   { title: string; tint: string; tone: 'brand' | 'success' | 'foreground' }
 > = {
-  ONLINE: { title: 'Pay online now', tint: 'bg-brand-soft', tone: 'brand' },
+  ONLINE: { title: 'Pay online before trip', tint: 'bg-brand-soft', tone: 'brand' },
   UPI: { title: 'UPI Scan and Pay', tint: 'bg-brand-soft', tone: 'brand' },
   CASH: { title: 'Cash', tint: 'bg-success/15', tone: 'success' },
 };
-
-const GROUPS: { when: PaymentMode['when']; title: string }[] = [
-  { when: 'now', title: 'Pay now' },
-  { when: 'after', title: 'Pay after delivery' },
-];
 
 function MethodOption({
   mode,
@@ -96,17 +92,16 @@ function MethodOption({
 }
 
 /**
- * "Pay with", opened from the payment pill on Review booking: a close button, a large title and
- * the payment methods, grouped into paying online now (Easebuzz, when prepaid is on) and paying
- * after delivery. Tapping one saves it and closes the page (Review booking reads it back).
+ * "Pay with", opened from the payment pill on Review booking: active pay-after-delivery methods
+ * (`UPI Scan and Pay` and `Cash`), a disabled "Soon" preview for prepaid online booking, and
+ * Ryno credits balance for in-trip/post-delivery online payments.
  */
 export function PayWithScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const { scrollY, scrollRef, onScroll } = useLargeTitle();
-  const walletQuery = useWallet(ONLINE_PAYMENTS_ENABLED);
+  const walletQuery = useWalletBalance(ONLINE_PAYMENTS_ENABLED);
   const current = loadLastPaymentMode();
-  const hasOnline = PAYMENT_MODES.some((mode) => mode.when === 'now');
   // UPI before cash, like the reference.
   const sorted = [...PAYMENT_MODES].sort((a) => (a.id === 'UPI' ? -1 : 1));
   const balance = walletQuery.data?.balance ?? null;
@@ -133,37 +128,60 @@ export function PayWithScreen() {
       >
         <LargeTitle title={t('payWith.title')} />
 
-        {GROUPS.map((group) => {
-          const modes = sorted.filter((mode) => mode.when === group.when);
-          if (modes.length === 0) return null;
-          const enterIdx = sectionIndex++;
-          const groupTitle = hasOnline
-            ? group.when === 'now'
-              ? t('payWith.payNow')
-              : t('payWith.payAfter')
-            : t('wallet.paymentMethods');
-          return (
-            <AnimatedView key={group.when} entering={enterFromBelow(enterIdx)}>
-              <AppText
-                accessibilityRole="header"
-                className="mb-3 mt-7 text-heading-sm font-bold tracking-tight text-foreground"
-              >
-                {groupTitle}
-              </AppText>
-              <AppView className={CARD}>
-                {modes.map((mode, i) => (
-                  <MethodOption
-                    key={mode.id}
-                    mode={mode}
-                    selected={mode.id === current.id}
-                    isLast={i === modes.length - 1}
-                    onPress={() => choose(mode)}
-                  />
-                ))}
+        <AnimatedView entering={enterFromBelow(sectionIndex++)}>
+          <AppText
+            accessibilityRole="header"
+            className="mb-3 mt-7 text-heading-sm font-bold tracking-tight text-foreground"
+          >
+            {t('payWith.payAfter')}
+          </AppText>
+          <AppView className={CARD}>
+            {sorted.map((mode, i) => (
+              <MethodOption
+                key={mode.id}
+                mode={mode}
+                selected={mode.id === current.id}
+                isLast={i === sorted.length - 1}
+                onPress={() => choose(mode)}
+              />
+            ))}
+          </AppView>
+        </AnimatedView>
+
+        <AnimatedView entering={enterFromBelow(sectionIndex++)}>
+          <AppText
+            accessibilityRole="header"
+            className="mb-3 mt-7 text-heading-sm font-bold tracking-tight text-foreground"
+          >
+            {t('payWith.payNow')}
+          </AppText>
+          <AppView className={CARD}>
+            <AppView
+              row
+              accessibilityState={{ disabled: true }}
+              accessibilityLabel="Pay online before trip. Coming soon."
+              className="items-center px-4 py-4 opacity-60"
+            >
+              <IconBadge
+                name="globe"
+                size="lg"
+                shape="rounded"
+                tone="brand"
+                iconSize={20}
+                className="mr-3.5 shrink-0 bg-brand-soft"
+              />
+              <AppView className="min-w-0 flex-1 pr-3">
+                <AppText className="text-label-md font-semibold text-foreground">
+                  {t('payWith.onlineBeforeTrip')}
+                </AppText>
+                <AppText className="mt-0.5 text-label-sm text-muted">
+                  {t('payWith.onlineBeforeTripSubtitle')}
+                </AppText>
               </AppView>
-            </AnimatedView>
-          );
-        })}
+              <StatusTag label={t('common.soon')} tone="neutral" />
+            </AppView>
+          </AppView>
+        </AnimatedView>
 
         {ONLINE_PAYMENTS_ENABLED ? (
           <AnimatedView entering={enterFromBelow(sectionIndex++)}>
@@ -213,11 +231,9 @@ export function PayWithScreen() {
               <Icon name="checkmark.shield.fill" size={18} tone="muted" />
             </AppView>
             <AppText className="ml-3 flex-1 text-paragraph-sm text-muted">
-              {hasOnline
-                ? 'Pay now and we look for a driver once the payment is done. Or pay after delivery — in cash, by scanning the driver’s UPI QR, or online from Order tracking.'
-                : ONLINE_PAYMENTS_ENABLED
-                  ? 'You pay after delivery — in cash to the driver, by scanning their UPI QR code, or online with UPI / Ryno credits on the tracking screen.'
-                  : 'You pay after the delivery is done, in cash to the driver or by scanning their UPI QR code.'}
+              {ONLINE_PAYMENTS_ENABLED
+                ? 'Online payment (UPI apps, cards, netbanking, and Ryno credits) is available on active trips and after delivery from Order tracking. At drop-off, you can also pay the driver in cash or by scanning their UPI QR code.'
+                : 'You pay after the delivery is done, in cash to the driver or by scanning their UPI QR code.'}
             </AppText>
           </AppView>
         </AnimatedView>

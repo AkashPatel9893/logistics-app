@@ -6,7 +6,8 @@ import { resolvePlaceCoordinates } from '@/services/location/geocoding';
 import { Alert, Keyboard } from '@/services/native/native';
 import type { GeoPoint } from '@/utils/geo';
 
-const MIN_QUERY_LENGTH = 3;
+const MIN_QUERY_LENGTH = 2;
+const MAX_QUERY_LENGTH = 120;
 const SEARCH_DEBOUNCE_MS = 650;
 const MAX_RESULTS = 5;
 
@@ -17,7 +18,7 @@ export function useMapPlaceSearch(
   const [query, setQuery] = useState('');
   const [isResolving, setIsResolving] = useState(false);
 
-  const trimmed = query.trim();
+  const trimmed = query.trim().slice(0, MAX_QUERY_LENGTH);
   const debouncedQuery = useDebouncedValue(trimmed, SEARCH_DEBOUNCE_MS);
   const places = usePlaceSearch(debouncedQuery, near);
   const results = (places.data ?? []).slice(0, MAX_RESULTS);

@@ -1,34 +1,56 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-import { ChatThread } from '@/components/layout/chat-thread';
 import { FocusAwareStatusBar, ScreenHeader } from '@/components/layout';
-import { AppView } from '@/components/ui';
-import { ApiError } from '@/utils/error';
-import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
-import { useMarkChatRead, useOrderChat, useSendChat } from '@/features/orders/api/use-order-chat';
+import { ChatThread } from '@/components/layout/chat-thread';
+import { AppPressable, AppText, AppView } from '@/components/ui';
+import { newClientMessageId } from '@/features/orders/api/orders-api';
+import {
+  useLoadOlderChat,
+  useMarkChatRead,
+  useOrderChat,
+  useSendChat,
+} from '@/features/orders/api/use-order-chat';
 import { useOrder } from '@/features/orders/api/use-order-queries';
+import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
+import { ApiError } from '@/utils/error';
 
 export function OrderChatScreen() {
   const router = useRouter();
   const { orderId = '' } = useLocalSearchParams<{ orderId?: string }>();
   const order = useOrder(orderId);
   const chat = useOrderChat(orderId);
+  const loadOlder = useLoadOlderChat(orderId);
   const send = useSendChat(orderId);
   const markRead = useMarkChatRead(orderId);
   const [error, setError] = useState<string>();
+  // Keeps client_message_id stable across retries of the same draft message.
+  const pendingDraftRef = useRef<{ body: string; clientMessageId: string } | null>(null);
+  const lastMarkedIdRef = useRef<string | null>(null);
 
   const messages = chat.data?.messages ?? [];
+  const olderCursor = chat.data?.olderCursor ?? null;
   const closed = chat.data?.open === false;
-  const lastId = messages.at(-1)?.id;
+  const latest = messages.at(-1);
 
   useEffect(() => {
-    if (lastId && !closed) markRead(lastId);
-  }, [lastId, closed, markRead]);
+    // Only mark read when the latest message is from the driver (backend already advances the
+    // customer's read cursor whenever they send a message).
+    if (!latest || latest.mine || closed || lastMarkedIdRef.current === latest.id) return;
+    lastMarkedIdRef.current = latest.id;
+    markRead(latest.id);
+  }, [latest, closed, markRead]);
 
   const handleSend = async (body: string) => {
     setError(undefined);
+    if (pendingDraftRef.current?.body !== body) {
+      pendingDraftRef.current = { body, clientMessageId: newClientMessageId() };
+    }
     try {
-      await send.mutateAsync(body);
+      await send.mutateAsync({
+        body,
+        clientMessageId: pendingDraftRef.current.clientMessageId,
+      });
+      pendingDraftRef.current = null;
       return true;
     } catch (e) {
       setError(
@@ -42,6 +64,22 @@ export function OrderChatScreen() {
     }
   };
 
+  const loadEarlierHeader = olderCursor ? (
+    <AppView className="items-center pb-2">
+      <AppPressable
+        onPress={() => loadOlder.mutate(olderCursor)}
+        disabled={loadOlder.isPending}
+        accessibilityRole="button"
+        accessibilityLabel="Load earlier messages"
+        className="rounded-full bg-surface-muted px-4 py-2 active:opacity-80"
+      >
+        <AppText className="text-label-xs font-semibold text-foreground">
+          {loadOlder.isPending ? 'Loading earlier messages…' : 'Load earlier messages'}
+        </AppText>
+      </AppPressable>
+    </AppView>
+  ) : undefined;
+
   return (
     <AppView className="flex-1 bg-background">
       <FocusAwareStatusBar />
@@ -51,6 +89,7 @@ export function OrderChatScreen() {
       />
       <ChatThread
         messages={messages}
+        header={loadEarlierHeader}
         loading={chat.isPending}
         loadFailed={chat.isError && !chat.data}
         onRetry={() => chat.refetch()}

@@ -11,7 +11,7 @@ import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { useActiveRidesInset, useOrders } from '@/features/orders';
 import { Animated } from '@/theme/motion';
 
-import { useOfferBanners } from '@/features/trip';
+import { useNearbyVehicles, useOfferBanners } from '@/features/trip';
 import { useVehicleCatalog } from '@/queries/use-vehicle-catalog';
 import { catalogApi } from '@/services/api/catalog';
 import { useAuthStore } from '@/store';
@@ -42,6 +42,15 @@ export function HomeScreen() {
   const userName = useAuthStore((s) => s.user?.name ?? '');
   const catalog = catalogQuery.data;
   const banners = bannersQuery.data ?? [];
+  const {
+    pickupLabel,
+    pickupAddress,
+    pickupRegion,
+    isLocating,
+    isLocationUnavailable,
+    refreshLocation,
+  } = useHomeLocation();
+  const nearbyQuery = useNearbyVehicles(pickupRegion);
   const { refreshing, refresh } = usePullToRefresh();
   const onRefresh = () =>
     void refresh(() =>
@@ -49,10 +58,9 @@ export function HomeScreen() {
         catalogQuery.refetch({ throwOnError: true }),
         bannersQuery.refetch({ throwOnError: true }),
         ordersQuery.refetch({ throwOnError: true }),
+        ...(pickupRegion ? [nearbyQuery.refetch()] : []),
       ]),
     );
-  const { pickupLabel, pickupAddress, isLocating, isLocationUnavailable, refreshLocation } =
-    useHomeLocation();
   const { locationIssue, fixLocation } = useLocationStatus(isLocating);
   const { recentDrops } = useRecentDrops();
   const { startBooking, selectRecentDrop, selectVehicle, openPickupSelector, selectOfferBanner } =
@@ -80,7 +88,11 @@ export function HomeScreen() {
           <LocationOffBanner reason={locationIssue} onPress={() => fixLocation(refreshLocation)} />
         ) : null}
         <RecentActivity recentDrops={recentDrops} onSelectDrop={selectRecentDrop} />
-        <VehicleSelectionGrid catalog={catalog} onSelectVehicle={selectVehicle} />
+        <VehicleSelectionGrid
+          catalog={catalog}
+          nearby={nearbyQuery.data}
+          onSelectVehicle={selectVehicle}
+        />
         <OfferBannerCarousel
           banners={banners}
           onSelectBanner={selectOfferBanner}

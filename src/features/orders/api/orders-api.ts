@@ -4,20 +4,23 @@ import { API_BASE_URL } from '@/constants/env';
 import { getToken, getUser } from '@/services/auth/token-storage';
 import { LegacyLocation, type LocationGeocodedAddress } from '@/services/location/location';
 import { storage } from '@/services/storage';
-
-import { ApiError } from '@/utils/error';
-import { formatFare } from '@/utils/format';
 import { catalogApi } from '@/services/api/catalog';
 import { request, refreshSessionToken } from '@/services/api/client';
 import type {
   CreateOrderInput,
   GoodsClaim,
   GoodsClaimInput,
-  OrderHistoryEvent,
   Order,
+  OrderDocument,
+  OrderHistoryEvent,
   SharedTracking,
   TrackingShare,
 } from '@/types/api-models';
+import { ApiError } from '@/utils/error';
+import { formatFare } from '@/utils/format';
+
+import { saveStoredOrderRating } from '../rated-orders-storage';
+import type { RawOrderChatMessage } from './order-chat-socket';
 import {
   mapFastApiOrder,
   mapFastApiSharedTracking,
@@ -36,20 +39,71 @@ interface RawOrderHistoryItem {
   created_at: string;
 }
 
-interface RawChatMessage {
-  id: string | number;
-  is_mine?: boolean;
-  body?: string | null;
-  created_at?: string | null;
-}
-
 interface RawGoodsClaim {
+  id?: string | null;
   claim_number?: string | null;
   claim_type?: string | null;
   status?: string | null;
+  description?: string | null;
   claimed_amount?: number | string | null;
   decided_amount?: number | string | null;
+  decided_at?: string | null;
+  photo_upload_ids?: (string | number)[] | null;
   created_at?: string | null;
+}
+
+interface RawOrderDocument {
+  id: string;
+  document_type: string;
+  content_type?: string | null;
+  size_bytes?: number | null;
+  note?: string | null;
+  created_at: string;
+}
+
+export type CommercialDocumentType =
+  | 'EWAY_BILL'
+  | 'COMMERCIAL_INVOICE'
+  | 'DELIVERY_CHALLAN'
+  | 'GOODS_PHOTO'
+  | 'GOODS_INVOICE'
+  | 'OTHER';
+
+export interface OrderCommercialDocument extends OrderDocument {
+  contentType: string;
+  sizeBytes: number;
+  note: string | null;
+}
+
+export interface UploadOrderDocumentInput {
+  orderId: string;
+  documentType: CommercialDocumentType;
+  file: { uri: string; mimeType: string; fileName: string };
+  note?: string;
+}
+
+export interface OrderInvoiceLine {
+  line_number: number;
+  component_type?: string;
+  description: string;
+  quantity?: string;
+  unit_price?: string;
+  total: string;
+}
+
+export interface OrderInvoice {
+  invoice_number: string;
+  status: string;
+  billing_name?: string;
+  billing_address?: string;
+  currency: string;
+  subtotal: string;
+  discount_amount: string;
+  tax_amount: string;
+  total_amount: string;
+  tax_policy?: string;
+  issued_at?: string;
+  lines: OrderInvoiceLine[];
 }
 
 interface RawOrdersPage {
@@ -58,7 +112,8 @@ interface RawOrdersPage {
 }
 
 interface RawChatResponse {
-  items?: RawChatMessage[];
+  items?: RawOrderChatMessage[];
+  older_cursor?: string | null;
   chat_open?: boolean;
   unread_count?: number | null;
 }
@@ -68,37 +123,63 @@ export interface ChatMessage {
   mine: boolean;
   body: string;
   createdAt: string;
+  cursor?: string | null;
 }
 
 export interface ChatThread {
   messages: ChatMessage[];
+  olderCursor: string | null;
   open: boolean;
   /** Messages from the driver you have not read yet. */
   unreadCount: number;
 }
 
-function mapChatMessage(row: RawChatMessage): ChatMessage {
+export function mapChatMessage(row: RawOrderChatMessage): ChatMessage {
+  const mine =
+    row.is_mine !== undefined
+      ? Boolean(row.is_mine)
+      : row.sender_role?.toUpperCase() === 'CUSTOMER';
   return {
     id: String(row.id),
-    mine: Boolean(row.is_mine),
+    mine,
     body: String(row.body ?? ''),
     createdAt: String(row.created_at ?? ''),
+    cursor: row.cursor ?? null,
   };
 }
 
 function mapGoodsClaim(row: RawGoodsClaim): GoodsClaim {
   const money = (v: unknown) => (v == null ? null : Number(v));
   return {
+    id: row.id ? String(row.id) : undefined,
     number: String(row.claim_number ?? ''),
     type: row.claim_type === 'LOST' ? 'LOST' : 'DAMAGED',
     status: String(row.status ?? ''),
+    description: row.description?.trim() || null,
     claimedAmount: money(row.claimed_amount),
     decidedAmount: money(row.decided_amount),
+    decidedAt: row.decided_at ?? null,
+    photoUploadIds: Array.isArray(row.photo_upload_ids) ? row.photo_upload_ids.map(String) : [],
     createdAt: String(row.created_at ?? ''),
   };
 }
 
-function newClientMessageId(): string {
+function mapOrderDocument(row: RawOrderDocument): OrderCommercialDocument {
+  const note = row.note?.trim() || null;
+  return {
+    id: String(row.id),
+    documentType: String(row.document_type),
+    uploadId: '',
+    referenceNumber: note,
+    fileUrl: null,
+    createdAt: String(row.created_at ?? ''),
+    contentType: String(row.content_type ?? ''),
+    sizeBytes: Number(row.size_bytes) || 0,
+    note,
+  };
+}
+
+export function newClientMessageId(): string {
   return `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
@@ -117,11 +198,11 @@ async function submitPendingOrder(
     storage.remove(storageKey);
     return mapFastApiOrder(res, input);
   } catch (error) {
+    // Only keep pending lock when server outcome is genuinely ambiguous (408 timeout or in-flight
+    // idempotency); never impose a 60 s lock on rejected 4xx validation or rate-limit errors.
     const keepPending =
       error instanceof ApiError &&
-      (error.status === 408 ||
-        error.status === 429 ||
-        (error.status === 409 && error.code === 'IDEMPOTENCY_IN_PROGRESS'));
+      (error.status === 408 || (error.status === 409 && error.code === 'IDEMPOTENCY_IN_PROGRESS'));
     if (
       error instanceof ApiError &&
       error.status !== null &&
@@ -147,12 +228,30 @@ const STALE_QUOTE_CODES = new Set([
   'QUOTE_NOT_FOUND',
   'QUOTE_ROUTE_MISMATCH',
   'QUOTE_ALREADY_USED',
+  'COUPON_EXPIRED',
+  'COUPON_ALREADY_USED',
 ]);
+
+const STALE_COUPON_CODES = new Set(['COUPON_EXPIRED', 'COUPON_ALREADY_USED']);
+const TERMINAL_ORDER_STATUSES = new Set(['DELIVERED', 'CANCELLED', 'DELIVERY_FAILED']);
 
 let creatingOrder = false;
 
 /** An earlier booking with no order on the server after this long never went through. */
 const PENDING_SETTLE_MS = 60_000;
+
+function readPendingOrder(storageKey: string): PendingOrder | null {
+  const saved = storage.getString(storageKey);
+  if (!saved) return null;
+  try {
+    const parsed = JSON.parse(saved) as Partial<PendingOrder>;
+    if (parsed && typeof parsed.input === 'string' && typeof parsed.key === 'string') {
+      return parsed as PendingOrder;
+    }
+  } catch {}
+  storage.remove(storageKey);
+  return null;
+}
 
 /**
  * A different booking is waiting on an earlier attempt whose answer never came (no network, a
@@ -163,15 +262,16 @@ const PENDING_SETTLE_MS = 60_000;
  */
 async function settlePendingOrder(storageKey: string, pending: PendingOrder): Promise<void> {
   const startedAt = Number(pending.key.split('-')[0]);
+  if (!Number.isFinite(startedAt)) {
+    storage.remove(storageKey);
+    return;
+  }
   const res = await request<RawOrderResponse[] | RawOrdersPage>({ url: '/orders' });
   const orders = (Array.isArray(res) ? res : (res.items ?? [])).map((o) => mapFastApiOrder(o));
   // A few seconds of slack for the phone's clock against the server's.
-  const placed = Number.isFinite(startedAt)
-    ? orders.find(
-        (o) =>
-          o.status !== 'cancelled' && o.createdAt && Date.parse(o.createdAt) >= startedAt - 5_000,
-      )
-    : undefined;
+  const placed = orders.find(
+    (o) => o.status !== 'cancelled' && o.createdAt && Date.parse(o.createdAt) >= startedAt - 5_000,
+  );
   if (placed) {
     storage.remove(storageKey);
     throw new ApiError(
@@ -181,7 +281,7 @@ async function settlePendingOrder(storageKey: string, pending: PendingOrder): Pr
       'PREVIOUS_BOOKING_PLACED',
     );
   }
-  if (Number.isFinite(startedAt) && Date.now() - startedAt < PENDING_SETTLE_MS) {
+  if (Date.now() - startedAt < PENDING_SETTLE_MS) {
     throw new ApiError(
       'Your last booking is still being confirmed. Try again in a minute.',
       'unknown',
@@ -225,33 +325,29 @@ export const ordersApi = {
       if (!user?.id) throw new ApiError('Please sign in again before booking.', 'unknown');
       const storageKey = `pending_order:${user.id}`;
       const inputJson = JSON.stringify({ ...input, quoteId: undefined, expectedTotal: undefined });
-      const saved = storage.getString(storageKey);
-      const pending = saved ? (JSON.parse(saved) as PendingOrder) : null;
+      const pending = readPendingOrder(storageKey);
+      let forceRequote = false;
+      let dropStaleCoupon = false;
+
       if (pending) {
         // The same trip again: re-send with the same key, so the server returns it if it was placed.
-        if (pending.input === inputJson)
-          return await submitPendingOrder(storageKey, pending, input);
-        await settlePendingOrder(storageKey, pending);
+        // If its quote/coupon went stale, fall through to re-quote instead of failing dead-end.
+        if (pending.input === inputJson) {
+          try {
+            return await submitPendingOrder(storageKey, pending, input);
+          } catch (error) {
+            if (error instanceof ApiError && error.code && STALE_QUOTE_CODES.has(error.code)) {
+              forceRequote = true;
+              dropStaleCoupon = STALE_COUPON_CODES.has(error.code);
+            } else {
+              throw error;
+            }
+          }
+        } else {
+          await settlePendingOrder(storageKey, pending);
+        }
       }
-      const toStop = async (stopType: 'PICKUP' | 'DROP', stop: CreateOrderInput['pickup']) => {
-        const who = stopType === 'PICKUP' ? 'sender' : 'receiver';
-        if (!stop.contact?.name || !stop.contact.phone) {
-          throw new ApiError(
-            `Add the ${who}'s name and mobile number for "${stop.label}".`,
-            'unknown',
-          );
-        }
-        if (!stop.location)
-          throw new ApiError(`Choose the location for "${stop.label}" again.`, 'unknown');
-        const [address] = await LegacyLocation.reverseGeocodeAsync(stop.location);
-        if (!address?.city || !address.region || !address.postalCode) {
-          throw new ApiError(
-            `Could not determine the city, state and postal code for "${stop.label}". Choose the location again.`,
-            'unknown',
-          );
-        }
-        return toStopPayload(stopType, stop, stop.contact, stop.location, address);
-      };
+
       const toStopPayload = (
         stopType: 'PICKUP' | 'DROP',
         stop: CreateOrderInput['pickup'],
@@ -271,18 +367,39 @@ export const ordersApi = {
         longitude: location.longitude,
         instruction: stop.instruction?.trim() || null,
       });
+
+      const toStop = async (stopType: 'PICKUP' | 'DROP', stop: CreateOrderInput['pickup']) => {
+        const who = stopType === 'PICKUP' ? 'sender' : 'receiver';
+        if (!stop.contact?.name || !stop.contact.phone) {
+          throw new ApiError(
+            `Add the ${who}'s name and mobile number for "${stop.label}".`,
+            'unknown',
+          );
+        }
+        if (!stop.location)
+          throw new ApiError(`Choose the location for "${stop.label}" again.`, 'unknown');
+        const [address] = await LegacyLocation.reverseGeocodeAsync(stop.location);
+        if (!address?.city || !address.region || !address.postalCode) {
+          throw new ApiError(
+            `Could not determine the city, state and postal code for "${stop.label}". Choose the location again.`,
+            'unknown',
+          );
+        }
+        return toStopPayload(stopType, stop, stop.contact, stop.location, address);
+      };
+
       const stops = await Promise.all([
         toStop('PICKUP', input.pickup),
         ...(input.stops ?? []).map((stop) => toStop('DROP', stop)),
         toStop('DROP', input.drop),
       ]);
 
-      const requote = async () => {
+      const requote = async (withoutCoupon = false) => {
         const quote = await catalogApi.getQuote({
           pickup: input.pickup.location,
           drop: input.drop.location,
           via: (input.stops ?? []).flatMap((stop) => (stop.location ? [stop.location] : [])),
-          couponCode: input.couponCode,
+          couponCode: withoutCoupon ? null : input.couponCode,
           priority: input.priority,
         });
         const chosen = quote.options.find((o) => o.vehicleId === input.vehicleId);
@@ -322,12 +439,12 @@ export const ordersApi = {
         return await submitPendingOrder(storageKey, next, input);
       };
 
-      if (!input.quoteId) return await place(await requote());
+      if (forceRequote || !input.quoteId) return await place(await requote(dropStaleCoupon));
       try {
         return await place(input.quoteId);
       } catch (error) {
         if (error instanceof ApiError && error.code && STALE_QUOTE_CODES.has(error.code)) {
-          return await place(await requote());
+          return await place(await requote(STALE_COUPON_CODES.has(error.code)));
         }
         throw error;
       }
@@ -337,15 +454,19 @@ export const ordersApi = {
   },
 
   list: async (signal?: AbortSignal): Promise<Order[]> =>
-    (await ordersApi.listPage(null, signal)).items,
+    (await ordersApi.listPage(null, signal, 100)).items,
 
   listPage: async (
     cursor: string | null,
     signal?: AbortSignal,
+    limit?: number,
   ): Promise<{ items: Order[]; nextCursor: string | null }> => {
+    const params: Record<string, string | number> = {};
+    if (cursor) params.cursor = cursor;
+    if (limit) params.limit = limit;
     const res = await request<RawOrderResponse[] | RawOrdersPage>({
       url: '/orders',
-      params: cursor ? { cursor } : undefined,
+      params: Object.keys(params).length > 0 ? params : undefined,
       signal,
     });
     const list = Array.isArray(res) ? res : (res.items ?? []);
@@ -358,7 +479,7 @@ export const ordersApi = {
   get: async (id: string, signal?: AbortSignal): Promise<Order> => {
     const res = await request<RawOrderResponse>({ url: `/orders/${id}`, signal });
     let tripTracking: RawTripTracking | null = null;
-    if (res.active_trip_id) {
+    if (res.active_trip_id && !TERMINAL_ORDER_STATUSES.has(res.status)) {
       try {
         tripTracking = await request<RawTripTracking>({
           url: `/trips/${res.active_trip_id}/tracking`,
@@ -378,34 +499,45 @@ export const ordersApi = {
     reasonCode: string;
     reasonText?: string;
   }): Promise<Order> => {
-    await request<unknown>({
+    const res = await request<RawOrderResponse>({
       method: 'POST',
       url: `/orders/${id}/cancel`,
       data: { reason_code: reasonCode, reason_text: reasonText?.trim() || null },
     });
-    return ordersApi.get(id);
+    return res?.stops ? mapFastApiOrder(res) : ordersApi.get(id);
   },
 
-  rate: async (id: string, rating: number): Promise<Order> => {
-    await request<unknown>({ method: 'POST', url: `/orders/${id}/rating`, data: { rating } });
+  rate: async (id: string, rating: number, comment?: string): Promise<Order> => {
+    const trimmed = comment?.trim();
+    await request<unknown>({
+      method: 'POST',
+      url: `/orders/${id}/rating`,
+      data: trimmed ? { rating, comment: trimmed } : { rating },
+    });
+    saveStoredOrderRating(id, rating);
     return { ...(await ordersApi.get(id)), rating };
   },
 
-  share: ({ id, stopId }: { id: string; stopId?: string }) =>
-    request<TrackingShare>({
+  share: async ({ id, stopId }: { id: string; stopId?: string }): Promise<TrackingShare> => {
+    const res = await request<{
+      token: string;
+      url: string;
+      expires_at?: string;
+      expiresAt?: string;
+    }>({
       method: 'POST',
       url: `/orders/${id}/share`,
       data: stopId ? { stop_id: stopId } : {},
-    }),
+    });
+    return {
+      token: res.token,
+      url: res.url,
+      expiresAt: res.expires_at ?? res.expiresAt ?? '',
+    };
+  },
 
   invoice: (id: string, signal?: AbortSignal) =>
-    request<{
-      invoice_number: string;
-      total_amount: string;
-      currency: string;
-      status: string;
-      lines: { line_number: number; description: string; total: string }[];
-    }>({ url: `/orders/${id}/invoice`, signal }),
+    request<OrderInvoice>({ url: `/orders/${id}/invoice`, signal }),
 
   addTip: async ({ id, amount }: { id: string; amount: number }): Promise<void> => {
     try {
@@ -465,26 +597,41 @@ export const ordersApi = {
     await file.preview();
   },
 
-  getChat: async (id: string, signal?: AbortSignal): Promise<ChatThread> => {
+  getChat: async (
+    id: string,
+    signal?: AbortSignal,
+    before?: string | null,
+  ): Promise<ChatThread> => {
+    const params: Record<string, string | number> = { limit: 50 };
+    if (before) params.before = before;
     const res = await request<RawChatResponse>({
       url: `/orders/${id}/chat/messages`,
-      params: { limit: 100 },
+      params,
       signal,
     });
     const items = Array.isArray(res?.items) ? res.items : [];
     return {
       messages: items.map(mapChatMessage),
+      olderCursor: res?.older_cursor ?? null,
       open: Boolean(res?.chat_open),
       unreadCount: Math.max(0, Number(res?.unread_count) || 0),
     };
   },
 
-  sendChat: async ({ id, body }: { id: string; body: string }): Promise<ChatMessage> =>
+  sendChat: async ({
+    id,
+    body,
+    clientMessageId,
+  }: {
+    id: string;
+    body: string;
+    clientMessageId?: string;
+  }): Promise<ChatMessage> =>
     mapChatMessage(
-      await request<RawChatMessage>({
+      await request<RawOrderChatMessage>({
         method: 'POST',
         url: `/orders/${id}/chat/messages`,
-        data: { body, client_message_id: newClientMessageId() },
+        data: { body, client_message_id: clientMessageId ?? newClientMessageId() },
       }),
     ),
 
@@ -542,6 +689,43 @@ export const ordersApi = {
       data: form,
     });
     return res.upload_id;
+  },
+
+  getUploadSignedUrl: async (uploadId: string, signal?: AbortSignal): Promise<string> => {
+    const res = await request<{ upload_id: string; url: string }>({
+      url: `/uploads/${uploadId}`,
+      signal,
+    });
+    return res.url;
+  },
+
+  listDocuments: async (
+    orderId: string,
+    signal?: AbortSignal,
+  ): Promise<OrderCommercialDocument[]> => {
+    const res = await request<RawOrderDocument[]>({
+      url: `/orders/${orderId}/documents`,
+      signal,
+    });
+    return (Array.isArray(res) ? res : []).map(mapOrderDocument);
+  },
+
+  uploadDocument: async (input: UploadOrderDocumentInput): Promise<OrderCommercialDocument> => {
+    const form = new FormData();
+    form.append('document_type', input.documentType);
+    form.append('file', {
+      uri: input.file.uri,
+      name: input.file.fileName,
+      type: input.file.mimeType,
+    } as unknown as Blob);
+    const note = input.note?.trim();
+    if (note) form.append('note', note);
+    const res = await request<RawOrderDocument>({
+      method: 'POST',
+      url: `/orders/${input.orderId}/documents`,
+      data: form,
+    });
+    return mapOrderDocument(res);
   },
 
   history: async (id: string, signal?: AbortSignal): Promise<OrderHistoryEvent[]> => {

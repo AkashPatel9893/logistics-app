@@ -1,3 +1,5 @@
+import { ONLINE_PAYMENTS_ENABLED } from '@/constants/env';
+
 /** App screens a home banner may open (`ryno://wallet`, `/offers`, …). Anything else is ignored. */
 const BANNER_APP_PATHS = new Set([
   '/home',
@@ -5,9 +7,11 @@ const BANNER_APP_PATHS = new Set([
   '/account',
   '/offers',
   '/wallet',
-  '/add-money',
+  ...(ONLINE_PAYMENTS_ENABLED ? ['/add-money'] : []),
   '/support',
   '/saved-addresses',
+  '/refer-friends',
+  '/settings',
 ]);
 
 export type BannerTarget = { kind: 'app'; path: string } | { kind: 'web'; url: string };
@@ -24,5 +28,6 @@ export function bannerTarget(link: string | null | undefined): BannerTarget | nu
   const path = `/${value.replace(/^ryno:\/\//i, '').replace(/^\/+/, '')}`;
   const [base = ''] = path.split(/[?#]/);
   const normalised = base.replace(/\/+$/, '') || '/';
+  if (normalised === '/add-money' && !ONLINE_PAYMENTS_ENABLED) return null;
   return BANNER_APP_PATHS.has(normalised) ? { kind: 'app', path: normalised } : null;
 }

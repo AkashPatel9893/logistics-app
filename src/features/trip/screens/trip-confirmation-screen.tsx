@@ -13,6 +13,7 @@ import { cn } from '@/utils/cn';
 import { ApiError, getErrorMessage } from '@/utils/error';
 import { formatFare } from '@/utils/format';
 import { useRoadRoute } from '@/queries/use-road-route';
+import { useVehicleCatalog } from '@/queries/use-vehicle-catalog';
 import { useTripStore } from '@/store';
 
 import { RideOptionRow, RideOptionsSkeleton } from '../components/ride-option-row';
@@ -31,6 +32,14 @@ export function TripConfirmationScreen() {
   const now = useNow(60_000);
   const { draft, maxDrops, quote, options, selected, selectVehicle, setPriority } =
     useVehicleOptionsQuote();
+  const catalogQuery = useVehicleCatalog();
+  const cargoByVehicleId = new Map(
+    (catalogQuery.data ? [...catalogQuery.data.featured, ...catalogQuery.data.standard] : []).map(
+      (v) => [v.id, v.cargoSizeCm] as const,
+    ),
+  );
+  const isQuoteRefreshing = quote.isFetching || quote.isPlaceholderData;
+  const isProceedDisabled = !selected || quote.isPending || isQuoteRefreshing;
 
   const midStopPoints = draft.midStops.flatMap((stop) => (stop.region ? [stop.region] : []));
   const routeKey = [draft.pickupRegion, ...midStopPoints, draft.dropRegion]
@@ -60,7 +69,7 @@ export function TripConfirmationScreen() {
   const tripSummary = tripMinutes !== null ? `${tripMinutes} min trip` : '';
 
   const handleContinue = () => {
-    if (!selected) return;
+    if (!selected || isQuoteRefreshing) return;
     selectVehicle(selected.vehicleId);
     router.push('/review-booking');
   };
@@ -204,6 +213,7 @@ export function TripConfirmationScreen() {
                       >
                         <RideOptionRow
                           option={option}
+                          cargoSizeCm={cargoByVehicleId.get(option.vehicleId)}
                           isSelected={selected?.vehicleId === option.vehicleId}
                           now={now}
                           onPress={() => selectVehicle(option.vehicleId)}
@@ -223,6 +233,7 @@ export function TripConfirmationScreen() {
               >
                 <RideOptionRow
                   option={selected}
+                  cargoSizeCm={cargoByVehicleId.get(selected.vehicleId)}
                   isSelected
                   now={now}
                   onPress={sheet.expandFromPeek}
@@ -245,10 +256,10 @@ export function TripConfirmationScreen() {
             accessibilityState={{
               checked: Boolean(draft.priority && selected.priority.active),
             }}
-            accessibilityLabel="Priority booking"
+            accessibilityLabel="Priority matching"
             className="mb-3 flex-row items-center justify-between py-1"
           >
-            <AppView row className="flex-1 items-center gap-2.5 pr-3">
+            <AppView row className="flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 pr-3">
               <Icon
                 name="star.fill"
                 size={16}
@@ -278,7 +289,8 @@ export function TripConfirmationScreen() {
           label={selected ? `Proceed with ${selected.name}` : 'Next'}
           variant="primary"
           align="between"
-          disabled={!selected || quote.isPending}
+          disabled={isProceedDisabled}
+          loading={Boolean(selected) && isQuoteRefreshing}
           accessibilityLabel={
             selected
               ? `Proceed with ${selected.name}, ${formatFare(selected.breakdown.total)}`
@@ -292,13 +304,13 @@ export function TripConfirmationScreen() {
               center
               className={cn(
                 'size-9 shrink-0 rounded-full',
-                !selected || quote.isPending ? 'bg-disabled-fg/15' : 'bg-brand-foreground/20',
+                isProceedDisabled ? 'bg-disabled-fg/15' : 'bg-brand-foreground/20',
               )}
             >
               <Icon
                 name="arrow.right"
                 size={18}
-                tone={!selected || quote.isPending ? 'disabled-fg' : 'brand-foreground'}
+                tone={isProceedDisabled ? 'disabled-fg' : 'brand-foreground'}
               />
             </AppView>
           }

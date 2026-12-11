@@ -1,11 +1,11 @@
 import { useState } from 'react';
 
-import type { Order } from '@/types/api-models';
-import { openInAppBrowser } from '@/services/navigation/browser';
-import { openExternalUrl } from '@/services/native/native';
-import { useLocalSearchParams } from '@/services/navigation';
 import { useOrder, useOrderHistory } from '@/features/orders';
 import { useSupportInfo, useSupportTickets } from '@/features/support/api/use-support-queries';
+import { openExternalUrl } from '@/services/native/native';
+import { useLocalSearchParams } from '@/services/navigation';
+import { openInAppBrowser } from '@/services/navigation/browser';
+import type { Order } from '@/types/api-models';
 
 export function useSupportScreen() {
   const { orderId } = useLocalSearchParams<{ orderId?: string }>();
@@ -19,7 +19,23 @@ export function useSupportScreen() {
   // The trips to pick from: just the linked one when opened from a trip, else the latest three.
   const trips = orderId ? (linkedOrder.data ? [linkedOrder.data] : []) : recent.slice(0, 3);
   const orderPending = orderId ? linkedOrder.isPending : history.isPending;
+  const [reportSheetOpen, setReportSheetOpen] = useState(false);
   const [reportFor, setReportFor] = useState<Order | null>(null);
+
+  const openReportForTrip = (trip: Order) => {
+    setReportFor(trip);
+    setReportSheetOpen(true);
+  };
+
+  const openGeneralReport = () => {
+    setReportFor(null);
+    setReportSheetOpen(true);
+  };
+
+  const closeReportSheet = () => {
+    setReportSheetOpen(false);
+    setReportFor(null);
+  };
 
   const orderRef = order ? `#${order.number}` : null;
   const emailSubject = encodeURIComponent(
@@ -73,8 +89,11 @@ export function useSupportScreen() {
     support,
     isSupportPending: supportQuery.isPending,
     refetchSupport: supportQuery.refetch,
+    reportSheetOpen,
     reportFor,
-    setReportFor,
+    openReportForTrip,
+    openGeneralReport,
+    closeReportSheet,
     handleCall,
     handleEmail,
     handleWhatsApp,

@@ -1,7 +1,7 @@
 import { BookingSheet } from '@/components/feedback/booking-sheet';
 import { AppText, AppView, Button, SplitLineText } from '@/components/ui';
 import { VehicleImage } from '@/components/media/vehicle-image';
-import type { RideQuoteOption } from '@/types/api-models';
+import type { RideQuoteOption, VehicleType } from '@/types/api-models';
 import { cn } from '@/utils/cn';
 import type { StopDetails, TripDraft } from '@/store';
 
@@ -9,6 +9,11 @@ import { placeLine } from '@/utils/place-line';
 import { StopBadge } from './stop-badge';
 
 type StopKind = 'pickup' | 'stop' | 'drop';
+
+function formatCargoSize(size: VehicleType['cargoSizeCm']): string | null {
+  if (!size) return null;
+  return `${size.length}×${size.width}×${size.height} cm`;
+}
 
 function StopRow({
   kind,
@@ -54,6 +59,7 @@ export interface AddressDetailsSheetProps {
   onClose: () => void;
   draft: TripDraft;
   option: RideQuoteOption | null;
+  cargoSizeCm?: VehicleType['cargoSizeCm'];
   fallbackSender: { name: string; phone: string } | null;
 }
 
@@ -62,8 +68,10 @@ export function AddressDetailsSheet({
   onClose,
   draft,
   option,
+  cargoSizeCm,
   fallbackSender,
 }: AddressDetailsSheetProps) {
+  const cargoLabel = formatCargoSize(cargoSizeCm ?? null);
   const rows: {
     kind: StopKind;
     number?: number;
@@ -106,8 +114,12 @@ export function AddressDetailsSheet({
           </AppView>
           <AppView className="flex-1 pr-3">
             <AppText className="text-label-lg font-bold text-foreground">{option.name}</AppText>
-            {option.description ? (
-              <AppText className="mt-0.5 text-label-xs text-muted">{option.description}</AppText>
+            {option.description || cargoLabel ? (
+              <SplitLineText
+                parts={[option.description || null, cargoLabel]}
+                className="text-label-xs text-muted"
+                containerClassName="mt-0.5"
+              />
             ) : null}
           </AppView>
           {option.etaMinutes !== null ? (

@@ -229,4 +229,17 @@ export const hi: Record<TranslationKey, string> = {
     'आपका खाता {{date}} को स्थायी रूप से हटाने के लिए निर्धारित किया गया है। आपको सभी डिवाइस से साइन आउट कर दिया गया है। रद्द करने के लिए {{date}} से पहले फिर साइन इन करें।',
   'delete.scheduledBodyFallback':
     'आपका खाता {{days}} दिनों में स्थायी रूप से हटाने के लिए निर्धारित किया गया है। आपको सभी डिवाइस से साइन आउट कर दिया गया है। रद्द करने के लिए उससे पहले फिर साइन इन करें।',
+
+  // Parity & Coming Soon
+  'settings.signOutAll': 'सभी डिवाइस से साइन आउट करें',
+  'settings.signOutAllSubtitle': 'आप जिन सभी फ़ोन पर साइन इन हैं, उन सबसे Ryno लॉग आउट करें',
+  'gstin.title': 'GST नंबर (GSTIN)',
+  'gstin.comingSoonShort': 'GSTIN टैक्स इनवॉइस जल्द आ रहे हैं',
+  'gstin.comingSoonProfile':
+    'GSTIN टैक्स इनवॉइस जल्द आ रहे हैं। चालू होने के बाद आप यहाँ अपना GSTIN जोड़ सकेंगे।',
+  'payWith.onlineBeforeTrip': 'ट्रिप से पहले ऑनलाइन भुगतान करें',
+  'payWith.onlineBeforeTripSubtitle': 'UPI ऐप्स, कार्ड, नेटबैंकिंग और Ryno क्रेडिट्स',
+  'support.liveChatTitle': 'Ryno सहायता से चैट करें',
+  'support.liveChatSubtitle': 'हमारे असिस्टेंट से तुरंत उत्तर पाएँ या हमारी सहायता टीम से जुड़ें।',
+  'support.liveChatBadge': '24×7',
 };

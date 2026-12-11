@@ -1,11 +1,20 @@
-import { chosenMethodLabel } from '../order-stage-labels';
-
 import { BookingSheet } from '@/components/feedback/booking-sheet';
-import { ActionPill, AppText, AppView, Button, Icon, type IconName } from '@/components/ui';
+import {
+  ActionPill,
+  AppText,
+  AppView,
+  Button,
+  Icon,
+  StatusTag,
+  type IconName,
+} from '@/components/ui';
 import type { Order } from '@/types/api-models';
 import { cn } from '@/utils/cn';
 import { formatFare } from '@/utils/format';
 
+import { getOrderPayableTotal } from '../order-amount';
+import { formatPaymentMethodLabel } from '../order-stage-labels';
+import { OrderDocumentsCard } from './order-documents-card';
 import { OrderRoute } from './order-route';
 
 /** A full-width sheet button: `danger` is red text on soft red/muted, `primary` is solid inverse. */
@@ -91,7 +100,7 @@ export interface TripDetailsSheetProps {
 
 /**
  * Trip details, opened from a "···" button: the route, the PIN, the total with how you'll pay,
- * share and help rows, then "Cancel trip" and "Close".
+ * commercial documents, share and help rows, then "Cancel trip" and "Close".
  */
 export function TripDetailsSheet({
   visible,
@@ -105,16 +114,14 @@ export function TripDetailsSheet({
   onShare,
   onHelp,
 }: TripDetailsSheetProps) {
-  const rawMethod = order.payment.methodLabel.trim();
-  const method =
-    rawMethod && rawMethod !== '—' ? rawMethod : chosenMethodLabel(order.payment.chosenMethod);
+  const method = formatPaymentMethodLabel(order);
   const timing =
     order.payment.timing === 'on-pickup'
       ? 'pay at pickup'
       : order.payment.timing === 'on-delivery'
         ? 'pay at drop'
         : null;
-  const total = order.pricing.payable != null ? order.pricing.payable + order.tipTotal : null;
+  const total = getOrderPayableTotal(order);
 
   return (
     <BookingSheet
@@ -137,6 +144,12 @@ export function TripDetailsSheet({
         </AppView>
       }
     >
+      {order.isPriority ? (
+        <AppView className="mb-3">
+          <StatusTag label="Priority" tone="brand" />
+        </AppView>
+      ) : null}
+
       <AppView className="pb-4">
         <OrderRoute order={order} />
       </AppView>
@@ -186,6 +199,7 @@ export function TripDetailsSheet({
         actionLabel="Get help"
         onAction={onHelp}
       />
+      <OrderDocumentsCard order={order} compact />
     </BookingSheet>
   );
 }

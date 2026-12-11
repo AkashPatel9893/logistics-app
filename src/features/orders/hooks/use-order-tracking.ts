@@ -1,10 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
 
+import { queryKeys } from '@/constants/query-keys';
+import { useOrder } from '@/features/orders/api/use-order-queries';
 import { useLiveTracking } from '@/features/orders/hooks/use-live-tracking';
 import { useNow } from '@/hooks/use-now';
 import type { Order } from '@/types/api-models';
-import { queryKeys } from '@/constants/query-keys';
-import { useOrder } from '@/features/orders/api/use-order-queries';
 
 import { buildLiveEta, buildTrackingMap } from '../tracking-geometry';
 import { useRoadTracking } from './use-road-tracking';
@@ -20,7 +20,7 @@ function resolveLiveDriverLocation(
   const socketTime = Date.parse(pushedDriver?.recordedAt ?? '');
   const apiTime = Date.parse(order?.driverLocationRecordedAt ?? '');
   const socketIsNewest =
-    pushedDriver != null &&
+    pushedDriver?.position != null &&
     Number.isFinite(socketTime) &&
     (!Number.isFinite(apiTime) || socketTime >= apiTime);
   const locationTime = socketIsNewest ? socketTime : apiTime;
@@ -35,11 +35,37 @@ function resolveLiveDriverLocation(
   };
 }
 
+function mergeLiveEta(
+  order: Order,
+  pushedDriver: ReturnType<typeof useLiveTracking>,
+): Order['liveEta'] {
+  const socketEta = pushedDriver?.eta ?? null;
+  if (!socketEta) return order.liveEta;
+  const apiComputed = order.liveEta?.computedAt ?? 0;
+  const socketComputed = socketEta.computedAt ?? 0;
+  if (order.liveEta && apiComputed > socketComputed) return order.liveEta;
+  const toPickup =
+    socketEta.targetStopSequence != null
+      ? socketEta.targetStopSequence === 1
+      : order.status === 'heading_to_pickup';
+  return {
+    seconds: socketEta.seconds,
+    meters: socketEta.meters,
+    toPickup,
+    computedAt: socketEta.computedAt,
+  };
+}
+
 export function useOrderTracking(orderId: string | undefined) {
   const queryClient = useQueryClient();
   const orderQuery = useOrder(orderId);
   const order = orderQuery.data;
-  const isLive = order ? order.status !== 'delivered' && order.status !== 'cancelled' : false;
+  const isLive = order
+    ? order.status !== 'delivered' &&
+      order.status !== 'cancelled' &&
+      order.status !== 'delivery_failed' &&
+      order.status !== 'payment_failed'
+    : false;
 
   const pushedDriver = useLiveTracking(order?.tripId && isLive ? order.tripId : null, () => {
     if (!orderId) return;
@@ -55,11 +81,12 @@ export function useOrderTracking(orderId: string | undefined) {
   const road = useRoadTracking(orderWithFreshLocation, pushedPosition);
 
   const arrivedDropIndex = order ? order.stops.findIndex((stop) => stop.status === 'arrived') : -1;
+  const orderWithLiveEta = order ? { ...order, liveEta: mergeLiveEta(order, pushedDriver) } : null;
 
   return {
     orderQuery,
     order,
-    locationStale: Boolean(order?.tripId && !isCurrent),
+    locationStale: Boolean(order?.tripId && isLive && !isCurrent),
     map: order
       ? buildTrackingMap(
           order.status === 'arrived_at_drop' &&
@@ -74,6 +101,6 @@ export function useOrderTracking(orderId: string | undefined) {
           arrivedDropIndex >= 0 ? arrivedDropIndex : undefined,
         )
       : null,
-    liveEta: order ? buildLiveEta(order, road.live, now) : null,
+    liveEta: orderWithLiveEta ? buildLiveEta(orderWithLiveEta, road.live, now) : null,
   };
 }

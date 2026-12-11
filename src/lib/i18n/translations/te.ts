@@ -228,4 +228,17 @@ export const te: Record<TranslationKey, string> = {
     'మీ ఖాతా {{date}} న శాశ్వతంగా తొలగించడానికి షెడ్యూల్ చేయబడింది. అన్ని పరికరాల నుండి సైన్ అవుట్ చేయబడ్డారు. రద్దు చేయడానికి {{date}} ముందు మళ్ళీ సైన్ ఇన్ చేయండి.',
   'delete.scheduledBodyFallback':
     'మీ ఖాతా {{days}} రోజుల్లో శాశ్వతంగా తొలగించడానికి షెడ్యూల్ చేయబడింది. అన్ని పరికరాల నుండి సైన్ అవుట్ చేయబడ్డారు. రద్దు చేయడానికి అంతకు ముందు మళ్ళీ సైన్ ఇన్ చేయండి.',
+
+  // Parity & Coming Soon
+  'settings.signOutAll': 'అన్ని పరికరాల నుండి సైన్ అవుట్ చేయండి',
+  'settings.signOutAllSubtitle': 'మీరు సైన్ ఇన్ అయిన ప్రతి ఫోన్ నుండి Ryno లాగ్ అవుట్ చేయండి',
+  'gstin.title': 'GST నంబర్ (GSTIN)',
+  'gstin.comingSoonShort': 'GSTIN పన్ను ఇన్‌వాయిస్‌లు త్వరలో రానున్నాయి',
+  'gstin.comingSoonProfile':
+    'GSTIN పన్ను ఇన్‌వాయిస్‌లు త్వరలో రానున్నాయి. ప్రారంభించిన తర్వాత మీరు ఇక్కడ మీ GSTINని జోడించగలరు.',
+  'payWith.onlineBeforeTrip': 'ట్రిప్‌కు ముందు ఆన్‌లైన్‌లో చెల్లించండి',
+  'payWith.onlineBeforeTripSubtitle': 'UPI యాప్‌లు, కార్డులు, నెట్‌బ్యాంకింగ్ & Ryno క్రెడిట్స్',
+  'support.liveChatTitle': 'Ryno సహాయంతో చాట్ చేయండి',
+  'support.liveChatSubtitle': 'మా అసిస్టెంట్ నుండి తక్షణ సమాధానాలు పొందండి లేదా మా సహాయ బృందంతో కనెక్ట్ అవ్వండి.',
+  'support.liveChatBadge': '24×7',
 };

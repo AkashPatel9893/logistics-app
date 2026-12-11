@@ -17,13 +17,24 @@ import { formatFare } from '@/utils/format';
 
 import type { DeletionBlocker, DeletionStatus } from '../api/deletion-api';
 
-export const DELETION_REASON_OPTIONS: readonly { id: string; labelKey: TranslationKey }[] = [
-  { id: 'notUsing', labelKey: 'delete.reason.notUsing' },
-  { id: 'expensive', labelKey: 'delete.reason.expensive' },
-  { id: 'anotherService', labelKey: 'delete.reason.anotherService' },
-  { id: 'privacy', labelKey: 'delete.reason.privacy' },
-  { id: 'other', labelKey: 'delete.reason.other' },
+export const DELETION_REASON_OPTIONS: readonly {
+  id: string;
+  code: string;
+  labelKey: TranslationKey;
+}[] = [
+  { id: 'notUsing', code: 'NO_LONGER_NEEDED', labelKey: 'delete.reason.notUsing' },
+  { id: 'expensive', code: 'PRICING_TOO_HIGH', labelKey: 'delete.reason.expensive' },
+  { id: 'anotherService', code: 'SWITCHED_SERVICE', labelKey: 'delete.reason.anotherService' },
+  { id: 'privacy', code: 'PRIVACY_CONCERNS', labelKey: 'delete.reason.privacy' },
+  { id: 'other', code: 'OTHER', labelKey: 'delete.reason.other' },
 ];
+
+function formatScheduledDate(iso: string | null): string | null {
+  if (!iso) return null;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+}
 
 function DisclosureItem({
   icon,
@@ -119,10 +130,27 @@ export function DeletionReviewStep({
 }: DeletionReviewStepProps) {
   const { t } = useTranslation();
   const formattedBalance = formatFare(status.walletBalance);
+  const isScheduled = status.state === 'SCHEDULED';
+  const scheduledDate = formatScheduledDate(status.scheduledFor);
+  const scheduledBody = scheduledDate
+    ? t('delete.scheduledBody', { date: scheduledDate })
+    : t('delete.scheduledBodyFallback', { days: status.graceDays });
 
   return (
     <AppView className="gap-5">
-      {!status.canDelete && status.blockers.length > 0 ? (
+      {isScheduled ? (
+        <AppView className="rounded-3xl border border-warning/40 bg-warning-soft p-4">
+          <AppView row className="items-center gap-2.5">
+            <Icon name="clock" size={20} tone="warning" />
+            <AppText className="flex-1 text-label-lg font-bold text-foreground">
+              {t('delete.scheduledTitle')}
+            </AppText>
+          </AppView>
+          <AppText className="mt-1.5 text-paragraph-sm text-foreground">{scheduledBody}</AppText>
+        </AppView>
+      ) : null}
+
+      {!isScheduled && !status.canDelete && status.blockers.length > 0 ? (
         <AppView className="rounded-3xl border border-danger/35 bg-danger-soft p-4">
           <AppView row className="items-center gap-2.5">
             <Icon name="circle-alert" size={20} tone="danger" />
@@ -180,7 +208,7 @@ export function DeletionReviewStep({
         />
       </AppView>
 
-      {status.walletAckRequired ? (
+      {!isScheduled && status.walletAckRequired ? (
         <AppView className="rounded-3xl border border-warning/40 bg-warning-soft p-4">
           <AppView row className="items-start gap-3">
             <Icon name="wallet" size={20} tone="warning" />
@@ -220,7 +248,7 @@ export function DeletionReviewStep({
         </AppView>
       ) : null}
 
-      {status.canDelete ? (
+      {!isScheduled && status.canDelete ? (
         <AppView className="rounded-3xl border border-border/60 bg-surface p-4 shadow-card-subtle">
           <AppText className="text-label-md font-semibold text-foreground">
             {t('delete.reasonTitle')}

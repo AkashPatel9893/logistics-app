@@ -1,12 +1,13 @@
 import { Skeleton } from '@/components/feedback';
 import { VehicleImage } from '@/components/media/vehicle-image';
 import { AppPressable, AppText, AppView, Icon, SplitLineText, StatusTag } from '@/components/ui';
-import type { RideQuoteOption } from '@/types/api-models';
+import type { RideQuoteOption, VehicleType } from '@/types/api-models';
 import { cn } from '@/utils/cn';
 import { formatFare } from '@/utils/format';
 
 export interface RideOptionRowProps {
   option: RideQuoteOption;
+  cargoSizeCm?: VehicleType['cargoSizeCm'];
   isSelected: boolean;
   now: number;
   onPress: () => void;
@@ -15,6 +16,11 @@ export interface RideOptionRowProps {
 function extractCapacity(description: string): string | null {
   const match = description.match(/([\d.,]+\s?(?:kg|t))/i);
   return match ? match[1] : null;
+}
+
+function formatCargoSize(size: VehicleType['cargoSizeCm']): string | null {
+  if (!size) return null;
+  return `${size.length}×${size.width}×${size.height} cm`;
 }
 
 function formatClockTime(timestampMs: number): string {
@@ -26,33 +32,45 @@ function formatClockTime(timestampMs: number): string {
   return `${hours12}:${minutes} ${period}`;
 }
 
-export function RideOptionRow({ option, isSelected, now, onPress }: RideOptionRowProps) {
+export function RideOptionRow({
+  option,
+  cargoSizeCm,
+  isSelected,
+  now,
+  onPress,
+}: RideOptionRowProps) {
   const total = option.breakdown.total;
   const price = formatFare(total);
   const hasDiscount = Boolean(option.coupon?.valid && option.fare > total);
   const originalPrice = hasDiscount ? formatFare(option.fare) : null;
   const capacity = extractCapacity(option.description);
+  const cargoLabel = formatCargoSize(cargoSizeCm ?? null);
+  const nearbyLabel =
+    option.nearbyCount != null && option.nearbyCount > 0 ? `${option.nearbyCount} nearby` : null;
 
-  const eta = (() => {
-    if (option.tripMinutes !== null) {
-      const dropClock = formatClockTime(
-        now + ((option.etaMinutes ?? 0) + option.tripMinutes) * 60_000,
-      );
-      if (option.etaMinutes !== null) {
-        return `${dropClock} drop-off · ${option.etaMinutes} min away`;
-      }
-      return `${dropClock} drop-off · ${option.tripMinutes} min`;
+  const etaParts: string[] = [];
+  if (option.tripMinutes !== null) {
+    const dropClock = formatClockTime(
+      now + ((option.etaMinutes ?? 0) + option.tripMinutes) * 60_000,
+    );
+    etaParts.push(`${dropClock} drop-off`);
+    if (option.etaMinutes !== null) {
+      etaParts.push(`${option.etaMinutes} min away`);
+    } else {
+      etaParts.push(`${option.tripMinutes} min`);
     }
-    if (option.etaMinutes !== null) return `${option.etaMinutes} min away`;
-    return '';
-  })();
+  } else if (option.etaMinutes !== null) {
+    etaParts.push(`${option.etaMinutes} min away`);
+  }
+  if (nearbyLabel) etaParts.push(nearbyLabel);
 
   const label = [
     option.isRecommended && 'Best fit',
     option.name,
     capacity && `up to ${capacity}`,
+    cargoLabel && `cargo ${cargoLabel}`,
     price,
-    eta,
+    etaParts.join(', '),
   ]
     .filter(Boolean)
     .join(', ');
@@ -86,16 +104,20 @@ export function RideOptionRow({ option, isSelected, now, onPress }: RideOptionRo
         >
           {option.name}
         </AppText>
-        {capacity ? (
+        {capacity || cargoLabel ? (
           <AppView row className="mt-0.5 items-center gap-1">
             <Icon name="shippingbox.fill" size={11} tone="brand" />
-            <AppText className="text-label-xs font-medium text-muted">Up to {capacity}</AppText>
+            <SplitLineText
+              parts={[capacity ? `Up to ${capacity}` : null, cargoLabel]}
+              className="text-label-xs font-medium text-muted"
+              containerClassName="flex-1"
+            />
           </AppView>
         ) : null}
-        {/* "1:11 AM drop-off · 29 min away": breaks cleanly at the dot when narrow. */}
-        {eta ? (
+        {/* "1:11 AM drop-off · 29 min away · 3 nearby": breaks cleanly at the dot when narrow. */}
+        {etaParts.length > 0 ? (
           <SplitLineText
-            parts={eta.split(' · ')}
+            parts={etaParts}
             className="text-label-xs text-muted"
             containerClassName="mt-0.5"
           />

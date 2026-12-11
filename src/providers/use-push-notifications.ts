@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { useRouter } from '@/services/navigation';
 import {
@@ -7,23 +7,54 @@ import {
   type NotificationResponse,
 } from '@/services/notifications/push';
 
-function orderIdOf(response: NotificationResponse | null): string | null {
-  const data = response?.notification.request.content.data;
-  const orderId = data?.order_id;
-  return typeof orderId === 'string' && orderId ? orderId : null;
+function strField(data: Record<string, unknown> | undefined, key: string): string | null {
+  const value = data?.[key];
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
 }
 
 export function usePushNotifications(): void {
   const router = useRouter();
   const lastResponse = useLastNotificationResponse();
+  const handledIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     void configureNotifications();
   }, []);
 
   useEffect(() => {
-    const orderId = orderIdOf(lastResponse ?? null);
+    const response: NotificationResponse | null = lastResponse ?? null;
+    if (!response) return;
+
+    const id = response.notification.request.identifier;
+    if (id && handledIdRef.current === id) return;
+    handledIdRef.current = id;
+
+    const raw = response.notification.request.content.data;
+    const data = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : undefined;
+    if (!data) return;
+
+    const ticketId = strField(data, 'ticket_id');
+    if (ticketId) {
+      router.push({ pathname: '/support-ticket', params: { ticketId } });
+      return;
+    }
+
+    const supportChatId = strField(data, 'chat_id') ?? strField(data, 'support_chat_id');
+    if (supportChatId) {
+      router.push('/support-chat');
+      return;
+    }
+
+    const orderId = strField(data, 'order_id');
     if (!orderId) return;
+
+    const type = (strField(data, 'type') ?? '').toUpperCase();
+    const messageId = strField(data, 'message_id');
+    if (type === 'CHAT_MESSAGE' || type === 'ORDER_CHAT' || messageId) {
+      router.push({ pathname: '/order-chat', params: { orderId } });
+      return;
+    }
+
     router.push({ pathname: '/order-tracking', params: { orderId } });
   }, [lastResponse, router]);
 }
