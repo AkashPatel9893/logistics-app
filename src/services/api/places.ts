@@ -18,6 +18,16 @@ export interface SaveAddressInput {
   contact?: { name: string; phone: string };
 }
 
+export interface UpdateAddressInput {
+  name?: string;
+  address?: string;
+  label?: AddressLabel;
+  houseNumber?: string;
+  contactName?: string;
+  contactPhone?: string;
+  location?: GeoPoint | null;
+}
+
 function toAddressLabel(label: string | null | undefined): AddressLabel {
   const value = label?.toLowerCase();
   if (value === 'home') return 'home';
@@ -52,15 +62,17 @@ interface RawPlaceSuggestion {
 }
 
 function mapSavedAddress(res: RawSavedAddress, overrides?: Partial<SavedAddress>): SavedAddress {
+  const landmark = res.landmark?.trim();
   const defaultName =
-    res.label && res.label.toUpperCase() !== 'OTHER'
-      ? titleCase(res.label)
-      : res.landmark || res.address_line_1;
+    landmark ||
+    (res.label && res.label.toUpperCase() !== 'OTHER' ? titleCase(res.label) : res.address_line_1);
+  const city = res.city?.trim();
+  const hasCity = city ? res.address_line_1.toLowerCase().includes(city.toLowerCase()) : true;
 
   return {
     id: res.id,
     name: defaultName,
-    address: `${res.address_line_1}${res.city ? `, ${res.city}` : ''}`,
+    address: hasCity ? res.address_line_1 : `${res.address_line_1}, ${city}`,
     label: toAddressLabel(res.label),
     isFavorite: Boolean(res.is_favorite ?? res.is_default),
     location:
@@ -254,47 +266,51 @@ export const placesApi = {
     });
   },
 
-  updateAddress: async (
-    id: string,
-    input: { name?: string; address?: string; location?: GeoPoint | null; label?: AddressLabel },
-  ): Promise<SavedAddress> => {
+  updateAddress: async (id: string, input: UpdateAddressInput): Promise<SavedAddress> => {
     const location = input.location;
-    const address = location ? (await LegacyLocation.reverseGeocodeAsync(location))[0] : null;
-    if (location && (!address?.city || !address.region || !address.postalCode)) {
+    const geo = location ? (await LegacyLocation.reverseGeocodeAsync(location))[0] : null;
+    if (location && (!geo?.city || !geo.region || !geo.postalCode)) {
       throw new Error('Could not determine the city, state and postal code for this location.');
     }
+
+    const trimmedName = input.name?.trim();
+    const isDefaultLabelName =
+      trimmedName !== undefined &&
+      ((input.label === 'home' && trimmedName.toLowerCase() === 'home') ||
+        (input.label === 'work' &&
+          (trimmedName.toLowerCase() === 'shop' || trimmedName.toLowerCase() === 'work')));
+    const digits = input.contactPhone?.replace(/\D/g, '') ?? '';
+    const formattedPhone =
+      digits.length >= 10
+        ? input.contactPhone?.trim().startsWith('+')
+          ? input.contactPhone.trim()
+          : `+91${digits.slice(-10)}`
+        : undefined;
+
     const res = await request<RawSavedAddress>({
       method: 'PATCH',
       url: `/customers/me/addresses/${id}`,
       data: {
         ...(input.label ? { label: input.label.toUpperCase() } : {}),
-        ...(input.address ? { address_line_1: input.address } : {}),
-        ...(input.name ? { landmark: input.name } : {}),
-        ...(location && address
+        ...(input.address?.trim() ? { address_line_1: input.address.trim() } : {}),
+        ...(trimmedName !== undefined
+          ? { landmark: isDefaultLabelName || trimmedName.length === 0 ? null : trimmedName }
+          : {}),
+        ...(input.houseNumber !== undefined ? { address_line_2: input.houseNumber.trim() } : {}),
+        ...(input.contactName?.trim() ? { contact_name: input.contactName.trim() } : {}),
+        ...(formattedPhone ? { contact_phone: formattedPhone } : {}),
+        ...(location && geo
           ? {
               latitude: location.latitude,
               longitude: location.longitude,
-              city: address.city,
-              state: address.region,
-              postal_code: address.postalCode,
+              city: geo.city,
+              state: geo.region,
+              postal_code: geo.postalCode,
             }
           : {}),
       },
     });
-    return mapSavedAddress(res, {
-      name:
-        res.landmark ||
-        (res.label && res.label !== 'OTHER'
-          ? titleCase(res.label)
-          : input.name || res.address_line_1),
-      address: res.address_line_1,
-      isFavorite: Boolean(res.is_favorite ?? res.is_default),
-      location:
-        res.latitude != null && res.longitude != null
-          ? { latitude: Number(res.latitude), longitude: Number(res.longitude) }
-          : null,
-      contact: null,
-    });
+    return mapSavedAddress(res);
   },
 
   saveContact: async (

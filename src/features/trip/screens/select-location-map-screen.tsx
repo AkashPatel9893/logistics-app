@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useUniwind } from 'uniwind';
 
 import { THEME_PALETTE } from '@/theme';
@@ -52,8 +53,10 @@ export function SelectLocationMapScreen() {
     handleSheetCollapsed,
     reopenSheet,
   } = useMapSheetSearchFocus(
-    // A place picked on the address list page: show its details form straight away.
-    map.picker.mode === 'confirm' && map.step === 'details' && !map.startedInSearch,
+    // Open expanded straight away when confirming a picked place or editing a saved address.
+    (map.picker.mode === 'confirm' || map.picker.mode === 'edit') &&
+      map.step === 'details' &&
+      !map.startedInSearch,
     !map.startedInSearch && !isDetailsOnly,
   );
   // The map is always framed above the pill: the pin is centred over the pill and slides up
@@ -119,14 +122,18 @@ export function SelectLocationMapScreen() {
     onBack: map.goBack,
   });
 
+  const [hasSearchedInEdit, setHasSearchedInEdit] = useState(false);
+  const isEditing = map.picker.mode === 'edit';
   const isPinOffSavedSpot =
-    hasUserMoved &&
-    map.step === 'details' &&
-    map.picker.mode !== 'edit' &&
-    !map.isAtCommittedRegion(center);
+    hasUserMoved && map.step === 'details' && !isEditing && !map.isAtCommittedRegion(center);
   const pinPoint = hasUserMoved ? center : (map.committedRegion ?? center);
-  const showsPinAddress = map.step === 'pin' || isPinOffSavedSpot;
+  const showsPinAddress = map.step === 'pin' || isPinOffSavedSpot || (isEditing && hasUserMoved);
   const pinAddress = usePinAddress(showsPinAddress ? center : null, isMoving);
+  const { setEditAddress } = detailsForm;
+  const resolvedEditAddress = isEditing && hasUserMoved ? pinAddress.place?.address : undefined;
+  useEffect(() => {
+    if (resolvedEditAddress) setEditAddress(resolvedEditAddress);
+  }, [resolvedEditAddress, setEditAddress]);
   const pinTitle = pinAddress.isLooking
     ? 'Finding address…'
     : pinAddress.place?.label || pinAddress.place?.address || PINNED_FALLBACK_LABEL;
@@ -189,12 +196,8 @@ export function SelectLocationMapScreen() {
         onChangeLocation: map.goBack,
       }}
       editForm={{
-        name: detailsForm.editName,
-        onChangeName: detailsForm.setEditName,
-        address: detailsForm.editAddress,
-        onChangeAddress: detailsForm.setEditAddress,
-        isSaving: detailsForm.isUpdating,
-        onSave: () => detailsForm.handleSaveEdit(center),
+        ...detailsForm.editFormFields,
+        onSave: () => detailsForm.handleSaveEdit(center, hasUserMoved || hasSearchedInEdit),
       }}
       detailsForm={{
         showHouseNumber: true,
@@ -308,7 +311,13 @@ export function SelectLocationMapScreen() {
                 }
                 topInset={map.insets.top}
                 near={center}
-                onSelect={handleSearchSelect}
+                onSelect={(point, place) => {
+                  if (isEditing) {
+                    setHasSearchedInEdit(true);
+                    detailsForm.setEditAddress(place.address || place.label);
+                  }
+                  void handleSearchSelect(point, place);
+                }}
                 onFocusChange={setIsSearchFocused}
                 // The open sheet hides the results; tapping the bar collapses it and brings them back.
                 hideResults={!isSheetCollapsed && !isSearchFocused}
@@ -362,9 +371,14 @@ export function SelectLocationMapScreen() {
           hidden={!isDetailsOnly && isSheetCollapsed && keyboardHeight > 0}
           header={{
             collapsed: {
-              title: showsPinAddress ? pinTitle : map.slot.label || PINNED_FALLBACK_LABEL,
-              subtitle:
-                map.step !== 'pin'
+              title: isEditing
+                ? detailsForm.editFormFields.name || PINNED_FALLBACK_LABEL
+                : showsPinAddress
+                  ? pinTitle
+                  : map.slot.label || PINNED_FALLBACK_LABEL,
+              subtitle: isEditing
+                ? 'Tap to edit details'
+                : map.step !== 'pin'
                   ? 'Tap to add details'
                   : map.isConfirming
                     ? 'Checking this spot…'

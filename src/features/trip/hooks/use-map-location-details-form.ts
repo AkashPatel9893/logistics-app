@@ -4,6 +4,7 @@ import { getErrorMessage } from '@/utils/error';
 import { distanceKm, type GeoPoint } from '@/utils/geo';
 import { Alert } from '@/services/native/native';
 import { goBack, useRouter } from '@/services/navigation';
+import type { AddressLabel } from '@/types/api-models';
 import {
   useSaveAddress,
   useSaveAddressContact,
@@ -12,6 +13,7 @@ import {
 } from '@/features/trip/api/use-address-queries';
 import { useAuthStore, useTripStore, type TripDraft } from '@/store';
 
+import type { EditAddressErrors } from '../components/edit-address-fields';
 import type { SaveAsLabel } from '../components/save-as-chips';
 import type { SavedContactOption } from '../components/saved-contacts-sheet';
 import { loadLocalRecentAddresses } from '../recent-addresses';
@@ -70,8 +72,38 @@ export function useMapLocationDetailsForm({
     ...(addresses?.some((a) => a.label === 'work') ? (['shop'] as const) : []),
   ];
 
-  const [editName, setEditName] = useState(picker.mode === 'edit' ? picker.name : '');
-  const [editAddress, setEditAddress] = useState(picker.mode === 'edit' ? picker.address : '');
+  const editingAddress =
+    picker.mode === 'edit' ? addresses?.find((a) => a.id === picker.addressId) : undefined;
+  const [editLabel, setEditLabel] = useState<AddressLabel>(
+    editingAddress?.label && editingAddress.label !== 'recent' ? editingAddress.label : 'other',
+  );
+  const [editName, setEditName] = useState(
+    picker.mode === 'edit' ? (editingAddress?.name ?? picker.name) : '',
+  );
+  const [editAddress, setEditAddress] = useState(
+    picker.mode === 'edit' ? (editingAddress?.address ?? picker.address) : '',
+  );
+  const [editHouseNumber, setEditHouseNumber] = useState(
+    editingAddress?.contact?.houseNumber ?? '',
+  );
+  const [editContactName, setEditContactName] = useState(editingAddress?.contact?.name ?? '');
+  const [editContactPhone, setEditContactPhone] = useState(
+    toLocalPhone(editingAddress?.contact?.phone) ?? '',
+  );
+  const [editErrors, setEditErrors] = useState<EditAddressErrors>({});
+  const [hydratedEditId, setHydratedEditId] = useState<string | null>(
+    editingAddress ? editingAddress.id : null,
+  );
+
+  if (editingAddress && hydratedEditId !== editingAddress.id) {
+    setHydratedEditId(editingAddress.id);
+    if (editingAddress.label !== 'recent') setEditLabel(editingAddress.label);
+    setEditName(editingAddress.name);
+    setEditAddress(editingAddress.address);
+    setEditHouseNumber(editingAddress.contact?.houseNumber ?? '');
+    setEditContactName(editingAddress.contact?.name ?? '');
+    setEditContactPhone(toLocalPhone(editingAddress.contact?.phone) ?? '');
+  }
 
   const ownContact = isPickup ? user : null;
   const [houseNumber, setHouseNumber] = useState(
@@ -110,14 +142,28 @@ export function useMapLocationDetailsForm({
     if (user?.phone) contactForm.setContactPhone(toLocalPhone(user.phone) ?? '');
   };
 
-  const handleSaveEdit = (region: GeoPoint) => {
-    if (updateAddress.isPending || picker.mode !== 'edit' || editName.trim().length === 0) return;
+  const handleSaveEdit = (region: GeoPoint, hasMovedPin = false) => {
+    if (updateAddress.isPending || picker.mode !== 'edit') return;
+    const nextErrors: EditAddressErrors = {};
+    if (editName.trim().length === 0) nextErrors.name = 'Enter a name for this location.';
+    if (editAddress.trim().length === 0) nextErrors.address = 'Enter the street address.';
+    const phoneDigits = editContactPhone.replace(/\D/g, '');
+    if (phoneDigits.length > 0 && phoneDigits.length !== 10) {
+      nextErrors.contactPhone = 'Enter a valid 10-digit mobile number.';
+    }
+    setEditErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+
     updateAddress.mutate(
       {
         id: picker.addressId,
+        label: editLabel,
         name: editName.trim(),
         address: editAddress.trim(),
-        location: region,
+        houseNumber: editHouseNumber.trim(),
+        contactName: editContactName.trim() || undefined,
+        contactPhone: phoneDigits.length === 10 ? phoneDigits : undefined,
+        location: hasMovedPin ? region : undefined,
       },
       {
         onSuccess: () => goBack(router),
@@ -242,6 +288,38 @@ export function useMapLocationDetailsForm({
     return out;
   })();
 
+  const onChangeEditName = (value: string) => {
+    setEditName(value);
+    setEditErrors((prev) => (prev.name ? { ...prev, name: undefined } : prev));
+  };
+
+  const onChangeEditAddress = (value: string) => {
+    setEditAddress(value);
+    setEditErrors((prev) => (prev.address ? { ...prev, address: undefined } : prev));
+  };
+
+  const onChangeEditContactPhone = (value: string) => {
+    setEditContactPhone(value);
+    setEditErrors((prev) => (prev.contactPhone ? { ...prev, contactPhone: undefined } : prev));
+  };
+
+  const editFormFields = {
+    label: editLabel,
+    onChangeLabel: setEditLabel,
+    name: editName,
+    onChangeName: onChangeEditName,
+    address: editAddress,
+    onChangeAddress: onChangeEditAddress,
+    houseNumber: editHouseNumber,
+    onChangeHouseNumber: setEditHouseNumber,
+    contactName: editContactName,
+    onChangeContactName: setEditContactName,
+    contactPhone: editContactPhone,
+    onChangeContactPhone: onChangeEditContactPhone,
+    errors: editErrors,
+    isSaving: updateAddress.isPending,
+  };
+
   return {
     refillFromSlot,
     houseNumber,
@@ -258,12 +336,9 @@ export function useMapLocationDetailsForm({
     customName,
     setCustomName,
     takenLabels,
-    editName,
-    setEditName,
-    editAddress,
-    setEditAddress,
+    editFormFields,
+    setEditAddress: onChangeEditAddress,
     isSaving,
-    isUpdating: updateAddress.isPending,
     fillOwnContact,
     handleSaveEdit,
     handleSaveDetails,

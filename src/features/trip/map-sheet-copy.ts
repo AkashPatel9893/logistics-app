@@ -30,7 +30,7 @@ export function resolveSheetCopy(
     step === 'pin'
       ? { title: 'Set the exact spot', subtitle: 'Move the map under the pin' }
       : mode === 'edit'
-        ? { title: 'Edit location', subtitle: 'Name and address of this place' }
+        ? { title: 'Edit saved address', subtitle: 'Move the map or update details below' }
         : {
             title:
               stopIndex !== undefined

@@ -156,3 +156,61 @@
 - **API / Schema / Contract Impact:** None.
 - **Verification Run:** Confirmed via `git status` that `qa-screens/` is completely gone and `npx prettier --check checkpoint.md` passes.
 - **Open Blockers / Handoff Notes:** None.
+
+---
+
+## CP-20261211-004 — Added Edit Button & Full Saved Address Editor on Saved Addresses Screen (`logistics-app`)
+
+- **Timestamp:** 2026-12-11 20:24 IST
+- **Agent / API / Author:** Antigravity (Conversation `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-003`
+- **Work Summary:**
+  - Verified read-only against backend `PATCH /customers/me/addresses/{id}` (`AddressPatch` in `backend/app/modules/customer/schemas.py`) that all address fields (`label`, `landmark`, `address_line_1`, `address_line_2`, `contact_name`, `contact_phone`, `latitude`/`longitude`/`city`/`state`/`postal_code`) are editable via `PATCH`.
+  - Added a visible orange **`Edit`** pill button (`pencil` icon + `Edit` label) and card-tap edit trigger on every card in `SavedAddressesScreen`, keeping it cleanly separated from the top-right Favourite (`heart`) and Delete (`X`) actions.
+  - Built full `EditAddressFields` form (`Type` chips: Home / Shop / Other, `Location name`, `Address`, `House / Apartment / Shop (optional)`, `Contact name`, `Contact mobile number` with 10-digit validation, plus optional map pin drag/search) inside `SelectLocationMapScreen` (`mode === 'edit'`), opening the sheet immediately expanded with pre-filled values.
+  - Fixed two existing bugs in `placesApi` (`src/services/api/places.ts`): (1) `mapSavedAddress` now prefers custom `landmark` names over generic `label` so renaming `"Home"` persists on reload, and deduplicates repeated trailing city names (fixing `"32/1, Kalasipalya, Bengaluru, Bengaluru"` → `"32/1, Kalasipalya, Bengaluru"`); (2) `updateAddress` now sends all edited fields and returns `mapSavedAddress(res)` directly without wiping `contact: null` in cache.
+- **Files Touched / Created:**
+  - `src/services/api/places.ts` — Exported `UpdateAddressInput`, fixed `mapSavedAddress` (custom name precedence + city dedupe), upgraded `updateAddress` for full `PATCH` payload.
+  - `src/features/trip/api/use-address-queries.ts` — Typed `useUpdateAddress` with `UpdateAddressInput`.
+  - `src/features/trip/components/edit-address-fields.tsx` — New pure form component for editing saved address category, name, street address, flat/shop, contact name, and phone.
+  - `src/features/trip/hooks/use-map-location-details-form.ts` — Added full pre-filled edit state, validation, and `handleSaveEdit(region, hasMovedPin)`.
+  - `src/features/trip/components/map-picker-sheet-body.tsx` — Rendered `EditAddressFields` in `mode === 'edit'`.
+  - `src/features/trip/screens/select-location-map-screen.tsx` — Opened `mode === 'edit'` sheet expanded by default, synced `editAddress` when dragging/searching in edit mode, and fixed collapsed pill copy for edit mode.
+  - `src/features/trip/map-sheet-copy.ts` — Updated edit sheet header copy (`Edit saved address`).
+  - `src/features/account/screens/saved-addresses-screen.tsx` — Added `Edit` pill button and card press handler navigating to `/select-location-map` in `edit` mode.
+  - `checkpoint.md` — Appended `CP-20261211-004`.
+- **API / Schema / Contract Impact:** Uses existing backend `PATCH /customers/me/addresses/{id}` (no backend changes; JS-only OTA-safe).
+- **Verification Run:**
+  - `pnpm run arch:check:strict` — PASS (14/14, 0/0)
+  - `pnpm run typecheck` — PASS (0 errors)
+  - `pnpm run lint:strict` (`--max-warnings=0`) — PASS (0 warnings, 0 errors)
+  - `pnpm run format:check` — PASS
+  - Live Android Emulator (`emulator-5554`): visually confirmed `Saved addresses` card renders cleanly with the `Edit` pill button and non-duplicated city name (`32/1, Kalasipalya, Bengaluru`); live `PATCH` save round-trip not clicked during active user emulator session.
+- **Open Blockers / Handoff Notes:** None.
+
+---
+
+## CP-20261211-005 — Replaced Saved Addresses Heart & Cross Icons With Single Delete Dustbin Icon (`logistics-app`)
+
+- **Timestamp:** 2026-12-11 20:29 IST
+- **Agent / API / Author:** Antigravity (Conversation `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-004`
+- **Work Summary:**
+  - Added reusable Lucide-style `TrashIcon` SVG component in `src/components/ui/close-button.tsx` (exported via `@/components/ui`).
+  - Removed the redundant heart (favourite toggle) and `X` close icons from `SavedAddressesScreen` cards and replaced them with a single clean delete dustbin icon (`TrashIcon`, `tone="danger"`) in the top-right alongside the `Edit` pill button at the bottom-right, plus simplified the list under one `Saved` section (with previously favorited addresses sorted first).
+- **Files Touched / Created:**
+  - `src/components/ui/close-button.tsx` — Added `TrashIcon` SVG component.
+  - `src/features/account/screens/saved-addresses-screen.tsx` — Replaced heart + cross icons with single delete `TrashIcon` button and simplified section list.
+  - `src/features/account/hooks/use-saved-addresses-list.ts` — Removed unused `toggleFavorite` handler; kept favorites sorted first.
+  - `checkpoint.md` — Appended `CP-20261211-005`.
+- **API / Schema / Contract Impact:** None (JS-only UI cleanup; OTA-safe).
+- **Verification Run:**
+  - `pnpm run arch:check:strict` — PASS (14/14, 0/0)
+  - `pnpm run typecheck` — PASS (0 errors)
+  - `pnpm run lint:strict` (`--max-warnings=0`) — PASS (0 warnings, 0 errors)
+  - `pnpm run format:check` — PASS
+- **Open Blockers / Handoff Notes:** None.

@@ -13,13 +13,14 @@ import {
   AppView,
   Button,
   Icon,
+  TrashIcon,
   type IconName,
-  CloseButton,
 } from '@/components/ui';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import type { AddressLabel, SavedAddress } from '@/types/api-models';
 import { listItemEnter } from '@/theme/motion';
 import { goBack, useRouter } from '@/services/navigation';
+import { mapPickerHref } from '@/services/navigation/map-picker-route';
 
 import { useSavedAddressesList } from '../hooks/use-saved-addresses-list';
 import { TripStatusStrip } from '@/features/orders';
@@ -31,61 +32,14 @@ const LABEL_ICON: Record<AddressLabel, IconName> = {
   recent: 'clock',
 };
 
-type Row =
-  | { kind: 'section'; id: string; title: string }
-  | { kind: 'address'; id: string; address: SavedAddress; index: number };
-
-/** Favourites first, then the rest, each under its own heading. */
-function buildRows(addresses: SavedAddress[]): Row[] {
-  const favourites = addresses.filter((a) => a.isFavorite);
-  const others = addresses.filter((a) => !a.isFavorite);
-  const rows: Row[] = [];
-  let index = 0;
-  for (const [title, list] of [
-    ['Favourites', favourites],
-    ['Saved', others],
-  ] as const) {
-    if (list.length === 0) continue;
-    rows.push({ kind: 'section', id: `section-${title}`, title });
-    for (const address of list)
-      rows.push({ kind: 'address', id: address.id, address, index: index++ });
-  }
-  return rows;
-}
-
-function SmallIconButton({
-  icon,
-  tone,
-  label,
-  onPress,
-}: {
-  icon: IconName;
-  tone: 'brand' | 'icon-subtle';
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <AppPressable
-      onPress={onPress}
-      hitSlop={6}
-      pressScale={0.9}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      className="size-9 items-center justify-center rounded-full active:bg-surface-muted"
-    >
-      <Icon name={icon} size={19} tone={tone} />
-    </AppPressable>
-  );
-}
-
-/** One saved place as its own card: label icon, name, address, contact, heart and remove. */
+/** One saved place as its own card: label icon, name, address, contact, edit and delete. */
 function AddressCard({
   address,
-  onToggleFavorite,
+  onEdit,
   onDelete,
 }: {
   address: SavedAddress;
-  onToggleFavorite: () => void;
+  onEdit: () => void;
   onDelete: () => void;
 }) {
   const contact = address.contact
@@ -93,42 +47,61 @@ function AddressCard({
     : '';
   const flat = address.contact?.houseNumber;
   return (
-    <AppView
-      row
-      className="items-start rounded-3xl border border-border/60 bg-surface py-3.5 pl-3.5 pr-2 shadow-card-subtle"
-    >
-      <AppView center className="mr-3.5 mt-0.5 size-11 rounded-full bg-surface-muted">
-        <Icon name={LABEL_ICON[address.label] ?? 'mappin'} size={19} tone="foreground" />
+    <AppView className="rounded-3xl border border-border/60 bg-surface py-3.5 pl-3.5 pr-3 shadow-card-subtle">
+      <AppView row className="items-start">
+        <AppPressable
+          onPress={onEdit}
+          pressScale={0.99}
+          accessibilityRole="button"
+          accessibilityLabel={`Edit ${address.name}`}
+          className="flex-1 flex-row items-start pr-2"
+        >
+          <AppView center className="mr-3.5 mt-0.5 size-11 shrink-0 rounded-full bg-surface-muted">
+            <Icon name={LABEL_ICON[address.label] ?? 'mappin'} size={19} tone="foreground" />
+          </AppView>
+          <AppView className="flex-1">
+            <AppText numberOfLines={1} className="text-label-md font-bold text-foreground">
+              {address.name}
+            </AppText>
+            <AppText numberOfLines={2} className="mt-0.5 text-paragraph-sm text-muted">
+              {flat ? `${flat}, ${address.address}` : address.address}
+            </AppText>
+          </AppView>
+        </AppPressable>
+        <AppPressable
+          onPress={onDelete}
+          hitSlop={8}
+          pressScale={0.9}
+          accessibilityRole="button"
+          accessibilityLabel={`Delete ${address.name}`}
+          className="-mr-1 -mt-1 size-9 items-center justify-center rounded-full active:bg-danger-soft"
+        >
+          <TrashIcon size={18} tone="danger" />
+        </AppPressable>
       </AppView>
-      <AppView className="flex-1 pr-1">
-        <AppText numberOfLines={1} className="text-label-md font-bold text-foreground">
-          {address.name}
-        </AppText>
-        <AppText numberOfLines={2} className="mt-0.5 text-paragraph-sm text-muted">
-          {flat ? `${flat}, ${address.address}` : address.address}
-        </AppText>
+
+      <AppView row className="mt-2.5 items-center justify-between gap-2 pl-[58px]">
         {contact ? (
-          <AppView row className="mt-2 items-center gap-1.5">
+          <AppView row className="min-w-0 flex-1 items-center gap-1.5">
             <Icon name="person" size={13} tone="muted" />
             <AppText numberOfLines={1} className="flex-1 text-label-xs font-medium text-muted">
               {contact}
             </AppText>
           </AppView>
-        ) : null}
-      </AppView>
-      <AppView row className="-mr-1 -mt-1 items-center">
-        <SmallIconButton
-          icon={address.isFavorite ? 'heart.fill' : 'heart'}
-          tone="brand"
-          label={address.isFavorite ? 'Remove from favourites' : 'Add to favourites'}
-          onPress={onToggleFavorite}
-        />
-        <CloseButton
-          onPress={onDelete}
-          label={`Delete ${address.name}`}
-          tone="icon-subtle"
-          className="size-9"
-        />
+        ) : (
+          <AppView className="flex-1" />
+        )}
+        <AppPressable
+          onPress={onEdit}
+          hitSlop={6}
+          pressScale={0.95}
+          accessibilityRole="button"
+          accessibilityLabel={`Edit ${address.name}`}
+          className="shrink-0 flex-row items-center gap-1.5 rounded-full border border-brand-border bg-brand-soft px-3 py-1.5 active:opacity-80"
+        >
+          <Icon name="pencil" size={12} tone="brand" />
+          <AppText className="text-label-xs font-semibold text-brand">Edit</AppText>
+        </AppPressable>
       </AppView>
     </AppView>
   );
@@ -136,11 +109,10 @@ function AddressCard({
 
 export function SavedAddressesScreen() {
   const router = useRouter();
-  const { addresses, isPending, isError, errorMessage, refetch, toggleFavorite, confirmDelete } =
+  const { addresses, isPending, isError, errorMessage, refetch, confirmDelete } =
     useSavedAddressesList();
   const { refreshing, refresh } = usePullToRefresh();
   const onRefresh = () => void refresh(() => refetch({ throwOnError: true }));
-  const rows = buildRows(addresses);
   const { scrollY, scrollRef, onScroll } = useLargeTitle();
 
   const title = (
@@ -183,7 +155,7 @@ export function SavedAddressesScreen() {
             <EmptyState
               illustration="addresses"
               title="No saved addresses"
-              subtitle="Tap the heart next to a place when you search for a pickup or drop to save it here."
+              subtitle="Save a place when choosing a pickup or drop location so it appears here."
             />
           </AppView>
         </AppView>
@@ -195,33 +167,31 @@ export function SavedAddressesScreen() {
           contentContainerClassName="px-4 pb-safe-offset-8"
         >
           {title}
-          {rows.map((item) =>
-            item.kind === 'section' ? (
-              <AppText
-                key={item.id}
-                accessibilityRole="header"
-                className="mb-2.5 mt-5 px-1 text-label-lg font-bold text-foreground"
-              >
-                {item.title}
-              </AppText>
-            ) : (
-              <AnimatedView key={item.id} entering={listItemEnter(item.index)} className="mb-2.5">
-                <AddressCard
-                  address={item.address}
-                  onToggleFavorite={() => toggleFavorite(item.address)}
-                  onDelete={() => confirmDelete(item.address)}
-                />
-              </AnimatedView>
-            ),
-          )}
-          <AppView row className="mt-3 self-center items-start gap-1.5 px-6">
-            <AppView className="mt-0.5 shrink-0">
-              <Icon name="heart" size={13} tone="subtle" />
-            </AppView>
-            <AppText className="shrink text-label-xs text-subtle">
-              Tap the heart next to a place while searching to save it
-            </AppText>
-          </AppView>
+          <AppText
+            accessibilityRole="header"
+            className="mb-2.5 mt-5 px-1 text-label-lg font-bold text-foreground"
+          >
+            Saved
+          </AppText>
+          {addresses.map((address, index) => (
+            <AnimatedView key={address.id} entering={listItemEnter(index)} className="mb-2.5">
+              <AddressCard
+                address={address}
+                onEdit={() =>
+                  router.push(
+                    mapPickerHref({
+                      mode: 'edit',
+                      addressId: address.id,
+                      name: address.name,
+                      address: address.address,
+                      region: address.location,
+                    }),
+                  )
+                }
+                onDelete={() => confirmDelete(address)}
+              />
+            </AnimatedView>
+          ))}
         </LargeTitleScrollView>
       )}
     </AppView>

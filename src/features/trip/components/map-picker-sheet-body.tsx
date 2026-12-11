@@ -1,4 +1,5 @@
 import { TextField } from '@/components/ui';
+import type { AddressLabel } from '@/types/api-models';
 
 import type { useContactDetailsForm } from '../hooks/use-contact-details-form';
 import {
@@ -8,6 +9,7 @@ import {
 } from '../hooks/use-select-location-map';
 import type { MapPickerMode } from '@/services/navigation/map-picker-route';
 import { ContactDetailsFields } from './contact-details-fields';
+import { EditAddressFields, type EditAddressErrors } from './edit-address-fields';
 import { LocationDetailsPanel } from './location-details-panel';
 import { PinStepPanel } from './pin-step-panel';
 import { SaveAsChips, type SaveAsLabel } from './save-as-chips';
@@ -28,10 +30,19 @@ export interface MapPickerPlaceProps {
 }
 
 export interface MapPickerEditFormProps {
+  label: AddressLabel;
+  onChangeLabel: (value: AddressLabel) => void;
   name: string;
   onChangeName: (value: string) => void;
   address: string;
   onChangeAddress: (value: string) => void;
+  houseNumber: string;
+  onChangeHouseNumber: (value: string) => void;
+  contactName: string;
+  onChangeContactName: (value: string) => void;
+  contactPhone: string;
+  onChangeContactPhone: (value: string) => void;
+  errors?: EditAddressErrors;
   isSaving?: boolean;
   onSave: () => void;
 }
@@ -96,26 +107,28 @@ export function MapPickerSheetBody({
   if (mode === 'edit') {
     return (
       <LocationDetailsPanel
-        title="Edit location"
+        title="Edit saved address"
+        hideHeading
         submitLabel="Save changes"
         loading={editForm.isSaving}
         onSubmit={editForm.onSave}
         bottomInset={bottomInset}
         scrollMaxHeight={scrollMaxHeight}
       >
-        <TextField
-          label="Label"
-          value={editForm.name}
-          onChangeText={editForm.onChangeName}
-          placeholder="e.g. Home, Work"
-          className="mb-3"
-        />
-        <TextField
-          label="Address"
-          value={editForm.address}
-          onChangeText={editForm.onChangeAddress}
-          placeholder="Full address"
-          className="mb-3"
+        <EditAddressFields
+          label={editForm.label}
+          onChangeLabel={editForm.onChangeLabel}
+          name={editForm.name}
+          onChangeName={editForm.onChangeName}
+          address={editForm.address}
+          onChangeAddress={editForm.onChangeAddress}
+          houseNumber={editForm.houseNumber}
+          onChangeHouseNumber={editForm.onChangeHouseNumber}
+          contactName={editForm.contactName}
+          onChangeContactName={editForm.onChangeContactName}
+          contactPhone={editForm.contactPhone}
+          onChangeContactPhone={editForm.onChangeContactPhone}
+          errors={editForm.errors}
         />
       </LocationDetailsPanel>
     );

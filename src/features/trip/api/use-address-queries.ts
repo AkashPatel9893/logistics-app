@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { GeoPoint, SavedAddress } from '@/types/api-models';
-import { placesApi, type SaveAddressInput } from '@/services/api/places';
+import { placesApi, type SaveAddressInput, type UpdateAddressInput } from '@/services/api/places';
 
 import { queryKeys } from '@/constants/query-keys';
 
@@ -32,16 +32,8 @@ export function useSaveAddress() {
 }
 
 export function useUpdateAddress() {
-  return useAddressMutation(
-    ({
-      id,
-      ...input
-    }: {
-      id: string;
-      name?: string;
-      address?: string;
-      location?: GeoPoint | null;
-    }) => placesApi.updateAddress(id, input),
+  return useAddressMutation(({ id, ...input }: { id: string } & UpdateAddressInput) =>
+    placesApi.updateAddress(id, input),
   );
 }
 
