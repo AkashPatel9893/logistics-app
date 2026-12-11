@@ -698,3 +698,26 @@
   - Placeholder parity script — PASS (204 keys × 5 locales, 0 errors)
   - Live Android (`emulator-5554`) QA — Verified Settings → Delete account navigation, live `GET /me/deletion` eligibility render (`30-day grace period`, disclosures, optional reason chips, sticky CTA clear of 3-button nav).
 - **Open Blockers / Handoff Notes:** None.
+
+---
+
+## CP-20261211-020 — Updated Ryno App Icon & Splash Logo Arrow From Black to Pure White (`logistics-app`)
+
+- **Timestamp:** 2026-12-11 22:33 IST
+- **Agent / API / Author:** Antigravity (Conversation `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-019`
+- **Work Summary:**
+  - Recolored the black navigation arrow logo inside the Ryno orange (`#FF5A1F`) app icon, adaptive foreground, and splash screen logo assets to pure white (`#FFFFFF`) with exact subpixel anti-aliasing (zero dark fringe pixels).
+  - Updated Expo source assets (`assets/images/{icon,android-icon-foreground,splash-icon}.png`), iOS native asset catalog (`AppIcon.appiconset` saved as RGB without alpha + `SplashScreenLogo.imageset` 1x/2x/3x light & dark), and Android native launcher/splash resources (`mipmap-{mdpi..xxxhdpi}/ic_launcher{,_foreground,_round}.webp` + `drawable{,-night}-{mdpi..xxxhdpi}/splashscreen_logo.png`).
+- **Files Touched / Created:**
+  - `assets/images/{icon,android-icon-foreground,splash-icon}.png` — Recolored black logo arrow to white (`#FFFFFF`).
+  - `ios/Ryno/Images.xcassets/AppIcon.appiconset/App-Icon-1024x1024@1x.png` & `SplashScreenLogo.imageset/*.png` — Synced white-logo iOS icon & splash assets.
+  - `android/app/src/main/res/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher{,_foreground,_round}.webp` & `drawable{,-night}-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/splashscreen_logo.png` — Synced white-logo Android launcher & splash assets.
+  - `checkpoint.md` — Appended `CP-20261211-020`.
+- **API / Schema / Contract Impact:** None (native icon/splash binary assets; takes effect on next native Android/iOS build).
+- **Verification Run:**
+  - Visually inspected updated `icon.png`, `splash-icon.png`, `App-Icon-1024x1024@1x.png`, `drawable-xxxhdpi/splashscreen_logo.png`, and adaptive foreground preview on `#FF5A1F`.
+  - Pixel audit verified `remaining_dark_opaque_px: 0` across all icons and splash assets, and verified `RGB` mode (no alpha) on iOS AppIcon.
+- **Open Blockers / Handoff Notes:** Rebuilding native Android (`pnpm run android`) / iOS (`pnpm run ios`) will install the updated white-arrow launcher & splash icon onto simulators/devices.
