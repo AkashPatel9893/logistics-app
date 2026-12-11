@@ -4,12 +4,18 @@
  * access key, and answers with one next step for the app (see BACKEND_TODO.md, "Easebuzz").
  */
 
+import type { UpiAppId } from '@/constants/payment-logos';
+
 /** The methods our own checkout offers. Cards come later (PCI scope and a WebView rebuild). */
 export type CheckoutMethod =
-  | { kind: 'UPI_INTENT' }
+  | { kind: 'RYNO_WALLET' }
+  | { kind: 'UPI_INTENT'; app?: UpiAppId }
   | { kind: 'UPI_COLLECT'; vpa: string }
   | { kind: 'NETBANKING'; bankCode: string; label: string }
   | { kind: 'WALLET'; bankCode: string; label: string };
+
+/** Gateway methods that go through Easebuzz (Ryno credits capture directly on `POST /payments`). */
+export type GatewayCheckoutMethod = Exclude<CheckoutMethod, { kind: 'RYNO_WALLET' }>;
 
 export type CheckoutMethodKind = CheckoutMethod['kind'];
 

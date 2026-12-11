@@ -1,77 +1,111 @@
-import { AppPressable, AppText, AppView } from '@/components/ui';
+import type { ReactNode } from 'react';
+
+import { AppImage } from '@/components/media';
+import { AppPressable, AppText, AppView, Icon, RadioIndicator } from '@/components/ui';
+import { PAYMENT_LOGOS, type PaymentLogoKey } from '@/constants/payment-logos';
 import { cn } from '@/utils/cn';
 
-export type UpiAppId = 'gpay' | 'phonepe' | 'cred' | 'paytm' | 'bhim';
-
-const UPI_APPS: readonly { id: UpiAppId; label: string; monogram: string }[] = [
-  { id: 'gpay', label: 'GPay', monogram: 'G' },
-  { id: 'phonepe', label: 'PhonePe', monogram: 'पे' },
-  { id: 'cred', label: 'CRED', monogram: 'C' },
-  { id: 'paytm', label: 'Paytm', monogram: 'P' },
-  { id: 'bhim', label: 'BHIM', monogram: 'B' },
-];
-
-export interface UpiAppStripProps {
-  selectedApp: UpiAppId | null;
-  onSelectApp: (app: UpiAppId) => void;
+/** Crisp white bordered logo badge matching Zomato/Swiggy UPI checkout rows. */
+export function PaymentLogoTile({ logo, selected }: { logo: PaymentLogoKey; selected?: boolean }) {
+  return (
+    <AppView
+      center
+      className={cn(
+        'h-9 w-[54px] shrink-0 overflow-hidden rounded-xl border bg-surface px-1.5 py-1',
+        selected ? 'border-brand' : 'border-border/80',
+      )}
+    >
+      <AppImage
+        source={PAYMENT_LOGOS[logo]}
+        contentFit="contain"
+        transition={0}
+        className="size-full"
+      />
+    </AppView>
+  );
 }
 
-/** Row of popular UPI apps (GPay, PhonePe, CRED, Paytm, BHIM) under "Pay by Any UPI app". */
-export function UpiAppStrip({ selectedApp, onSelectApp }: UpiAppStripProps) {
+export interface UpiOptionRowProps {
+  logo: PaymentLogoKey;
+  title: string;
+  subtitle?: string;
+  selected?: boolean;
+  actionLabel?: string;
+  isLast?: boolean;
+  onPress: () => void;
+  children?: ReactNode;
+}
+
+/** One UPI payment option row inside a rounded checkout card. */
+export function UpiOptionRow({
+  logo,
+  title,
+  subtitle,
+  selected = false,
+  actionLabel,
+  isLast = false,
+  onPress,
+  children,
+}: UpiOptionRowProps) {
   return (
-    <AppView className="pb-3.5 pt-1">
-      <AppView row className="gap-2">
-        {UPI_APPS.map((app) => {
-          const isSelected = selectedApp === app.id;
-          return (
-            <AppPressable
-              key={app.id}
-              onPress={() => onSelectApp(app.id)}
-              pressScale={0.95}
-              accessibilityRole="button"
-              accessibilityState={{ selected: isSelected }}
-              accessibilityLabel={`Pay using ${app.label}`}
-              className={cn(
-                'flex-1 items-center rounded-2xl border py-2.5 px-1',
-                isSelected
-                  ? 'border-brand bg-brand-soft'
-                  : 'border-border bg-background active:bg-surface-muted',
-              )}
-            >
-              <AppView
-                center
-                className={cn(
-                  'size-9 rounded-xl',
-                  isSelected ? 'bg-brand' : 'bg-surface border border-border/70',
-                )}
-              >
-                <AppText
-                  maxFontSizeMultiplier={1.1}
-                  className={cn(
-                    'text-label-md font-extrabold',
-                    isSelected ? 'text-brand-foreground' : 'text-brand-strong',
-                  )}
-                >
-                  {app.monogram}
-                </AppText>
-              </AppView>
-              <AppText
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.8}
-                className={cn(
-                  'mt-1.5 text-label-xs font-semibold',
-                  isSelected ? 'text-brand-strong' : 'text-foreground',
-                )}
-              >
-                {app.label}
-              </AppText>
-            </AppPressable>
-          );
-        })}
-      </AppView>
-      <AppText className="mt-2.5 text-label-xs text-muted">
-        Opens your UPI app directly to complete payment securely.
+    <AppView className={cn(!isLast && 'border-b border-divider', selected && 'bg-brand-soft/45')}>
+      <AppPressable
+        onPress={onPress}
+        pressScale={0.99}
+        accessibilityRole="radio"
+        accessibilityState={{ checked: selected }}
+        accessibilityLabel={title}
+        className="flex-row items-center gap-3.5 px-4 py-3.5 active:bg-surface-muted/60"
+      >
+        <PaymentLogoTile logo={logo} selected={selected} />
+        <AppView className="min-w-0 flex-1">
+          <AppText numberOfLines={1} className="text-label-md font-semibold text-foreground">
+            {title}
+          </AppText>
+          {subtitle ? (
+            <AppText numberOfLines={1} className="mt-0.5 text-label-xs text-muted">
+              {subtitle}
+            </AppText>
+          ) : null}
+        </AppView>
+        {selected ? (
+          <RadioIndicator selected />
+        ) : actionLabel ? (
+          <AppText className="shrink-0 text-label-sm font-bold tracking-wide text-brand">
+            {actionLabel}
+          </AppText>
+        ) : (
+          <Icon name="chevron.right" size={18} tone="muted" />
+        )}
+      </AppPressable>
+      {selected && children ? <AppView className="px-4 pb-4">{children}</AppView> : null}
+    </AppView>
+  );
+}
+
+/** Centered uppercase section divider header with optional inline UPI logo. */
+export function CheckoutSectionHeader({
+  title,
+  withUpiLogo = false,
+}: {
+  title: string;
+  withUpiLogo?: boolean;
+}) {
+  return (
+    <AppView row center className="mb-3 mt-6 gap-2">
+      {withUpiLogo ? (
+        <AppImage
+          source={PAYMENT_LOGOS.upi}
+          contentFit="contain"
+          transition={0}
+          className="h-4 w-11"
+        />
+      ) : null}
+      <AppText
+        accessibilityRole="header"
+        className="text-label-xs font-bold uppercase tracking-[1.6px] text-muted"
+      >
+        {title}
       </AppText>
     </AppView>
   );

@@ -26,13 +26,6 @@ export function getVehicleLoadingAllowance(
   return VEHICLE_LOADING_ALLOWANCE.find((entry) => entry.match.test(haystack))?.allowance ?? null;
 }
 
-export function formatLoadingAllowanceBanner(allowance: LoadingAllowance): string {
-  const rate = Number.isInteger(allowance.ratePerMinute)
-    ? String(allowance.ratePerMinute)
-    : allowance.ratePerMinute.toFixed(1);
-  return `Free ${allowance.freeMinutes} mins of loading-unloading time included · ₹${rate}/min after.`;
-}
-
 export const DEFAULT_BOOKING_RULES: readonly string[] = [
   'Fare includes free time for loading and unloading; extra time is charged per minute.',
   'Fare may change if the route or location changes.',

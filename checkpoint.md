@@ -214,3 +214,279 @@
   - `pnpm run lint:strict` (`--max-warnings=0`) — PASS (0 warnings, 0 errors)
   - `pnpm run format:check` — PASS
 - **Open Blockers / Handoff Notes:** None.
+
+---
+
+## CP-20261211-006 — Redesigned Checkout UPI List With Official Brand Logos & App-Specific Deep Links (`logistics-app`)
+
+- **Timestamp:** 2026-12-11 20:38 IST
+- **Agent / API / Author:** Antigravity (Conversation `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-005`
+- **Work Summary:**
+  - Bundled 7 official transparent brand logo PNGs (`gpay.png`, `phonepe.png`, `paytm.png`, `cred.png`, `bhim.png`, `amazonpay.png`, `upi.png`) under `assets/images/payments/` and centralized their static asset map and UPI app deep-link prefixes in `src/constants/payment-logos.ts`.
+  - Redesigned `CheckoutScreen` (`src/features/payments/screens/checkout-screen.tsx`) and `upi-app-strip.tsx` (`PaymentLogoTile`, `UpiOptionRow`, `CheckoutSectionHeader`) into the clean vertical Zomato/Swiggy-style payment list requested by the user:
+    - **RECOMMENDED** card: `Google Pay UPI` and `PhonePe UPI` with official logos in white bordered tiles.
+    - **[UPI] PAY BY ANY UPI APP** card: `Paytm UPI`, `CRED UPI`, `BHIM UPI`, `Amazon Pay UPI`, and `Add new UPI ID` (`ADD` orange CTA expanding inline `name@bank` input).
+    - **CARDS**, **NETBANKING**, and **WALLETS** sections styled consistently below.
+  - Upgraded `useCheckout` (`src/features/payments/hooks/use-checkout.ts`) to launch the chosen UPI app's direct URI (`tez://upi/pay`, `phonepe://pay`, `paytmmp://pay`, `credpay://upi/pay`, `bhim://upi/pay`, `amazonpay://upi/pay`) when available, with graceful fallback to generic `upi://pay`.
+- **Files Touched / Created:**
+  - `assets/images/payments/{gpay,phonepe,paytm,cred,bhim,amazonpay,upi}.png` — Added official transparent payment brand logo PNGs.
+  - `src/constants/payment-logos.ts` — Created typed payment logo registry, recommended/other UPI lists, and app deep-link prefixes.
+  - `src/features/payments/payment-types.ts` — Added optional `app?: UpiAppId` to `UPI_INTENT`.
+  - `src/features/payments/hooks/use-checkout.ts` — Wired app-specific UPI deep-link launch with automatic generic `upi://pay` fallback.
+  - `src/features/payments/components/upi-app-strip.tsx` — Implemented `PaymentLogoTile`, `UpiOptionRow`, and `CheckoutSectionHeader`.
+  - `src/features/payments/screens/checkout-screen.tsx` — Rebuilt checkout layout with Recommended UPI, Pay by any UPI app + Add new UPI ID, Cards, Netbanking, and Wallets sections.
+  - `checkpoint.md` — Appended `CP-20261211-006`.
+- **API / Schema / Contract Impact:** None (uses existing Easebuzz endpoints; JS/asset-only, OTA-safe).
+- **Verification Run:**
+  - `pnpm run arch:check:strict` — PASS (14/14, 0/0)
+  - `pnpm run typecheck` — PASS (0 errors)
+  - `pnpm run lint:strict` (`--max-warnings=0`) — PASS (0 warnings, 0 errors)
+  - `pnpm run format:check` — PASS
+  - Live Android Emulator (`emulator-5554`, 3-button nav): visually confirmed all 7 official brand logos, section headers (`RECOMMENDED`, `[UPI] PAY BY ANY UPI APP`, `CARDS`), `ADD` button on `Add new UPI ID`, and `Google Pay UPI` selection enabling `Proceed to Pay ₹500`.
+- **Open Blockers / Handoff Notes:** None (Android `<queries>` & iOS `LSApplicationQueriesSchemes` for app-specific UPI schemes remain tracked in workspace `../TODO.md` §3 for the next native build).
+
+---
+
+## CP-20261211-005 — Replaced Saved Addresses Heart & Cross Icons With Single Delete Dustbin Icon (`logistics-app`)
+
+- **Timestamp:** 2026-12-11 20:29 IST
+- **Agent / API / Author:** Antigravity (Conversation `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-004`
+- **Work Summary:**
+  - Added reusable Lucide-style `TrashIcon` SVG component in `src/components/ui/close-button.tsx` (exported via `@/components/ui`).
+  - Removed the redundant heart (favourite toggle) and `X` close icons from `SavedAddressesScreen` cards and replaced them with a single clean delete dustbin icon (`TrashIcon`, `tone="danger"`) in the top-right alongside the `Edit` pill button at the bottom-right, plus simplified the list under one `Saved` section (with previously favorited addresses sorted first).
+- **Files Touched / Created:**
+  - `src/components/ui/close-button.tsx` — Added `TrashIcon` SVG component.
+  - `src/features/account/screens/saved-addresses-screen.tsx` — Replaced heart + cross icons with single delete `TrashIcon` button and simplified section list.
+  - `src/features/account/hooks/use-saved-addresses-list.ts` — Removed unused `toggleFavorite` handler; kept favorites sorted first.
+  - `checkpoint.md` — Appended `CP-20261211-005`.
+- **API / Schema / Contract Impact:** None (JS-only UI cleanup; OTA-safe).
+- **Verification Run:**
+  - `pnpm run arch:check:strict` — PASS (14/14, 0/0)
+  - `pnpm run typecheck` — PASS (0 errors)
+  - `pnpm run lint:strict` (`--max-warnings=0`) — PASS (0 warnings, 0 errors)
+  - `pnpm run format:check` — PASS
+- **Open Blockers / Handoff Notes:** None.
+
+---
+
+## CP-20261211-006 — Redesigned Checkout UPI List With Official Brand Logos & App-Specific Deep Links (`logistics-app`)
+
+- **Timestamp:** 2026-12-11 20:38 IST
+- **Agent / API / Author:** Antigravity (Conversation `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-005`
+- **Work Summary:**
+  - Bundled 7 official transparent brand logo PNGs (`gpay.png`, `phonepe.png`, `paytm.png`, `cred.png`, `bhim.png`, `amazonpay.png`, `upi.png`) under `assets/images/payments/` and centralized their static asset map and UPI app deep-link prefixes in `src/constants/payment-logos.ts`.
+  - Redesigned `CheckoutScreen` (`src/features/payments/screens/checkout-screen.tsx`) and `upi-app-strip.tsx` (`PaymentLogoTile`, `UpiOptionRow`, `CheckoutSectionHeader`) into the clean vertical Zomato/Swiggy-style payment list requested by the user:
+    - **RECOMMENDED** card: `Google Pay UPI` and `PhonePe UPI` with official logos in white bordered tiles.
+    - **[UPI] PAY BY ANY UPI APP** card: `Paytm UPI`, `CRED UPI`, `BHIM UPI`, `Amazon Pay UPI`, and `Add new UPI ID` (`ADD` orange CTA expanding inline `name@bank` input).
+    - **CARDS**, **NETBANKING**, and **WALLETS** sections styled consistently below.
+  - Upgraded `useCheckout` (`src/features/payments/hooks/use-checkout.ts`) to launch the chosen UPI app's direct URI (`tez://upi/pay`, `phonepe://pay`, `paytmmp://pay`, `credpay://upi/pay`, `bhim://upi/pay`, `amazonpay://upi/pay`) when available, with graceful fallback to generic `upi://pay`.
+- **Files Touched / Created:**
+  - `assets/images/payments/{gpay,phonepe,paytm,cred,bhim,amazonpay,upi}.png` — Added official transparent payment brand logo PNGs.
+  - `src/constants/payment-logos.ts` — Created typed payment logo registry, recommended/other UPI lists, and app deep-link prefixes.
+  - `src/features/payments/payment-types.ts` — Added optional `app?: UpiAppId` to `UPI_INTENT`.
+  - `src/features/payments/hooks/use-checkout.ts` — Wired app-specific UPI deep-link launch with automatic generic `upi://pay` fallback.
+  - `src/features/payments/components/upi-app-strip.tsx` — Implemented `PaymentLogoTile`, `UpiOptionRow`, and `CheckoutSectionHeader`.
+  - `src/features/payments/screens/checkout-screen.tsx` — Rebuilt checkout layout with Recommended UPI, Pay by any UPI app + Add new UPI ID, Cards, Netbanking, and Wallets sections.
+  - `checkpoint.md` — Appended `CP-20261211-006`.
+- **API / Schema / Contract Impact:** None (uses existing Easebuzz endpoints; JS/asset-only, OTA-safe).
+- **Verification Run:**
+  - `pnpm run arch:check:strict` — PASS (14/14, 0/0)
+  - `pnpm run typecheck` — PASS (0 errors)
+  - `pnpm run lint:strict` (`--max-warnings=0`) — PASS (0 warnings, 0 errors)
+  - `pnpm run format:check` — PASS
+  - Live Android Emulator (`emulator-5554`, 3-button nav): visually confirmed all 7 official brand logos, section headers (`RECOMMENDED`, `[UPI] PAY BY ANY UPI APP`, `CARDS`), `ADD` button on `Add new UPI ID`, and `Google Pay UPI` selection enabling `Proceed to Pay ₹500`.
+- **Open Blockers / Handoff Notes:** None (Android `<queries>` & iOS `LSApplicationQueriesSchemes` for app-specific UPI schemes remain tracked in workspace `../TODO.md` §3 for the next native build).
+
+---
+
+## CP-20261211-007 — Added Native UPI Deep-Link Queries, `ryno://payments/return` Route & Installed UPI App Detection (`logistics-app`)
+
+- **Timestamp:** 2026-12-11 20:44 IST
+- **Agent / API / Author:** Antigravity (Conversation `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-006`
+- **Work Summary:**
+  - Added Expo config plugin `plugins/with-upi-queries.js` (registered in `app.config.ts`) and synced native manifests (`android/app/src/main/AndroidManifest.xml` `<queries>` + `ios/Ryno/Info.plist` `LSApplicationQueriesSchemes`) for all 8 UPI schemes: `upi`, `tez`, `gpay`, `phonepe`, `paytmmp`, `credpay`, `bhim`, and `amazonpay`.
+  - Upgraded `UPI_APP_URI_PREFIXES` (`src/constants/payment-logos.ts`) and `openUpiApp` (`src/features/payments/hooks/use-checkout.ts`) to support dual GPay schemes (`tez://upi/pay` + `gpay://upi/pay`) across Android & iOS with fallback to generic `upi://pay`.
+  - Added `useInstalledUpiApps` (`src/features/payments/hooks/use-installed-upi-apps.ts`) using `Linking.canOpenURL` so installed UPI apps on the user's phone automatically float into **Recommended** (marked `"Installed on this phone"`), falling back cleanly to Google Pay + PhonePe when none are detected.
+  - Added thin fallback route `src/app/payments/return.tsx` + `PaymentReturnScreen` (`src/features/payments/screens/payment-return-screen.tsx`, registered in `root-layout.tsx`) so external browser redirects to `ryno://payments/return` route cleanly to `/payment-status` (when `payment_id` is present) or back to the app without hitting `"Unmatched Route"`.
+- **Files Touched / Created:**
+  - `plugins/with-upi-queries.js` — New Expo config plugin adding Android `<queries>` and iOS `LSApplicationQueriesSchemes` for UPI apps.
+  - `app.config.ts` — Registered `./plugins/with-upi-queries`.
+  - `android/app/src/main/AndroidManifest.xml` — Added `<intent>` `<queries>` entries for `upi`, `tez`, `gpay`, `phonepe`, `paytmmp`, `credpay`, `bhim`, `amazonpay`.
+  - `ios/Ryno/Info.plist` — Added `LSApplicationQueriesSchemes` for all 8 UPI schemes.
+  - `src/constants/payment-logos.ts` — Exported `ALL_UPI_APPS` and multi-prefix `UPI_APP_URI_PREFIXES`.
+  - `src/features/payments/hooks/use-checkout.ts` — Iterated `UPI_APP_URI_PREFIXES[app]` before falling back to `upi://pay`.
+  - `src/features/payments/hooks/use-installed-upi-apps.ts` — New hook detecting installed UPI apps and ordering Recommended vs Other UPI apps.
+  - `src/features/payments/screens/checkout-screen.tsx` — Wired `useInstalledUpiApps()`.
+  - `src/features/payments/screens/payment-return-screen.tsx`, `src/features/payments/index.ts`, `src/app/payments/return.tsx`, `src/providers/root-layout.tsx` — Added `ryno://payments/return` fallback route.
+  - `checkpoint.md` — Appended `CP-20261211-007`.
+- **API / Schema / Contract Impact:** None. **Release classification:** `plugins/with-upi-queries.js`, `app.config.ts`, `AndroidManifest.xml`, and `Info.plist` are **Native-runtime-affecting** (take effect on the next Android/iOS binary build); `use-installed-upi-apps.ts`, `checkout-screen.tsx`, `use-checkout.ts`, and `payments/return` route are **JS-only** (OTA-safe).
+- **Verification Run:**
+  - `pnpm run arch:check:strict` — PASS (14/14, 0/0)
+  - `pnpm run typecheck` — PASS (0 errors)
+  - `pnpm run lint:strict` (`--max-warnings=0`) — PASS (0 warnings, 0 errors)
+  - `pnpm run format:check` — PASS
+  - `plutil -lint ios/Ryno/Info.plist` — OK; `xmllint --noout android/app/src/main/AndroidManifest.xml` — PASS; `node -e "require('./plugins/with-upi-queries')"` — OK.
+  - Not run in this pass: new Android/iOS native binary rebuild with physical UPI apps installed to exercise native `<queries>` / `LSApplicationQueriesSchemes` end-to-end.
+- **Open Blockers / Handoff Notes:** Rebuild Android/iOS dev/production binary to activate the new native `<queries>` and `LSApplicationQueriesSchemes` entries on physical devices.
+
+---
+
+## CP-20261211-008 — Verified Easebuzz Seamless Docs & Implemented 45s Payment Timeout, Ryno Credits Checkout & PaymentStatus Recovery (`logistics-app`)
+
+- **Timestamp:** 2026-12-11 20:56 IST
+- **Agent / API / Author:** Antigravity (Conversation `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-007`
+- **Work Summary:**
+  - **Official Easebuzz Seamless API Verification (read-only audit against `ryno-logis-fastapi-backend`):**
+    - Verified `initiateLink` (`request_flow=SEAMLESS`, SHA-512 `key|txnid|amount|productinfo|firstname|email|udf1|...|udf10|salt`), `initiate_seamless_payment/` UPI Intent/QR (`payment_mode=UPI`, `upi_qr=true`, `request_mode=SUVA` → JSON `{ status: true, qr_link: "upi://pay?..." }`), UPI Collect (`payment_mode=UPI`, `upi_va`, `request_mode=SUVA`), Netbanking (`NB` + `bank_code`), Mobile Wallets (`MW` + `bank_code`), Transaction API V2.1 (`key|txnid|salt` + reverse hash `salt|status|udf10|...|udf1|email|firstname|productinfo|amount|txnid|key`), Refund API V2 (`key|merchant_refund_id|easebuzz_id|refund_amount|salt`), and Refund Status API (`key|easebuzz_id|salt`) all match Easebuzz's documented contracts.
+    - Noted operational backend items (documented only — backend untouched/read-only): Easebuzz merchant account must have **Seamless / Merchant-Hosted Integration** enabled, `EASEBUZZ_NETBANKING_BANKS` & `EASEBUZZ_WALLETS` currently default to `[]` in `config.py`, and sandbox smoke tests (`python -m app.cli easebuzz-smoke ...`) should be run once sandbox credentials are configured. Also noted backend `service.py` returns an existing open Easebuzz payment if a customer already started UPI and then switches to `WALLET`.
+  - **Fix #1 — 45s Payment HTTP Timeout (`payments-api.ts`):**
+    - Set `PAYMENT_TIMEOUT_MS = 45_000` on `createForOrder`, `createTopup`, `start`, and `sync` so two sequential 20s Easebuzz calls on the backend don't get prematurely aborted by the default 15s `REQUEST_TIMEOUT_MS`.
+  - **Fix #2 — Pay with Ryno Credits on Trip Checkout (`ryno-wallet-card.tsx`, `checkout-screen.tsx`, `use-checkout.ts`, `payments-api.ts`, `payment-types.ts`, `pay-bar.tsx`, `use-wallet-queries.ts`):**
+    - Added `{ kind: 'RYNO_WALLET' }` (`payment_method_type: 'WALLET'`) on trip checkout (`target.kind === 'order'`), showing live wallet balance via `@/features/wallet` `useWallet(enabled)`.
+    - When `balance >= amount`, selecting **Ryno credits** captures instantly via `POST /payments` (`state === 'paid'`) without calling `/easebuzz/start` (and safely guards against an existing open Easebuzz payment on the order). When `balance < amount`, displays shortfall + 1-tap `ADD MONEY` shortcut to `/add-money`. Works even if Easebuzz options are temporarily unavailable.
+  - **Fix #3 — `PaymentStatusScreen` Amount & UPI Reopen Recovery (`upi-intent.ts`, `use-checkout.ts`, `payment-status-screen.tsx`):**
+    - Extracted shared `openUpiApp` / `parseUpiAppId` / `upiAppLabel` into `src/features/payments/upi-intent.ts`.
+    - Passed `amount`, `upiUri`, and `upiApp` through `/payment-status` params so `tryAgain` on top-up always preserves the amount (even before `GET /payments/:id` loads) and waiting UPI intent screens offer `"Reopen <App>"` + `"Try another method"` recovery instead of leaving users stuck for 5 minutes.
+- **Files Touched / Created:**
+  - `src/features/wallet/api/use-wallet-queries.ts` — Added optional `enabled = true` parameter to `useWallet`.
+  - `src/features/payments/payment-types.ts` — Added `{ kind: 'RYNO_WALLET' }` to `CheckoutMethod` and exported `GatewayCheckoutMethod`.
+  - `src/features/payments/api/payments-api.ts` — Added `PAYMENT_TIMEOUT_MS = 45_000`, mapped `RYNO_WALLET` → `'WALLET'`, narrowed `start`/`createTopup` to `GatewayCheckoutMethod`.
+  - `src/features/payments/upi-intent.ts` — Created shared UPI deep-link launcher + app ID parser & display label helpers.
+  - `src/features/payments/components/ryno-wallet-card.tsx` — Created Ryno credits checkout card with balance display, instant-pay selection, and `ADD MONEY` shortfall shortcut.
+  - `src/features/payments/components/pay-bar.tsx` — Added configurable `securityNote` prop (`Secured by Easebuzz` vs `Instant payment from your Ryno credits`).
+  - `src/features/payments/hooks/use-checkout.ts` — Handled `RYNO_WALLET` instant capture + open-online-payment guard, and forwarded `amount`, `upiUri`, and `upiApp` to `/payment-status`.
+  - `src/features/payments/screens/checkout-screen.tsx` — Wired `RynoWalletCard` on trip orders with `canPayWithWallet` guard and `PayBar` support.
+  - `src/features/payments/screens/payment-status-screen.tsx` — Preserved `amount` param fallback for display & `tryAgain`, and added `"Reopen <UPI app>"` + `"Try another method"` waiting recovery actions.
+  - `checkpoint.md` — Appended `CP-20261211-008`.
+- **API / Schema / Contract Impact:** Uses existing backend `POST /payments` with `payment_method_type: "WALLET"` (no backend edits; `ryno-logis-fastapi-backend` untouched). **Release classification:** JS-only (OTA-safe).
+- **Verification Run:**
+  - `pnpm run arch:check:strict` — PASS (14/14, 0/0)
+  - `pnpm run typecheck` — PASS (0 errors)
+  - `pnpm run lint:strict` (`--max-warnings=0`) — PASS (0 warnings, 0 errors)
+  - `pnpm run format:check` — PASS
+  - Verified `ryno-logis-fastapi-backend` `git status -s` is completely clean.
+  - Not run in this pass: live Easebuzz sandbox checkout & live wallet debit E2E test against staging backend.
+- **Open Blockers / Handoff Notes:**
+  - Backend ops checklist (outside read-only scope): ensure Easebuzz Seamless / Merchant-Hosted Integration is activated on the merchant account, populate `EASEBUZZ_NETBANKING_BANKS` & `EASEBUZZ_WALLETS` env config with Easebuzz bank/wallet codes, and run `python -m app.cli easebuzz-smoke` against Easebuzz sandbox.
+
+---
+
+## CP-20261211-009 — Added Interactive Wallet Payment Method Detail Pages (`Pay online`, `Cash`, `UPI Scan and Pay`) (`logistics-app`)
+
+- **Timestamp:** 2026-12-11 21:05 IST
+- **Agent / API / Author:** Antigravity (Conversation `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-008`
+- **Work Summary:**
+  - Upgraded the `Payment methods` section on `WalletScreen` (`Pay online`, `Cash`, `UPI Scan and Pay`) into interactive pressable rows with right chevrons, live `Default` trip-payment tag (refreshed on focus), and a crisp Lucide-style `QrScanIcon` for `UPI Scan and Pay`.
+  - Built `/payment-method` (`PaymentMethodDetailScreen` + pure `OnlineMethodsView`) matching Uber's minimalist payment detail screens adapted to Ryno's brand tokens and real Easebuzz/Wallet capabilities:
+    - **`Cash` (`/payment-method?method=cash`):** Large bold title + green banknote badge, `Pay for trips with cash`, clear driver-fare note, and bottom `Set Cash as default` / `Default payment method for trips` status bar.
+    - **`UPI Scan and Pay` (`/payment-method?method=upi`):** Large bold title + orange QR-scan badge, `Pay after pickup`, drop-off QR/UPI explanation, bundled 6-app official UPI logo strip (`GPay`, `PhonePe`, `Paytm`, `CRED`, `BHIM`, `Amazon Pay`), and bottom default-method action.
+    - **`Pay online` (`/payment-method?method=online`):** Uber-style vertical method breakdown showing `UPI apps` (with 6 official transparent logo tiles), `UPI ID (Collect request)`, `Credit or debit card` (`Soon`), `Netbanking & wallets` (wired to live `useCheckoutOptions()`), tappable `Ryno credits` balance row → `/add-money`, and bottom `Add money to Ryno credits` CTA.
+- **Files Touched / Created:**
+  - `src/components/ui/close-button.tsx` — Added reusable `QrScanIcon` SVG component (exported via `@/components/ui`).
+  - `src/features/trip/index.ts` — Barrel-exported `loadLastPaymentMode`, `saveLastPaymentMode`, `PAYMENT_MODES`, and `PaymentModeId`.
+  - `src/features/payments/index.ts` — Barrel-exported `useCheckoutOptions`.
+  - `src/features/wallet/components/online-methods-view.tsx` — Created pure `OnlineMethodsView` component listing Ryno's online payment options.
+  - `src/features/wallet/screens/payment-method-detail-screen.tsx` — Created detail screen for `online`, `cash`, and `upi` methods with default-trip-mode persistence.
+  - `src/features/wallet/screens/wallet-screen.tsx` — Made `Payment methods` rows interactive with chevrons, `Default` badge, focus sync, and `QrScanIcon`.
+  - `src/app/payment-method.tsx` & `src/providers/root-layout.tsx` — Added and registered thin `/payment-method` stack route.
+  - `checkpoint.md` — Appended `CP-20261211-009`.
+- **API / Schema / Contract Impact:** None (reads existing `/wallet`, `/payments/easebuzz/options`, and local `LAST_PAYMENT_MODE` preference; JS-only OTA-safe).
+- **Verification Run:**
+  - `pnpm run arch:check:strict` — PASS (14/14, 0/0)
+  - `pnpm run typecheck` — PASS (0 errors)
+  - `pnpm run lint:strict` (`--max-warnings=0`) — PASS (0 warnings, 0 errors)
+  - `pnpm run format:check` — PASS
+  - Live Android Emulator (`emulator-5554`, 3-button nav): visually inspected screenshots of `Wallet`, `Pay online`, `Cash`, and `UPI Scan and Pay` — confirmed crisp alignment, official brand logos, QR-scan badge, `Default` tag, clean dividers, and 3-button nav clearance.
+- **Open Blockers / Handoff Notes:** None.
+
+---
+
+## CP-20261211-010 — Fixed Review Booking Goods Type Validation Mismatch Against Backend `POST /orders` (`logistics-app`)
+
+- **Timestamp:** 2026-12-11 21:08 IST
+- **Agent / API / Author:** Antigravity (Conversation `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-009`
+- **Work Summary:**
+  - Verified read-only against backend `POST /quotes` (`QuoteRequest` in `backend/app/modules/pricing/schemas.py`) and `POST /orders` (`CreateOrderRequest` in `backend/app/modules/booking/schemas.py`): Quote API does not take goods type and already succeeded; however `POST /orders` always requires `items: list[ConsignmentItemRequest] = Field(min_length=1, max_length=50)` (and `ordersApi.create` enforces `if (!input.goods) throw ApiError('Select the goods type before booking.')`).
+  - Root cause in `logistics-app`: `ReviewBookingScreen` computed `goodsRequired = pastOrders !== undefined && pastOrders.length === 0`, so returning customers (or anyone before `useOrders` loaded) with no cached local goods category saw `"Optional"` on `ReviewGoodsCard` and `"Book <Vehicle>"` on the CTA, then crashed into the `"Select the goods type before booking."` alert instead of opening `GoodsTypeSheet`.
+  - Fixed `ReviewBookingScreen`, `ReviewGoodsCard`, and `useBookOrder` so goods selection is consistently treated as required whenever `goods` is unset: card shows `"Required to book"` with dashed orange highlight, CTA shows `"Choose goods type"`, and tapping it opens `GoodsTypeSheet` smoothly (also removed the redundant `useOrders()` query on Review Booking).
+- **Files Touched / Created:**
+  - `src/features/trip/screens/review-booking-screen.tsx` — Removed broken `pastOrders.length === 0` `goodsRequired` check and unused `useOrders()` call; CTA now always prompts `"Choose goods type"` when `goods` is null.
+  - `src/features/trip/components/review-booking-cards.tsx` — Updated `ReviewGoodsCard` to always display `"Required to book"` + dashed brand highlight when `goods` is unselected (no longer falsely showing `"Optional"`).
+  - `src/features/trip/hooks/use-book-order.ts` — Always opens `GoodsTypeSheet` (`onRequireGoods()`) when `!goods` before calling `createOrder.mutate`.
+  - `checkpoint.md` — Appended `CP-20261211-010`.
+- **API / Schema / Contract Impact:** Aligns frontend booking UX with existing backend `POST /orders` `items` (`min_length=1`) requirement (no backend changes; JS-only OTA-safe).
+- **Verification Run:**
+  - `pnpm run arch:check:strict` — PASS (14/14, 0/0)
+  - `pnpm run typecheck` — PASS (0 errors)
+  - `pnpm run lint:strict` (`--max-warnings=0`) — PASS (0 warnings, 0 errors)
+  - `pnpm run format:check` — PASS
+- **Open Blockers / Handoff Notes:** None.
+
+---
+
+## CP-20261211-011 — De-cluttered `Pay online` Detail Screen for Airy Uber-Style Spacing (`logistics-app`)
+
+- **Timestamp:** 2026-12-11 21:11 IST
+- **Agent / API / Author:** Antigravity (Conversation `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-010`
+- **Work Summary:**
+  - Simplified `OnlineMethodsView` and the `Pay online` layout in `PaymentMethodDetailScreen` to eliminate visual congestion: removed repetitive `"Active"` pills, squeezed inline 6-logo row, redundant UPI ID row, and multi-line descriptions.
+  - Grouped the 4 options (`UPI`, `Netbanking & wallets`, `Credit or debit card` `Soon`, and tappable `Ryno credits` balance row → `/add-money`) inside one clean rounded white card with generous padding, single-line subtitles, and a quiet `Secured by Easebuzz` footer below.
+- **Files Touched / Created:**
+  - `src/features/wallet/components/online-methods-view.tsx` — Rebuilt into a clean, spacious 4-row rounded card with single-line labels and quiet `Secured by Easebuzz` note.
+  - `src/features/wallet/screens/payment-method-detail-screen.tsx` — Shortened intro copy and increased vertical breathing room for `method === 'online'`.
+  - `checkpoint.md` — Appended `CP-20261211-011`.
+- **API / Schema / Contract Impact:** None (JS-only UI refinement; OTA-safe).
+- **Verification Run:**
+  - `pnpm run arch:check:strict` — PASS (14/14, 0/0)
+  - `pnpm run typecheck` — PASS (0 errors)
+  - `pnpm run lint:strict` (`--max-warnings=0`) — PASS (0 warnings, 0 errors)
+  - `pnpm run format:check` — PASS
+- **Open Blockers / Handoff Notes:** None.
+
+---
+
+## CP-20261211-012 — Removed Duplicate Loading-Time Banner From Review Booking Vehicle Card (`logistics-app`)
+
+- **Timestamp:** 2026-12-11 21:14 IST
+- **Agent / API / Author:** Antigravity (Conversation `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-011`
+- **Work Summary:**
+  - Removed the duplicate peach loading-unloading time banner from `ReviewVehicleCard` (`review-booking-cards.tsx`) and removed unused `formatLoadingAllowanceBanner` from `booking-rules.ts` since the exact vehicle-specific free loading-unloading minutes & ₹/min rate already appear inside the bottom **Read before Booking** (`ReviewRulesCard`) section.
+- **Files Touched / Created:**
+  - `src/features/trip/components/review-booking-cards.tsx` — Removed duplicate top loading-time banner from `ReviewVehicleCard`.
+  - `src/features/trip/screens/review-booking-screen.tsx` — Stopped passing `loadingAllowance` to `ReviewVehicleCard` (still passed to `buildVehicleBookingRules` for **Read before Booking**).
+  - `src/features/trip/booking-rules.ts` — Removed unused `formatLoadingAllowanceBanner` helper.
+  - `checkpoint.md` — Appended `CP-20261211-012`.
+- **API / Schema / Contract Impact:** None (JS-only UI cleanup; OTA-safe).
+- **Verification Run:**
+  - `pnpm run arch:check:strict` — PASS (14/14, 0/0)
+  - `pnpm run typecheck` — PASS (0 errors)
+  - `pnpm run lint:strict` (`--max-warnings=0`) — PASS (0 warnings, 0 errors)
+  - `pnpm run format:check` — PASS
+- **Open Blockers / Handoff Notes:** None.

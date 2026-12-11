@@ -19,7 +19,6 @@ import { formatFare } from '@/utils/format';
 import { type TripDraft } from '@/store';
 
 import { type GoodsType } from './goods-type-sheet';
-import { formatLoadingAllowanceBanner, type LoadingAllowance } from '../booking-rules';
 import { type PaymentMode } from '../payment-mode';
 
 const CARD = 'rounded-3xl border border-border/60 bg-surface shadow-card-subtle';
@@ -40,12 +39,10 @@ export function ReviewSectionTitle({ children }: { children: string }) {
 export function ReviewVehicleCard({
   selected,
   draft,
-  loadingAllowance,
   onPressAddressDetails,
 }: {
   selected: RideQuoteOption | null;
   draft: TripDraft;
-  loadingAllowance?: LoadingAllowance | null;
   onPressAddressDetails: () => void;
 }) {
   const stops = draft.midStops.length;
@@ -75,15 +72,6 @@ export function ReviewVehicleCard({
           ) : null}
         </AppView>
       </AppView>
-
-      {loadingAllowance ? (
-        <AppView row className="mx-3.5 mb-3 items-center gap-2 rounded-2xl bg-brand-soft px-3 py-2">
-          <Icon name="clock" size={14} tone="brand" />
-          <AppText className="flex-1 text-label-xs font-semibold text-brand-strong">
-            {formatLoadingAllowanceBanner(loadingAllowance)}
-          </AppText>
-        </AppView>
-      ) : null}
 
       <AppView className="mx-3.5 border-t border-divider" />
       <AppView className="px-3.5 pt-3.5">
@@ -238,13 +226,11 @@ export function ReviewFareCard({
 
 export function ReviewGoodsCard({
   goods,
-  required,
   restrictedItems,
   onPressGoods,
   onPressRestricted,
 }: {
   goods: GoodsType | null;
-  required: boolean;
   restrictedItems: readonly string[];
   onPressGoods: () => void;
   onPressRestricted: () => void;
@@ -253,7 +239,7 @@ export function ReviewGoodsCard({
     <AppView
       className={cn(
         'overflow-hidden',
-        goods || !required ? CARD : 'rounded-3xl border-2 border-dashed border-brand/40 bg-surface',
+        goods ? CARD : 'rounded-3xl border-2 border-dashed border-brand/40 bg-surface',
       )}
     >
       <AppPressable
@@ -275,7 +261,7 @@ export function ReviewGoodsCard({
             {goods?.label ?? 'Choose goods type'}
           </AppText>
           <AppText className="mt-0.5 text-label-sm text-muted">
-            {goods ? '1 package' : required ? 'Needed for your first booking' : 'Optional'}
+            {goods ? '1 package' : 'Required to book'}
           </AppText>
         </AppView>
         <AppText className="text-label-sm font-semibold text-foreground">

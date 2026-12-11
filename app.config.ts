@@ -46,6 +46,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     ['./plugins/with-dark-window-background', { color: '#0a0a0a' }],
     './plugins/with-android-config-changes',
+    './plugins/with-upi-queries',
     'expo-secure-store',
     'expo-notifications',
     [

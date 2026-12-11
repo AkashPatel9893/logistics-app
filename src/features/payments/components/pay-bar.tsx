@@ -7,12 +7,14 @@ export function PayBar({
   disabled,
   loading,
   error,
+  securityNote = 'Secured by Easebuzz',
   onPay,
 }: {
   amount: number;
   disabled: boolean;
   loading: boolean;
   error: string | null;
+  securityNote?: string;
   onPay: () => void;
 }) {
   return (
@@ -35,7 +37,7 @@ export function PayBar({
       />
       <AppView row className="mt-3 items-center justify-center">
         <Icon name="lock" size={13} tone="muted" />
-        <AppText className="ml-1.5 shrink text-label-xs text-muted">Secured by Easebuzz</AppText>
+        <AppText className="ml-1.5 shrink text-label-xs text-muted">{securityNote}</AppText>
       </AppView>
     </AppView>
   );

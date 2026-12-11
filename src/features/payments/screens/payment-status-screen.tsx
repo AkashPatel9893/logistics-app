@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { AppSpinner } from '@/components/feedback';
 import { AnimatedView, FocusAwareStatusBar } from '@/components/layout';
 import { AppText, AppView, Button, Icon, type IconName } from '@/components/ui';
@@ -7,6 +9,7 @@ import { formatFare } from '@/utils/format';
 import { useLocalSearchParams, useRouter } from '@/services/navigation';
 
 import { usePaymentStatus, type StatusPhase } from '../hooks/use-payment-status';
+import { openUpiApp, parseUpiAppId, upiAppLabel } from '../upi-intent';
 
 type Mode = 'intent' | 'collect' | 'verify';
 
@@ -76,13 +79,27 @@ export function PaymentStatusScreen() {
     expiresAt?: string;
     for?: string;
     orderId?: string;
+    amount?: string;
+    upiUri?: string;
+    upiApp?: string;
   }>();
   const mode: Mode = params.mode === 'intent' || params.mode === 'collect' ? params.mode : 'verify';
   const orderId = params.orderId || null;
+  const upiUri = params.upiUri || null;
+  const upiApp = parseUpiAppId(params.upiApp);
+  const [reopenError, setReopenError] = useState<string | null>(null);
   const { phase, payment, now, errorMessage, checkAgain } = usePaymentStatus(
     params.paymentId ?? '',
     orderId,
   );
+
+  const paramAmount = Number(params.amount);
+  const displayAmount =
+    payment && payment.amount > 0
+      ? payment.amount
+      : Number.isFinite(paramAmount) && paramAmount > 0
+        ? paramAmount
+        : null;
 
   const expiresAt = params.expiresAt ? Date.parse(params.expiresAt) : NaN;
   const secondsLeft = Number.isFinite(expiresAt)
@@ -99,9 +116,18 @@ export function PaymentStatusScreen() {
       pathname: '/checkout',
       params:
         params.for === 'topup'
-          ? { for: 'topup', amount: String(payment?.amount ?? '') }
+          ? { for: 'topup', amount: displayAmount !== null ? String(displayAmount) : '' }
           : { for: 'order', orderId: orderId ?? '' },
     });
+  const reopenUpi = async () => {
+    if (!upiUri) return;
+    setReopenError(null);
+    try {
+      await openUpiApp(upiUri, upiApp);
+    } catch {
+      setReopenError('Could not open the UPI app. Try another payment method below.');
+    }
+  };
 
   const result = phase === 'waiting' ? null : RESULT[phase];
   const waiting = waitingCopy(mode, secondsLeft);
@@ -126,9 +152,9 @@ export function PaymentStatusScreen() {
           >
             {result ? result.title : waiting.title}
           </AppText>
-          {payment ? (
+          {displayAmount !== null ? (
             <AppText className="mt-2 text-heading-xs font-semibold tabular-nums text-foreground">
-              {formatFare(payment.amount)}
+              {formatFare(displayAmount)}
             </AppText>
           ) : null}
           <AppText className="mt-3 text-center text-paragraph-md text-muted">
@@ -136,6 +162,9 @@ export function PaymentStatusScreen() {
           </AppText>
           {phase === 'error' && errorMessage ? (
             <AppText className="mt-2 text-center text-label-sm text-muted">{errorMessage}</AppText>
+          ) : null}
+          {phase === 'waiting' && reopenError ? (
+            <AppText className="mt-3 text-center text-label-sm text-danger">{reopenError}</AppText>
           ) : null}
         </AnimatedView>
       </AppView>
@@ -148,7 +177,20 @@ export function PaymentStatusScreen() {
           <Button label="Not now" variant="ghost" size="lg" onPress={done} />
         </AppView>
       ) : phase === 'waiting' ? (
-        <Button label="I've paid, check now" variant="secondary" size="lg" onPress={checkAgain} />
+        <AppView className="gap-3">
+          <Button label="I've paid, check now" variant="primary" size="lg" onPress={checkAgain} />
+          {mode === 'intent' && upiUri ? (
+            <Button
+              label={`Reopen ${upiAppLabel(upiApp)}`}
+              variant="secondary"
+              size="lg"
+              onPress={() => void reopenUpi()}
+            />
+          ) : null}
+          {mode !== 'verify' ? (
+            <Button label="Try another method" variant="ghost" size="lg" onPress={tryAgain} />
+          ) : null}
+        </AppView>
       ) : (
         <AppView className="gap-3">
           <Button label="Check again" variant="primary" size="lg" onPress={checkAgain} />

@@ -12,7 +12,7 @@ import { AppText, AppView, Button } from '@/components/ui';
 import { formatFare } from '@/utils/format';
 import { enterFromBelow } from '@/theme/motion';
 import { goBack, useFocusEffect, useRouter } from '@/services/navigation';
-import { useOrders, TripStatusStrip } from '@/features/orders';
+import { TripStatusStrip } from '@/features/orders';
 import { useAppRules, useRideQuote } from '@/features/trip/api/use-catalog-queries';
 import { useAuthStore, useTripStore } from '@/store';
 
@@ -90,13 +90,10 @@ export function ReviewBookingScreen() {
     pickNotice(appRules.restrictedItems, DEFAULT_RESTRICTED_ITEMS),
   );
   const fallbackSender = user ? { name: user.name ?? '', phone: user.phone ?? '' } : null;
-  const { data: pastOrders } = useOrders();
-  const goodsRequired = pastOrders !== undefined && pastOrders.length === 0;
   const { bookOrder, isBooking } = useBookOrder({
     selected,
     goods,
     paymentMethod: paymentMode.id,
-    goodsRequired,
     onRequireGoods: () => setSheet('goods'),
   });
 
@@ -109,8 +106,7 @@ export function ReviewBookingScreen() {
   const originalFare = hasCouponDiscount && selected ? formatFare(selected.fare) : null;
   const discountFare =
     hasCouponDiscount && selected?.coupon?.valid ? formatFare(selected.coupon.discount) : null;
-  const ctaLabel =
-    !goods && goodsRequired ? 'Choose goods type' : selected ? `Book ${selected.name}` : 'Book now';
+  const ctaLabel = !goods ? 'Choose goods type' : selected ? `Book ${selected.name}` : 'Book now';
 
   return (
     <AppView className="flex-1 bg-background pt-safe">
@@ -128,7 +124,6 @@ export function ReviewBookingScreen() {
           <ReviewVehicleCard
             selected={selected}
             draft={draft}
-            loadingAllowance={loadingAllowance}
             onPressAddressDetails={() => setSheet('addresses')}
           />
         </AnimatedView>
@@ -167,7 +162,6 @@ export function ReviewBookingScreen() {
         <AnimatedView entering={enterFromBelow(4)}>
           <ReviewGoodsCard
             goods={goods}
-            required={goodsRequired}
             restrictedItems={restrictedItems}
             onPressGoods={() => setSheet('goods')}
             onPressRestricted={() => setSheet('restricted')}

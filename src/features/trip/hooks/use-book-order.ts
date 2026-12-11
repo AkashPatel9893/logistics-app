@@ -99,13 +99,11 @@ export function useBookOrder({
   selected,
   goods,
   paymentMethod,
-  goodsRequired,
   onRequireGoods,
 }: {
   selected: RideQuoteOption | null;
   goods: GoodsType | null;
   paymentMethod: PaymentModeId;
-  goodsRequired: boolean;
   onRequireGoods: () => void;
 }) {
   const router = useRouter();
@@ -118,7 +116,7 @@ export function useBookOrder({
 
   const bookOrder = () => {
     if (!selected || createOrder.isPending) return;
-    if (!goods && goodsRequired) {
+    if (!goods) {
       onRequireGoods();
       return;
     }

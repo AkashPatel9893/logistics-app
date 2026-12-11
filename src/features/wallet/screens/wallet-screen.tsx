@@ -1,3 +1,5 @@
+import { useCallback, useState, type ReactNode } from 'react';
+
 import { AppRefreshControl, EmptyState, SkeletonCardList } from '@/components/feedback';
 import {
   AnimatedView,
@@ -9,11 +11,15 @@ import {
 } from '@/components/layout';
 import {
   ActionPill,
+  AppPressable,
   AppText,
   AppView,
   Button,
   Divider,
+  Icon,
   IconBadge,
+  QrScanIcon,
+  StatusTag,
   type IconName,
 } from '@/components/ui';
 import type { ThemeColor } from '@/theme/use-theme-color';
@@ -23,56 +29,85 @@ import { getErrorMessage } from '@/utils/error';
 import { formatFare } from '@/utils/format';
 import { enterFromBelow, listItemEnter } from '@/theme/motion';
 import { ONLINE_PAYMENTS_ENABLED } from '@/constants/env';
-import { goBack, useRouter } from '@/services/navigation';
+import { goBack, useFocusEffect, useRouter } from '@/services/navigation';
 import { useWallet } from '@/features/wallet/api/use-wallet-queries';
 
 import { TransactionRow } from '../components/transaction-row';
 import { TripStatusStrip } from '@/features/orders';
+import { loadLastPaymentMode, type PaymentModeId } from '@/features/trip';
+
+type WalletMethodParam = 'online' | 'cash' | 'upi';
 
 function PaymentMethodRow({
   icon,
+  customIcon,
   tone,
   tint,
   label,
   subtitle,
+  isDefault = false,
   isLast = false,
+  onPress,
 }: {
-  icon: IconName;
+  icon?: IconName;
+  customIcon?: ReactNode;
   tone: ThemeColor;
   tint: string;
   label: string;
   subtitle: string;
+  isDefault?: boolean;
   isLast?: boolean;
+  onPress: () => void;
 }) {
   return (
     <AppView>
-      <AppView row className="items-center py-3.5">
-        <IconBadge
-          name={icon}
-          tone={tone}
-          iconSize={20}
-          className={cn('mr-4 size-11 rounded-xl', tint)}
-        />
-        <AppView className="flex-1">
-          <AppText className="text-label-md font-medium text-foreground">{label}</AppText>
+      <AppPressable
+        onPress={onPress}
+        pressScale={0.99}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}. ${subtitle}`}
+        className="flex-row items-center py-3.5 active:opacity-75"
+      >
+        {customIcon ? (
+          <AppView center className={cn('mr-4 size-11 shrink-0 rounded-xl', tint)}>
+            {customIcon}
+          </AppView>
+        ) : icon ? (
+          <IconBadge
+            name={icon}
+            tone={tone}
+            iconSize={20}
+            className={cn('mr-4 size-11 shrink-0 rounded-xl', tint)}
+          />
+        ) : null}
+        <AppView className="min-w-0 flex-1 pr-2">
+          <AppView row className="items-center gap-2">
+            <AppText className="text-label-md font-medium text-foreground">{label}</AppText>
+            {isDefault ? <StatusTag label="Default" tone="brand" /> : null}
+          </AppView>
           <AppText className="mt-0.5 text-label-sm text-muted">{subtitle}</AppText>
         </AppView>
-      </AppView>
+        <Icon name="chevron.right" size={18} tone="muted" />
+      </AppPressable>
       {!isLast ? <Divider className="ml-[60px]" /> : null}
     </AppView>
   );
 }
 
 /**
- * The top of Wallet: a dark credits card (with Add money when online payment is on), the payment
- * methods trips accept (chosen when booking), then the "Transactions" heading.
+ * The top of Wallet: a brand credits card (with Add money when online payment is on), the payment
+ * methods trips accept (each opening its detail page), then the "Transactions" heading.
  */
 function WalletBalanceHeader({
   balance,
+  defaultModeId,
   onAddMoney,
+  onOpenMethod,
 }: {
   balance: number;
+  defaultModeId: PaymentModeId;
   onAddMoney?: () => void;
+  onOpenMethod: (method: WalletMethodParam) => void;
 }) {
   return (
     <>
@@ -126,6 +161,8 @@ function WalletBalanceHeader({
             tint="bg-brand-soft"
             label="Pay online"
             subtitle="UPI, netbanking or wallet, before or after the trip"
+            isDefault={defaultModeId === 'ONLINE'}
+            onPress={() => onOpenMethod('online')}
           />
         ) : null}
         <PaymentMethodRow
@@ -134,13 +171,17 @@ function WalletBalanceHeader({
           tint="bg-success/15"
           label="Cash"
           subtitle="Pay the driver at the end of the trip"
+          isDefault={defaultModeId === 'CASH'}
+          onPress={() => onOpenMethod('cash')}
         />
         <PaymentMethodRow
-          icon="iphone"
+          customIcon={<QrScanIcon size={20} tone="brand" />}
           tone="brand"
           tint="bg-brand-soft"
           label="UPI Scan and Pay"
           subtitle="Scan the driver's QR with any UPI app"
+          isDefault={defaultModeId === 'UPI'}
+          onPress={() => onOpenMethod('upi')}
           isLast
         />
       </AnimatedView>
@@ -158,10 +199,19 @@ function WalletBalanceHeader({
 export function WalletScreen() {
   const router = useRouter();
   const walletQuery = useWallet();
+  const [defaultModeId, setDefaultModeId] = useState<PaymentModeId>(() => loadLastPaymentMode().id);
+
+  useFocusEffect(
+    useCallback(() => {
+      setDefaultModeId(loadLastPaymentMode().id);
+    }, []),
+  );
 
   const wallet = walletQuery.data;
   const { scrollY, scrollRef, onScroll } = useLargeTitle();
   const onAddMoney = ONLINE_PAYMENTS_ENABLED ? () => router.push('/add-money') : undefined;
+  const onOpenMethod = (method: WalletMethodParam) =>
+    router.push({ pathname: '/payment-method', params: { method } });
   const { refreshing, refresh } = usePullToRefresh();
   const onRefresh = () =>
     void refresh(() => Promise.all([walletQuery.refetch({ throwOnError: true })]));
@@ -198,7 +248,12 @@ export function WalletScreen() {
           <LargeTitle title="Wallet" className="mb-2 px-1" />
           <TripStatusStrip className="-mx-4" />
           <AppView className="pt-2">
-            <WalletBalanceHeader balance={wallet.balance} onAddMoney={onAddMoney} />
+            <WalletBalanceHeader
+              balance={wallet.balance}
+              defaultModeId={defaultModeId}
+              onAddMoney={onAddMoney}
+              onOpenMethod={onOpenMethod}
+            />
           </AppView>
           {wallet.transactions.length === 0 ? (
             <AppView className="flex-1 justify-center pb-16">

@@ -5,10 +5,17 @@ import {
   type CheckoutMethod,
   type CheckoutOption,
   type CheckoutOptions,
+  type GatewayCheckoutMethod,
   type NextAction,
   type PaymentRecord,
   type PaymentState,
 } from '../payment-types';
+
+/**
+ * Backend Easebuzz upstream timeout is 20s and `start_seamless` makes two sequential Easebuzz
+ * calls (`initiateLink` + `initiate_seamless_payment`), so payment calls need >40s headroom.
+ */
+const PAYMENT_TIMEOUT_MS = 45_000;
 
 interface RawPayment {
   id: string;
@@ -78,8 +85,8 @@ function mapNextAction(raw: RawStart): NextAction {
   throw new Error('The payment could not be started. Please try another method.');
 }
 
-/** Easebuzz's `payment_mode` family for each of our methods, as the backend expects it. */
-function methodBody(method: CheckoutMethod): Record<string, string> {
+/** Easebuzz's `payment_mode` family for each gateway method, as the backend expects it. */
+function methodBody(method: GatewayCheckoutMethod): Record<string, string> {
   switch (method.kind) {
     case 'UPI_INTENT':
       return { method: 'UPI_INTENT' };
@@ -92,8 +99,9 @@ function methodBody(method: CheckoutMethod): Record<string, string> {
   }
 }
 
-/** Our backend's `payment_method_type` for a gateway payment (cash and Ryno credits are not here). */
-function methodType(method: CheckoutMethod): 'UPI' | 'NETBANKING' {
+/** Our backend's `payment_method_type` for checkout payments (`WALLET` captures Ryno credits directly). */
+function methodType(method: CheckoutMethod): 'UPI' | 'NETBANKING' | 'WALLET' {
+  if (method.kind === 'RYNO_WALLET') return 'WALLET';
   return method.kind === 'UPI_INTENT' || method.kind === 'UPI_COLLECT' ? 'UPI' : 'NETBANKING';
 }
 
@@ -120,12 +128,13 @@ export const paymentsApi = {
         url: '/payments',
         headers: { 'Idempotency-Key': idempotencyKey },
         data: { order_id: orderId, payment_method_type: methodType(method) },
+        timeout: PAYMENT_TIMEOUT_MS,
       }),
     ),
 
   createTopup: async (
     amount: number,
-    method: CheckoutMethod,
+    method: GatewayCheckoutMethod,
     idempotencyKey: string,
   ): Promise<PaymentRecord> =>
     mapPayment(
@@ -134,13 +143,14 @@ export const paymentsApi = {
         url: '/wallet/topups/online',
         headers: { 'Idempotency-Key': idempotencyKey },
         data: { amount, payment_method_type: methodType(method) },
+        timeout: PAYMENT_TIMEOUT_MS,
       }),
     ),
 
   /** The backend requires its own key here too: a retry replays the same attempt. */
   start: async (
     paymentId: string,
-    method: CheckoutMethod,
+    method: GatewayCheckoutMethod,
     idempotencyKey: string,
   ): Promise<NextAction> =>
     mapNextAction(
@@ -149,12 +159,19 @@ export const paymentsApi = {
         url: `/payments/${paymentId}/easebuzz/start`,
         headers: { 'Idempotency-Key': idempotencyKey },
         data: { ...methodBody(method), return_url: PAYMENT_RETURN_URL },
+        timeout: PAYMENT_TIMEOUT_MS,
       }),
     ),
 
   /** Asks the server to check with Easebuzz. The app's own "paid" is never trusted. */
   sync: async (paymentId: string): Promise<PaymentRecord> =>
-    mapPayment(await request<RawPayment>({ method: 'POST', url: `/payments/${paymentId}/sync` })),
+    mapPayment(
+      await request<RawPayment>({
+        method: 'POST',
+        url: `/payments/${paymentId}/sync`,
+        timeout: PAYMENT_TIMEOUT_MS,
+      }),
+    ),
 
   get: async (paymentId: string, signal?: AbortSignal): Promise<PaymentRecord> =>
     mapPayment(await request<RawPayment>({ url: `/payments/${paymentId}`, signal })),

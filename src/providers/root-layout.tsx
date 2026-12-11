@@ -77,12 +77,14 @@ function RootNavigator() {
       <Stack.Screen name="order-tracking" options={{ animation: transitions.tracking }} />
       <Stack.Screen name="order-chat" />
       <Stack.Screen name="wallet" />
+      <Stack.Screen name="payment-method" />
       <Stack.Screen name="add-money" options={{ animation: transitions.modal }} />
       <Stack.Screen name="checkout" options={{ animation: transitions.modal }} />
       <Stack.Screen
         name="payment-status"
         options={{ animation: transitions.fade, gestureEnabled: false }}
       />
+      <Stack.Screen name="payments/return" options={{ animation: transitions.fade }} />
       <Stack.Screen name="support" />
       <Stack.Screen name="support-ticket" />
       <Stack.Screen name="edit-profile" />
