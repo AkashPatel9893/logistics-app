@@ -13,6 +13,7 @@ import {
   LargeTitleBar,
 } from '@/components/layout';
 import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 import type { Order } from '@/types/api-models';
 import { fadeEnter, useSharedValue } from '@/theme/motion';
 import { useRouter } from '@/services/navigation';
@@ -49,11 +50,12 @@ function OrdersListFooter({
   isFetchNextPageError: boolean;
   onLoadMore: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <>
       {isLoadError ? (
         <AppText className="py-3 text-center text-label-sm text-muted">
-          Could not load orders. Pull to retry.
+          {t('orders.loadError')}
         </AppText>
       ) : null}
       {hasNextPage ? (
@@ -63,13 +65,13 @@ function OrdersListFooter({
           className="min-h-11 items-center justify-center py-3"
         >
           <AppText className="text-label-md font-semibold text-foreground">
-            {isFetchingNextPage ? 'Loading…' : 'Load older orders'}
+            {isFetchingNextPage ? t('common.loading') : t('orders.loadOlder')}
           </AppText>
         </AppPressable>
       ) : null}
       {isFetchNextPageError ? (
         <AppText className="text-center text-label-sm text-muted">
-          Could not load older orders. Try again.
+          {t('orders.loadOlderError')}
         </AppText>
       ) : null}
     </>
@@ -78,12 +80,13 @@ function OrdersListFooter({
 
 /** "In progress" with nothing running: a card that sends you to book one. */
 function NoActiveOrderCard({ onBook }: { onBook: () => void }) {
+  const { t } = useTranslation();
   return (
     <AppPressable
       onPress={onBook}
       pressScale={0.98}
       accessibilityRole="button"
-      accessibilityLabel="No deliveries in progress. Book a delivery"
+      accessibilityLabel={`${t('orders.noActiveTitle')}. ${t('orders.bookDelivery')}`}
       className="flex-row items-center rounded-3xl border border-border/60 bg-surface p-3 shadow-card-subtle"
     >
       <AppView center className="mr-3.5 size-[56px] rounded-2xl bg-brand-soft">
@@ -91,10 +94,12 @@ function NoActiveOrderCard({ onBook }: { onBook: () => void }) {
       </AppView>
       <AppView className="flex-1">
         <AppText className="text-label-md font-bold text-foreground">
-          No deliveries in progress
+          {t('orders.noActiveTitle')}
         </AppText>
         <AppView row className="mt-0.5 items-center gap-1">
-          <AppText className="text-label-sm font-medium text-muted">Book a delivery</AppText>
+          <AppText className="text-label-sm font-medium text-muted">
+            {t('orders.bookDelivery')}
+          </AppText>
           <Icon name="arrow.right" size={14} tone="muted" />
         </AppView>
       </AppView>
@@ -104,6 +109,7 @@ function NoActiveOrderCard({ onBook }: { onBook: () => void }) {
 
 export function OrdersScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const tabBarInset = useFloatingTabBarInset();
   const activeRidesInset = useActiveRidesInset();
   const { rows, ordersQuery } = useOrderHistoryRows();
@@ -144,7 +150,7 @@ export function OrdersScreen() {
   return (
     <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
-      <LargeTitleBar title="Orders" scrollY={scrollY} />
+      <LargeTitleBar title={t('orders.title')} scrollY={scrollY} />
       {isAllEmpty ? (
         <AppScrollView
           onScroll={onScroll}
@@ -153,13 +159,13 @@ export function OrdersScreen() {
           contentContainerStyle={{ paddingBottom: tabBarInset + 24 + activeRidesInset }}
           refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
-          <LargeTitle title="Orders" className="mb-5" />
+          <LargeTitle title={t('orders.title')} className="mb-5" />
           <AppView className="flex-1 justify-center pb-12">
             <EmptyState
               illustration="orders"
-              title="No deliveries yet"
-              subtitle="Book a 2-wheeler, 3-wheeler, or truck and track it live from pickup to drop."
-              actionLabel="Book a delivery"
+              title={t('orders.emptyTitle')}
+              subtitle={t('orders.emptySubtitle')}
+              actionLabel={t('orders.bookDelivery')}
               onAction={() => router.push('/home')}
             />
           </AppView>
@@ -181,7 +187,7 @@ export function OrdersScreen() {
             contentContainerClassName="px-5"
             contentContainerStyle={{ paddingBottom: tabBarInset + 24 + activeRidesInset }}
             refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-            ListHeaderComponent={<LargeTitle title="Orders" className="mb-5" />}
+            ListHeaderComponent={<LargeTitle title={t('orders.title')} className="mb-5" />}
             renderItem={({ item }) => {
               switch (item.kind) {
                 case 'section':
@@ -194,7 +200,7 @@ export function OrdersScreen() {
                           : 'mb-2 text-heading-xs font-bold text-foreground'
                       }
                     >
-                      {item.title}
+                      {item.isPast ? t('orders.past') : t('orders.inProgress')}
                     </AppText>
                   );
                 case 'day':

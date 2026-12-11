@@ -1,6 +1,7 @@
 import { fetch } from 'react-native-nitro-fetch';
 
 import { API_BASE_URL, REQUEST_TIMEOUT_MS } from '@/constants/env';
+import { getSelectedLanguage } from '@/lib/i18n';
 
 import { getSessionVersion, getToken, setRefreshedToken } from '@/services/auth/token-storage';
 import { parseHttpPayloadError, toApiError } from '@/utils/error';
@@ -112,6 +113,7 @@ function buildRequestHeaders(
 ): Record<string, string> {
   const headers: Record<string, string> = {
     'X-Client-App': DEFAULT_HEADERS['X-Client-App'],
+    'Accept-Language': getSelectedLanguage(),
   };
   if (!isFormData) {
     headers['Content-Type'] = DEFAULT_HEADERS['Content-Type'];

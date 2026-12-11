@@ -12,6 +12,7 @@ import {
   type IconName,
 } from '@/components/ui';
 import { PAYMENT_LOGOS } from '@/constants/payment-logos';
+import { useTranslation } from '@/lib/i18n';
 import type { ThemeColor } from '@/theme/use-theme-color';
 import { cn } from '@/utils/cn';
 import { formatFare } from '@/utils/format';
@@ -97,15 +98,16 @@ export function OnlineMethodsView({
   walletCount,
   onAddMoney,
 }: OnlineMethodsViewProps) {
+  const { t } = useTranslation();
   const netbankingSubtitle =
     bankCount > 0 || walletCount > 0
       ? [
-          bankCount > 0 ? `${bankCount} banks` : null,
-          walletCount > 0 ? `${walletCount} wallets` : null,
+          bankCount > 0 ? t('wallet.banksCount', { count: bankCount }) : null,
+          walletCount > 0 ? t('wallet.walletsCount', { count: walletCount }) : null,
         ]
           .filter(Boolean)
           .join(' & ')
-      : 'Major Indian banks & wallets';
+      : t('wallet.majorBanksWallets');
 
   return (
     <AppView>
@@ -130,20 +132,24 @@ export function OnlineMethodsView({
 
         <MethodListRow
           leading={<SmallIconBadge icon="globe" tone="foreground" tint="bg-surface-muted" />}
-          title="Netbanking & wallets"
+          title={t('wallet.netbankingWallets')}
           subtitle={netbankingSubtitle}
         />
 
         <MethodListRow
           leading={<SmallIconBadge icon="credit-card" tone="foreground" tint="bg-surface-muted" />}
-          title="Credit or debit card"
-          trailing={<StatusTag label="Soon" tone="neutral" />}
+          title={t('wallet.creditDebitCard')}
+          trailing={<StatusTag label={t('common.soon')} tone="neutral" />}
         />
 
         <MethodListRow
           leading={<SmallIconBadge icon="wallet" tone="brand" tint="bg-brand-soft" />}
-          title="Ryno credits"
-          subtitle={balance !== null ? `Available: ${formatFare(balance)}` : 'Instant trip payment'}
+          title={t('wallet.credits')}
+          subtitle={
+            balance !== null
+              ? t('wallet.availableBalance', { amount: formatFare(balance) })
+              : t('wallet.instantTripPayment')
+          }
           trailing={<Icon name="chevron.right" size={18} tone="muted" />}
           onPress={onAddMoney}
           isLast
@@ -152,7 +158,7 @@ export function OnlineMethodsView({
 
       <AppView row center className="mt-5 gap-1.5">
         <Icon name="lock" size={13} tone="muted" />
-        <AppText className="text-label-xs text-muted">Secured by Easebuzz</AppText>
+        <AppText className="text-label-xs text-muted">{t('wallet.securedByEasebuzz')}</AppText>
       </AppView>
     </AppView>
   );

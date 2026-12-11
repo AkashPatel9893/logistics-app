@@ -3,6 +3,7 @@ import { getDevicePushToken } from '@/services/notifications/push';
 
 import { ApiError } from '@/utils/error';
 import { API_BASE_URL } from '@/constants/env';
+import { getSelectedLanguage, hydrateLanguageFromProfile, type LanguageCode } from '@/lib/i18n';
 
 import { request } from './client';
 import { removeToken, setToken } from '@/services/auth/token-storage';
@@ -118,6 +119,7 @@ export const authApi = {
     let profile: RawCustomerProfile | null = null;
     try {
       profile = await request<RawCustomerProfile>({ url: '/customers/me' });
+      hydrateLanguageFromProfile(profile.preferred_language);
     } catch (error) {
       if (!(error instanceof ApiError) || error.code !== 'CUSTOMER_PROFILE_NOT_FOUND') {
         removeToken();
@@ -141,6 +143,7 @@ export const authApi = {
   getMe: async (signal?: AbortSignal): Promise<User> => {
     try {
       const res = await request<RawCustomerProfile>({ url: '/customers/me', signal });
+      hydrateLanguageFromProfile(res.preferred_language);
       return {
         id: res.id,
         email: res.email ?? '',
@@ -176,7 +179,7 @@ export const authApi = {
       url: '/customers/me',
       data: {
         display_name: input.name,
-        preferred_language: 'en',
+        preferred_language: getSelectedLanguage(),
         ...(input.ageConfirmed ? { age_confirmed: true } : {}),
         ...(referralCode ? { referral_code: referralCode } : {}),
       },
@@ -209,6 +212,16 @@ export const authApi = {
       usageType: 'personal',
       isOnboarded: true,
     };
+  },
+
+  updateLanguage: async (code: LanguageCode): Promise<void> => {
+    const current = await request<RawCustomerProfile>({ url: '/customers/me' });
+    if (!current.display_name) return;
+    await request<RawCustomerProfile>({
+      method: 'PUT',
+      url: '/customers/me',
+      data: { display_name: current.display_name, preferred_language: code },
+    });
   },
 
   getIdentity: async (signal?: AbortSignal): Promise<AccountIdentity> => {

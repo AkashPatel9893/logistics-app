@@ -20,11 +20,13 @@ import { useThemeColor } from '@/theme/use-theme-color';
 import { GestureHandlerRootView } from '@/services/native/gesture';
 import { Stack, ThemeProvider } from '@/services/navigation';
 import { APIProvider } from '@/providers/query-provider';
+import { loadSelectedLanguage } from '@/lib/i18n';
 import { hydrateAuth } from '@/store';
 import { loadSelectedTheme } from '@/store/theme-store';
 
 export { ErrorBoundary } from '@/services/navigation';
 
+loadSelectedLanguage();
 loadSelectedTheme();
 hydrateAuth();
 
@@ -88,6 +90,7 @@ function RootNavigator() {
       <Stack.Screen name="support" />
       <Stack.Screen name="support-ticket" />
       <Stack.Screen name="edit-profile" />
+      <Stack.Screen name="settings" />
       <Stack.Screen name="saved-addresses" />
       <Stack.Screen name="legal" options={{ animation: transitions.modal }} />
       <Stack.Screen name="web-page" options={{ animation: transitions.modal }} />

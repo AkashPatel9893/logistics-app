@@ -1,5 +1,6 @@
-import { type ComponentRef, useCallback, useEffect, useRef } from 'react';
+import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 
+import { LanguagePill, LanguageSheet } from '@/components/feedback';
 import {
   AnimatedView,
   AppKeyboardAvoidingView,
@@ -8,7 +9,9 @@ import {
   useAppSafeAreaInsets,
 } from '@/components/layout';
 import { AppText, AppView, TextField } from '@/components/ui';
+import { useChangeLanguage } from '@/hooks/use-change-language';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
+import { useTranslation } from '@/lib/i18n';
 import { haptics } from '@/services/native/haptics';
 import { useRouter } from '@/services/navigation';
 import { enterFromBelow } from '@/theme/motion';
@@ -24,6 +27,9 @@ export function LoginScreen() {
   const router = useRouter();
   const openLegal = useOpenLegal();
   const insets = useAppSafeAreaInsets();
+  const { t } = useTranslation();
+  const changeLanguage = useChangeLanguage();
+  const [langSheetOpen, setLangSheetOpen] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof AppScrollView>>(null);
   const keyboardHeight = useKeyboardHeight();
 
@@ -59,7 +65,9 @@ export function LoginScreen() {
           keyboardShouldPersistTaps="handled"
           contentContainerClassName="flex-grow pb-6"
         >
-          <LoginHero />
+          <LoginHero
+            rightAction={<LanguagePill tone="onBrand" onPress={() => setLangSheetOpen(true)} />}
+          />
 
           <AnimatedView
             entering={enterFromBelow(0)}
@@ -69,11 +77,9 @@ export function LoginScreen() {
               accessibilityRole="header"
               className="text-heading-sm font-bold tracking-tight text-foreground"
             >
-              Enter your mobile number
+              {t('login.title')}
             </AppText>
-            <AppText className="mt-1 text-paragraph-sm text-muted">
-              We’ll text you a code to sign in.
-            </AppText>
+            <AppText className="mt-1 text-paragraph-sm text-muted">{t('login.subtitle')}</AppText>
 
             <AppView className="mt-5">
               <AppView row className="items-start gap-2.5">
@@ -93,8 +99,8 @@ export function LoginScreen() {
                     variant="outlined"
                     value={form.phone}
                     onChangeText={form.handlePhoneChange}
-                    placeholder="Mobile number"
-                    accessibilityLabel="Mobile number"
+                    placeholder={t('login.mobilePlaceholder')}
+                    accessibilityLabel={t('login.mobilePlaceholder')}
                     keyboardType="number-pad"
                     textContentType="telephoneNumber"
                     autoComplete="tel"
@@ -108,8 +114,7 @@ export function LoginScreen() {
               </AppView>
 
               <AppText className="mt-5 text-paragraph-sm text-muted">
-                By proceeding, you consent to receive SMS messages from Ryno for verification and
-                delivery updates. Standard messaging rates may apply.
+                {t('login.smsConsent')}
               </AppText>
             </AppView>
           </AnimatedView>
@@ -129,14 +134,20 @@ export function LoginScreen() {
           />
           <AuthStepFooter
             onBack={handleBackToWelcome}
-            backAccessibilityLabel="Back to introduction"
-            nextLabel="Agree & Continue"
+            backAccessibilityLabel={t('common.back')}
+            nextLabel={t('login.agreeContinue')}
             onNext={form.handleContinue}
             nextDisabled={!form.isPhoneValid || !form.termsAgreed}
             loading={form.isLoading}
           />
         </AppView>
       </AppKeyboardAvoidingView>
+
+      <LanguageSheet
+        visible={langSheetOpen}
+        onClose={() => setLangSheetOpen(false)}
+        onSelectLanguage={changeLanguage}
+      />
     </AppView>
   );
 }

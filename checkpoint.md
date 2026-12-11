@@ -537,3 +537,131 @@
   - `pnpm run lint:strict` (`--max-warnings=0`) — PASS (0 warnings, 0 errors)
   - `pnpm run format:check` — PASS
 - **Open Blockers / Handoff Notes:** None.
+
+---
+
+## CP-20261211-015 — Upgraded `PayWithScreen` With `QrScanIcon`, Rounded Cards, Live Ryno Credits Card & Updated Copy (`logistics-app`)
+
+- **Timestamp:** 2026-12-11 21:26 IST
+- **Agent / API / Author:** Antigravity (Conversation `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-014`
+- **Work Summary:**
+  - Replaced the generic phone icon on `UPI Scan and Pay` with `QrScanIcon` in `PayWithScreen` (`pay-with-screen.tsx`) to match `WalletScreen` and the `UPI Scan and Pay` detail page.
+  - Wrapped payment options inside the unified white rounded card (`rounded-3xl border border-border/60 bg-surface shadow-card-subtle`) with soft peach selection highlight (`bg-brand-soft/45`) and inset dividers.
+  - Added a live **Ryno credits** card (when `ONLINE_PAYMENTS_ENABLED`) displaying current balance via `useWallet(ONLINE_PAYMENTS_ENABLED)` with a 1-tap `ADD MONEY` action navigating to `/add-money`.
+  - Updated `UPI` subtitle in `payment-mode.ts` (`"Pay with any UPI app or scan the driver's QR at drop-off"`) and aligned the bottom shield note to mention online UPI / Ryno credits payment during or after the trip.
+- **Files Touched / Created:**
+  - `src/features/trip/screens/pay-with-screen.tsx` — Upgraded layout, QR scan icon, card styling, Ryno credits card, and accurate shield note.
+  - `src/features/trip/payment-mode.ts` — Updated `UPI` hint copy.
+  - `checkpoint.md` — Appended `CP-20261211-015`.
+- **API / Schema / Contract Impact:** None (reads existing `/wallet` when `ONLINE_PAYMENTS_ENABLED`; JS-only OTA-safe).
+- **Verification Run:**
+  - `pnpm run arch:check:strict` — PASS (14/14, 0/0)
+  - `pnpm run typecheck` — PASS (0 errors)
+  - `pnpm run lint:strict` (`--max-warnings=0`) — PASS (0 warnings, 0 errors)
+  - `pnpm run format:check` — PASS
+- **Open Blockers / Handoff Notes:** None.
+
+---
+
+## CP-20261211-016 — Implemented 5-Language i18n Support (Kannada, English, Hindi, Tamil, Telugu) (`logistics-app`)
+
+- **Timestamp:** 2026-12-11 22:03 IST
+- **Agent / API / Author:** Antigravity (Conversation `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-015`
+- **Work Summary:**
+  - Built a zero-new-dependency, compile-time-safe 5-language i18n architecture under `src/lib/i18n/` supporting **English (`en`)**, **Kannada (`kn` · ಕನ್ನಡ)**, **Hindi (`hi` · हिन्दी)**, **Tamil (`ta` · தமிழ்)**, and **Telugu (`te` · తెలుగు)** with 124 typed keys (`Record<TranslationKey, string>`) and verified placeholder parity across all 5 locales.
+  - Wired Zustand + MMKV persistence (`STORAGE_KEYS.LANGUAGE_CODE`), root boot hydration (`root-layout.tsx`), profile hydration (`hydrateLanguageFromProfile` in `auth.ts`), `Accept-Language` request header (`client.ts`), `PUT /customers/me` `preferred_language` sync (`authApi.updateLanguage`), dynamic CMS language (`use-content-queries.ts`), and automatic `['content']` / `['rides', 'quote']` query invalidation (`useChangeLanguage`).
+  - Added reusable `LanguageSheet` (native script glyph tiles + `BookingSheet` + `RadioIndicator`) and `LanguagePill` (`surface` & `onBrand` variants) in `src/components/feedback/language-sheet.tsx`, exposed pre-login on `WelcomeScreen` and `LoginScreen` and post-login via `AccountLanguageRow` on `AccountScreen`.
+  - Wired live reactive `useTranslation()` switching (no restart required) across Bottom Tabs, Welcome, Login & Terms consent, Home (greeting, hero, pickup/drop, vehicles, footer), Orders, Account & Footer, Edit Profile header, Wallet, Payment Method Detail & Online Methods, Pay With, and Review Booking.
+- **Files Touched / Created:**
+  - `src/lib/i18n/{languages,translate,language-store,use-translation,index}.ts` — Core 5-language registry, interpolation helper, Zustand+MMKV store, and `useTranslation()` hook.
+  - `src/lib/i18n/translations/{en,kn,hi,ta,te}.ts` — Complete typed 124-key catalogs for English, Kannada, Hindi, Tamil, and Telugu.
+  - `src/hooks/use-change-language.ts` — Live switch + query invalidation + best-effort backend sync hook.
+  - `src/components/feedback/language-sheet.tsx`, `src/components/feedback/index.ts` — Pure `LanguageSheet` and `LanguagePill` components.
+  - `src/providers/root-layout.tsx` — Hydrate persisted language at boot (`loadSelectedLanguage()`).
+  - `src/services/api/client.ts`, `src/services/api/auth.ts`, `src/features/home/api/use-content-queries.ts` — `Accept-Language` header, `preferred_language` persistence/hydration, and dynamic CMS content language.
+  - `src/components/layout/floating-tab-bar.tsx`, `src/features/auth/screens/{welcome-screen,login-screen}.tsx`, `src/features/auth/components/terms-agreement-checkbox.tsx`, `src/features/home/components/{home-header-banner,vehicle-selection-grid,home-footer}.tsx`, `src/features/orders/screens/orders-screen.tsx`, `src/features/account/components/{account-parts,account-footer}.tsx`, `src/features/account/screens/{account-screen,edit-profile-screen}.tsx`, `src/features/wallet/screens/{wallet-screen,payment-method-detail-screen}.tsx`, `src/features/wallet/components/online-methods-view.tsx`, `src/features/trip/screens/{pay-with-screen,review-booking-screen}.tsx`, `src/features/trip/components/review-booking-cards.tsx` — Wired live translations and pre/post-login language pickers.
+  - `checkpoint.md` — Appended `CP-20261211-016`.
+- **API / Schema / Contract Impact:** Sends `Accept-Language: <en|kn|hi|ta|te>` on API calls, persists `preferred_language` via existing `PUT /customers/me` (`max_length=16`, accepts all 5 codes today), and requests `GET /content/{key}?language=<code|en>` (backend falls back to English automatically when CMS lacks a translation). Backend remains strictly read-only/untouched.
+- **Verification Run:**
+  - `pnpm run arch:check:strict` — PASS (14/14, 0/0)
+  - `pnpm run typecheck` — PASS (0 errors)
+  - `pnpm run lint:strict` (`--max-warnings=0`) — PASS (0 warnings, 0 errors)
+  - `pnpm run format:check` — PASS
+  - Custom placeholder parity script — PASS (124 keys × 5 locales, 0 errors)
+- **Open Blockers / Handoff Notes:** Remaining secondary customer screens (OTP, Location Search/Map, Offers, Add Money/Payment Status, Live Tracking, Support, Saved Addresses, Refer) and 5-script min/max font-scale device QA are tracked in workspace `TODO.md` §7.1; Driver App 5-language plan and backend `SUPPORTED_LANGUAGES` (`kn`/`ta`/`te`) + `DriverProfile.preferred_language` are tracked in `TODO.md` §7.2–7.3.
+
+---
+
+## CP-20261211-017 — Added Language Change Button Across All Auth Screens & Built Dedicated Settings Page (`/settings`) (`logistics-app`)
+
+- **Timestamp:** 2026-12-11 22:08 IST
+- **Agent / API / Author:** Antigravity (Conversation `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-016`
+- **Work Summary:**
+  - Upgraded the Language change button (`LanguagePill` + `LanguageSheet`) across **all 4 Auth screens**:
+    - Refactored `LoginHero` (`login-hero.tsx`) to place `LanguagePill` cleanly inside its top header row beside `"Welcome to Ryno"` (eliminating absolute overlay collision with the hero truck on small phones) and translated the hero headline across all 5 languages.
+    - Added top-right `LanguagePill` + `LanguageSheet` and live 5-language translations to `OtpVerificationScreen` (`otp-verification-screen.tsx`) and `OnboardingScreen` (`onboarding-screen.tsx`), matching `WelcomeScreen`.
+  - Built a dedicated **Settings** page (`src/app/settings.tsx` → `src/features/account/screens/settings-screen.tsx`, registered in `root-layout.tsx`) accessible via a new `AccountSettingsRow` on `AccountScreen`:
+    - Prominent **Language** section card at the top showing the active language (`English` / `ಕನ್ನಡ` / `हिन्दी` / `தமிழ்` / `తెలుగు`) with a `Change` button opening `LanguageSheet` (syncs both `PUT /customers/me` `preferred_language` and `PUT /customers/me/preferences` `language`).
+    - **Appearance** segmented control (`System` / `Light` / `Dark`) wired to `useThemeStore`.
+    - **Notifications** switches (Push, SMS, Email, WhatsApp, Offers & promotions) and **Refunds** destination radio (`Original payment method` vs `Ryno credits`) wired live to backend `GET/PUT /customers/me/preferences` (`preferences-api.ts` + `use-preferences-query.ts` + reusable `ToggleSwitch`).
+  - Expanded all 5 locale files (`en`, `kn`, `hi`, `ta`, `te`) to 162 strictly typed keys with verified placeholder parity.
+- **Files Touched / Created:**
+  - `src/components/ui/toggle-switch.tsx`, `src/components/ui/index.ts` — Added reusable accessible `ToggleSwitch` primitive.
+  - `src/constants/query-keys.ts` — Added `queryKeys.preferences`.
+  - `src/features/account/api/preferences-api.ts`, `src/features/account/api/use-preferences-query.ts` — Wired `GET/PUT /customers/me/preferences` with optimistic updates.
+  - `src/features/account/screens/settings-screen.tsx`, `src/app/settings.tsx`, `src/providers/root-layout.tsx` — Dedicated Settings screen and stack route.
+  - `src/features/account/components/account-parts.tsx`, `src/features/account/screens/account-screen.tsx` — Replaced standalone language row with `AccountSettingsRow` navigating to `/settings` (with active language badge).
+  - `src/features/auth/components/login-hero.tsx`, `src/features/auth/screens/{login-screen,otp-verification-screen,onboarding-screen}.tsx` — Clean non-overlapping `LanguagePill` + `LanguageSheet` and 5-language copy across all Auth screens.
+  - `src/lib/i18n/translations/{en,kn,hi,ta,te}.ts` — Added 38 OTP, Onboarding, and Settings keys (162 total).
+  - `checkpoint.md` — Appended `CP-20261211-017`.
+- **API / Schema / Contract Impact:** Wired existing `GET /customers/me/preferences` and `PUT /customers/me/preferences` (backend strictly read-only / untouched).
+- **Verification Run:**
+  - `pnpm run arch:check:strict` — PASS (14/14, 0/0)
+  - `pnpm run typecheck` — PASS (0 errors)
+  - `pnpm run lint:strict` (`--max-warnings=0`) — PASS (0 warnings, 0 errors)
+  - `pnpm run format:check` — PASS
+  - Custom placeholder parity script — PASS (162 keys × 5 locales, 0 errors)
+- **Open Blockers / Handoff Notes:** None.
+
+---
+
+## CP-20261211-018 — Live Multi-Device QA (Android Emulator + iPhone 12 mini) & 5 Visual/UX Polish Fixes (`logistics-app`)
+
+- **Timestamp:** 2026-12-11 22:21 IST
+- **Agent / API / Author:** Antigravity (Conversation `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-017`
+- **Work Summary:**
+  - Ran live end-to-end visual & functional QA across **Android (`Pixel 10 Pro Fold` emulator, 3-button nav, Light + Dark modes)** and **iOS (`iPhone 12 mini` simulator)** verifying live switching across all 5 languages (`en`, `kn`, `hi`, `ta`, `te`), Auth screens (`Welcome`, `Login`, `OTP`), `Home`, `Orders`, `Account`, `Settings` (including live `PUT /customers/me/preferences` toggle persistence + Dark Mode), `Wallet`, and `Pay online`.
+  - Caught and fixed 5 real visual/UX issues, then re-verified every single fix on live devices:
+    1. **Keyboard covering `LanguageSheet` on Auth screens (iOS):** Added `Keyboard.dismiss()` in `LanguagePill` onPress and `LanguageSheet` open effect (`language-sheet.tsx`) so the keypad always closes and all 5 languages (including Telugu) stay fully visible.
+    2. **Dark Mode `ToggleSwitch` thumb contrast:** Changed thumb from `bg-surface` (dark in dark mode) to `bg-brand-foreground` (crisp white in both light and dark modes) in `toggle-switch.tsx`.
+    3. **Account Settings row subtitle truncation:** Shortened `account.settingsSubtitle` across all 5 locales (`"Language, theme & alerts"` + regional equivalents) so it fits cleanly beside the active language pill without ellipsis.
+    4. **Remaining untranslated labels in `OnlineMethodsView`:** Localized `Netbanking & wallets`, `Major Indian banks & wallets`, `{{count}} banks`, `{{count}} wallets`, `Credit or debit card`, `Available: {{amount}}`, and `Instant trip payment` across all 5 locales.
+    5. **SOV grammar/link underline on Terms checkbox:** Added `login.agreeSuffix` across all 5 locales and rendered it outside the underlined `Privacy Policy` link in `terms-agreement-checkbox.tsx` so regional verbs (`से सहमत हूँ`, `ಗೆ ಒಪ್ಪುತ್ತೇನೆ`, `க்கு சம்மதிக்கிறேன்`, `కు అంగీకరిస్తున్నాను`) render in normal text instead of orange link styling.
+- **Files Touched / Created:**
+  - `src/components/feedback/language-sheet.tsx` — Dismiss keyboard on `LanguagePill` tap & `LanguageSheet` open.
+  - `src/components/ui/toggle-switch.tsx` — Crisp white `bg-brand-foreground` thumb in Dark & Light modes.
+  - `src/features/auth/components/terms-agreement-checkbox.tsx` — Render `login.agreeSuffix` outside underlined Privacy link.
+  - `src/features/wallet/components/online-methods-view.tsx` — Localize all remaining payment labels & counts.
+  - `src/lib/i18n/translations/{en,kn,hi,ta,te}.ts` — Added 8 keys (170 total) & shortened `account.settingsSubtitle`.
+  - `checkpoint.md` — Appended `CP-20261211-018`.
+- **API / Schema / Contract Impact:** Verified live `GET/PUT /customers/me/preferences` round-trip succeeds on Android; backend remains strictly read-only/untouched.
+- **Verification Run:**
+  - `pnpm run arch:check:strict` — PASS (14/14, 0/0)
+  - `pnpm run typecheck` — PASS (0 errors)
+  - `pnpm run lint:strict` (`--max-warnings=0`) — PASS (0 warnings, 0 errors)
+  - `pnpm run format:check` — PASS
+  - Placeholder parity script — PASS (170 keys × 5 locales, 0 errors)
+  - Live device screenshot verification — PASS on Android (`emulator-5554`) & iOS (`iPhone 12 mini`) across Light/Dark modes and all 5 scripts.
+- **Open Blockers / Handoff Notes:** None.

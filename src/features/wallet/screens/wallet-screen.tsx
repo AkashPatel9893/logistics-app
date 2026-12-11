@@ -29,6 +29,7 @@ import { getErrorMessage } from '@/utils/error';
 import { formatFare } from '@/utils/format';
 import { enterFromBelow, listItemEnter } from '@/theme/motion';
 import { ONLINE_PAYMENTS_ENABLED } from '@/constants/env';
+import { useTranslation } from '@/lib/i18n';
 import { goBack, useFocusEffect, useRouter } from '@/services/navigation';
 import { useWallet } from '@/features/wallet/api/use-wallet-queries';
 
@@ -59,6 +60,7 @@ function PaymentMethodRow({
   isLast?: boolean;
   onPress: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <AppView>
       <AppPressable
@@ -83,7 +85,7 @@ function PaymentMethodRow({
         <AppView className="min-w-0 flex-1 pr-2">
           <AppView row className="items-center gap-2">
             <AppText className="text-label-md font-medium text-foreground">{label}</AppText>
-            {isDefault ? <StatusTag label="Default" tone="brand" /> : null}
+            {isDefault ? <StatusTag label={t('common.default')} tone="brand" /> : null}
           </AppView>
           <AppText className="mt-0.5 text-label-sm text-muted">{subtitle}</AppText>
         </AppView>
@@ -109,13 +111,14 @@ function WalletBalanceHeader({
   onAddMoney?: () => void;
   onOpenMethod: (method: WalletMethodParam) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <>
       <AnimatedView entering={enterFromBelow(0)}>
         <AppView className="min-h-[190px] justify-between rounded-3xl bg-brand p-6 shadow-card-elevated">
           <AppView>
             <AppText className="text-label-md font-medium text-brand-foreground/85">
-              Ryno credits
+              {t('wallet.credits')}
             </AppText>
             <AppText
               numberOfLines={1}
@@ -128,16 +131,16 @@ function WalletBalanceHeader({
           </AppView>
           <AppView className="mt-6">
             <AppText className="text-label-sm text-brand-foreground/80">
-              {onAddMoney ? 'Refunds and rewards land here too' : 'Refunds and rewards land here'}
+              {onAddMoney ? t('wallet.refundsHint') : t('wallet.refundsHintOnly')}
             </AppText>
             {onAddMoney ? (
               <ActionPill
-                label="Add money"
+                label={t('wallet.addMoney')}
                 icon="plus"
                 iconTone="brand"
                 variant="surface"
                 size="md"
-                accessibilityLabel="Add money to Ryno credits"
+                accessibilityLabel={t('wallet.addMoneyCta')}
                 onPress={onAddMoney}
                 textClassName="text-brand-strong"
                 className="mt-4 self-start bg-surface px-5"
@@ -152,15 +155,15 @@ function WalletBalanceHeader({
           accessibilityRole="header"
           className="mb-1 mt-8 text-heading-sm font-bold tracking-tight text-foreground"
         >
-          Payment methods
+          {t('wallet.paymentMethods')}
         </AppText>
         {onAddMoney ? (
           <PaymentMethodRow
             icon="globe"
             tone="brand"
             tint="bg-brand-soft"
-            label="Pay online"
-            subtitle="UPI, netbanking or wallet, before or after the trip"
+            label={t('wallet.payOnline')}
+            subtitle={t('wallet.payOnlineSubtitle')}
             isDefault={defaultModeId === 'ONLINE'}
             onPress={() => onOpenMethod('online')}
           />
@@ -169,8 +172,8 @@ function WalletBalanceHeader({
           icon="banknote"
           tone="success"
           tint="bg-success/15"
-          label="Cash"
-          subtitle="Pay the driver at the end of the trip"
+          label={t('wallet.cash')}
+          subtitle={t('wallet.cashSubtitle')}
           isDefault={defaultModeId === 'CASH'}
           onPress={() => onOpenMethod('cash')}
         />
@@ -178,8 +181,8 @@ function WalletBalanceHeader({
           customIcon={<QrScanIcon size={20} tone="brand" />}
           tone="brand"
           tint="bg-brand-soft"
-          label="UPI Scan and Pay"
-          subtitle="Scan the driver's QR with any UPI app"
+          label={t('wallet.upiScanPay')}
+          subtitle={t('wallet.upiScanPaySubtitle')}
           isDefault={defaultModeId === 'UPI'}
           onPress={() => onOpenMethod('upi')}
           isLast
@@ -190,7 +193,7 @@ function WalletBalanceHeader({
         accessibilityRole="header"
         className="mb-3 mt-8 text-heading-sm font-bold tracking-tight text-foreground"
       >
-        Transactions
+        {t('wallet.transactions')}
       </AppText>
     </>
   );
@@ -198,6 +201,7 @@ function WalletBalanceHeader({
 
 export function WalletScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const walletQuery = useWallet();
   const [defaultModeId, setDefaultModeId] = useState<PaymentModeId>(() => loadLastPaymentMode().id);
 
@@ -219,10 +223,10 @@ export function WalletScreen() {
   return (
     <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
-      <LargeTitleBar title="Wallet" scrollY={scrollY} onBack={() => goBack(router)} />
+      <LargeTitleBar title={t('wallet.title')} scrollY={scrollY} onBack={() => goBack(router)} />
       {walletQuery.isPending || walletQuery.isError || !wallet ? (
         <AppView className="px-4">
-          <LargeTitle title="Wallet" className="mb-2 px-1" />
+          <LargeTitle title={t('wallet.title')} className="mb-2 px-1" />
           <TripStatusStrip className="-mx-4" />
         </AppView>
       ) : null}
@@ -236,7 +240,7 @@ export function WalletScreen() {
           <AppText className="mb-4 text-center text-label-sm text-muted">
             {getErrorMessage(walletQuery.error)}
           </AppText>
-          <Button label="Try again" size="md" onPress={() => walletQuery.refetch()} />
+          <Button label={t('common.tryAgain')} size="md" onPress={() => walletQuery.refetch()} />
         </AppView>
       ) : (
         <LargeTitleScrollView
@@ -245,7 +249,7 @@ export function WalletScreen() {
           refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           contentContainerClassName="px-4 pb-safe-offset-6"
         >
-          <LargeTitle title="Wallet" className="mb-2 px-1" />
+          <LargeTitle title={t('wallet.title')} className="mb-2 px-1" />
           <TripStatusStrip className="-mx-4" />
           <AppView className="pt-2">
             <WalletBalanceHeader
@@ -259,8 +263,8 @@ export function WalletScreen() {
             <AppView className="flex-1 justify-center pb-16">
               <EmptyState
                 illustration="wallet"
-                title="No transactions yet"
-                subtitle="Your Ryno credit additions, refunds, and trip payments will appear here."
+                title={t('wallet.noTransactionsTitle')}
+                subtitle={t('wallet.noTransactionsSubtitle')}
               />
             </AppView>
           ) : (

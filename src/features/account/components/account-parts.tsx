@@ -92,18 +92,58 @@ export function AccountPromoCard({
 }
 
 /** "Log out" in red at the bottom of the page: icon and label, no card or divider. */
-export function LogoutRow({ onPress }: { onPress: () => void }) {
+export function LogoutRow({ label = 'Log out', onPress }: { label?: string; onPress: () => void }) {
   return (
     <AppPressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel="Log out"
+      accessibilityLabel={label}
       className="-mx-2 min-h-[56px] flex-row items-center rounded-2xl px-2 py-2.5 active:bg-surface-muted"
     >
       <AppView className="mr-3 w-8 items-center">
         <Icon name="lock.fill" size={20} tone="danger" />
       </AppView>
-      <AppText className="flex-1 text-label-md font-medium text-danger">Log out</AppText>
+      <AppText className="flex-1 text-label-md font-medium text-danger">{label}</AppText>
+    </AppPressable>
+  );
+}
+
+/** Settings entry row under Account: gear icon, label/subtitle, active language pill and chevron. */
+export function AccountSettingsRow({
+  label,
+  subtitle,
+  currentLanguage,
+  onPress,
+}: {
+  label: string;
+  subtitle: string;
+  currentLanguage: string;
+  onPress: () => void;
+}) {
+  return (
+    <AppPressable
+      onPress={onPress}
+      pressScale={0.99}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}, ${currentLanguage}`}
+      className="flex-row items-center rounded-3xl border border-border/60 bg-surface px-4 py-3.5 shadow-card-subtle active:bg-surface-muted/60"
+    >
+      <IconBadge
+        name="settings"
+        tone="brand"
+        iconSize={20}
+        className="mr-3.5 size-10 shrink-0 rounded-full bg-brand-soft"
+      />
+      <AppView className="min-w-0 flex-1 pr-2">
+        <AppText className="text-label-md font-semibold text-foreground">{label}</AppText>
+        <AppText numberOfLines={1} className="mt-0.5 text-label-xs text-muted">
+          {subtitle}
+        </AppText>
+      </AppView>
+      <AppView className="mr-2 rounded-full bg-brand-soft px-3 py-1">
+        <AppText className="text-label-xs font-bold text-brand-strong">{currentLanguage}</AppText>
+      </AppView>
+      <Icon name="chevron.right" size={16} tone="icon-subtle" />
     </AppPressable>
   );
 }

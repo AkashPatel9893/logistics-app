@@ -9,6 +9,7 @@ import {
   useLargeTitle,
 } from '@/components/layout';
 import { AppText, AppView, Button } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 import { formatFare } from '@/utils/format';
 import { enterFromBelow } from '@/theme/motion';
 import { goBack, useFocusEffect, useRouter } from '@/services/navigation';
@@ -50,6 +51,7 @@ type Sheet = 'addresses' | 'goods' | 'restricted' | 'gstin' | null;
 
 export function ReviewBookingScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const { scrollY, scrollRef, onScroll } = useLargeTitle();
   const draft = useTripStore((s) => s.draft);
   const user = useAuthStore((s) => s.user);
@@ -106,19 +108,23 @@ export function ReviewBookingScreen() {
   const originalFare = hasCouponDiscount && selected ? formatFare(selected.fare) : null;
   const discountFare =
     hasCouponDiscount && selected?.coupon?.valid ? formatFare(selected.coupon.discount) : null;
-  const ctaLabel = !goods ? 'Choose goods type' : selected ? `Book ${selected.name}` : 'Book now';
+  const ctaLabel = !goods
+    ? t('review.chooseGoods')
+    : selected
+      ? t('review.bookVehicle', { vehicle: selected.name })
+      : t('review.bookNow');
 
   return (
     <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
-      <LargeTitleBar title="Review booking" scrollY={scrollY} onBack={() => goBack(router)} />
+      <LargeTitleBar title={t('review.title')} scrollY={scrollY} onBack={() => goBack(router)} />
 
       <LargeTitleScrollView
         scrollRef={scrollRef}
         onScroll={onScroll}
         contentContainerClassName="px-4 pb-8"
       >
-        <LargeTitle title="Review booking" className="mb-4 px-1" />
+        <LargeTitle title={t('review.title')} className="mb-4 px-1" />
         <TripStatusStrip className="-mx-4" />
         <AnimatedView entering={enterFromBelow(0)}>
           <ReviewVehicleCard
@@ -128,7 +134,7 @@ export function ReviewBookingScreen() {
           />
         </AnimatedView>
 
-        <ReviewSectionTitle>Offers</ReviewSectionTitle>
+        <ReviewSectionTitle>{t('review.offers')}</ReviewSectionTitle>
         <AnimatedView entering={enterFromBelow(2)}>
           <ReviewOffersCard
             couponCode={draft.couponCode}
@@ -158,7 +164,7 @@ export function ReviewBookingScreen() {
           </>
         )}
 
-        <ReviewSectionTitle>What are you sending?</ReviewSectionTitle>
+        <ReviewSectionTitle>{t('review.whatSending')}</ReviewSectionTitle>
         <AnimatedView entering={enterFromBelow(4)}>
           <ReviewGoodsCard
             goods={goods}
@@ -189,7 +195,9 @@ export function ReviewBookingScreen() {
               <AppText className="text-heading-sm font-bold tabular-nums text-foreground">
                 {total}
               </AppText>
-              <AppText className="-mt-0.5 text-label-xs text-muted">incl. taxes</AppText>
+              <AppText className="-mt-0.5 text-label-xs text-muted">
+                {t('review.inclTaxes')}
+              </AppText>
             </AppView>
           ) : null}
         </AppView>

@@ -1,6 +1,9 @@
+import type { ReactNode } from 'react';
+
 import { AnimatedView, useAppSafeAreaInsets } from '@/components/layout';
 import { AppImage } from '@/components/media';
 import { AppText, AppView } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 import { useWindowDimensions } from '@/services/native/native';
 import { DURATION, ENTER_EASE_OUT, fadeEnter, FadeInRight, ReduceMotion } from '@/theme/motion';
 
@@ -16,26 +19,38 @@ const LARGE_TEXT_SCALE = 1.1;
 
 /**
  * The orange hero at the top of the phone-number step, drawn like Home's: rounded bottom, the
- * line of copy on the left and the truck on the right. The form card overlaps its bottom edge.
+ * language switcher cleanly above the headline + truck so nothing overlaps on small phones.
  */
-export function LoginHero() {
+export function LoginHero({ rightAction }: { rightAction?: ReactNode }) {
   const insets = useAppSafeAreaInsets();
+  const { t } = useTranslation();
   const { width, height, fontScale } = useWindowDimensions();
   const compact =
     width <= NARROW_SCREEN_WIDTH || height < SHORT_SCREEN_HEIGHT || fontScale > LARGE_TEXT_SCALE;
-  const topInset = Math.max(insets.top, compact ? 20 : 32) + (compact ? 4 : 10);
+  const topInset = Math.max(insets.top, compact ? 16 : 24) + (compact ? 4 : 8);
 
   return (
     <AppView
       className="w-full overflow-hidden rounded-b-[36px] bg-brand px-6"
-      style={{ paddingTop: topInset, paddingBottom: compact ? 40 : 44 }}
+      style={{ paddingTop: topInset, paddingBottom: compact ? 38 : 44 }}
     >
+      <AppView row className="mb-1.5 items-center justify-between gap-2">
+        <AppText
+          allowFontScaling={false}
+          numberOfLines={1}
+          className="flex-1 text-label-sm font-medium text-brand-foreground/90"
+        >
+          {t('welcome.slide1.title')}
+        </AppText>
+        {rightAction}
+      </AppView>
+
       <AppView
         row
         className={
           compact
-            ? 'min-h-[84px] items-center justify-between'
-            : 'min-h-[112px] items-center justify-between'
+            ? 'min-h-[76px] items-center justify-between'
+            : 'min-h-[104px] items-center justify-between'
         }
       >
         <AnimatedView entering={fadeEnter(0)} className="z-10 flex-1 justify-center pr-2">
@@ -43,19 +58,13 @@ export function LoginHero() {
               lines and pushes the number field under the keyboard. */}
           <AppText
             allowFontScaling={false}
-            className="text-label-sm font-medium text-brand-foreground/85"
-          >
-            Welcome to Ryno
-          </AppText>
-          <AppText
-            allowFontScaling={false}
             className={
               compact
-                ? 'mt-1 text-heading-xs font-bold tracking-[-0.3px] text-brand-foreground'
-                : 'mt-1.5 text-heading-sm font-bold tracking-[-0.3px] text-brand-foreground'
+                ? 'text-heading-xs font-bold tracking-[-0.3px] text-brand-foreground'
+                : 'text-heading-sm font-bold tracking-[-0.3px] text-brand-foreground'
             }
           >
-            {'Send anything,\nanywhere today.'}
+            {`${t('home.heroLine1')}\n${t('home.heroLine2')}`}
           </AppText>
         </AnimatedView>
         <AnimatedView
@@ -65,7 +74,7 @@ export function LoginHero() {
             .easing(ENTER_EASE_OUT)
             .withInitialValues({ opacity: 0, transform: [{ translateX: 12 }] })
             .reduceMotion(ReduceMotion.System)}
-          className={compact ? 'relative h-[84px] w-[100px]' : 'relative h-[112px] w-[132px]'}
+          className={compact ? 'relative h-[76px] w-[96px]' : 'relative h-[104px] w-[128px]'}
         >
           <AppImage
             source={HERO_TRUCK_IMAGE}

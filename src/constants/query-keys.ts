@@ -21,6 +21,7 @@ export const queryKeys = {
   roadRoute: (id: string) => ['road-route', id] as const,
   wallet: ['me', 'wallet'] as const,
   referral: ['me', 'referral'] as const,
+  preferences: ['me', 'preferences'] as const,
   checkoutOptions: ['payments', 'checkout-options'] as const,
   payment: (id: string) => ['payments', id] as const,
   identity: ['me', 'identity'] as const,

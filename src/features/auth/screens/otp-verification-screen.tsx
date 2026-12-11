@@ -1,3 +1,6 @@
+import { useState } from 'react';
+
+import { LanguagePill, LanguageSheet } from '@/components/feedback';
 import {
   AnimatedView,
   AppKeyboardAvoidingView,
@@ -6,6 +9,8 @@ import {
   useAppSafeAreaInsets,
 } from '@/components/layout';
 import { AppPressable, AppText, AppView, OtpInput } from '@/components/ui';
+import { useChangeLanguage } from '@/hooks/use-change-language';
+import { useTranslation } from '@/lib/i18n';
 import { haptics } from '@/services/native/haptics';
 import { enterFromBelow, FadeIn, FadeOut } from '@/theme/motion';
 
@@ -19,11 +24,13 @@ interface ResendCodeProps {
 }
 
 function ResendCode({ secondsLeft, isResending, onResend }: ResendCodeProps) {
+  const { t } = useTranslation();
+
   return (
     <AppView className="mt-5">
       {secondsLeft > 0 ? (
         <AppText className="py-1 text-label-sm font-medium tabular-nums text-muted">
-          Resend code via SMS in 00:{String(secondsLeft).padStart(2, '0')}
+          {t('otp.resendIn', { seconds: String(secondsLeft).padStart(2, '0') })}
         </AppText>
       ) : (
         <AppPressable
@@ -33,11 +40,11 @@ function ResendCode({ secondsLeft, isResending, onResend }: ResendCodeProps) {
           }}
           disabled={isResending}
           accessibilityRole="button"
-          accessibilityLabel="Resend code via SMS"
+          accessibilityLabel={t('otp.resend')}
           className="self-start py-1"
         >
           <AppText className="text-label-sm font-semibold text-brand">
-            {isResending ? 'Sending code...' : 'Resend code via SMS'}
+            {isResending ? t('otp.sending') : t('otp.resend')}
           </AppText>
         </AppPressable>
       )}
@@ -48,26 +55,32 @@ function ResendCode({ secondsLeft, isResending, onResend }: ResendCodeProps) {
 export function OtpVerificationScreen() {
   const otp = useOtpVerification();
   const insets = useAppSafeAreaInsets();
+  const { t } = useTranslation();
+  const changeLanguage = useChangeLanguage();
+  const [langSheetOpen, setLangSheetOpen] = useState(false);
   const hasError = otp.validationError !== null;
   const formattedPhone = `+91 ${otp.phone.slice(0, 5)} ${otp.phone.slice(5)}`;
 
   return (
     <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
+      <AppView row className="items-center justify-end px-6 pt-3">
+        <LanguagePill onPress={() => setLangSheetOpen(true)} />
+      </AppView>
       <AppKeyboardAvoidingView className="flex-1" keyboardVerticalOffset={-insets.bottom}>
         <AppScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerClassName="flex-grow px-6 pt-8 pb-6"
+          contentContainerClassName="flex-grow px-6 pt-4 pb-6"
         >
           <AnimatedView entering={enterFromBelow(0)}>
             <AppText
               accessibilityRole="header"
               className="text-heading-sm font-bold tracking-tight text-foreground"
             >
-              Verify your phone number
+              {t('otp.title')}
             </AppText>
             <AppText className="mt-2 text-paragraph-sm text-muted">
-              {`Enter the ${otp.otpLength}-digit code sent to you at `}
+              {t('otp.subtitle', { length: otp.otpLength })}
               <AppText className="text-paragraph-sm font-semibold text-foreground">
                 {formattedPhone}
               </AppText>
@@ -105,13 +118,19 @@ export function OtpVerificationScreen() {
 
         <AuthStepFooter
           onBack={otp.navigateBack}
-          backAccessibilityLabel="Edit mobile number"
-          nextLabel="Next"
+          backAccessibilityLabel={t('common.back')}
+          nextLabel={t('welcome.next')}
           onNext={() => otp.handleVerify()}
           nextDisabled={otp.code.length < otp.otpLength}
           loading={otp.isVerifying}
         />
       </AppKeyboardAvoidingView>
+
+      <LanguageSheet
+        visible={langSheetOpen}
+        onClose={() => setLangSheetOpen(false)}
+        onSelectLanguage={changeLanguage}
+      />
     </AppView>
   );
 }

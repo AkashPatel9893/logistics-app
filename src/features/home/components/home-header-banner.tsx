@@ -2,6 +2,7 @@ import { cn } from '@/utils/cn';
 import { AnimatedView, useAppSafeAreaInsets } from '@/components/layout';
 import { AppImage, PinGlyph } from '@/components/media';
 import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import { useWindowDimensions } from '@/services/native/native';
 import { placeLine } from '@/utils/place-line';
 import {
@@ -21,11 +22,13 @@ const SHORT_SCREEN_HEIGHT = 720;
  * "Good evening, Pavan" by the phone's clock, with the first word of the signed-in user's name;
  * the plain "Good evening" when there is no name yet.
  */
-function greeting(userName: string | undefined): string {
+function greetingKey(): TranslationKey {
   const hour = new Date().getHours();
-  const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-  const firstName = userName?.trim().split(/\s+/)[0];
-  return firstName ? `${hello}, ${firstName}` : hello;
+  return hour < 12
+    ? 'home.greeting.morning'
+    : hour < 17
+      ? 'home.greeting.afternoon'
+      : 'home.greeting.evening';
 }
 
 export interface HomeHeaderBannerProps {
@@ -50,12 +53,20 @@ export function HomeHeaderBanner({
 }: HomeHeaderBannerProps) {
   const insets = useAppSafeAreaInsets();
   const { width, height } = useWindowDimensions();
+  const { t } = useTranslation();
   const compact = width <= NARROW_SCREEN_WIDTH || height < SHORT_SCREEN_HEIGHT;
 
+  const firstName = userName?.trim().split(/\s+/)[0];
+  const hello = t(greetingKey());
+  const greetingText = firstName ? `${hello}, ${firstName}` : hello;
+
   const formattedAddress = isLocationUnavailable
-    ? 'Location unavailable'
+    ? t('home.locationUnavailable')
     : placeLine(pickupLabel, pickupAddress) ||
-      (isLoadingLocation ? 'Locating your pickup point...' : 'Tap to set address on map');
+      (isLoadingLocation ? t('home.locatingPickup') : t('home.tapToSetAddress'));
+
+  const heroLine1 = t('home.heroLine1');
+  const heroLine2 = t('home.heroLine2');
 
   const topInset = Math.max(insets.top, compact ? 24 : 32) + (compact ? 6 : 10);
 
@@ -79,19 +90,19 @@ export function HomeHeaderBanner({
               minimumFontScale={0.85}
               className="text-label-sm font-medium text-brand-foreground/85"
             >
-              {greeting(userName)}
+              {greetingText}
             </AppText>
             {/* Two lines set tight: each is its own text at the font's full line height, so Android
                 never trims the "y" and "g" tails, and the second is pulled up so the lines sit tight. */}
             <AppView
               accessible
               accessibilityRole="header"
-              accessibilityLabel="Send anything, anywhere today."
+              accessibilityLabel={`${heroLine1} ${heroLine2}`}
               className="mt-1"
             >
-              {['Send anything,', 'anywhere today.'].map((line, i) => (
+              {[heroLine1, heroLine2].map((line, i) => (
                 <AppText
-                  key={line}
+                  key={i}
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   minimumFontScale={0.85}
@@ -151,7 +162,9 @@ export function HomeHeaderBanner({
                 className="min-h-12 flex-row items-center py-1 pl-1.5"
               >
                 <AppView className="flex-1 pr-2">
-                  <AppText className="text-label-xs font-medium text-muted">Pickup</AppText>
+                  <AppText className="text-label-xs font-medium text-muted">
+                    {t('home.pickup')}
+                  </AppText>
                   <AppText
                     numberOfLines={1}
                     className={cn(
@@ -185,7 +198,7 @@ export function HomeHeaderBanner({
                   numberOfLines={1}
                   className="flex-1 pr-2 text-label-lg font-bold tracking-tight text-foreground"
                 >
-                  Where is it going?
+                  {t('home.whereGoing')}
                 </AppText>
                 <AppView center className="size-9 shrink-0 rounded-full bg-brand">
                   <Icon name="arrow.right" size={16} tone="brand-foreground" />

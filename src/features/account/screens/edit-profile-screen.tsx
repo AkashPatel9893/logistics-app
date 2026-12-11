@@ -8,6 +8,7 @@ import {
   LargeTitleBar,
 } from '@/components/layout';
 import { AppText, AppView, Button, TextField } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 import { isValidGstin, loadSavedGstin, normalizeGstin, saveGstin } from '@/services/gstin-storage';
 import { useLocalSearchParams } from '@/services/navigation';
 import { enterFromBelow, useSharedValue } from '@/theme/motion';
@@ -16,6 +17,7 @@ import { EmailVerification } from '../components/email-verification';
 import { useEditProfileForm } from '../hooks/use-edit-profile-form';
 
 export function EditProfileScreen() {
+  const { t } = useTranslation();
   const form = useEditProfileForm();
   const [savedGstin, setSavedGstin] = useState<string>(loadSavedGstin() ?? '');
   const [gstinInput, setGstinInput] = useState<string>(savedGstin);
@@ -29,7 +31,11 @@ export function EditProfileScreen() {
   return (
     <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
-      <LargeTitleBar title="Edit profile" scrollY={scrollY} onBack={form.navigateBack} />
+      <LargeTitleBar
+        title={t('account.editProfile')}
+        scrollY={scrollY}
+        onBack={form.navigateBack}
+      />
       <AppKeyboardAwareScrollView
         bottomOffset={120}
         // This scroll view keeps the focused field above the keyboard, so the title follows its
@@ -39,10 +45,10 @@ export function EditProfileScreen() {
         className="flex-1"
         contentContainerClassName="px-5 pb-safe-offset-8"
       >
-        <LargeTitle title="Edit profile" />
+        <LargeTitle title={t('account.editProfile')} />
         <AnimatedView entering={enterFromBelow(0)}>
           <AppText className="mt-1.5 text-label-sm text-muted">
-            Your name, phone number and email.
+            {t('account.editProfileSubtitle')}
           </AppText>
         </AnimatedView>
         <AnimatedView entering={enterFromBelow(1)} className="mt-7 gap-4">

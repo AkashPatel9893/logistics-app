@@ -1,6 +1,5 @@
 import { useState } from 'react';
 
-import { AppImage } from '@/components/media';
 import {
   AnimatedView,
   FocusAwareStatusBar,
@@ -8,6 +7,7 @@ import {
   LargeTitleScrollView,
   useLargeTitle,
 } from '@/components/layout';
+import { AppImage } from '@/components/media';
 import { AppText, AppView, Button, Icon, QrScanIcon } from '@/components/ui';
 import { ALL_UPI_APPS, PAYMENT_LOGOS } from '@/constants/payment-logos';
 import { useCheckoutOptions } from '@/features/payments';
@@ -17,6 +17,7 @@ import {
   saveLastPaymentMode,
   type PaymentModeId,
 } from '@/features/trip';
+import { useTranslation } from '@/lib/i18n';
 import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
 import { enterFromBelow } from '@/theme/motion';
 
@@ -37,10 +38,11 @@ function targetModeId(method: WalletMethodParam): PaymentModeId {
 }
 
 function UpiSupportedStrip() {
+  const { t } = useTranslation();
   return (
     <AppView className="mt-8">
       <AppText className="mb-3 text-label-xs font-semibold uppercase tracking-[1.2px] text-muted">
-        Works with all UPI apps
+        {t('wallet.worksWithUpi')}
       </AppText>
       <AppView row className="flex-wrap gap-2.5">
         {ALL_UPI_APPS.map((app) => (
@@ -63,6 +65,7 @@ function UpiSupportedStrip() {
 }
 
 function DefaultStatusBadge() {
+  const { t } = useTranslation();
   return (
     <AppView
       row
@@ -71,7 +74,7 @@ function DefaultStatusBadge() {
     >
       <Icon name="circle-check" size={18} tone="success" />
       <AppText className="text-label-md font-semibold text-success">
-        Default payment method for trips
+        {t('wallet.defaultBadge')}
       </AppText>
     </AppView>
   );
@@ -85,6 +88,7 @@ function DefaultStatusBadge() {
  */
 export function PaymentMethodDetailScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const params = useLocalSearchParams<{ method?: string }>();
   const method = normalizeMethod(params.method);
   const { scrollY, scrollRef, onScroll } = useLargeTitle();
@@ -102,7 +106,12 @@ export function PaymentMethodDetailScreen() {
     setDefaultModeId(matchingMode.id);
   };
 
-  const title = method === 'online' ? 'Pay online' : method === 'upi' ? 'UPI Scan and Pay' : 'Cash';
+  const title =
+    method === 'online'
+      ? t('wallet.payOnline')
+      : method === 'upi'
+        ? t('wallet.upiScanPay')
+        : t('wallet.cash');
 
   return (
     <AppView className="flex-1 bg-background pt-safe">
@@ -141,27 +150,22 @@ export function PaymentMethodDetailScreen() {
         {method === 'cash' ? (
           <AnimatedView entering={enterFromBelow(1)} className="mt-8">
             <AppText className="text-heading-xs font-bold text-foreground">
-              Pay for trips with cash
+              {t('wallet.cashHeading')}
             </AppText>
-            <AppText className="mt-2 text-paragraph-md text-muted">
-              Your driver&apos;s phone will show you the amount to pay at the end of the trip.
-            </AppText>
+            <AppText className="mt-2 text-paragraph-md text-muted">{t('wallet.cashBody')}</AppText>
           </AnimatedView>
         ) : method === 'upi' ? (
           <AnimatedView entering={enterFromBelow(1)} className="mt-8">
             <AppText className="text-heading-xs font-bold text-foreground">
-              Pay after pickup
+              {t('wallet.upiHeading')}
             </AppText>
-            <AppText className="mt-2 text-paragraph-md text-muted">
-              Pay with any UPI app on the way to your destination, or scan the driver&apos;s QR code
-              at drop-off.
-            </AppText>
+            <AppText className="mt-2 text-paragraph-md text-muted">{t('wallet.upiBody')}</AppText>
             <UpiSupportedStrip />
           </AnimatedView>
         ) : (
           <AnimatedView entering={enterFromBelow(1)} className="mt-6">
             <AppText className="mb-5 text-paragraph-md text-muted">
-              Pay before or after your trip with any method below.
+              {t('wallet.onlineIntro')}
             </AppText>
             <OnlineMethodsView
               balance={walletQuery.data?.balance ?? null}
@@ -181,7 +185,7 @@ export function PaymentMethodDetailScreen() {
                 <DefaultStatusBadge />
               ) : (
                 <Button
-                  label="Set Pay online as default"
+                  label={t('wallet.setDefault', { method: title })}
                   variant="primary"
                   size="lg"
                   onPress={setAsDefault}
@@ -189,7 +193,7 @@ export function PaymentMethodDetailScreen() {
               )
             ) : null}
             <Button
-              label="Add money to Ryno credits"
+              label={t('wallet.addMoneyCta')}
               variant={matchingMode && !isDefault ? 'secondary' : 'primary'}
               size="lg"
               onPress={() => router.push('/add-money')}
@@ -200,7 +204,7 @@ export function PaymentMethodDetailScreen() {
             <DefaultStatusBadge />
           ) : (
             <Button
-              label={`Set ${title} as default`}
+              label={t('wallet.setDefault', { method: title })}
               variant="primary"
               size="lg"
               onPress={setAsDefault}

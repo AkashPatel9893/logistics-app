@@ -4,5 +4,6 @@ export * from './app-refresh-control';
 export * from './app-spinner';
 export * from './booking-sheet';
 export * from './empty-state';
+export * from './language-sheet';
 export * from './offline-banner';
 export * from './skeleton';

@@ -6,6 +6,7 @@ import { AppPressable } from '@/components/ui/app-pressable';
 import { AppText } from '@/components/ui/app-text';
 import { AppView } from '@/components/ui/app-view';
 import { Icon, type IconName } from '@/components/ui/icon';
+import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import { cn } from '@/utils/cn';
 import {
   DURATION,
@@ -20,7 +21,7 @@ export type TabName = 'home' | 'orders' | 'account';
 
 interface TabConfig {
   name: TabName;
-  label: string;
+  labelKey: TranslationKey;
   icon: IconName;
   activeIcon: IconName;
 }
@@ -28,19 +29,19 @@ interface TabConfig {
 const TABS: readonly TabConfig[] = [
   {
     name: 'home',
-    label: 'Home',
+    labelKey: 'tabs.home',
     icon: 'house',
     activeIcon: 'house.fill',
   },
   {
     name: 'orders',
-    label: 'Orders',
+    labelKey: 'tabs.orders',
     icon: 'box.truck',
     activeIcon: 'box.truck',
   },
   {
     name: 'account',
-    label: 'Account',
+    labelKey: 'tabs.account',
     icon: 'person.fill',
     activeIcon: 'person.fill',
   },
@@ -63,11 +64,12 @@ export function useFloatingTabBarInset() {
 
 interface TabButtonProps {
   tab: TabConfig;
+  label: string;
   isActive: boolean;
   onPress: () => void;
 }
 
-function TabButton({ tab, isActive, onPress }: TabButtonProps) {
+function TabButton({ tab, label, isActive, onPress }: TabButtonProps) {
   const reducedMotion = useReducedMotion();
   const iconScale = useSharedValue(1);
 
@@ -86,7 +88,7 @@ function TabButton({ tab, isActive, onPress }: TabButtonProps) {
     <AppPressable
       onPress={onPress}
       accessibilityRole="tab"
-      accessibilityLabel={tab.label}
+      accessibilityLabel={label}
       accessibilityState={{ selected: isActive }}
       pressScale={0.92}
       className="h-full flex-1 items-center justify-center"
@@ -113,7 +115,7 @@ function TabButton({ tab, isActive, onPress }: TabButtonProps) {
           isActive ? 'font-bold text-brand' : 'font-medium text-muted',
         )}
       >
-        {tab.label}
+        {label}
       </AppText>
     </AppPressable>
   );
@@ -130,6 +132,7 @@ export interface FloatingTabBarProps {
  */
 export function FloatingTabBar({ activeTab, onTabChange }: FloatingTabBarProps) {
   const bottomInset = useBarBottomInset();
+  const { t } = useTranslation();
 
   return (
     <AppView
@@ -142,6 +145,7 @@ export function FloatingTabBar({ activeTab, onTabChange }: FloatingTabBarProps) 
           <TabButton
             key={tab.name}
             tab={tab}
+            label={t(tab.labelKey)}
             isActive={activeTab === tab.name}
             onPress={() => onTabChange(tab.name)}
           />

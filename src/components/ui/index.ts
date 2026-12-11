@@ -19,3 +19,4 @@ export * from './section-label';
 export * from './star-rating';
 export * from './status-tag';
 export * from './text-field';
+export * from './toggle-switch';

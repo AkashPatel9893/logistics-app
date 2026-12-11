@@ -13,6 +13,7 @@ import {
 import { PinGlyph } from '@/components/media';
 import { VehicleImage } from '@/components/media/vehicle-image';
 import { getErrorMessage } from '@/utils/error';
+import { useTranslation } from '@/lib/i18n';
 import { type CouponCheck, type RideQuote, type RideQuoteOption } from '@/types/api-models';
 import { cn } from '@/utils/cn';
 import { formatFare } from '@/utils/format';
@@ -235,6 +236,7 @@ export function ReviewGoodsCard({
   onPressGoods: () => void;
   onPressRestricted: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <AppView
       className={cn(
@@ -258,14 +260,14 @@ export function ReviewGoodsCard({
         />
         <AppView className="flex-1 pr-3">
           <AppText className="text-label-md font-bold text-foreground">
-            {goods?.label ?? 'Choose goods type'}
+            {goods?.label ?? t('review.chooseGoods')}
           </AppText>
           <AppText className="mt-0.5 text-label-sm text-muted">
-            {goods ? '1 package' : 'Required to book'}
+            {goods ? '1 package' : t('review.requiredToBook')}
           </AppText>
         </AppView>
         <AppText className="text-label-sm font-semibold text-foreground">
-          {goods ? 'Change' : 'Select'}
+          {goods ? t('common.change') : t('common.select')}
         </AppText>
       </AppPressable>
       {restrictedItems.length > 0 ? (
@@ -291,10 +293,11 @@ export function ReviewGoodsCard({
 
 /** "Read before Booking": the booking rules as a dotted list in a card with its heading inside. */
 export function ReviewRulesCard({ rules }: { rules: readonly string[] }) {
+  const { t } = useTranslation();
   return (
     <AppView className={cn(CARD, 'px-4 pb-4 pt-3.5')}>
       <AppText accessibilityRole="header" className="mb-3 text-label-md font-bold text-foreground">
-        Read before Booking
+        {t('review.readBeforeBooking')}
       </AppText>
       <AppView className="gap-2">
         {rules.map((rule) => (

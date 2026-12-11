@@ -1,4 +1,5 @@
 import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/utils/cn';
 
 interface TermsAgreementCheckboxProps {
@@ -18,6 +19,7 @@ export function TermsAgreementCheckbox({
   onOpenPrivacy,
   className,
 }: TermsAgreementCheckboxProps) {
+  const { t } = useTranslation();
   return (
     <AppView className={className}>
       <AppView row className="items-start gap-2.5">
@@ -40,28 +42,27 @@ export function TermsAgreementCheckbox({
         </AppPressable>
         <AppView className="flex-1">
           <AppText onPress={onToggle} className="text-paragraph-sm font-medium text-foreground">
-            I agree to Ryno&apos;s{' '}
+            {t('login.agreePrefix')}
             <AppText
               onPress={onOpenTerms}
               accessibilityRole="link"
-              accessibilityHint="Opens the Terms & Conditions"
+              accessibilityHint={t('login.terms')}
               className="text-paragraph-sm font-semibold text-brand underline"
             >
-              Terms &amp; Conditions
-            </AppText>{' '}
-            and{' '}
+              {t('login.terms')}
+            </AppText>
+            {t('login.and')}
             <AppText
               onPress={onOpenPrivacy}
               accessibilityRole="link"
-              accessibilityHint="Opens the Privacy Policy"
+              accessibilityHint={t('login.privacy')}
               className="text-paragraph-sm font-semibold text-brand underline"
             >
-              Privacy Policy
+              {t('login.privacy')}
             </AppText>
+            {t('login.agreeSuffix')}
           </AppText>
-          <AppText className="mt-1 text-label-xs text-muted">
-            • You must be 18 years or older to use Ryno.
-          </AppText>
+          <AppText className="mt-1 text-label-xs text-muted">• {t('login.ageRequirement')}</AppText>
         </AppView>
       </AppView>
     </AppView>

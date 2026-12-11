@@ -33,7 +33,7 @@ export const PAYMENT_MODES: readonly PaymentMode[] = [
   {
     id: 'UPI',
     label: 'UPI',
-    hint: "Scan the driver's QR after delivery",
+    hint: "Pay with any UPI app or scan the driver's QR at drop-off",
     icon: 'iphone',
     when: 'after',
   },

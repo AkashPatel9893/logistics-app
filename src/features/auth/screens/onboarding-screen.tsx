@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { LanguagePill, LanguageSheet } from '@/components/feedback';
 import {
   AnimatedView,
   AppKeyboardAvoidingView,
@@ -8,6 +9,8 @@ import {
   useAppSafeAreaInsets,
 } from '@/components/layout';
 import { AppPressable, AppText, AppView, TextField } from '@/components/ui';
+import { useChangeLanguage } from '@/hooks/use-change-language';
+import { useTranslation } from '@/lib/i18n';
 import { haptics } from '@/services/native/haptics';
 import { enterFromBelow } from '@/theme/motion';
 
@@ -25,25 +28,31 @@ export function OnboardingScreen() {
   const openLegal = useOpenLegal();
   const form = useOnboardingForm();
   const insets = useAppSafeAreaInsets();
+  const { t } = useTranslation();
+  const changeLanguage = useChangeLanguage();
+  const [langSheetOpen, setLangSheetOpen] = useState(false);
   const [needsTerms] = useState(() => !form.isAdultConfirmed);
 
   return (
     <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
+      <AppView row className="items-center justify-end px-6 pt-3">
+        <LanguagePill onPress={() => setLangSheetOpen(true)} />
+      </AppView>
       <AppKeyboardAvoidingView className="flex-1" keyboardVerticalOffset={-insets.bottom}>
         <AppScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerClassName="flex-grow px-6 pt-8 pb-6"
+          contentContainerClassName="flex-grow px-6 pt-4 pb-6"
         >
           <AnimatedView entering={enterFromBelow(0)}>
             <AppText
               accessibilityRole="header"
               className="text-heading-sm font-bold tracking-tight text-foreground"
             >
-              {"What's your name?"}
+              {t('onboarding.title')}
             </AppText>
             <AppText className="mt-2 text-paragraph-sm text-muted">
-              Let us know how to address you and coordinate your pickups and deliveries.
+              {t('onboarding.subtitle')}
             </AppText>
 
             <AppView className="mt-6">
@@ -51,8 +60,8 @@ export function OnboardingScreen() {
                 variant="outlined"
                 value={form.name}
                 onChangeText={form.handleNameChange}
-                placeholder="Enter your full name"
-                accessibilityLabel="Full name"
+                placeholder={t('onboarding.namePlaceholder')}
+                accessibilityLabel={t('onboarding.namePlaceholder')}
                 autoCapitalize="words"
                 autoComplete="name"
                 autoCorrect={false}
@@ -70,8 +79,8 @@ export function OnboardingScreen() {
                   variant="outlined"
                   value={form.referralCode}
                   onChangeText={form.handleReferralChange}
-                  placeholder="Referral code (optional)"
-                  accessibilityLabel="Referral code, optional"
+                  placeholder={t('onboarding.referralPlaceholder')}
+                  accessibilityLabel={t('onboarding.referralPlaceholder')}
                   autoCapitalize="characters"
                   autoComplete="off"
                   autoCorrect={false}
@@ -91,7 +100,7 @@ export function OnboardingScreen() {
                 className="mt-4 self-start py-1"
               >
                 <AppText className="text-label-md font-medium text-foreground underline">
-                  Have a referral code?
+                  {t('onboarding.haveReferral')}
                 </AppText>
               </AppPressable>
             )}
@@ -113,13 +122,19 @@ export function OnboardingScreen() {
 
         <AuthStepFooter
           onBack={form.handleSignOut}
-          backAccessibilityLabel="Switch account"
-          nextLabel={needsTerms ? 'Agree & Continue' : 'Continue'}
+          backAccessibilityLabel={t('common.back')}
+          nextLabel={needsTerms ? t('login.agreeContinue') : t('onboarding.continue')}
           onNext={form.handleSubmit}
           nextDisabled={!form.isFormValid}
           loading={form.isLoading}
         />
       </AppKeyboardAvoidingView>
+
+      <LanguageSheet
+        visible={langSheetOpen}
+        onClose={() => setLangSheetOpen(false)}
+        onSelectLanguage={changeLanguage}
+      />
     </AppView>
   );
 }

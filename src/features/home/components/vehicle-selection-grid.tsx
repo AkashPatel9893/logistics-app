@@ -2,6 +2,7 @@ import { Skeleton } from '@/components/feedback';
 import { AnimatedView } from '@/components/layout';
 import { AppPressable, AppText, AppView, Icon, SplitLineText } from '@/components/ui';
 import { VehicleImage } from '@/components/media/vehicle-image';
+import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import type { VehicleCatalog, VehicleType } from '@/types/api-models';
 import { enterFromBelow } from '@/theme/motion';
 
@@ -15,12 +16,12 @@ function formatCapacity(kg: number): string | null {
   return `${kg} kg`;
 }
 
-const BEST_FOR: Record<string, string> = {
-  TWO_WHEELER: 'Documents & parcels',
-  THREE_WHEELER: 'Boxes & appliances',
-  MINI_TRUCK: 'Shifting & commercial',
-  PICKUP_TRUCK: 'Heavy industrial',
-  LARGE_TRUCK: 'Full loads & long hauls',
+const BEST_FOR_KEY: Record<string, TranslationKey> = {
+  TWO_WHEELER: 'home.vehicle.TWO_WHEELER',
+  THREE_WHEELER: 'home.vehicle.THREE_WHEELER',
+  MINI_TRUCK: 'home.vehicle.MINI_TRUCK',
+  PICKUP_TRUCK: 'home.vehicle.PICKUP_TRUCK',
+  LARGE_TRUCK: 'home.vehicle.LARGE_TRUCK',
 };
 
 function extraDescription(vehicle: VehicleType): string | null {
@@ -46,9 +47,11 @@ function vehicleLabel(vehicle: VehicleType, capacity: string | null, bestFor: st
 
 /** One vehicle as its own card: picture, name and load, chevron. */
 function VehicleRow({ vehicle, onPress }: VehicleRowProps) {
+  const { t } = useTranslation();
   const capacity = formatCapacity(vehicle.capacityKg);
-  const bestFor =
-    extraDescription(vehicle) ?? (vehicle.category ? BEST_FOR[vehicle.category] : null);
+  const categoryKey = vehicle.category ? BEST_FOR_KEY[vehicle.category] : undefined;
+  const bestFor = extraDescription(vehicle) ?? (categoryKey ? t(categoryKey) : null);
+  const capacityLabel = vehicle.capacityKg ? t('home.upToKg', { kg: vehicle.capacityKg }) : null;
 
   return (
     <AppPressable
@@ -71,7 +74,7 @@ function VehicleRow({ vehicle, onPress }: VehicleRowProps) {
             {vehicle.name}
           </AppText>
           <SplitLineText
-            parts={[capacity && `Up to ${capacity}`, bestFor]}
+            parts={[capacityLabel, bestFor]}
             className="text-label-sm text-muted"
             containerClassName="mt-0.5"
           />
@@ -98,17 +101,16 @@ export interface VehicleSelectionGridProps {
 }
 
 export function VehicleSelectionGrid({ catalog, onSelectVehicle }: VehicleSelectionGridProps) {
+  const { t } = useTranslation();
   const vehicles = catalog ? [...catalog.featured, ...catalog.standard] : [];
 
   return (
     <AppView className="mt-7 w-full">
       <AppView className="mb-1 px-5">
         <AppText accessibilityRole="header" className="text-heading-xs font-bold text-foreground">
-          Choose a vehicle
+          {t('home.chooseVehicle')}
         </AppText>
-        <AppText className="mt-0.5 text-label-xs text-muted">
-          Pick the size that fits your load
-        </AppText>
+        <AppText className="mt-0.5 text-label-xs text-muted">{t('home.pickSize')}</AppText>
       </AppView>
 
       {catalog ? (

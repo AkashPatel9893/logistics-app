@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useWindowDimensions, type ImageSourcePropType } from 'react-native';
 
+import { LanguagePill, LanguageSheet } from '@/components/feedback';
 import { AnimatedView, FocusAwareStatusBar } from '@/components/layout';
 import { AppImage } from '@/components/media';
 import { ActionPill, AppText, AppView, Button } from '@/components/ui';
+import { useChangeLanguage } from '@/hooks/use-change-language';
+import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import { Gesture, GestureDetector } from '@/services/native/gesture';
 import { haptics } from '@/services/native/haptics';
 import { useRouter } from '@/services/navigation';
@@ -25,28 +28,28 @@ const AUTO_ADVANCE_MS = 3500;
 
 interface WelcomeSlide {
   id: string;
-  title: string;
-  subtitle: string;
+  titleKey: TranslationKey;
+  subtitleKey: TranslationKey;
   image: ImageSourcePropType;
 }
 
 const SLIDES: readonly WelcomeSlide[] = [
   {
     id: 'welcome',
-    title: 'Welcome to Ryno',
-    subtitle: 'Send or receive anything across\nthe city, any time.',
+    titleKey: 'welcome.slide1.title',
+    subtitleKey: 'welcome.slide1.subtitle',
     image: require('@/assets/images/onboarding-vehicles.png'),
   },
   {
     id: 'reliable',
-    title: 'Your most reliable\ndelivery partner',
-    subtitle: 'Handled with care, tracked live\nfrom pickup to drop.',
+    titleKey: 'welcome.slide2.title',
+    subtitleKey: 'welcome.slide2.subtitle',
     image: require('@/assets/images/onboarding-tracking.png'),
   },
   {
     id: 'fares',
-    title: 'Upfront fares,\nno surprises',
-    subtitle: 'See the price before you book,\nfrom a parcel to a full truck.',
+    titleKey: 'welcome.slide3.title',
+    subtitleKey: 'welcome.slide3.subtitle',
     image: require('@/assets/images/onboarding-pricing.png'),
   },
 ];
@@ -67,6 +70,8 @@ function stepDistance(position: number, index: number) {
 
 interface SlideCardProps {
   slide: WelcomeSlide;
+  title: string;
+  subtitle: string;
   index: number;
   imageSize: number;
   position: SharedValue<number>;
@@ -77,7 +82,7 @@ interface SlideCardProps {
  * shrinks a touch and fades out, then the next one sharpens out of a heavy blur, artwork first and
  * the copy a beat later.
  */
-function SlideCard({ slide, index, imageSize, position }: SlideCardProps) {
+function SlideCard({ slide, title, subtitle, index, imageSize, position }: SlideCardProps) {
   const artworkStyle = useAnimatedStyle(() => {
     const d = stepDistance(position.get(), index);
     return {
@@ -119,12 +124,8 @@ function SlideCard({ slide, index, imageSize, position }: SlideCardProps) {
       </AppView>
 
       <AnimatedView style={textStyle} className="min-h-[148px] w-full max-w-[340px] items-center">
-        <AppText className="text-center text-heading-md font-bold text-foreground">
-          {slide.title}
-        </AppText>
-        <AppText className="mt-3 text-center text-paragraph-md text-muted">
-          {slide.subtitle}
-        </AppText>
+        <AppText className="text-center text-heading-md font-bold text-foreground">{title}</AppText>
+        <AppText className="mt-3 text-center text-paragraph-md text-muted">{subtitle}</AppText>
       </AnimatedView>
     </AppView>
   );
@@ -146,9 +147,12 @@ export function WelcomeScreen() {
   const router = useRouter();
   const { width, height } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
+  const { t } = useTranslation();
+  const changeLanguage = useChangeLanguage();
   const [, setIsFirstTime] = useStorageBoolean(STORAGE_KEYS.IS_FIRST_TIME);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [langSheetOpen, setLangSheetOpen] = useState(false);
   const position = useSharedValue(0);
 
   const imageSize = Math.round(Math.min(width * 0.84, height * 0.4, 360));
@@ -237,17 +241,18 @@ export function WelcomeScreen() {
           Ryno
         </AppText>
 
-        {!isLastSlide ? (
-          <ActionPill
-            label="Skip"
-            variant="muted"
-            size="sm"
-            accessibilityLabel="Skip introduction"
-            onPress={completeWelcome}
-          />
-        ) : (
-          <AppView className="h-8" />
-        )}
+        <AppView row className="items-center gap-2">
+          <LanguagePill onPress={() => setLangSheetOpen(true)} />
+          {!isLastSlide ? (
+            <ActionPill
+              label={t('welcome.skip')}
+              variant="muted"
+              size="sm"
+              accessibilityLabel={t('welcome.skip')}
+              onPress={completeWelcome}
+            />
+          ) : null}
+        </AppView>
       </AppView>
 
       <GestureDetector gesture={pan}>
@@ -255,12 +260,14 @@ export function WelcomeScreen() {
           className="flex-1"
           accessible
           accessibilityRole="text"
-          accessibilityLabel={`${SLIDES[activeIndex].title.replace('\n', ' ')}. ${SLIDES[activeIndex].subtitle.replace('\n', ' ')}`}
+          accessibilityLabel={`${t(SLIDES[activeIndex].titleKey).replace('\n', ' ')}. ${t(SLIDES[activeIndex].subtitleKey).replace('\n', ' ')}`}
         >
           {SLIDES.map((slide, index) => (
             <SlideCard
               key={slide.id}
               slide={slide}
+              title={t(slide.titleKey)}
+              subtitle={t(slide.subtitleKey)}
               index={index}
               imageSize={imageSize}
               position={position}
@@ -276,8 +283,17 @@ export function WelcomeScreen() {
           ))}
         </AppView>
 
-        <Button label={isLastSlide ? 'Get started' : 'Next'} onPress={handleNext} />
+        <Button
+          label={isLastSlide ? t('welcome.getStarted') : t('welcome.next')}
+          onPress={handleNext}
+        />
       </AppView>
+
+      <LanguageSheet
+        visible={langSheetOpen}
+        onClose={() => setLangSheetOpen(false)}
+        onSelectLanguage={changeLanguage}
+      />
     </AppView>
   );
 }

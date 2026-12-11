@@ -10,6 +10,7 @@ import {
 } from '@/components/layout';
 import { AppPressable, AppText, AppView, Icon, type IconName } from '@/components/ui';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
+import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import { useActiveRidesInset } from '@/features/orders';
 import { formatFare } from '@/utils/format';
 import { enterFromBelow } from '@/theme/motion';
@@ -20,16 +21,17 @@ import { AccountFooter } from '../components/account-footer';
 import {
   AccountLinkRow,
   AccountPromoCard,
+  AccountSettingsRow,
   AccountTile,
   LogoutRow,
 } from '../components/account-parts';
 import { useAccountOverview } from '../hooks/use-account-overview';
 
-const WEBSITE_LINKS: { page: WebsitePage; title: string; icon: IconName }[] = [
-  { page: 'terms', title: 'Terms of use', icon: 'scroll' },
-  { page: 'privacy', title: 'Privacy policy', icon: 'checkmark.shield.fill' },
-  { page: 'refunds', title: 'Refunds & cancellations', icon: 'receipt' },
-  { page: 'about', title: 'About Ryno', icon: 'info.circle' },
+const WEBSITE_LINKS: { page: WebsitePage; titleKey: TranslationKey; icon: IconName }[] = [
+  { page: 'terms', titleKey: 'account.terms', icon: 'scroll' },
+  { page: 'privacy', titleKey: 'account.privacy', icon: 'checkmark.shield.fill' },
+  { page: 'refunds', titleKey: 'account.refunds', icon: 'receipt' },
+  { page: 'about', titleKey: 'account.about', icon: 'info.circle' },
 ];
 
 function initials(name: string): string {
@@ -44,6 +46,7 @@ export function AccountScreen() {
   const router = useRouter();
   const tabBarInset = useFloatingTabBarInset();
   const activeRidesInset = useActiveRidesInset();
+  const { t, languageOption } = useTranslation();
   const {
     name,
     phone,
@@ -105,28 +108,34 @@ export function AccountScreen() {
         <AnimatedView entering={enterFromBelow(1)} className="mt-6 flex-row items-stretch gap-3">
           <AccountTile
             icon="questionmark.circle"
-            label="Help"
+            label={t('account.help')}
             onPress={() => router.push('/support')}
           />
           <AccountTile
             icon="wallet.pass.fill"
-            label="Wallet"
+            label={t('account.wallet')}
             subtitle={credits > 0 ? formatFare(credits) : undefined}
             onPress={() => router.push('/wallet')}
           />
           <AccountTile
             icon="heart"
-            label="Saved"
+            label={t('account.saved')}
             badge={savedCount > 0 ? String(savedCount) : undefined}
             onPress={() => router.push('/saved-addresses')}
           />
         </AnimatedView>
 
         <AnimatedView entering={enterFromBelow(2)} className="mt-4 gap-3">
+          <AccountSettingsRow
+            label={t('account.settings')}
+            subtitle={t('account.settingsSubtitle')}
+            currentLanguage={languageOption.nativeName}
+            onPress={() => router.push('/settings')}
+          />
           {emailUnverified ? (
             <AccountPromoCard
-              title={identity?.email ? 'Verify your email' : 'Add your email'}
-              subtitle="Get trip receipts and important updates in your inbox"
+              title={identity?.email ? t('account.verifyEmailTitle') : t('account.addEmailTitle')}
+              subtitle={t('account.emailSubtitle')}
               icon="envelope.fill"
               tone="brand"
               tint="bg-brand-soft"
@@ -134,16 +143,16 @@ export function AccountScreen() {
             />
           ) : null}
           <AccountPromoCard
-            title="Refer friends"
-            subtitle="Share your code and earn Ryno credits when friends book"
+            title={t('account.referTitle')}
+            subtitle={t('account.referSubtitle')}
             icon="gift.fill"
             tone="brand"
             tint="bg-brand-soft"
             onPress={() => router.push('/refer-friends')}
           />
           <AccountPromoCard
-            title="Ryno for Business"
-            subtitle="Monthly billing and a dedicated team for your deliveries"
+            title={t('account.businessTitle')}
+            subtitle={t('account.businessSubtitle')}
             icon="storefront.fill"
             tone="brand"
             tint="bg-brand-soft"
@@ -161,7 +170,7 @@ export function AccountScreen() {
               <AccountLinkRow
                 key={link.page}
                 icon={link.icon}
-                title={link.title}
+                title={t(link.titleKey)}
                 onPress={() => {
                   const href = websitePageHref(link.page);
                   if (href) router.push(href);
@@ -172,7 +181,7 @@ export function AccountScreen() {
         ) : null}
 
         <AnimatedView entering={enterFromBelow(4)} className="mt-3 border-t border-divider pt-2">
-          <LogoutRow onPress={handleLogout} />
+          <LogoutRow label={t('account.logout')} onPress={handleLogout} />
         </AnimatedView>
 
         <AccountFooter version={version} />
