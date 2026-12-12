@@ -1203,3 +1203,98 @@
 - **Files Touched / Created:** `src/features/orders/components/tracking-sheet-content.tsx`, `README.md`, `checkpoint.md`.
 - **API / Schema / Contract Impact:** None.
 - **Verification Run:** typecheck, eslint and prettier on the file PASS; on device a booking searching for several minutes shows "Matching you with a nearby driver".
+
+---
+
+## CP-20261213-001 — Restore sheet provider order ("No QueryClient set") + architecture guard
+
+- **Timestamp:** 2026-12-13 12:58 IST
+- **Agent / API / Author:** Claude Code (Opus 5.5), session 3ab215c2-1bd8-4a98-99ad-7bd8e6555559
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261212-001` (fix was overwritten after it, during the `root-layout.tsx` edits around `CP-20261212-006`; also not in commit `1d3b020`)
+- **Work Summary:**
+  - The user's phone recording showed the "No QueryClient set" crash again (Looking for drivers → trip details). `root-layout.tsx` had `AppBottomSheetProvider` back above `ThemeProvider` / `APIProvider`.
+  - Restored: `APIProvider` → `ThemeProvider` → `AppBottomSheetProvider`, with a comment saying why the order matters.
+  - New architecture rule `sheetProviderOrder` (baseline 0) in `scripts/check-architecture.mjs`: fails if `<APIProvider>` or `<ThemeProvider` sits inside `<AppBottomSheetProvider>` in `providers/root-layout.tsx`, so the fix can't be silently undone again.
+- **Files Touched / Created:**
+  - `src/providers/root-layout.tsx`
+  - `scripts/check-architecture.mjs`
+  - `checkpoint.md` — Appended `CP-20261213-001`.
+- **API / Schema / Contract Impact:** None.
+- **Verification Run:** typecheck, lint:strict, arch:check:strict (incl. `sheetProviderOrder` 0/0), format:check — PASS. On `emulator-5554` (Metro started on 8081) the app opens on Home and Orders. Trip details sheet not reopened: no trip in progress on the emulator account, and booking is not allowed during testing.
+- **Open Blockers / Handoff Notes:** Phones on an installed build keep crashing until they get a new build or update that includes this. Anyone editing `root-layout.tsx`: keep the provider order.
+
+---
+
+## CP-20261213-002 — Restore Home vehicle card spec line (overwritten)
+
+- **Timestamp:** 2026-12-13 13:05 IST
+- **Agent / API / Author:** Claude Code (Opus 5.5), session 3ab215c2-1bd8-4a98-99ad-7bd8e6555559
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261212-003` (its layout was overwritten by later edits to `vehicle-selection-grid.tsx`)
+- **Work Summary:**
+  - The Home card was back to `SplitLineText parts={[capacity, cargo, bestFor]}`: three parts never fit on one line, so every card split into three loose lines and lost the box icon.
+  - Restored the layout agreed with the user (same as the ride list): name; orange `shippingbox.fill` + "Up to 20 kg · 40×40×40 cm"; then the use ("Documents & parcels"). Translated labels (`capacityLabel`, `cargoLabel`, `bestFor`) kept.
+- **Files Touched / Created:**
+  - `src/features/home/components/vehicle-selection-grid.tsx`
+  - `checkpoint.md` — Appended `CP-20261213-002`.
+- **API / Schema / Contract Impact:** None.
+- **Verification Run:** typecheck, lint:strict, arch:check:strict, format:check — PASS. Not seen on a device: the `emulator-5554` app is a standalone build installed 2026-12-12 20:11 with the JS built in (it does not load Metro), and no iOS simulator has Ryno installed now.
+- **Open Blockers / Handoff Notes:** Phones and the emulator show the old cards and the old QueryClient crash until a new build is installed. Please don't revert the card layout or the provider order in `root-layout.tsx`.
+
+---
+
+## CP-20261213-003 — Tracking map: pins no longer cut off at the edges
+
+- **Timestamp:** 2026-12-13 13:12 IST
+- **Agent / API / Author:** Claude Code (Opus 5.5), session 3ab215c2-1bd8-4a98-99ad-7bd8e6555559
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261213-002`
+- **Work Summary:**
+  - User's phone recording of "Looking for drivers": pickup pin jammed at the right edge, drop pin half off the left edge. `TrackingMap` framed the route with `MAP_PADDING` 20 pt at the sides, less than half a pin's width.
+  - `MAP_PADDING` is now `{ top: 48, left: 56, right: 56, bottom: 32 }` (top/bottom insets for the floating buttons and the sheet are still added on top).
+- **Files Touched / Created:**
+  - `src/features/orders/components/tracking-map.tsx`
+  - `checkpoint.md` — Appended `CP-20261213-003`.
+- **API / Schema / Contract Impact:** None.
+- **Verification Run:** typecheck, lint:strict, arch:check:strict, format:check — PASS. Not seen on a device: it needs a trip in progress (no booking allowed during testing), and the emulator runs a standalone 12 Dec build.
+- **Open Blockers / Handoff Notes:** The route line was also not visible in that recording; `tracking-geometry.ts` does show it while searching (`showRoute: true`), so it was likely between sweep frames or the order had no road path. Not changed.
+
+---
+
+## CP-20261213-004 — Home vehicle cards: more padding and spacing
+
+- **Timestamp:** 2026-12-13 13:20 IST
+- **Agent / API / Author:** Claude Code (Opus 5.5), session 3ab215c2-1bd8-4a98-99ad-7bd8e6555559
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261213-002`
+- **Work Summary:**
+  - User's phone video (12 Dec build): Home cards looked glued together because each card's last text line ("Documents & parcels") reached the card's bottom edge. That build stacked three `text-label-sm` lines (the overwritten layout); on that phone they drew taller than the card's padding allowed (likely a larger font/display setting).
+  - The layout restored in CP-20261213-002 already uses two shorter `text-label-xs` lines. Added safety room: card `py-2.5` → `py-3`, list `gap-2.5` → `gap-3`, skeleton `mb-3 h-[78px]`.
+- **Files Touched / Created:**
+  - `src/features/home/components/vehicle-selection-grid.tsx`
+  - `checkpoint.md` — Appended `CP-20261213-004`.
+- **API / Schema / Contract Impact:** None.
+- **Verification Run:** typecheck, lint:strict, arch:check:strict, format:check — PASS. Not seen on a device (the emulator and phones run the standalone 12 Dec build).
+- **Open Blockers / Handoff Notes:** Needs a new build on the phone to confirm.
+
+---
+
+## CP-20261213-005 — Release APK of 13 Dec Code, Verified on Emulator
+
+- **Timestamp:** 2026-12-13 01:42 IST
+- **Agent / API / Author:** Claude Code (Opus 5.5)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261213-004`
+- **Work Summary:**
+  - Installed the existing debug APK (12 Dec 19:16, no native changes since) on `emulator-5554` to inspect the "Looking for drivers" screen from Metro; with today's code the orange road route and sweep draw. The user's phone recording without a route was the 12 Dec standalone build.
+  - Built `assembleRelease` (arm64-v8a, debug keystore as configured) → `android/app/build/outputs/apk/release/app-release.apk` (56 MB) and installed it on the emulator.
+- **Files Changed:** none in `src/` (this entry only).
+- **API / Schema / Contract Impact:** None. No backend writes by the agent (the user booked the test trip).
+- **Verification Run:** Release build on emulator: "Looking for drivers" shows the pickup→drop road route with the sweep; Trip details opens without the "No QueryClient set" crash; Home vehicle cards spaced with the capacity line.
+- **Open Blockers / Handoff Notes:** Root cause of the missing route on the 12 Dec build not isolated (source of the tracking files is unchanged since then). Test trip is still searching on the emulator account; the user may cancel it. APK is 54 MiB, above the 30 MiB Remote Control upload limit.

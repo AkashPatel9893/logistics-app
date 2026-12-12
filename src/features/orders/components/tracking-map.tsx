@@ -18,7 +18,9 @@ import { pathDistanceKm, type GeoBounds, type GeoPoint } from '@/utils/geo';
 import type { TrackingMapState } from '../tracking-geometry';
 import { DropMarker, PickupMarker, VehicleMarker } from './map-markers';
 
-const MAP_PADDING = { top: 28, left: 20, right: 20, bottom: 24 };
+// Room around the route when framing it: pins are drawn centred on their point, so the sides need
+// more than half a pin's width or a pin at the edge is cut off (as the drop pin was on wide trips).
+const MAP_PADDING = { top: 48, left: 56, right: 56, bottom: 32 };
 /** Follow view: close in, tilted, turned to the driver's direction (like a navigation view). */
 const FOLLOW_ZOOM = 17;
 const FOLLOW_PITCH = 45;

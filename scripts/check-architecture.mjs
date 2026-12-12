@@ -21,6 +21,7 @@ const BASELINES = {
   oversizedTsx: 0,
   hexInFeatures: 0,
   offScaleFontSize: 0,
+  sheetProviderOrder: 0,
   unguardedConsole: 0,
   fatAppRoutes: 0,
   orphans: 0,
@@ -182,6 +183,7 @@ const findings = {
   oversizedTsx: [],
   hexInFeatures: [],
   offScaleFontSize: [],
+  sheetProviderOrder: [],
   unguardedConsole: [],
   fatAppRoutes: [],
   orphans: [],
@@ -244,6 +246,18 @@ for (const rel of files) {
   // Font sizes and line heights outside the type scale
   for (const m of text.matchAll(OFF_SCALE_FONT_RE)) {
     findings.offScaleFontSize.push(`${rel}: ${m[0]}`);
+  }
+
+  // Modal sheets render at AppBottomSheetProvider's host: providers their content needs
+  // (React Query, navigation theme) must wrap it, or sheets crash with "No QueryClient set".
+  if (rel === 'providers/root-layout.tsx') {
+    const sheetAt = text.indexOf('<AppBottomSheetProvider>');
+    for (const provider of ['<APIProvider>', '<ThemeProvider']) {
+      const at = text.indexOf(provider);
+      if (sheetAt !== -1 && at !== -1 && at > sheetAt) {
+        findings.sheetProviderOrder.push(`${rel}: ${provider} is inside <AppBottomSheetProvider>`);
+      }
+    }
   }
 
   // Unguarded console.*

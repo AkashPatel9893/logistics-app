@@ -37,17 +37,20 @@ function Providers({ children }: { children: ReactNode }) {
     <GestureHandlerRootView className="flex-1">
       <AppKeyboardProvider>
         <AppSafeAreaProvider>
-          <AppBottomSheetProvider>
+          {/* Keep APIProvider and ThemeProvider ABOVE AppBottomSheetProvider: modal sheets render at
+              the sheet provider's host, so anything inside one that loads data (Trip details →
+              OrderDocumentsCard) crashes with "No QueryClient set" if this order is swapped. */}
+          <APIProvider>
             <ThemeProvider value={navigationTheme}>
-              <APIProvider>
+              <AppBottomSheetProvider>
                 {children}
                 <LocationPromptHost />
                 <PushNotificationHost />
                 <AppAlertHost />
                 <OfflineBanner />
-              </APIProvider>
+              </AppBottomSheetProvider>
             </ThemeProvider>
-          </AppBottomSheetProvider>
+          </APIProvider>
         </AppSafeAreaProvider>
       </AppKeyboardProvider>
     </GestureHandlerRootView>

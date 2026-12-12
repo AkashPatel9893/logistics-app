@@ -77,7 +77,7 @@ function VehicleRow({ vehicle, nearby, onPress }: VehicleRowProps) {
       accessibilityRole="button"
       accessibilityLabel={vehicleLabel(vehicle, capacity, bestFor, availability)}
       pressScale={0.98}
-      className="flex-row items-center rounded-3xl border border-border/60 bg-surface py-2.5 pl-2 pr-3 shadow-card-subtle"
+      className="flex-row items-center rounded-3xl border border-border/60 bg-surface py-3 pl-2 pr-3 shadow-card-subtle"
     >
       <AppView center className="h-[56px] w-[68px]">
         <VehicleImage
@@ -91,11 +91,22 @@ function VehicleRow({ vehicle, nearby, onPress }: VehicleRowProps) {
           <AppText numberOfLines={1} className="text-label-md font-bold text-foreground">
             {vehicle.name}
           </AppText>
-          <SplitLineText
-            parts={[capacityLabel, cargoLabel, bestFor]}
-            className="text-label-sm text-muted"
-            containerClassName="mt-0.5"
-          />
+          {/* Same spec line as the ride list: box icon, "Up to 20 kg · 40×40×40 cm", then the use. */}
+          {capacityLabel || cargoLabel ? (
+            <AppView row className="mt-0.5 items-center gap-1">
+              <Icon name="shippingbox.fill" size={11} tone="brand" />
+              <SplitLineText
+                parts={[capacityLabel, cargoLabel]}
+                className="text-label-xs font-medium text-muted"
+                containerClassName="flex-1"
+              />
+            </AppView>
+          ) : null}
+          {bestFor ? (
+            <AppText numberOfLines={1} className="mt-0.5 text-label-xs text-muted">
+              {bestFor}
+            </AppText>
+          ) : null}
           {availability ? (
             <AppText numberOfLines={1} className="mt-0.5 text-label-xs font-semibold text-success">
               {availability}
@@ -112,7 +123,7 @@ function VehicleListSkeleton() {
   return (
     <AppView className="mx-4 mt-2">
       {[0, 1, 2, 3].map((key) => (
-        <Skeleton key={key} className="mb-2.5 h-[74px] w-full rounded-3xl" />
+        <Skeleton key={key} className="mb-3 h-[78px] w-full rounded-3xl" />
       ))}
     </AppView>
   );
@@ -149,7 +160,7 @@ export function VehicleSelectionGrid({
       </AppView>
 
       {catalog ? (
-        <AppView className="mx-4 mt-2 gap-2.5">
+        <AppView className="mx-4 mt-2 gap-3">
           {vehicles.map((vehicle, index) => (
             <AnimatedView key={vehicle.id} entering={enterFromBelow(index)}>
               <VehicleRow
