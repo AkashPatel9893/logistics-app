@@ -4,6 +4,7 @@ import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import type { GeoPoint, SavedAddress } from '@/types/api-models';
 import { usePlaceSearch, useSavedAddresses } from '@/features/trip/api/use-address-queries';
 
+import { MIN_PLACE_QUERY_LENGTH } from '@/services/api/places';
 import { searchAddress, type GeocodedSearchResult } from '@/services/location/geocoding';
 import { loadLocalRecentAddresses, type DisplayAddress } from '../recent-addresses';
 
@@ -17,7 +18,7 @@ export {
   type DisplayAddress,
 } from '../recent-addresses';
 
-const LIVE_SEARCH_MIN_LENGTH = 2;
+const LIVE_SEARCH_MIN_LENGTH = MIN_PLACE_QUERY_LENGTH;
 const LIVE_SEARCH_MAX_LENGTH = 120;
 const LIVE_SEARCH_DEBOUNCE_MS = 650;
 
@@ -117,8 +118,10 @@ export function useAddressSearch(
   const allItems = mergeSavedAndRecent(loadLocalRecentAddresses(), addresses.map(fromSaved));
   const baseList = filterSavedOnly ? allItems.filter((a) => a.isSaved || a.isFavorite) : allItems;
 
-  const lowerQuery = trimmedQuery.toLowerCase();
-  const matched = trimmedQuery
+  // Under 3 characters the query is ignored: the saved / recent list shows unfiltered.
+  const activeQuery = trimmedQuery.length >= LIVE_SEARCH_MIN_LENGTH ? trimmedQuery : '';
+  const lowerQuery = activeQuery.toLowerCase();
+  const matched = activeQuery
     ? baseList.filter(
         (a) =>
           a.name.toLowerCase().includes(lowerQuery) ||
@@ -130,7 +133,7 @@ export function useAddressSearch(
   const results: DisplayAddress[] = [...matched];
   const seenInResults = new Set(results.map((r) => r.name.toLowerCase()));
 
-  if (trimmedQuery && !filterSavedOnly) {
+  if (activeQuery && !filterSavedOnly) {
     const providerPlaces = places.data ?? [];
     for (const place of providerPlaces) {
       const key = place.name.toLowerCase();
@@ -169,7 +172,7 @@ export function useAddressSearch(
     trimmedQuery,
     results,
     isLoading: isLoadingAddresses,
-    isSearching: trimmedQuery.length > 0 && isSearching,
+    isSearching: activeQuery.length > 0 && isSearching,
     showNoResults:
       trimmedQuery.length >= LIVE_SEARCH_MIN_LENGTH && !isSearching && results.length === 0,
   };

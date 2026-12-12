@@ -11,6 +11,7 @@ export const APP_RESTRICTION_HEADERS: Record<string, string> =
     ? { 'X-Ios-Bundle-Identifier': Constants.expoConfig.ios.bundleIdentifier }
     : {};
 const GOOGLE_ROUTES_URL = 'https://routes.googleapis.com/directions/v2:computeRoutes';
+const ROUTES_TIMEOUT_MS = 12_000;
 
 function decodePolyline(encoded: string): GeoPoint[] {
   const points: GeoPoint[] = [];
@@ -53,6 +54,7 @@ export const directionsApi = {
         const res = await fetch(GOOGLE_ROUTES_URL, {
           method: 'POST',
           signal,
+          timeoutMs: ROUTES_TIMEOUT_MS,
           headers: {
             'Content-Type': 'application/json',
             'X-Goog-Api-Key': GOOGLE_API_KEY,

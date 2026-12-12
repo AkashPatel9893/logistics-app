@@ -2,7 +2,10 @@ import { File, Paths } from 'expo-file-system';
 
 import { API_BASE_URL } from '@/constants/env';
 import { getToken, getUser } from '@/services/auth/token-storage';
-import { LegacyLocation, type LocationGeocodedAddress } from '@/services/location/location';
+import {
+  reverseGeocodeWithTimeout,
+  type LocationGeocodedAddress,
+} from '@/services/location/location';
 import { storage } from '@/services/storage';
 import { catalogApi } from '@/services/api/catalog';
 import { request, refreshSessionToken } from '@/services/api/client';
@@ -365,7 +368,9 @@ export const ordersApi = {
         }
         if (!stop.location)
           throw new ApiError(`Choose the location for "${stop.label}" again.`, 'unknown');
-        const [address] = await LegacyLocation.reverseGeocodeAsync(stop.location);
+        const [address] = await reverseGeocodeWithTimeout(stop.location).catch(
+          (): LocationGeocodedAddress[] => [],
+        );
         if (!address?.city || !address.region || !address.postalCode) {
           throw new ApiError(
             `Could not determine the city, state and postal code for "${stop.label}". Choose the location again.`,
@@ -581,7 +586,18 @@ export const ordersApi = {
         return;
       }
     }
-    await file.preview();
+    const canPreview = await File.canPreview(file).catch(() => false);
+    if (!canPreview) {
+      throw new ApiError(
+        'No PDF viewer is available on this device to open the invoice.',
+        'unknown',
+      );
+    }
+    try {
+      await file.preview();
+    } catch {
+      throw new ApiError('Could not open the invoice PDF on this device.', 'unknown');
+    }
   },
 
   getChat: async (

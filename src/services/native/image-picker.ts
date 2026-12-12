@@ -1,5 +1,5 @@
 import { requireOptionalNativeModule } from 'expo';
-import { File } from 'expo-file-system';
+import { File, FileMode } from 'expo-file-system';
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
@@ -122,7 +122,7 @@ async function inspectPickedFile(
     if (sizeBytes !== undefined && sizeBytes > MAX_UPLOAD_BYTES) {
       throw new ImagePickerValidationError('Files must be 10 MB or smaller.');
     }
-    const handle = file.open();
+    const handle = file.open(FileMode.ReadOnly);
     try {
       const header = await handle.readBytes(16);
       sniffed = sniffMimeFromBytes(header);

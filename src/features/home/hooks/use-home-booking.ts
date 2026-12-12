@@ -1,8 +1,7 @@
 import type { DisplayAddress } from '@/features/trip';
 import type { OfferBanner, VehicleType } from '@/types/api-models';
-import type { Href } from 'expo-router';
 
-import { useRouter } from '@/services/navigation';
+import { useRouter, type Href } from '@/services/navigation';
 import { openInAppBrowser } from '@/services/navigation/browser';
 import { useTripStore } from '@/store';
 import { locationSearchHref } from '@/services/navigation/map-picker-route';

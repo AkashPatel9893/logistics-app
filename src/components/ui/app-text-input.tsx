@@ -3,7 +3,7 @@ import { Platform, TextInput, type TextInputInstance } from 'react-native';
 
 import { cn } from '@/utils/cn';
 
-import { resolveSansFontFamily, useFontScaleLimits } from './app-text';
+import { resolveSansFontFamily, stripTypeSizeClasses, useFontScaleLimits } from './app-text';
 
 export type AppTextInputInstance = TextInputInstance;
 
@@ -37,7 +37,7 @@ export function AppTextInput({
       placeholderTextColorClassName={placeholderTextColorClassName}
       cursorColorClassName={cursorColorClassName}
       selectionColorClassName={selectionColorClassName}
-      className={mergedClasses}
+      className={scale.style ? stripTypeSizeClasses(mergedClasses) : mergedClasses}
       style={[
         Platform.OS === 'android' ? { includeFontPadding: false } : null,
         fontFamily ? { fontFamily, fontWeight: 'normal' } : null,

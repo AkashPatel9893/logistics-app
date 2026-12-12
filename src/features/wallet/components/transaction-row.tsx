@@ -28,7 +28,8 @@ export function TransactionRow({
   const { t } = useTranslation();
   const isCredit = transaction.kind === 'credit';
   const absAmount = Math.abs(transaction.amount);
-  const signedAmount = `${isCredit ? '+' : '-'}₹${absAmount.toFixed(2)}`;
+  // Real minus sign; the word joiner (U+2060) keeps the sign and ₹ on one line when text wraps.
+  const signedAmount = `${isCredit ? '+' : '−'}\u2060₹${absAmount.toFixed(2)}`;
   const kindLabel = t(transactionKindKey(transaction));
   const hasBalanceAfter =
     transaction.balanceAfter !== null && transaction.balanceAfter !== undefined;

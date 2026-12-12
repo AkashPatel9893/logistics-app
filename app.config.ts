@@ -13,13 +13,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   backgroundColor: '#f9f8f5',
   ios: {
     bundleIdentifier: 'com.ryno.app',
+    deploymentTarget: '17.0',
     // Runs as a real iPad app (not a scaled-up iPhone app); layouts centre on wide screens.
     // Portrait only, so iPad split-screen is off (iPad multitasking needs every orientation).
     supportsTablet: true,
     requireFullScreen: true,
-    config: {
-      googleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY,
-    },
   },
   android: {
     package: 'com.ryno.app',
@@ -29,11 +27,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       foregroundImage: './assets/images/android-icon-foreground.png',
     },
     predictiveBackGestureEnabled: false,
-    config: {
-      googleMaps: {
-        apiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY,
-      },
-    },
   },
   plugins: [
     'expo-router',
@@ -58,7 +51,20 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         configureAndroidBackup: false,
       },
     ],
-    'expo-notifications',
+    [
+      'expo-notifications',
+      {
+        defaultChannel: 'trip-updates',
+      },
+    ],
+    [
+      'expo-image-picker',
+      {
+        photosPermission: 'Allow Ryno to access your photos to attach receipts or delivery proof.',
+        cameraPermission: false,
+        microphonePermission: false,
+      },
+    ],
     [
       'react-native-nano-icons',
       {
@@ -96,9 +102,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           extraProguardRules: `-keep class androidx.work.impl.WorkDatabase_Impl {
     public <init>();
 }`,
-        },
-        ios: {
-          deploymentTarget: '17.0',
         },
       },
     ],

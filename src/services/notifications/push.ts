@@ -1,5 +1,6 @@
 import {
   AndroidImportance,
+  clearLastNotificationResponse as clearLastExpoNotificationResponse,
   getDevicePushTokenAsync,
   getPermissionsAsync,
   requestPermissionsAsync,
@@ -12,6 +13,12 @@ import {
 import { Platform } from '@/services/native/native';
 
 export { useLastNotificationResponse, type NotificationResponse };
+
+export function clearLastNotificationResponse(): void {
+  try {
+    clearLastExpoNotificationResponse();
+  } catch {}
+}
 
 export const TRIP_UPDATES_CHANNEL_ID = 'trip-updates';
 

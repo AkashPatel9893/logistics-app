@@ -89,6 +89,21 @@ export function resolveSansFontFamily(classes: string): string | undefined {
   return fontFamily;
 }
 
+const SIZE_CLASS_RE =
+  /^(?:text-(?:\[[\d.]+px\]|(?:display|heading|label|paragraph)-[a-z]+|xs|sm|base|lg|xl|[2-9]xl)(?:\/[\w[\].-]+)?|leading[-].+)$/;
+
+/**
+ * The class list without font-size / line-height classes. Used when the size is capped: with both
+ * the class and the capped style on a Text, Android measured the class size but drew the capped
+ * one, so wrapped lines were cut off (e.g. button labels at 200% system text).
+ */
+export function stripTypeSizeClasses(classes: string): string {
+  return classes
+    .split(/\s+/)
+    .filter((token) => token && !SIZE_CLASS_RE.test(token))
+    .join(' ');
+}
+
 const ANDROID_TEXT_RESET = Platform.OS === 'android' ? { includeFontPadding: false } : null;
 
 export function AppText({
@@ -106,11 +121,13 @@ export function AppText({
     allowFontScaling,
   });
 
+  const textClasses = scale.style ? stripTypeSizeClasses(mergedClasses) : mergedClasses;
+
   return (
     <Text
       {...props}
       {...scale.props}
-      className={mergedClasses}
+      className={textClasses}
       style={[
         ANDROID_TEXT_RESET,
         fontFamily ? { fontFamily, fontWeight: 'normal' } : null,

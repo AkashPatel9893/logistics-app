@@ -232,7 +232,8 @@ What was built and tested in this app. The open task list for all three apps is
   the tracking title is the trip stage ("Driver on the way"), the booking number stays in the sheet;
   the driver's plate is drawn as a number plate; the drop/pickup details sheet has a light header;
   recent addresses no longer repeat the city; place search is biased to Bengaluru when the phone's
-  location is unknown; vehicles with no driver ETA say "No drivers nearby"; while searching the
+  location is unknown; place search starts only at 3 characters, spaces trimmed (1–2 letters keep the
+  saved/recent list unfiltered; `MIN_PLACE_QUERY_LENGTH` in `services/api/places.ts`); vehicles with no driver ETA say "No drivers nearby"; while searching the
   sheet shows only the headline "Looking for drivers", also for `NO_DRIVER_FOUND` (no "Search
   again", no countdown: the backend re-offers the trip every 15 s until `search_expires_at`, 5 min,
   then cancels it); the progress bar under it fills from `requested_at` to `search_expires_at`,

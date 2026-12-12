@@ -1,3 +1,4 @@
+import { requireOptionalNativeModule } from 'expo';
 import * as SecureStore from 'expo-secure-store';
 import {
   createMMKV,
@@ -24,15 +25,41 @@ export const SECURE_STORE_OPTIONS: SecureStore.SecureStoreOptions = {
 };
 
 const memoryStore = new Map<string, string>();
+const memoryListeners = new Set<(key: string) => void>();
 
-function generateMmkvEncryptionKey(): string {
-  const bytes = new Uint8Array(MMKV_KEY_BYTES);
+function notifyMemoryListeners(key: string): void {
+  for (const listener of memoryListeners) {
+    try {
+      listener(key);
+    } catch {}
+  }
+}
+
+function fillSecureRandomBytes(bytes: Uint8Array): boolean {
+  if (Platform.OS !== 'web' && requireOptionalNativeModule('ExpoCrypto') != null) {
+    try {
+      // Lazy-load so an older native binary without ExpoCrypto doesn't crash at module evaluation.
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const expoCrypto = require('expo-crypto') as typeof import('expo-crypto');
+      bytes.set(expoCrypto.getRandomBytes(bytes.length));
+      return true;
+    } catch (error) {
+      logger.warn('Failed to generate random bytes via expo-crypto; falling back', error);
+    }
+  }
   const cryptoObj = (
     globalThis as { crypto?: { getRandomValues?: (array: Uint8Array) => Uint8Array } }
   ).crypto;
   if (typeof cryptoObj?.getRandomValues === 'function') {
     cryptoObj.getRandomValues(bytes);
-  } else {
+    return true;
+  }
+  return false;
+}
+
+function generateMmkvEncryptionKey(): string {
+  const bytes = new Uint8Array(MMKV_KEY_BYTES);
+  if (!fillSecureRandomBytes(bytes)) {
     let seed =
       Date.now() ^ (typeof performance !== 'undefined' ? Math.floor(performance.now() * 1000) : 0);
     for (let i = 0; i < MMKV_KEY_BYTES; i += 1) {
@@ -102,11 +129,20 @@ export const storage: MMKV = (function () {
   }
   return {
     getString: (key: string) => memoryStore.get(key),
-    set: (key: string, value: string | boolean | number | ArrayBuffer) =>
-      memoryStore.set(key, String(value)),
-    remove: (key: string) => memoryStore.delete(key),
-    delete: (key: string) => memoryStore.delete(key),
-    clearAll: () => memoryStore.clear(),
+    set: (key: string, value: string | boolean | number | ArrayBuffer) => {
+      memoryStore.set(key, String(value));
+      notifyMemoryListeners(key);
+    },
+    remove: (key: string) => {
+      const removed = memoryStore.delete(key);
+      if (removed) notifyMemoryListeners(key);
+      return removed;
+    },
+    clearAll: () => {
+      const keys = Array.from(memoryStore.keys());
+      memoryStore.clear();
+      for (const key of keys) notifyMemoryListeners(key);
+    },
     getAllKeys: () => Array.from(memoryStore.keys()),
     getBoolean: (key: string) => {
       const v = memoryStore.get(key);
@@ -118,8 +154,14 @@ export const storage: MMKV = (function () {
     },
     getBuffer: () => undefined,
     contains: (key: string) => memoryStore.has(key),
-    addOnValueChangedListener: () => ({ remove: () => {} }),
-    recrypt: () => {},
+    addOnValueChangedListener: (listener: (key: string) => void) => {
+      memoryListeners.add(listener);
+      return {
+        remove: () => {
+          memoryListeners.delete(listener);
+        },
+      };
+    },
     encrypt: () => {},
     decrypt: () => {},
     trim: () => {},

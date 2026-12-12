@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
-import { useIsFocused } from 'expo-router';
 
 import { queryKeys } from '@/constants/query-keys';
+import { useIsFocused } from '@/services/navigation';
 import {
   mapChatMessage,
   ordersApi,

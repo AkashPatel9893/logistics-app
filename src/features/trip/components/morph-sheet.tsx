@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatedView, useMapOverlayInset } from '@/components/layout';
 import { PinGlyph } from '@/components/media/map-pin';
 import { AppPressable, AppText, AppView } from '@/components/ui';
-import { Gesture, GestureDetector } from '@/services/native/gesture';
+import { GestureDetector, usePanGesture } from '@/services/native/gesture';
 import {
   DURATION,
   ENTER_EASE_OUT,
@@ -123,14 +123,14 @@ export function MorphSheet({
 
   const canDragDown = Boolean(onDragDown);
   const canDragUp = Boolean(onDragUp);
-  const pan = Gesture.Pan()
-    .activeOffsetY([-8, 8])
-    .onUpdate((event) => {
+  const pan = usePanGesture({
+    activeOffsetY: [-8, 8],
+    onUpdate: (event) => {
       const dy = event.translationY;
       if (dy > 0) drag.set(canDragDown ? dy : dy * 0.15);
       else drag.set(canDragUp ? dy * 0.6 : dy * 0.15);
-    })
-    .onEnd((event) => {
+    },
+    onDeactivate: (event) => {
       const dy = event.translationY;
       const goDown = canDragDown && (dy > DRAG_DISTANCE || event.velocityY > DRAG_VELOCITY);
       const goUp = canDragUp && (dy < -DRAG_DISTANCE / 2 || event.velocityY < -DRAG_VELOCITY);
@@ -143,7 +143,8 @@ export function MorphSheet({
       } else {
         drag.set(withTiming(0, { duration: DURATION.enter }));
       }
-    });
+    },
+  });
 
   const fadeIn = FadeIn.duration(DURATION.enter).delay(60);
   const fadeOut = FadeOut.duration(DURATION.small);

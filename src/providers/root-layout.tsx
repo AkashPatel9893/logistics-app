@@ -108,6 +108,7 @@ function RootNavigator() {
       <Stack.Screen name="support-tickets" />
       <Stack.Screen name="support-ticket" />
       <Stack.Screen name="edit-profile" />
+      <Stack.Screen name="refer-friends" />
       <Stack.Screen name="settings" />
       <Stack.Screen name="delete-account" />
       <Stack.Screen name="saved-addresses" />

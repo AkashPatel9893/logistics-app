@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useFloatingTabBarInset } from '@/components/layout/floating-tab-bar';
 import { AnimatedView } from '@/components/layout';
 import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
-import { Gesture, GestureDetector } from '@/services/native/gesture';
+import { GestureDetector, usePanGesture } from '@/services/native/gesture';
 import { haptics } from '@/services/native/haptics';
 import {
   DURATION,
@@ -114,17 +114,18 @@ function useRideCarousel(count: number) {
     haptics.selection();
   };
 
-  const swipe = Gesture.Pan()
-    .enabled(isMulti)
-    .runOnJS(true)
-    .activeOffsetX([-12, 12])
-    .failOffsetY([-12, 12])
-    .onEnd((event) => {
+  const swipe = usePanGesture({
+    enabled: isMulti,
+    runOnJS: true,
+    activeOffsetX: [-12, 12],
+    failOffsetY: [-12, 12],
+    onDeactivate: (event) => {
       const isSwipe =
         Math.abs(event.translationX) > SWIPE_DISTANCE || Math.abs(event.velocityX) > SWIPE_VELOCITY;
       if (!isSwipe) return;
       swap(event.translationX < 0 ? 1 : -1);
-    });
+    },
+  });
 
   const entering = hasSwapped
     ? (direction === 1 ? SlideInRight : SlideInLeft).duration(SWAP_MS).easing(ENTER_EASE_OUT)
@@ -208,7 +209,7 @@ export function ActiveRidesDock() {
             <RideInfo order={order} />
 
             <AppView center className="size-[30px] self-center rounded-full bg-surface">
-              <Icon name="arrow.right" size={13} tone="brand" weight="bold" />
+              <Icon name="arrow.right" size={13} tone="brand" />
             </AppView>
           </AnimatedView>
 

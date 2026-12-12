@@ -1,4 +1,4 @@
-import { LegacyLocation, Location } from '@/services/location/location';
+import { Location } from '@/services/location/location';
 import { Linking, Platform } from '@/services/native/native';
 import { showLocationPrompt } from '@/store';
 
@@ -28,8 +28,8 @@ export async function hasLocationAccess(): Promise<boolean> {
 export async function turnOnLocationServices(): Promise<boolean> {
   if (Platform.OS === 'android') {
     try {
-      await LegacyLocation.enableNetworkProviderAsync();
-      if (Location.hasLocationServicesEnabled()) return true;
+      const enabled = await Location.enableLocationServices();
+      if (enabled || Location.hasLocationServicesEnabled()) return true;
     } catch {}
   }
   if ((await showLocationPrompt('services-off')) === 'primary') openAppSettings();

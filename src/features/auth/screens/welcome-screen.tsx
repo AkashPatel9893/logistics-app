@@ -7,7 +7,7 @@ import { AppImage } from '@/components/media';
 import { ActionPill, AppText, AppView, Button } from '@/components/ui';
 import { useChangeLanguage } from '@/hooks/use-change-language';
 import { useTranslation, type TranslationKey } from '@/lib/i18n';
-import { Gesture, GestureDetector } from '@/services/native/gesture';
+import { GestureDetector, usePanGesture } from '@/services/native/gesture';
 import { haptics } from '@/services/native/haptics';
 import { useRouter } from '@/services/navigation';
 import { STORAGE_KEYS, useStorageBoolean } from '@/services/storage';
@@ -198,24 +198,25 @@ export function WelcomeScreen() {
   }, [activeIndex, goTo, isDragging, reducedMotion]);
 
   // Swipe scrubs the blend; letting go settles on the next or previous step, or back.
-  const pan = Gesture.Pan()
-    .activeOffsetX([-12, 12])
-    .failOffsetY([-14, 14])
-    .onStart(() => {
+  const pan = usePanGesture({
+    activeOffsetX: [-12, 12],
+    failOffsetY: [-14, 14],
+    onActivate: () => {
       scheduleOnRN(setIsDragging, true);
-    })
-    .onUpdate((event) => {
+    },
+    onUpdate: (event) => {
       const shift = Math.max(-1, Math.min(1, -event.translationX / width));
       position.set(Math.max(0, Math.min(SLIDES.length - 1, activeIndex + shift)));
-    })
-    .onEnd((event) => {
+    },
+    onDeactivate: (event) => {
       const swipedForward =
         event.translationX < -width * SWIPE_DISTANCE || event.velocityX < -SWIPE_VELOCITY;
       const swipedBack =
         event.translationX > width * SWIPE_DISTANCE || event.velocityX > SWIPE_VELOCITY;
       const step = swipedForward ? 1 : swipedBack ? -1 : 0;
       scheduleOnRN(goTo, Math.max(0, Math.min(SLIDES.length - 1, activeIndex + step)));
-    });
+    },
+  });
 
   const completeWelcome = useCallback(() => {
     haptics.tap();

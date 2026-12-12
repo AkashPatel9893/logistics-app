@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useIsFocused } from 'expo-router';
 
 import { queryKeys } from '@/constants/query-keys';
+import { useIsFocused } from '@/services/navigation';
 import {
   ordersApi,
   type OrderCommercialDocument,

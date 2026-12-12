@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { AnimatedView } from '@/components/layout';
 import { AppView, Icon } from '@/components/ui';
 import { cn } from '@/utils/cn';
-import { Gesture, GestureDetector } from '@/services/native/gesture';
+import { GestureDetector, usePanGesture } from '@/services/native/gesture';
 import {
   DURATION,
   scheduleOnRN,
@@ -54,14 +54,14 @@ export function DraggableStopRow({
   trailing,
   children,
 }: DraggableStopRowProps) {
-  const pan = Gesture.Pan()
-    .activeOffsetY([-4, 4])
-    .onStart(() => {
+  const pan = usePanGesture({
+    activeOffsetY: [-4, 4],
+    onActivate: () => {
       dragIndex.set(index);
       dragOffset.set(0);
       if (onDragChange) scheduleOnRN(onDragChange, true);
-    })
-    .onChange((event) => {
+    },
+    onUpdate: (event) => {
       dragOffset.set(
         clamp(
           dragOffset.get() + event.changeY,
@@ -69,15 +69,16 @@ export function DraggableStopRow({
           (count - 1 - index) * STOP_ROW_HEIGHT,
         ),
       );
-    })
-    .onFinalize(() => {
+    },
+    onFinalize: () => {
       if (dragIndex.get() !== index) return;
       const to = hoveredIndex(index, dragOffset.get(), count);
       dragIndex.set(-1);
       dragOffset.set(0);
       if (onDragChange) scheduleOnRN(onDragChange, false);
       if (to !== index) scheduleOnRN(onMove, index, to);
-    });
+    },
+  });
 
   const style = useAnimatedStyle(() => {
     const from = dragIndex.get();

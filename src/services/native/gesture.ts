@@ -1,8 +1,8 @@
 import {
-  Gesture,
   GestureDetector,
   GestureHandlerRootView as RNGestureHandlerRootView,
   ScrollView as RNGHScrollView,
+  usePanGesture,
 } from 'react-native-gesture-handler';
 import { withUniwind } from 'uniwind';
 
@@ -11,4 +11,4 @@ export const GestureScrollView = withUniwind(RNGHScrollView, {
   style: { fromClassName: 'className' },
   contentContainerStyle: { fromClassName: 'contentContainerClassName' },
 });
-export { Gesture, GestureDetector };
+export { GestureDetector, usePanGesture };

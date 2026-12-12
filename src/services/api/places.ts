@@ -1,7 +1,7 @@
 import { fetch } from 'react-native-nitro-fetch';
 
 import { env } from '@/constants/env';
-import { LegacyLocation } from '@/services/location/location';
+import { reverseGeocodeWithTimeout } from '@/services/location/location';
 
 import { getUser } from '@/services/auth/token-storage';
 import { request } from './client';
@@ -150,6 +150,7 @@ function mapSavedContact(raw: RawSavedContact): SavedContact {
 const GOOGLE_API_KEY = env.GOOGLE_MAPS_API_KEY;
 const PLACES_AUTOCOMPLETE_URL = 'https://places.googleapis.com/v1/places:autocomplete';
 const PLACES_DETAILS_URL = 'https://places.googleapis.com/v1/places';
+const PLACES_TIMEOUT_MS = 12_000;
 const MAX_PLACE_QUERY_LENGTH = 120;
 const PLACE_ID_PATTERN = /^[A-Za-z0-9_-]{1,512}$/;
 
@@ -162,16 +163,20 @@ const newSessionToken = () => {
   sessionToken = createSessionToken();
 };
 
+/** Place search starts at 3 characters (spaces trimmed): 1–2 letters match too much and waste lookups. */
+export const MIN_PLACE_QUERY_LENGTH = 3;
+
 export const placesApi = {
   search: async (q: string, signal?: AbortSignal, near?: GeoPoint | null): Promise<Place[]> => {
     const trimmed = q.trim().slice(0, MAX_PLACE_QUERY_LENGTH);
-    if (trimmed.length < 2) return [];
+    if (trimmed.length < MIN_PLACE_QUERY_LENGTH) return [];
 
     if (GOOGLE_API_KEY) {
       try {
         const res = await fetch(PLACES_AUTOCOMPLETE_URL, {
           method: 'POST',
           signal,
+          timeoutMs: PLACES_TIMEOUT_MS,
           headers: {
             'Content-Type': 'application/json',
             'X-Goog-Api-Key': GOOGLE_API_KEY,
@@ -263,6 +268,7 @@ export const placesApi = {
           `${PLACES_DETAILS_URL}/${encodeURIComponent(rawId)}?sessionToken=${encodeURIComponent(token)}`,
           {
             signal,
+            timeoutMs: PLACES_TIMEOUT_MS,
             headers: {
               'X-Goog-Api-Key': GOOGLE_API_KEY,
               'X-Goog-FieldMask': 'location',
@@ -331,7 +337,7 @@ export const placesApi = {
   saveAddress: async (input: SaveAddressInput): Promise<SavedAddress> => {
     const userPhone = getUser()?.phone;
     if (!input.location) throw new Error('Choose a location before saving this address.');
-    const [address] = await LegacyLocation.reverseGeocodeAsync(input.location);
+    const [address] = await reverseGeocodeWithTimeout(input.location).catch(() => []);
     if (!address?.city || !address.region || !address.postalCode) {
       throw new Error('Could not determine the city, state and postal code for this location.');
     }
@@ -372,7 +378,7 @@ export const placesApi = {
 
   updateAddress: async (id: string, input: UpdateAddressInput): Promise<SavedAddress> => {
     const location = input.location;
-    const geo = location ? (await LegacyLocation.reverseGeocodeAsync(location))[0] : null;
+    const geo = location ? (await reverseGeocodeWithTimeout(location).catch(() => []))[0] : null;
     if (location && (!geo?.city || !geo.region || !geo.postalCode)) {
       throw new Error('Could not determine the city, state and postal code for this location.');
     }

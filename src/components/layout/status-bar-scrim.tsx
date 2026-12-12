@@ -88,19 +88,13 @@ export function StatusBarScrim({
         <StyledMaskedView
           className="absolute inset-0"
           maskElement={
-            <AppView
-              className="flex-1"
-              style={{ experimental_backgroundImage: BLUR_MASK_GRADIENT }}
-            />
+            <AppView className="flex-1" style={{ backgroundImage: BLUR_MASK_GRADIENT }} />
           }
         >
           <StyledBlurView intensity={BLUR_INTENSITY} tint="default" className="absolute inset-0" />
         </StyledMaskedView>
       ) : null}
-      <AppView
-        className="absolute inset-0"
-        style={{ experimental_backgroundImage: SCRIM_GRADIENT }}
-      />
+      <AppView className="absolute inset-0" style={{ backgroundImage: SCRIM_GRADIENT }} />
     </AnimatedView>
   );
 }

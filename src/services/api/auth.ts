@@ -1,3 +1,5 @@
+import { fetch } from 'react-native-nitro-fetch';
+
 import { deviceInfo } from '@/services/native/device';
 import { getDevicePushToken } from '@/services/notifications/push';
 
@@ -83,8 +85,6 @@ function toPhone(mobile: string): string {
 
 export const authApi = {
   endSession: async (accessToken: string, allSessions = false): Promise<void> => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5_000);
     try {
       await fetch(`${API_BASE_URL.replace(/\/+$/, '')}/auth/logout`, {
         method: 'POST',
@@ -94,12 +94,9 @@ export const authApi = {
           'X-Client-App': 'customer',
         },
         body: JSON.stringify({ all_sessions: allSessions }),
-        signal: controller.signal,
+        timeoutMs: 5_000,
       });
-    } catch {
-    } finally {
-      clearTimeout(timer);
-    }
+    } catch {}
   },
 
   sendOtp: async (identifier: string, otpLength = 6): Promise<OtpChallenge> => {

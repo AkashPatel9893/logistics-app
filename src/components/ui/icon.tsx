@@ -83,16 +83,6 @@ export interface IconProps {
   size?: number;
   tone?: ThemeColor;
   color?: string;
-  weight?:
-    | 'ultraLight'
-    | 'thin'
-    | 'light'
-    | 'regular'
-    | 'medium'
-    | 'semibold'
-    | 'bold'
-    | 'heavy'
-    | 'black';
 }
 
 function isLegacyIconName(name: IconName): name is LegacyIconName {

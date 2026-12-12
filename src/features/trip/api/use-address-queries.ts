@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { GeoPoint, SavedAddress, SavedContact } from '@/types/api-models';
 import {
+  MIN_PLACE_QUERY_LENGTH,
   placesApi,
   type CreateSavedContactInput,
   type SaveAddressInput,
@@ -10,7 +11,6 @@ import {
 
 import { queryKeys } from '@/constants/query-keys';
 
-const MIN_PLACE_QUERY_LENGTH = 2;
 const MAX_PLACE_QUERY_LENGTH = 120;
 const CONTACTS_STALE_MS = 1000 * 60 * 5;
 

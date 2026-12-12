@@ -1103,3 +1103,76 @@
 - **API / Schema / Contract Impact:** None (backend `stale` field now ignored when `recorded_at` is present).
 - **Verification Run:** `typecheck`, `lint:strict`, `arch:check:strict`, `format:check` PASS. Not run on a live trip (needs a real order).
 - **Open Blockers / Handoff Notes:** If the driver app's waiting interval (`WAITING_REPORT_INTERVAL_MS`, 180 s) changes, update `DRIVER_LOCATION_FRESH_MS` to stay above it.
+
+---
+
+## CP-20261212-010 — External Packages Audit, Expo SDK 58 Alignment (20/20 `expo-doctor`) & P0/P2 API Usage Fixes
+
+- **Timestamp:** 2026-12-12 18:55 IST
+- **Agent / API / Author:** Antigravity Coordinator + Parallel External Packages Auditor (`8233bf3d`) & Engineer (`cf037a31`) (Conversation `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261212-009`
+- **Work Summary:**
+  - **Expo SDK 58 alignment & dependency hygiene:**
+    - Removed unused `expo-symbols` (`~58.0.5`) and dead `weight` prop in `src/components/ui/icon.tsx` / `active-rides-dock.tsx`.
+    - Added `expo-crypto` (`~58.0.9`) for OS-backed CSPRNG (`getRandomBytes(32)`) in MMKV AES-256 key generation (lazy-loaded via `requireOptionalNativeModule('ExpoCrypto')` for safe fallback on unlinked binaries).
+    - Aligned all 12 SDK 58 packages (`expo` `~58.1.3`, `expo-router` `~58.1.0`, `@expo/ui` `~58.1.2`, `expo-file-system` `~58.0.18`, `expo-location` `~58.0.24`, `expo-notifications` `~58.1.11`, `expo-secure-store` `~58.0.4`, `expo-status-bar` `~58.0.6`, `react-native` `0.88.2`, `react-native-screens` `~4.31.0`, `react-native-keyboard-controller` `1.22.7`, `react-native-svg` `15.16.0`) and safely updated non-Expo patches/minors (`@tanstack/react-query` `5.108.7`, `uniwind` `1.14.1`, `react-native-nano-icons` `1.1.0`, `prettier` `3.10.2`, `eslint-config-prettier` `10.2.0`, `lint-staged` `17.7.0`).
+    - Added `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` for official Expo/Metro SDK 58 packages while preserving `minimumReleaseAge: 4320` for third-party packages.
+  - **P0 API usage fixes:**
+    - Migrated all 4 `react-native-gesture-handler` v3 callers (`welcome-screen.tsx`, `active-rides-dock.tsx`, `draggable-stop-row.tsx`, `morph-sheet.tsx`) from deprecated v2 `Gesture.Pan()` builder to `usePanGesture(...)` and removed the deprecated `Gesture` export from `src/services/native/gesture.ts`.
+    - Updated `app.config.ts`: moved deprecated `ios.deploymentTarget` out of `expo-build-properties` to top-level `ios.deploymentTarget: '17.0'`, removed redundant legacy Google Maps keys, configured `expo-notifications` `defaultChannel: 'trip-updates'`, and added explicit `expo-image-picker` plugin (`cameraPermission: false`, `microphonePermission: false`) so unused `NSCameraUsageDescription` is not injected.
+    - Hardened `src/services/storage/index.ts` with `expo-crypto` CSPRNG and real listener set reactivity in the in-memory MMKV fallback mock.
+    - Moved `configureNotifications()` to module top-level scope and added `clearLastNotificationResponse()` cleanup after tap handling.
+    - Updated `src/components/ui/liquid-glass-back-button.ios.tsx` to pass `colorScheme` to `<Host>` and guard `buttonStyle('glass')` for iOS 26+ with a clean circular surface fallback on iOS 17–25.
+    - Bounded previously unbounded `LegacyLocation.reverseGeocodeAsync` calls in `orders-api.ts` and `places.ts` with a shared 5s timeout (`reverseGeocodeWithTimeout`), and migrated `geocodeAddress`, `getLastKnownPosition`, and `turnOnLocationServices` to `expo-location/next`.
+    - Replaced deprecated `experimental_backgroundImage` with `backgroundImage` in `status-bar-scrim.tsx`.
+  - **P2 cleanups:**
+    - Passed `FileMode.ReadOnly` in `image-picker.ts` and guarded `file.preview()` with `File.canPreview(file)` in `orders-api.ts`.
+    - Switched `endSession` in `auth.ts` to Nitro `fetch` (`timeoutMs: 5_000`) and added `timeoutMs: 12_000` in `directions.ts` and `places.ts`.
+    - Added `<Stack.Screen name="refer-friends" />` in `root-layout.tsx` and routed direct `expo-router` imports through `@/services/navigation` in `use-order-queries.ts`, `use-order-chat.ts`, and `use-home-booking.ts`.
+- **Files Touched / Created:**
+  - `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `app.config.ts`
+  - `src/services/native/gesture.ts`, `src/services/native/image-picker.ts`, `src/services/storage/index.ts`, `src/services/notifications/push.ts`
+  - `src/services/location/location.ts`, `src/services/location/geocoding.ts`, `src/services/location/location-access.ts`
+  - `src/services/api/auth.ts`, `src/services/api/directions.ts`, `src/services/api/places.ts`
+  - `src/providers/root-layout.tsx`, `src/providers/use-push-notifications.ts`
+  - `src/components/layout/status-bar-scrim.tsx`, `src/components/ui/icon.tsx`, `src/components/ui/liquid-glass-back-button.ios.tsx`
+  - `src/features/auth/screens/welcome-screen.tsx`, `src/features/home/hooks/use-home-booking.ts`, `src/features/orders/api/orders-api.ts`, `src/features/orders/api/use-order-chat.ts`, `src/features/orders/api/use-order-queries.ts`, `src/features/orders/components/active-rides-dock.tsx`, `src/features/trip/components/draggable-stop-row.tsx`, `src/features/trip/components/morph-sheet.tsx`
+- **API / Schema / Contract Impact:** None (client-side only; noted missing backend standalone push-token registration endpoint in workspace `BACKEND_TODO.md` because `POST /auth/otp/verify` is currently the only place `push_token` is accepted).
+- **Verification Run:**
+  - `npx expo-doctor` → **PASS (`20/20 checks passed. No issues detected!`)**
+  - `pnpm run arch:check:strict` → **PASS (`14/14 PASS`, `0/0` across all metrics)**
+  - `pnpm run typecheck` → **PASS (`0` errors)**
+  - `pnpm run lint:strict` → **PASS (`0` errors, `0` warnings)**
+  - `pnpm run format:check` → **PASS**
+- **Open Blockers / Handoff Notes:**
+  - Native-runtime-affecting changes (`expo-crypto`, `react-native@0.88.2`, `app.config.ts` plugin updates) require a fresh CNG prebuild + native binary build (`npx expo prebuild --clean` / `pnpm android` / `pnpm ios`) before device testing (note `android/` and `ios/` were previously cleared by the user).
+
+---
+
+## CP-20261212-011 — Large System Text: Cut-Off Wrapped Text Fix + Signed Amounts
+
+- **Timestamp:** 2026-12-12 20:25 IST
+- **Agent / API / Author:** Claude Code (Opus 5.5)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Work Summary:** Same fix as driver app CP-20261212-016. When `useFontScaleLimits` caps the size (system text above 120% or below 85%), `AppText` and `AppTextInput` now drop the size/line-height classes (`stripTypeSizeClasses`, exported from `app-text.tsx`), so Android measures and draws the same size (wrapped labels were cut off in the driver app). Wallet transaction amounts use a real minus sign plus a word joiner (U+2060) so "−₹55" / "+₹40" never split across lines.
+- **Files Touched / Created:** `src/components/ui/app-text.tsx`, `src/components/ui/app-text-input.tsx`, `src/features/wallet/components/transaction-row.tsx`, `checkpoint.md`.
+- **API / Schema / Contract Impact:** None.
+- **Verification Run:** typecheck, lint:strict, arch:check:strict, prettier on `src` PASS. Emulator at `font_scale` 2.0 (restored to 1.0 after): Home, Account, Wallet, Orders OK. Started customer Metro on 8081 (`expo start --dev-client`) since none was running.
+- **Open Blockers / Handoff Notes:** Wallet had no transactions, so the signed-amount change was not seen on screen. `format:check` fails only on the `***` separator in CP-20261212-010 (another agent's entry; not edited). That agent also has uncommitted `package.json` / `pnpm-lock.yaml` changes in this repo.
+
+---
+
+## CP-20261212-012 — Place Search Starts at 3 Characters
+
+- **Timestamp:** 2026-12-12 21:10 IST
+- **Agent / API / Author:** Claude Code (Opus 5.5)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Work Summary:** One shared `MIN_PLACE_QUERY_LENGTH = 3` (spaces trimmed) in `services/api/places.ts`, used by `placesApi.search`, `usePlaceSearch`, `useAddressSearch` (provider results, geocode fallback, spinner, and saved/recent filtering all wait for 3 characters) and the map search bar (`useMapPlaceSearch`). Was 2 in three separate places. README note added.
+- **Files Touched / Created:** `src/services/api/places.ts`, `src/features/trip/api/use-address-queries.ts`, `src/features/trip/hooks/use-address-search.ts`, `src/features/trip/hooks/use-map-place-search.ts`, `README.md`, `checkpoint.md`.
+- **API / Schema / Contract Impact:** None (fewer place-provider calls).
+- **Verification Run:** typecheck, lint:strict, arch:check:strict, prettier on touched files PASS. Not tried on the emulator.
+- **Open Blockers / Handoff Notes:** `format:check` also fails on `assets/icons/nanoicons/lucide.glyphmap.json` (staged, regenerated by another agent's nano-icons upgrade) and the `***` in CP-20261212-010. Push: the app sends its FCM token at OTP verify only if permission was already granted; the backend has no real push sender yet (BACKEND_TODO.md).
