@@ -1,4 +1,4 @@
-import { AppPressable, AppText, AppView, LiquidGlassBackButton } from '@/components/ui';
+import { ActionPill, AppText, AppView, LiquidGlassBackButton } from '@/components/ui';
 
 export interface TrackingHeaderProps {
   onBack: () => void;
@@ -17,19 +17,18 @@ export function TrackingHeader({
       <AppText
         accessibilityRole="header"
         numberOfLines={1}
-        className="flex-1 text-[20px] font-extrabold tracking-tight text-brand-foreground"
+        className="flex-1 text-heading-xs font-bold tracking-tight text-brand-foreground"
       >
         {title}
       </AppText>
       {onHelp ? (
-        <AppPressable
-          onPress={onHelp}
+        <ActionPill
+          label="Help"
+          variant="glass"
+          size="sm"
           accessibilityLabel="Help with this order"
-          hitSlop={8}
-          className="rounded-full bg-white/20 px-3.5 py-2"
-        >
-          <AppText className="text-[13px] font-bold text-brand-foreground">Help</AppText>
-        </AppPressable>
+          onPress={onHelp}
+        />
       ) : null}
     </AppView>
   );

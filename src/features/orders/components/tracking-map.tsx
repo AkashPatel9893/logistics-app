@@ -1,27 +1,29 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
+  AnimatedRoutePolyline,
   AppMapCamera,
   type AppMapCameraRef,
   AppMapMarker,
+  type AppMapViewRef,
   AppMapPolyline,
   AppMapView,
   asMapLayer,
-  AppPressable,
-  AppText,
-  AppView,
-  Icon,
-} from '@/components/ui';
+} from '@/components/media';
+import { AppText, AppView, Icon, MapFab } from '@/components/ui';
 import { useGlidingPosition } from '@/hooks/use-gliding-position';
-import { useThemeColor } from '@/hooks/use-theme-color';
-import { pathDistanceKm, type GeoBounds, type GeoPoint } from '@/lib/geo';
+import { useThemeColor } from '@/theme/use-theme-color';
+import { pathDistanceKm, type GeoBounds, type GeoPoint } from '@/utils/geo';
 
 import type { TrackingMapState } from '../tracking-geometry';
 import { DropMarker, PickupMarker, VehicleMarker } from './map-markers';
 
-const MAP_PADDING = { top: 36, left: 40, right: 40, bottom: 36 };
+const MAP_PADDING = { top: 28, left: 20, right: 20, bottom: 24 };
+/** Follow view: close in, tilted, turned to the driver's direction (like a navigation view). */
+const FOLLOW_ZOOM = 17;
+const FOLLOW_PITCH = 45;
+const FOLLOW_MS = 900;
 
-// Isolates 10Hz gliding updates from the map camera, route polyline, and static markers.
 // asMapLayer: AppMapView draws it inside the map (an unmarked child is an overlay outside it).
 const GlidingDriverMarker = asMapLayer(function GlidingDriverMarker({
   position,
@@ -32,7 +34,12 @@ const GlidingDriverMarker = asMapLayer(function GlidingDriverMarker({
   heading: number | null;
   vehicleName: string;
 }) {
-  const glidingDriver = useGlidingPosition(position, heading);
+  const [lastHeading, setLastHeading] = useState<number | null>(heading);
+  if (heading !== null && heading !== lastHeading) {
+    setLastHeading(heading);
+  }
+  const effectiveHeading = heading ?? lastHeading;
+  const glidingDriver = useGlidingPosition(position, effectiveHeading);
   if (!glidingDriver.position) return null;
 
   return (
@@ -40,7 +47,7 @@ const GlidingDriverMarker = asMapLayer(function GlidingDriverMarker({
       key="driver-vehicle-marker"
       coordinate={glidingDriver.position}
       title="Your driver"
-      rotation={glidingDriver.heading ?? 0}
+      rotation={glidingDriver.heading ?? effectiveHeading ?? 0}
       flat
       zIndex={2}
     >
@@ -50,7 +57,6 @@ const GlidingDriverMarker = asMapLayer(function GlidingDriverMarker({
 });
 
 function useStableMapBounds(map: TrackingMapState | null): GeoBounds | undefined {
-  // Bucket remaining distance by 1.5x so the camera tightens in steps rather than on every GPS update.
   const remainingBucket = map
     ? Math.floor(Math.log(Math.max(pathDistanceKm(map.route), 0.1)) / Math.log(1.5))
     : 0;
@@ -70,6 +76,10 @@ export interface TrackingMapProps {
   vehicleName: string;
   viaStops?: { point: GeoPoint; done: boolean }[];
   bottomInset?: number;
+  /** Room kept clear at the top for the floating buttons. */
+  topInset?: number;
+  /** Pause the route sweep, e.g. while another screen covers this one. */
+  routePaused?: boolean;
 }
 
 export function TrackingMap({
@@ -77,29 +87,88 @@ export function TrackingMap({
   vehicleName,
   viaStops = [],
   bottomInset = 0,
+  topInset = 0,
+  routePaused = false,
 }: TrackingMapProps) {
   const brandColor = useThemeColor('brand');
   const mutedColor = useThemeColor('subtle');
   const bounds = useStableMapBounds(map);
   const cameraRef = useRef<AppMapCameraRef>(null);
+  const mapRef = useRef<AppMapViewRef>(null);
+  // Follow the driver: the camera rides along, tilted and turned to their direction. Any touch on
+  // the map, or Recenter, goes back to the whole-route view.
+  const [isFollowing, setIsFollowing] = useState(false);
+  const driverPosition = map?.driverPosition ?? null;
+  const driverHeading = map?.driverHeading ?? null;
+  const canFollow = Boolean(driverPosition) && !map?.arrived;
+  const following = isFollowing && canFollow;
+
+  useEffect(() => {
+    if (!following || !driverPosition) return;
+    void mapRef.current?.setCameraPosition({
+      coordinates: driverPosition,
+      zoom: FOLLOW_ZOOM,
+      pitch: FOLLOW_PITCH,
+      heading: driverHeading ?? undefined,
+      duration: FOLLOW_MS,
+    });
+  }, [following, driverPosition, driverHeading]);
 
   if (!map) {
     return (
       <AppView center className="flex-1 bg-surface-muted">
-        <AppText className="text-[13px] text-subtle">This order was cancelled</AppText>
+        <AppText className="text-label-sm text-subtle">This order was cancelled</AppText>
       </AppView>
     );
   }
 
-  const { route, endMarker, showStartMarker, showRoute, routeMuted } = map;
+  const { route, endMarker, showStartMarker, showRoute, routeMuted, locationStale } = map;
+  const completedRoute = map.completedRoute ?? [];
   const routeColor = routeMuted ? mutedColor : brandColor;
-  const padding = { ...MAP_PADDING, bottom: MAP_PADDING.bottom + bottomInset };
+  const padding = {
+    ...MAP_PADDING,
+    top: MAP_PADDING.top + topInset,
+    bottom: MAP_PADDING.bottom + bottomInset,
+  };
 
   return (
-    <AppView className="-mt-[25px] flex-1 overflow-hidden">
-      <AppMapView className="flex-1 overflow-hidden">
-        {bounds ? <AppMapCamera ref={cameraRef} bounds={bounds} padding={padding} /> : null}
-        {showRoute ? (
+    <AppView className="flex-1 overflow-hidden">
+      <AppMapView
+        ref={mapRef}
+        className="flex-1 overflow-hidden"
+        onUserGesture={() => setIsFollowing(false)}
+      >
+        {/* No route framing while following, or each refit would pull the camera off the driver. */}
+        {bounds && !following ? (
+          <AppMapCamera ref={cameraRef} bounds={bounds} padding={padding} />
+        ) : null}
+        {showRoute && !routeMuted && completedRoute.length >= 2 ? (
+          <AppMapPolyline
+            key={`completed-${endMarker}`}
+            coordinates={completedRoute}
+            strokeColor={mutedColor}
+            strokeWidth={4}
+          />
+        ) : null}
+        {showRoute && !routeMuted && !locationStale ? (
+          // A live route keeps a faint track with a bright stroke sweeping along it, so the trip
+          // reads as moving; keyed by leg so the sweep restarts when the trip moves from pickup to drop.
+          <AnimatedRoutePolyline
+            key={`route-${endMarker}`}
+            coordinates={route}
+            strokeColor={brandColor}
+            strokeWidth={5}
+            paused={routePaused}
+          />
+        ) : showRoute && !routeMuted ? (
+          // When driver GPS is stale, keep the remaining route vibrant orange without a motion sweep.
+          <AppMapPolyline
+            key={`remaining-${endMarker}`}
+            coordinates={route}
+            strokeColor={brandColor}
+            strokeWidth={5}
+          />
+        ) : showRoute ? (
           <AppMapPolyline coordinates={route} strokeColor={routeColor} strokeWidth={4} />
         ) : null}
         {map.showEndMarker !== false && route.length > 0 ? (
@@ -121,12 +190,17 @@ export function TrackingMap({
             <AppMapMarker key={`via-${i}`} coordinate={stop.point} title={`Stop ${i + 1}`}>
               <AppView
                 center
-                className={`size-7 rounded-full border-2 border-white ${stop.done ? 'bg-emerald-500' : 'bg-neutral-700'}`}
+                className={`size-7 rounded-full border-2 border-surface ${stop.done ? 'bg-success' : 'bg-brand'}`}
               >
                 {stop.done ? (
-                  <Icon name="checkmark" size={12} color="#FFFFFF" />
+                  <Icon name="checkmark" size={12} tone="brand-foreground" />
                 ) : (
-                  <AppText className="text-[12px] font-bold text-white">{i + 1}</AppText>
+                  <AppText
+                    maxFontSizeMultiplier={1.1}
+                    className="text-label-xs font-bold text-brand-foreground"
+                  >
+                    {i + 1}
+                  </AppText>
                 )}
               </AppView>
             </AppMapMarker>
@@ -137,18 +211,29 @@ export function TrackingMap({
           vehicleName={vehicleName}
         />
       </AppMapView>
-      <AppPressable
-        onPress={() => {
-          const target = map.bounds ?? bounds;
-          if (target) void cameraRef.current?.setStop({ bounds: target, padding });
-        }}
-        accessibilityLabel="Recenter map"
-        hitSlop={8}
+      <AppView
+        pointerEvents="box-none"
         style={{ bottom: bottomInset + 12 }}
-        className="absolute right-3 size-11 items-center justify-center rounded-full bg-surface shadow-md"
+        className="absolute right-4 gap-2.5"
       >
-        <Icon name="location.north.fill" size={18} tone="brand" />
-      </AppPressable>
+        {canFollow ? (
+          <MapFab
+            icon="location.north.fill"
+            active={following}
+            accessibilityLabel={following ? 'Stop following driver' : 'Follow driver'}
+            onPress={() => setIsFollowing((on) => !on)}
+          />
+        ) : null}
+        <MapFab
+          icon="locate-fixed"
+          accessibilityLabel="Show the whole route"
+          onPress={() => {
+            setIsFollowing(false);
+            const target = map.bounds ?? bounds;
+            if (target) void mapRef.current?.setStop({ bounds: target, padding });
+          }}
+        />
+      </AppView>
     </AppView>
   );
 }

@@ -1,7 +1,7 @@
 import { type ComponentPropsWithRef } from 'react';
 import { Pressable } from 'react-native';
 
-import { cn } from '@/lib/cn';
+import { cn } from '@/utils/cn';
 import {
   Animated,
   DURATION,
@@ -10,8 +10,8 @@ import {
   useReducedMotion,
   useSharedValue,
   withTiming,
-} from '@/lib/motion';
-import type { GestureResponderEvent } from '@/lib/native';
+} from '@/theme/motion';
+import type { GestureResponderEvent } from '@/services/native/native';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -22,6 +22,8 @@ export interface AppPressableProps extends Omit<
   className?: string;
   pressedClassName?: string;
   pressScale?: number;
+  /** Fade to 40% opacity when disabled. Turn off for controls that draw their own disabled palette. */
+  dimOnDisabled?: boolean;
 }
 
 interface ScaledPressableProps extends Omit<AppPressableProps, 'pressScale' | 'className'> {
@@ -49,7 +51,7 @@ function ScaledPressable({
 
   return (
     <AnimatedPressable
-      ref={ref as any}
+      ref={ref as ComponentPropsWithRef<typeof AnimatedPressable>['ref']}
       disabled={disabled}
       accessibilityRole={accessibilityRole}
       accessibilityState={accessibilityState}
@@ -77,6 +79,7 @@ export function AppPressable({
   className,
   pressedClassName,
   pressScale,
+  dimOnDisabled = true,
   disabled,
   accessibilityRole = 'button',
   accessibilityState,
@@ -85,7 +88,11 @@ export function AppPressable({
   onPressOut,
   ...props
 }: AppPressableProps) {
-  const computedClassName = cn(className, !disabled && pressedClassName, disabled && 'opacity-40');
+  const computedClassName = cn(
+    className,
+    !disabled && pressedClassName,
+    disabled && dimOnDisabled && 'opacity-40',
+  );
   const sharedState = { ...accessibilityState, disabled: Boolean(disabled) };
 
   if (pressScale === undefined) {

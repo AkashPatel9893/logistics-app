@@ -1,19 +1,28 @@
 import { useEffect, useState } from 'react';
 
-import { getErrorMessage } from '@/lib/api/api-error';
-import { haptics } from '@/lib/haptics';
-import { goBack, useLocalSearchParams, useRouter } from '@/lib/navigation';
-import { useSendOtp, useVerifyOtp } from '@/queries';
-import { useAuthStore } from '@/stores';
+import { useSendOtp, useVerifyOtp } from '@/features/auth/api/use-auth-queries';
+import { useAppRules } from '@/features/trip';
+import { haptics } from '@/services/native/haptics';
+import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
+import { useAuthStore } from '@/store';
+import { toApiError } from '@/utils/error';
 
-const DEFAULT_OTP_LENGTH = 6;
+import {
+  formatRetryWait,
+  getRetryAfterSeconds,
+  OTP_RESET_COOLDOWN_CODES,
+  resolveOtpLength,
+} from '../otp-helpers';
+
 const DEFAULT_RESEND_SECONDS = 30;
 
 export function useOtpVerification() {
   const router = useRouter();
   const params = useLocalSearchParams<{ phone?: string; otpLength?: string; resendIn?: string }>();
+  const appRules = useAppRules();
   const phone = params.phone ?? '';
-  const otpLength = Number(params.otpLength) || DEFAULT_OTP_LENGTH;
+  const paramOtpLength = resolveOtpLength(params.otpLength);
+  const otpLength = resolveOtpLength(appRules.otpLength, paramOtpLength);
 
   const [code, setCode] = useState('');
   const [secondsLeft, setSecondsLeft] = useState(
@@ -39,7 +48,7 @@ export function useOtpVerification() {
 
   const handleCodeChange = (value: string) => {
     setValidationError(null);
-    setCode(value);
+    setCode(value.slice(0, otpLength));
   };
 
   const handleVerify = (value: string = code) => {
@@ -57,7 +66,22 @@ export function useOtpVerification() {
           router.replace(session.user.isOnboarded ? '/home' : '/onboarding');
         },
         onError: (error) => {
-          showError(getErrorMessage(error));
+          const apiErr = toApiError(error);
+          const retryAfter = getRetryAfterSeconds(apiErr);
+          if (apiErr.status === 429 || retryAfter !== null) {
+            if (retryAfter !== null) setSecondsLeft(retryAfter);
+            showError(
+              retryAfter !== null
+                ? `Too many attempts. Please wait ${formatRetryWait(retryAfter)} and try again.`
+                : apiErr.message,
+            );
+            setCode('');
+            return;
+          }
+          if (apiErr.code !== null && OTP_RESET_COOLDOWN_CODES.has(apiErr.code)) {
+            setSecondsLeft(0);
+          }
+          showError(apiErr.message);
           setCode('');
         },
       },
@@ -67,13 +91,29 @@ export function useOtpVerification() {
   const handleResend = () => {
     if (secondsLeft > 0 || resend.isPending) return;
     setValidationError(null);
-    resend.mutate(phone, {
-      onSuccess: (challenge) => {
-        setSecondsLeft(challenge.resendInSeconds);
-        setCode('');
+    resend.mutate(
+      { phone, otpLength },
+      {
+        onSuccess: (challenge) => {
+          setSecondsLeft(challenge.resendInSeconds);
+          setCode('');
+        },
+        onError: (error) => {
+          const apiErr = toApiError(error);
+          const retryAfter = getRetryAfterSeconds(apiErr);
+          if (apiErr.status === 429 || retryAfter !== null) {
+            if (retryAfter !== null) setSecondsLeft(retryAfter);
+            showError(
+              retryAfter !== null
+                ? `Too many OTP requests. Please wait ${formatRetryWait(retryAfter)} and try again.`
+                : apiErr.message,
+            );
+            return;
+          }
+          setValidationError(apiErr.message);
+        },
       },
-      onError: (error) => setValidationError(getErrorMessage(error)),
-    });
+    );
   };
 
   return {

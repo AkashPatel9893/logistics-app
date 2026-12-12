@@ -1,18 +1,19 @@
 import { useRef, useState } from 'react';
 
+import { AppSpinner } from '@/components/feedback';
 import {
   AppPressable,
-  AppSpinner,
   AppText,
   AppTextInput,
   AppView,
+  CloseButton,
   Icon,
   type AppTextInputInstance,
 } from '@/components/ui';
-import { cn } from '@/lib/cn';
+import { cn } from '@/utils/cn';
+import { useTranslation } from '@/lib/i18n';
 
 import { StopBadge } from './stop-badge';
-import { StopConnector } from './stop-connector';
 
 export interface AddressSearchCardProps {
   isPickupMode: boolean;
@@ -33,6 +34,80 @@ export interface AddressSearchCardProps {
   onSwap?: () => void;
 }
 
+function SearchInput({
+  inputRef,
+  query,
+  onChangeQuery,
+  onSubmit,
+  isSearching,
+  placeholder,
+  onFocusChange,
+}: {
+  inputRef: React.RefObject<AppTextInputInstance | null>;
+  query: string;
+  onChangeQuery: (query: string) => void;
+  onSubmit: () => void;
+  isSearching: boolean;
+  placeholder: string;
+  onFocusChange: (focused: boolean) => void;
+}) {
+  return (
+    <>
+      <AppTextInput
+        ref={inputRef}
+        autoFocus
+        value={query}
+        onChangeText={onChangeQuery}
+        onFocus={() => onFocusChange(true)}
+        onBlur={() => onFocusChange(false)}
+        placeholder={placeholder}
+        returnKeyType="search"
+        onSubmitEditing={onSubmit}
+        autoCorrect={false}
+        className="flex-1 self-stretch p-0 text-label-md font-medium text-foreground"
+      />
+      {isSearching ? (
+        <AppView center className="ml-2 size-5">
+          <AppSpinner tone="brand" />
+        </AppView>
+      ) : query.length > 0 ? (
+        <CloseButton
+          variant="clear"
+          onPress={() => onChangeQuery('')}
+          label="Clear search"
+          className="ml-2"
+        />
+      ) : null}
+    </>
+  );
+}
+
+function RailCell({
+  kind,
+  number,
+  topLine,
+  bottomLine,
+}: {
+  kind: 'pickup' | 'drop' | 'stop';
+  number?: number;
+  topLine?: boolean;
+  bottomLine?: boolean;
+}) {
+  return (
+    <AppView accessible={false} className="w-12 items-center justify-center">
+      {topLine ? <AppView className="absolute top-0 h-1/2 w-[2px] bg-brand/50" /> : null}
+      {bottomLine ? <AppView className="absolute bottom-0 h-1/2 w-[2px] bg-brand/50" /> : null}
+      <AppView center className="size-7 rounded-full bg-surface">
+        <StopBadge kind={kind} number={number} />
+      </AppView>
+    </AppView>
+  );
+}
+
+/**
+ * Pickup and drop live in one box, joined by a line between their markers, with the
+ * "add stops" button just outside it. The row being typed in is the one that's focused.
+ */
 export function AddressSearchCard({
   isPickupMode,
   pickupLabel,
@@ -45,156 +120,135 @@ export function AddressSearchCard({
   onChangeQuery,
   onSubmit,
   isSearching,
-  dropPlaceholder = 'Where to drop?',
+  dropPlaceholder,
   stopNumber,
   onAddStop,
   onSwap,
   showDrop = true,
 }: AddressSearchCardProps) {
+  const { t } = useTranslation();
   const inputRef = useRef<AppTextInputInstance>(null);
   const [isFocused, setIsFocused] = useState(false);
 
+  const isStop = stopNumber !== undefined;
+  const showPickupRow = !isStop;
+  const showDropRow = isStop || showDrop;
+  const hasTwoRows = showPickupRow && showDropRow;
+  const pickupContact = [pickupContactName, pickupContactPhone].filter(Boolean).join(' · ');
+
+  const pickupRow = isPickupMode ? (
+    <AppView className="min-h-14 flex-row items-stretch">
+      <RailCell kind="pickup" bottomLine={hasTwoRows} />
+      <AppView row className="flex-1 items-center py-2 pr-3">
+        <SearchInput
+          inputRef={inputRef}
+          query={query}
+          onChangeQuery={onChangeQuery}
+          onSubmit={onSubmit}
+          isSearching={isSearching}
+          placeholder={t('place.wherePickup')}
+          onFocusChange={setIsFocused}
+        />
+      </AppView>
+    </AppView>
+  ) : (
+    <AppPressable
+      onPress={onPickupPress}
+      accessibilityLabel={
+        pickupLabel ? `${t('home.pickup')}: ${pickupLabel}` : t('place.selectPickup')
+      }
+      className="min-h-14 flex-row items-stretch"
+    >
+      <RailCell kind="pickup" bottomLine={hasTwoRows} />
+      <AppView row className="flex-1 items-center py-2 pr-3">
+        <AppView className="flex-1 pr-2">
+          <AppText numberOfLines={1} className="text-label-md font-semibold text-foreground">
+            {pickupLabel || t('place.selectPickup')}
+          </AppText>
+          <AppText numberOfLines={1} className="mt-0.5 text-label-xs text-subtle">
+            {pickupContact || t('place.addSenderDetails')}
+          </AppText>
+        </AppView>
+        <Icon name="chevron.right" size={16} tone="icon-subtle" />
+      </AppView>
+    </AppPressable>
+  );
+
+  const dropRow = !isPickupMode ? (
+    <AppView className="min-h-14 flex-row items-stretch">
+      <RailCell kind={isStop ? 'stop' : 'drop'} number={stopNumber} topLine={hasTwoRows} />
+      <AppView row className="flex-1 items-center py-2 pr-3">
+        <SearchInput
+          inputRef={inputRef}
+          query={query}
+          onChangeQuery={onChangeQuery}
+          onSubmit={onSubmit}
+          isSearching={isSearching}
+          placeholder={dropPlaceholder ?? t('place.whereDrop')}
+          onFocusChange={setIsFocused}
+        />
+      </AppView>
+    </AppView>
+  ) : (
+    <AppPressable
+      onPress={onDropPress}
+      accessibilityLabel={`${t('place.drop')}: ${dropLabel || t('place.whereDrop')}`}
+      className="min-h-14 flex-row items-stretch"
+    >
+      <RailCell kind="drop" topLine={hasTwoRows} />
+      <AppView row className="flex-1 items-center py-2 pr-3">
+        <AppText
+          numberOfLines={1}
+          className="flex-1 pr-2 text-label-md font-medium text-foreground"
+        >
+          {dropLabel || t('place.whereDrop')}
+        </AppText>
+        <Icon name="chevron.right" size={16} tone="icon-subtle" />
+      </AppView>
+    </AppPressable>
+  );
+
   return (
-    <AppView className="mx-4 mb-3">
-      <AppView className="overflow-hidden rounded-3xl border border-border/40 bg-surface p-3 shadow-sm">
-        {stopNumber === undefined ? (
-          <>
-            {!isPickupMode ? (
-              <AppPressable
-                onPress={onPickupPress}
-                accessibilityLabel={
-                  pickupLabel ? `Pickup: ${pickupLabel}. Tap to change.` : 'Select pickup location'
-                }
-                className="flex-row items-center justify-between border border-transparent px-3"
-              >
-                <AppView className="flex-row items-center flex-1 pr-2">
-                  <StopBadge kind="pickup" className="mr-2.5" />
+    <AppView row className="mx-4 mb-3 items-center">
+      <AppView
+        row
+        className={cn(
+          'flex-1 items-center overflow-hidden rounded-2xl border-2 bg-surface',
+          isFocused ? 'border-brand' : 'border-border-strong',
+        )}
+      >
+        <AppView className="flex-1">
+          {showPickupRow ? pickupRow : null}
+          {hasTwoRows ? <AppView className="ml-12 h-px bg-border" /> : null}
+          {showDropRow ? dropRow : null}
+        </AppView>
 
-                  <AppView className="flex-1">
-                    <AppText numberOfLines={1} className="text-[14px] font-bold text-foreground">
-                      {pickupLabel || 'Select pickup location'}
-                    </AppText>
-                    <AppText numberOfLines={1} className="mt-0.5 text-[12px] text-subtle">
-                      {[pickupContactName, pickupContactPhone].filter(Boolean).join(' · ') ||
-                        'Add sender details'}
-                    </AppText>
-                  </AppView>
-                </AppView>
-
-                <Icon name="chevron.right" size={16} tone="icon-subtle" />
-              </AppPressable>
-            ) : (
-              <AppView
-                className={cn(
-                  'flex-row items-center rounded-xl bg-surface px-3 py-2.5 border',
-                  isFocused ? 'border-brand border-2' : 'border-border-strong',
-                )}
-              >
-                <StopBadge kind="pickup" className="mr-2.5" />
-                <AppTextInput
-                  ref={inputRef}
-                  autoFocus
-                  value={query}
-                  onChangeText={onChangeQuery}
-                  onFocus={() => setIsFocused(true)}
-                  onBlur={() => setIsFocused(false)}
-                  placeholder="Where to pick up?"
-                  returnKeyType="search"
-                  onSubmitEditing={onSubmit}
-                  autoCorrect={false}
-                  className="flex-1 p-0 text-[14px] font-medium text-foreground"
-                />
-                {isSearching ? (
-                  <AppSpinner tone="brand" />
-                ) : query.length > 0 ? (
-                  <AppPressable onPress={() => onChangeQuery('')} hitSlop={8} className="mr-2">
-                    <Icon name="xmark.circle.fill" size={16} tone="icon-faint" />
-                  </AppPressable>
-                ) : null}
-              </AppView>
-            )}
-
-            {showDrop ? (
-              <AppView className="flex-row items-center justify-between">
-                <StopConnector className="ml-[26px]" />
-                {onSwap ? (
-                  <AppPressable
-                    onPress={onSwap}
-                    hitSlop={10}
-                    accessibilityRole="button"
-                    accessibilityLabel="Swap pickup and drop"
-                    className="mr-1 size-8 items-center justify-center"
-                  >
-                    <Icon name="arrow.up.arrow.down" size={16} tone="brand" />
-                  </AppPressable>
-                ) : null}
-              </AppView>
-            ) : null}
-          </>
-        ) : null}
-
-        {!isPickupMode ? (
-          <AppView
-            className={cn(
-              'flex-row items-center rounded-xl bg-surface px-3 py-2 border',
-              isFocused ? 'border-brand border-2' : 'border-border-strong',
-            )}
-          >
-            <StopBadge
-              kind={stopNumber !== undefined ? 'stop' : 'drop'}
-              number={stopNumber}
-              className="mr-2.5"
-            />
-
-            <AppTextInput
-              ref={inputRef}
-              autoFocus
-              value={query}
-              onChangeText={onChangeQuery}
-              onFocus={() => setIsFocused(true)}
-              onBlur={() => setIsFocused(false)}
-              placeholder={dropPlaceholder}
-              returnKeyType="search"
-              onSubmitEditing={onSubmit}
-              autoCorrect={false}
-              className="flex-1 p-0 text-[14px] font-medium text-foreground"
-            />
-
-            {isSearching ? (
-              <AppSpinner tone="brand" />
-            ) : query.length > 0 ? (
-              <AppPressable onPress={() => onChangeQuery('')} hitSlop={8} className="mr-2">
-                <Icon name="xmark.circle.fill" size={16} tone="icon-faint" />
-              </AppPressable>
-            ) : null}
-            {onAddStop ? (
-              <AppPressable
-                onPress={onAddStop}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel="Add stops"
-                className="ml-1 size-7 items-center justify-center rounded-full bg-surface-muted"
-              >
-                <Icon name="plus" size={16} tone="foreground" />
-              </AppPressable>
-            ) : null}
-          </AppView>
-        ) : showDrop ? (
+        {hasTwoRows && onSwap ? (
           <AppPressable
-            onPress={onDropPress}
-            accessibilityLabel={`Drop: ${dropLabel || 'Select drop'}. Tap to change.`}
-            className="flex-row items-center justify-between border border-transparent px-3"
+            onPress={onSwap}
+            pressScale={0.92}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Swap pickup and drop"
+            className="mr-2.5 size-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface-muted active:bg-border"
           >
-            <AppView className="flex-row items-center flex-1 pr-2">
-              <StopBadge kind="drop" className="mr-2.5" />
-              <AppText numberOfLines={1} className="flex-1 text-[14px] font-medium text-foreground">
-                {dropLabel || 'Where to drop?'}
-              </AppText>
-            </AppView>
-            <Icon name="chevron.right" size={16} tone="icon-subtle" />
+            <Icon name="arrow.up.arrow.down" size={16} tone="foreground" />
           </AppPressable>
         ) : null}
       </AppView>
+
+      {onAddStop && !isPickupMode ? (
+        <AppPressable
+          onPress={onAddStop}
+          pressScale={0.92}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel="Add stops"
+          className="ml-3 size-11 shrink-0 items-center justify-center rounded-full bg-surface-muted active:bg-border"
+        >
+          <Icon name="plus" size={20} tone="foreground" />
+        </AppPressable>
+      ) : null}
     </AppView>
   );
 }

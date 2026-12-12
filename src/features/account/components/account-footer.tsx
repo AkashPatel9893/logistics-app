@@ -1,23 +1,28 @@
-import { AppImage, AppText, AppView, Icon } from '@/components/ui';
-import { useThemeColor } from '@/hooks/use-theme-color';
+import { AppImage } from '@/components/media';
+import { AppText, AppView, Icon } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
+import { useThemeColor } from '@/theme/use-theme-color';
 
-const ACCOUNT_FOOTER_DELIVERY = require('@/assets/images/account-footer-delivery.png');
+const ACCOUNT_FOOTER_DELIVERY = require('@/assets/images/account-footer-delivery.webp');
 const DELIVERY_ASPECT_RATIO = 1200 / 488;
 
 export function AccountFooter({ version }: { version?: string }) {
   const artworkTint = useThemeColor('icon-subtle');
+  const { t } = useTranslation();
 
   return (
     <AppView className="mt-4">
       <AppView center className="mb-2 px-4">
         <AppView row center className="gap-1.5">
           <Icon name="box.truck.fill" size={14} tone="brand" />
-          <AppText className="text-[14px] font-bold text-foreground-secondary">
-            Always moving with you
+          <AppText className="text-label-sm font-bold text-foreground-secondary">
+            {t('account.footerTagline')}
           </AppText>
         </AppView>
         {version ? (
-          <AppText className="mt-0.5 text-[12px] text-subtle">App version {version}</AppText>
+          <AppText className="mt-0.5 text-label-xs text-subtle">
+            {t('account.appVersion', { version })}
+          </AppText>
         ) : null}
       </AppView>
       <AppImage

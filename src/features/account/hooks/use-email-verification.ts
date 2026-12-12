@@ -1,13 +1,19 @@
 import { useState } from 'react';
 
-import { ApiError, getErrorMessage } from '@/lib/api/api-error';
-import { useIdentity, useRequestEmailCode, useVerifyEmail } from '@/queries';
+import {
+  formatRetryWait,
+  getRetryAfterSeconds,
+  useIdentity,
+  useRequestEmailCode,
+  useVerifyEmail,
+} from '@/features/auth';
+import { getSelectedLanguage, translate, type TranslationKey } from '@/lib/i18n';
+import { ApiError, getErrorMessage, toApiError } from '@/utils/error';
 
-/** The server's text for a bad code is technical ("Invalid OTP"). */
-const CODE_ERRORS: Record<string, string> = {
-  OTP_INVALID: 'Wrong code. Check the email and try again.',
-  OTP_EXPIRED: 'The code has expired. Send a new one.',
-  OTP_ATTEMPTS_EXCEEDED: 'Too many wrong tries. Send a new code.',
+const CODE_ERROR_KEYS: Record<string, TranslationKey> = {
+  OTP_INVALID: 'profile.otpInvalid',
+  OTP_EXPIRED: 'profile.otpExpired',
+  OTP_ATTEMPTS_EXCEEDED: 'profile.otpExceeded',
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -40,8 +46,9 @@ export function useEmailVerification() {
   };
 
   const sendCode = () => {
+    const lang = getSelectedLanguage();
     if (!EMAIL_PATTERN.test(trimmed)) {
-      setError('Enter a valid email address.');
+      setError(translate(lang, 'profile.validEmailError'));
       return;
     }
     setError(undefined);
@@ -50,7 +57,19 @@ export function useEmailVerification() {
         setSentTo(trimmed);
         setCode('');
       },
-      onError: (e) => setError(getErrorMessage(e)),
+      onError: (e) => {
+        const apiErr = toApiError(e);
+        const retryAfter = getRetryAfterSeconds(apiErr);
+        if (apiErr.status === 429 || retryAfter !== null) {
+          setError(
+            retryAfter !== null
+              ? translate(lang, 'profile.rateLimited', { wait: formatRetryWait(retryAfter) })
+              : apiErr.message,
+          );
+          return;
+        }
+        setError(apiErr.message);
+      },
     });
   };
 
@@ -65,8 +84,10 @@ export function useEmailVerification() {
           setEmail(null);
           setCode('');
         },
-        onError: (e) =>
-          setError((e instanceof ApiError && e.code && CODE_ERRORS[e.code]) || getErrorMessage(e)),
+        onError: (e) => {
+          const codeKey = e instanceof ApiError && e.code ? CODE_ERROR_KEYS[e.code] : undefined;
+          setError(codeKey ? translate(getSelectedLanguage(), codeKey) : getErrorMessage(e));
+        },
       },
     );
   };

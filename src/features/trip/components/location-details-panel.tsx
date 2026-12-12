@@ -1,16 +1,9 @@
 import type { ReactNode } from 'react';
 
-import {
-  AppPressable,
-  AppScrollView,
-  AppText,
-  AppView,
-  Button,
-  type ButtonVariant,
-} from '@/components/ui';
-import { useWindowDimensions } from '@/lib/native';
-
-import { StopBadge } from './stop-badge';
+import { AppScrollView } from '@/components/layout';
+import { AppPressable, AppText, AppView, Button, type ButtonVariant } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
+import { useWindowDimensions } from '@/services/native/native';
 
 export interface LocationDetailsPanelProps {
   title: string;
@@ -22,7 +15,11 @@ export interface LocationDetailsPanelProps {
   onSubmit: () => void;
   onChangeLocation?: () => void;
   stop?: 'pickup' | 'drop';
+  /** The sheet header already names the place: show no title or address here. */
+  hideHeading?: boolean;
   bottomInset: number;
+  /** Caps the scroll height (default 60% of the screen). */
+  scrollMaxHeight?: number;
   children: ReactNode;
 }
 
@@ -30,33 +27,36 @@ export function LocationDetailsPanel({
   title,
   subtitle,
   submitLabel,
-  submitVariant = 'brand',
+  submitVariant = 'primary',
   loading = false,
   disabled = false,
   onSubmit,
   onChangeLocation,
   stop = 'drop',
+  hideHeading = false,
   bottomInset,
+  scrollMaxHeight,
   children,
 }: LocationDetailsPanelProps) {
+  const { t } = useTranslation();
   const { height } = useWindowDimensions();
 
   return (
     <>
       <AppScrollView
-        style={{ maxHeight: height * 0.6 }}
+        style={{ maxHeight: scrollMaxHeight ?? height * 0.6 }}
         flex={false}
-        contentContainerClassName="p-5 pt-2"
+        contentContainerClassName={hideHeading ? 'p-5 pt-4' : 'p-5 pt-2'}
       >
-        {onChangeLocation ? (
-          <AppView className="mb-4 flex-row items-center gap-3 rounded-2xl border border-border bg-surface p-3.5 shadow-xs">
-            <StopBadge kind={stop} />
-            <AppView className="flex-1">
-              <AppText numberOfLines={1} className="text-[16px] font-bold text-foreground">
+        {hideHeading ? null : onChangeLocation ? (
+          // No marker here: the sheet header above already shows it.
+          <AppView className="mb-5 flex-row items-center rounded-2xl bg-surface-muted py-3 pl-4 pr-2">
+            <AppView className="flex-1 pr-2">
+              <AppText numberOfLines={1} className="text-label-md font-bold text-foreground">
                 {title}
               </AppText>
               {subtitle ? (
-                <AppText numberOfLines={1} className="mt-0.5 text-[13px] text-muted">
+                <AppText numberOfLines={1} className="mt-0.5 text-label-sm text-muted">
                   {subtitle}
                 </AppText>
               ) : null}
@@ -65,21 +65,23 @@ export function LocationDetailsPanel({
               onPress={onChangeLocation}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel={`Change ${stop} location`}
-              className="rounded-xl border border-brand px-3.5 py-2"
+              accessibilityLabel={`${t('common.change')} ${stop === 'pickup' ? t('home.pickup') : t('place.drop')}`}
+              className="rounded-full px-3 py-2 active:bg-surface"
             >
-              <AppText className="text-[13px] font-bold text-brand">Change</AppText>
+              <AppText className="text-label-sm font-semibold text-foreground">
+                {t('common.change')}
+              </AppText>
             </AppPressable>
           </AppView>
         ) : (
           <>
             <AppText
-              className={`text-[17px] font-bold text-foreground ${subtitle ? 'mb-1' : 'mb-4'}`}
+              className={`text-label-lg font-bold text-foreground ${subtitle ? 'mb-1' : 'mb-4'}`}
             >
               {title}
             </AppText>
             {subtitle ? (
-              <AppText numberOfLines={2} className="mb-4 text-[13px] text-muted">
+              <AppText numberOfLines={2} className="mb-4 text-label-sm text-muted">
                 {subtitle}
               </AppText>
             ) : null}
@@ -87,15 +89,16 @@ export function LocationDetailsPanel({
         )}
         {children}
       </AppScrollView>
-      <AppView className="px-4" style={{ paddingBottom: bottomInset + 16 }}>
+      <AppView
+        className="border-t border-divider px-5 pt-3"
+        style={{ paddingBottom: bottomInset + 16 }}
+      >
         <Button
           label={submitLabel}
           variant={submitVariant}
           loading={loading}
-          disabled={disabled || loading}
+          disabled={disabled}
           onPress={onSubmit}
-          className="h-auto rounded-2xl py-3.5"
-          textClassName="text-[15px]"
         />
       </AppView>
     </>

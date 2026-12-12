@@ -1,55 +1,53 @@
-import { AnimatedView, AppPressable, AppScrollView, AppText, AppView, Icon } from '@/components/ui';
-import type { DisplayAddress } from '@/features/trip/hooks/use-address-search';
-import { enterFromBelow } from '@/lib/motion';
+import { AnimatedView } from '@/components/layout';
+import { AppPressable, AppText, AppView, Divider, IconBadge } from '@/components/ui';
+import type { DisplayAddress } from '@/features/trip';
+import { enterFromBelow } from '@/theme/motion';
+
+const MAX_ROWS = 3;
 
 export interface RecentActivityProps {
   recentDrops: DisplayAddress[];
   onSelectDrop: (drop: DisplayAddress) => void;
 }
 
-/** Recent drops to send to again. "How it works" is a one-time sheet now (HowItWorksSheet). */
+/** Recent drops as quick rows under the booking card: one tap starts a trip to that place. */
 export function RecentActivity({ recentDrops, onSelectDrop }: RecentActivityProps) {
   if (recentDrops.length === 0) return null;
+  const rows = recentDrops.slice(0, MAX_ROWS);
 
   return (
-    <AppView className="mt-7">
-      <AppText
-        accessibilityRole="header"
-        className="mb-3.5 px-5 text-[20px] font-bold text-foreground"
-      >
-        Send again
-      </AppText>
-      <AppScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerClassName="gap-2.5 px-5"
-      >
-        {recentDrops.map((drop, index) => (
-          <AnimatedView key={drop.id} entering={enterFromBelow(index)}>
-            <AppPressable
-              onPress={() => onSelectDrop(drop)}
-              pressScale={0.97}
-              accessibilityLabel={`Send to ${drop.name}`}
-              className="w-[176px] rounded-[22px] border border-border/70 bg-surface p-3.5"
-            >
-              <AppView row className="mb-2.5 items-center justify-between">
-                <AppView center className="size-9 rounded-[12px] bg-brand-soft">
-                  <Icon name="mappin" size={16} tone="brand" />
-                </AppView>
-                <Icon name="arrow.right" size={14} tone="icon-subtle" />
-              </AppView>
-              <AppText numberOfLines={1} className="text-[14px] font-bold text-foreground">
+    <AppView className="mt-3 px-4">
+      {rows.map((drop, index) => (
+        <AnimatedView key={drop.id} entering={enterFromBelow(index + 1)}>
+          <AppPressable
+            onPress={() => onSelectDrop(drop)}
+            pressScale={0.98}
+            accessibilityRole="button"
+            accessibilityLabel={`Send to ${drop.name}${drop.address ? `, ${drop.address}` : ''}`}
+            className="flex-row items-center py-3 pl-1.5 pr-2"
+          >
+            <IconBadge
+              name="clock"
+              size="md"
+              shape="circle"
+              iconSize={17}
+              tone="foreground"
+              className="mr-3.5"
+            />
+            <AppView className="flex-1">
+              <AppText numberOfLines={1} className="text-label-md font-semibold text-foreground">
                 {drop.name}
               </AppText>
               {drop.address ? (
-                <AppText numberOfLines={1} className="mt-0.5 text-[12px] text-muted">
+                <AppText numberOfLines={1} className="mt-0.5 text-label-xs text-muted">
                   {drop.address}
                 </AppText>
               ) : null}
-            </AppPressable>
-          </AnimatedView>
-        ))}
-      </AppScrollView>
+            </AppView>
+          </AppPressable>
+          {index < rows.length - 1 ? <Divider insetClassName="ml-[60px] mr-2" /> : null}
+        </AnimatedView>
+      ))}
     </AppView>
   );
 }

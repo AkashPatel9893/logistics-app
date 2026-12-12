@@ -1,9 +1,10 @@
 import { useState } from 'react';
 
-import { getErrorMessage } from '@/lib/api/api-error';
-import { goBack, useRouter } from '@/lib/navigation';
-import { useProfileQuery, useUpdateProfileName } from '@/queries';
-import { useAuthStore } from '@/stores';
+import { getSelectedLanguage, translate } from '@/lib/i18n';
+import { getErrorMessage } from '@/utils/error';
+import { goBack, useRouter } from '@/services/navigation';
+import { useProfileQuery, useUpdateProfileName } from '@/features/auth';
+import { useAuthStore } from '@/store';
 
 export function useEditProfileForm() {
   const router = useRouter();
@@ -13,7 +14,9 @@ export function useEditProfileForm() {
   const [draftName, setDraftName] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string>();
 
-  const name = draftName ?? currentUser?.name ?? user?.name ?? '';
+  const savedName = currentUser?.name ?? user?.name ?? '';
+  const name = draftName ?? savedName;
+  const isNameChanged = name.trim() !== savedName.trim();
   const phone = currentUser?.phone ?? user?.phone ?? '';
 
   const handleNameChange = (value: string) => {
@@ -24,7 +27,7 @@ export function useEditProfileForm() {
   const handleSave = () => {
     const trimmed = name.trim();
     if (!trimmed) {
-      setNameError('Enter your name.');
+      setNameError(translate(getSelectedLanguage(), 'profile.enterNameError'));
       return;
     }
     updateName.mutate(trimmed, {
@@ -37,6 +40,7 @@ export function useEditProfileForm() {
     name,
     phone,
     nameError,
+    isNameChanged,
     isSaving: updateName.isPending,
     handleNameChange,
     handleSave,

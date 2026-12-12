@@ -1,27 +1,28 @@
-import { AnimatedView, AppPressable, AppText, AppView, Icon, Skeleton } from '@/components/ui';
-import { VehicleImage } from '@/components/vehicle-image';
-import type { VehicleCatalog, VehicleType } from '@/lib/api/models';
-import { enterFromBelow } from '@/lib/motion';
+import { Skeleton } from '@/components/feedback';
+import { AnimatedView } from '@/components/layout';
+import { AppPressable, AppText, AppView, Icon, SplitLineText, StatusTag } from '@/components/ui';
+import { VehicleImage } from '@/components/media/vehicle-image';
+import { useTranslation, type TranslationKey } from '@/lib/i18n';
+import type { NearbyVehicleSummary, VehicleCatalog, VehicleType } from '@/types/api-models';
+import { enterFromBelow } from '@/theme/motion';
 
 interface VehicleRowProps {
   vehicle: VehicleType;
-  /** Minutes for the nearest driver to reach the pickup; null with none nearby, undefined while unknown. */
-  etaMinutes: number | null | undefined;
+  nearby?: NearbyVehicleSummary;
   onPress: () => void;
 }
 
 function formatCapacity(kg: number): string | null {
   if (!kg) return null;
-  // Same unit as Select vehicle (the quote says "1250 kg capacity"), never tonnes.
   return `${kg} kg`;
 }
 
-const BEST_FOR: Record<string, string> = {
-  TWO_WHEELER: 'Documents & parcels',
-  THREE_WHEELER: 'Boxes & appliances',
-  MINI_TRUCK: 'Shifting & commercial',
-  PICKUP_TRUCK: 'Heavy industrial',
-  LARGE_TRUCK: 'Full loads & long hauls',
+const BEST_FOR_KEY: Record<string, TranslationKey> = {
+  TWO_WHEELER: 'home.vehicle.TWO_WHEELER',
+  THREE_WHEELER: 'home.vehicle.THREE_WHEELER',
+  MINI_TRUCK: 'home.vehicle.MINI_TRUCK',
+  PICKUP_TRUCK: 'home.vehicle.PICKUP_TRUCK',
+  LARGE_TRUCK: 'home.vehicle.LARGE_TRUCK',
 };
 
 function extraDescription(vehicle: VehicleType): string | null {
@@ -34,74 +35,74 @@ function formatCargoSize(size: NonNullable<VehicleType['cargoSizeCm']>): string 
   return `${size.length}×${size.width}×${size.height} cm`;
 }
 
-function vehicleLabel(vehicle: VehicleType, capacity: string | null, bestFor: string | null) {
+function formatAvailability(nearby: NearbyVehicleSummary | undefined): string | null {
+  if (!nearby || nearby.count <= 0) return null;
+  const countText = `${nearby.count} nearby`;
+  if (nearby.nearestEtaMinutes != null) {
+    return `${countText} · ${Math.max(1, nearby.nearestEtaMinutes)} min`;
+  }
+  return countText;
+}
+
+function vehicleLabel(
+  vehicle: VehicleType,
+  capacity: string | null,
+  bestFor: string | null,
+  availability: string | null,
+) {
   return [
     vehicle.name,
     capacity && `carries up to ${capacity}`,
     vehicle.cargoSizeCm && `cargo bed ${formatCargoSize(vehicle.cargoSizeCm)}`,
     bestFor,
+    availability,
   ]
     .filter(Boolean)
     .join(', ');
 }
 
-function VehicleRow({ vehicle, etaMinutes, onPress }: VehicleRowProps) {
+/** One vehicle as its own card: picture, name and load, live nearby availability, chevron. */
+function VehicleRow({ vehicle, nearby, onPress }: VehicleRowProps) {
+  const { t } = useTranslation();
   const capacity = formatCapacity(vehicle.capacityKg);
-  const bestFor =
-    extraDescription(vehicle) ?? (vehicle.category ? BEST_FOR[vehicle.category] : null);
-  const subtitle = [capacity && `Up to ${capacity}`, bestFor].filter(Boolean).join(' • ');
-  const eta =
-    etaMinutes === undefined
-      ? null
-      : etaMinutes === null
-        ? 'No drivers nearby'
-        : `Arrives in ${Math.max(1, etaMinutes)} min`;
+  const categoryKey = vehicle.category ? BEST_FOR_KEY[vehicle.category] : undefined;
+  const bestFor = extraDescription(vehicle) ?? (categoryKey ? t(categoryKey) : null);
+  const capacityLabel = vehicle.capacityKg ? t('home.upToKg', { kg: vehicle.capacityKg }) : null;
+  const cargoLabel = vehicle.cargoSizeCm ? formatCargoSize(vehicle.cargoSizeCm) : null;
+  const availability = formatAvailability(nearby);
 
   return (
     <AppPressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={[vehicleLabel(vehicle, capacity, bestFor), eta]
-        .filter(Boolean)
-        .join(', ')}
+      accessibilityLabel={vehicleLabel(vehicle, capacity, bestFor, availability)}
       pressScale={0.98}
-      className="mb-3 flex-row items-center rounded-3xl border border-border bg-surface py-3 pl-3 pr-4"
+      className="flex-row items-center rounded-3xl border border-border/60 bg-surface py-2.5 pl-2 pr-3 shadow-card-subtle"
     >
-      <AppView center className="mr-4 h-[76px] w-[92px]">
+      <AppView center className="h-[56px] w-[68px]">
         <VehicleImage
           imageUrl={vehicle.imageUrl}
           code={vehicle.code}
-          style={{ width: 82, height: 62 }}
+          style={{ width: 64, height: 48 }}
         />
       </AppView>
-
-      <AppView className="flex-1 pr-2">
-        <AppText numberOfLines={1} className="text-[17px] font-bold text-foreground">
-          {vehicle.name}
-        </AppText>
-        {subtitle ? (
-          <AppText numberOfLines={1} className="mt-1 text-[13.5px] font-medium text-muted">
-            {subtitle}
+      <AppView className="ml-3 flex-1 flex-row items-center">
+        <AppView className="flex-1 pr-2">
+          <AppText numberOfLines={1} className="text-label-md font-bold text-foreground">
+            {vehicle.name}
           </AppText>
-        ) : null}
-        {eta ? (
-          <AppView row className="mt-1.5 items-center gap-1.5">
-            <Icon name="clock" size={13} tone={etaMinutes === null ? 'muted' : 'success'} />
-            <AppText
-              className={
-                etaMinutes === null
-                  ? 'text-[12.5px] font-medium text-muted'
-                  : 'text-[12.5px] font-bold text-success'
-              }
-            >
-              {eta}
+          <SplitLineText
+            parts={[capacityLabel, cargoLabel, bestFor]}
+            className="text-label-sm text-muted"
+            containerClassName="mt-0.5"
+          />
+          {availability ? (
+            <AppText numberOfLines={1} className="mt-0.5 text-label-xs font-semibold text-success">
+              {availability}
             </AppText>
-          </AppView>
-        ) : null}
-      </AppView>
-
-      <AppView center className="size-10 rounded-full bg-surface-muted">
-        <Icon name="chevron.right" size={15} tone="muted" weight="bold" />
+          ) : null}
+        </AppView>
+        <Icon name="chevron.right" size={16} tone="icon-subtle" />
       </AppView>
     </AppPressable>
   );
@@ -109,9 +110,9 @@ function VehicleRow({ vehicle, etaMinutes, onPress }: VehicleRowProps) {
 
 function VehicleListSkeleton() {
   return (
-    <AppView className="mx-5">
+    <AppView className="mx-4 mt-2">
       {[0, 1, 2, 3].map((key) => (
-        <Skeleton key={key} className="mb-3 h-[100px] w-full rounded-3xl" />
+        <Skeleton key={key} className="mb-2.5 h-[74px] w-full rounded-3xl" />
       ))}
     </AppView>
   );
@@ -119,34 +120,41 @@ function VehicleListSkeleton() {
 
 export interface VehicleSelectionGridProps {
   catalog: VehicleCatalog | undefined;
-  /** Nearest-driver minutes by vehicle type id; undefined until known (no pickup yet). */
-  etas: Map<string, number> | undefined;
+  nearby?: readonly NearbyVehicleSummary[];
   onSelectVehicle: (vehicle: VehicleType) => void;
 }
 
 export function VehicleSelectionGrid({
   catalog,
-  etas,
+  nearby = [],
   onSelectVehicle,
 }: VehicleSelectionGridProps) {
+  const { t } = useTranslation();
+  const vehicles = catalog ? [...catalog.featured, ...catalog.standard] : [];
+  const nearbyByType = new Map(nearby.map((item) => [item.vehicleTypeId, item]));
+  const totalNearby = nearby.reduce((sum, item) => sum + item.count, 0);
+
   return (
     <AppView className="mt-7 w-full">
-      <AppView className="mb-3.5 px-5">
-        <AppText accessibilityRole="header" className="text-[20px] font-bold text-foreground">
-          Choose a vehicle
-        </AppText>
-        <AppText className="mt-0.5 text-[12.5px] text-muted">
-          Select the vehicle size that fits your shipment
-        </AppText>
+      <AppView className="mb-1 px-5">
+        <AppView row className="flex-wrap items-center justify-between gap-2">
+          <AppText accessibilityRole="header" className="text-heading-xs font-bold text-foreground">
+            {t('home.chooseVehicle')}
+          </AppText>
+          {totalNearby > 0 ? (
+            <StatusTag label={`${totalNearby} nearby`} tone="success" dot />
+          ) : null}
+        </AppView>
+        <AppText className="mt-0.5 text-label-xs text-muted">{t('home.pickSize')}</AppText>
       </AppView>
 
       {catalog ? (
-        <AppView className="mx-5">
-          {[...catalog.featured, ...catalog.standard].map((vehicle, index) => (
+        <AppView className="mx-4 mt-2 gap-2.5">
+          {vehicles.map((vehicle, index) => (
             <AnimatedView key={vehicle.id} entering={enterFromBelow(index)}>
               <VehicleRow
                 vehicle={vehicle}
-                etaMinutes={etas ? (etas.get(String(vehicle.id)) ?? null) : undefined}
+                nearby={nearbyByType.get(vehicle.id)}
                 onPress={() => onSelectVehicle(vehicle)}
               />
             </AnimatedView>

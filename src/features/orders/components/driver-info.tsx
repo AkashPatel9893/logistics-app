@@ -1,8 +1,13 @@
-import { AppPressable, AppText, AppView, Avatar, Icon } from '@/components/ui';
-import type { Driver } from '@/lib/api/models';
+import { Avatar } from '@/components/media';
+import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import type { Driver } from '@/types/api-models';
 
 export interface DriverInfoProps {
-  driver: Pick<Driver, 'name' | 'rating' | 'vehicleLabel' | 'vehiclePlate'> | null;
+  driver:
+    | (Pick<Driver, 'name' | 'rating' | 'vehicleLabel' | 'vehiclePlate'> & {
+        photoUrl?: string | null;
+      })
+    | null;
   searching?: boolean;
   onCall?: () => void;
   onChat?: () => void;
@@ -16,10 +21,10 @@ export function DriverInfo({ driver, onCall, onChat, searching = false }: Driver
           <Icon name="person.fill" size={21} tone="brand" />
         </AppView>
         <AppView className="flex-1">
-          <AppText className="text-[15px] font-bold text-foreground">
+          <AppText className="text-label-md font-bold text-foreground">
             {searching ? 'We’re finding your driver' : 'Driver details unavailable'}
           </AppText>
-          <AppText className="mt-1 text-[13px] text-muted">
+          <AppText className="mt-1 text-label-sm text-muted">
             {searching
               ? 'We’ll show their details as soon as they accept your order.'
               : 'We’ll show their details when they’re available.'}
@@ -31,31 +36,34 @@ export function DriverInfo({ driver, onCall, onChat, searching = false }: Driver
 
   return (
     <AppView row className="mt-4 rounded-2xl bg-surface-muted p-3">
-      <Avatar name={driver.name || 'Driver'} size="md" />
+      <Avatar name={driver.name || 'Driver'} source={driver.photoUrl ?? undefined} size="md" />
       <AppView className="ml-3 flex-1">
         <AppView row className="gap-1.5">
-          <AppText numberOfLines={1} className="shrink text-[15px] font-bold text-foreground">
+          <AppText numberOfLines={1} className="shrink text-label-md font-bold text-foreground">
             {driver.name || 'Driver assigned'}
           </AppText>
           {driver.rating !== null ? (
             <>
               <Icon name="star.fill" size={12} tone="brand" />
-              <AppText className="text-[13px] font-semibold text-foreground-secondary">
-                {driver.rating}
+              <AppText className="text-label-sm font-semibold text-foreground-secondary">
+                {driver.rating.toFixed(1)}
               </AppText>
             </>
           ) : null}
         </AppView>
         {driver.vehicleLabel ? (
-          <AppText numberOfLines={1} className="mt-0.5 text-[12px] text-muted">
+          <AppText numberOfLines={1} className="mt-0.5 text-label-xs text-muted">
             {driver.vehicleLabel}
           </AppText>
         ) : null}
         {driver.vehiclePlate ? (
           <AppView className="mt-1.5 self-start rounded-md border border-foreground/70 bg-surface px-2 py-0.5">
             <AppText
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
               accessibilityLabel={`Vehicle registration ${driver.vehiclePlate}`}
-              className="text-[13px] font-extrabold tracking-[1px] text-foreground"
+              className="pl-px text-label-sm font-bold tracking-[1px] text-foreground"
             >
               {driver.vehiclePlate}
             </AppText>
@@ -65,8 +73,10 @@ export function DriverInfo({ driver, onCall, onChat, searching = false }: Driver
       {onChat ? (
         <AppPressable
           onPress={onChat}
+          pressScale={0.92}
+          accessibilityRole="button"
           accessibilityLabel="Chat with driver"
-          className="ml-3 size-11 items-center justify-center rounded-full bg-brand-tint"
+          className="ml-2 size-11 shrink-0 items-center justify-center rounded-full bg-brand-tint"
         >
           <Icon name="message.fill" size={18} tone="brand" />
         </AppPressable>
@@ -74,8 +84,10 @@ export function DriverInfo({ driver, onCall, onChat, searching = false }: Driver
       {onCall ? (
         <AppPressable
           onPress={onCall}
+          pressScale={0.92}
+          accessibilityRole="button"
           accessibilityLabel="Call driver"
-          className="ml-3 size-11 items-center justify-center rounded-full bg-brand"
+          className="ml-2 size-11 shrink-0 items-center justify-center rounded-full bg-brand"
         >
           <Icon name="phone.fill" size={18} tone="brand-foreground" />
         </AppPressable>

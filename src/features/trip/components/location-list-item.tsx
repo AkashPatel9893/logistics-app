@@ -1,14 +1,15 @@
 import { AppPressable, AppText, AppView, Icon, type IconName } from '@/components/ui';
-import { cn } from '@/lib/cn';
+import { useTranslation } from '@/lib/i18n';
+import { cn } from '@/utils/cn';
 
 import type { DisplayAddress } from '../recent-addresses';
 
-import { placeLine } from '../place-line';
+import { placeLine } from '@/utils/place-line';
 
 const LEADING_ICON: Record<DisplayAddress['iconType'], IconName> = {
   recent: 'clock',
   home: 'house',
-  work: 'briefcase',
+  work: 'storefront.fill',
   other: 'mappin',
   search: 'location',
 };
@@ -16,6 +17,8 @@ const LEADING_ICON: Record<DisplayAddress['iconType'], IconName> = {
 export interface LocationListItemProps {
   item: DisplayAddress;
   isSelected: boolean;
+  /** Kept for caller compatibility; customer UI does not display km distances. */
+  distanceKm?: number | null;
   onPress: (item: DisplayAddress) => void;
   onToggleFavorite: (item: DisplayAddress) => void;
 }
@@ -26,7 +29,8 @@ export function LocationListItem({
   onPress,
   onToggleFavorite,
 }: LocationListItemProps) {
-  const isSavedOrFav = item.isFavorite || item.isSaved;
+  const { t } = useTranslation();
+  const isFavorite = item.isFavorite;
 
   return (
     <AppPressable
@@ -34,53 +38,62 @@ export function LocationListItem({
       accessibilityLabel={`${item.name}, ${item.address}`}
       accessibilityState={{ selected: isSelected }}
       className={cn(
-        'flex-row items-center px-4 py-3.5',
-        isSelected ? 'bg-brand-tint/60' : 'active:bg-surface-elevated/50',
+        'flex-row items-center px-3 py-3.5',
+        isSelected ? 'bg-surface-muted' : 'active:bg-surface-muted/70',
       )}
     >
-      <AppView className="size-10 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center mr-3">
-        <Icon name={LEADING_ICON[item.iconType]} size={20} tone="icon-subtle" />
+      <AppView className="mr-3 w-11 items-center">
+        <AppView center className="size-10 rounded-full bg-brand-soft">
+          <Icon name={LEADING_ICON[item.iconType]} size={18} tone="brand" />
+        </AppView>
       </AppView>
 
       <AppView className="flex-1 justify-center">
-        <AppView className="flex-row items-center flex-wrap">
-          <AppText numberOfLines={1} className="text-[15px] font-bold text-foreground">
+        <AppView className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
+          <AppText numberOfLines={1} className="shrink text-label-md font-bold text-foreground">
             {item.name}
           </AppText>
 
           {item.contactName && item.contactName.toUpperCase() !== 'OTHER' ? (
-            <AppView className="ml-2 flex-row items-center gap-1 rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 border border-border/40">
+            <AppView className="flex-row items-center gap-1 rounded-full border border-border/60 bg-surface-muted px-2 py-0.5">
               <Icon name="person.fill" size={10} tone="foreground" />
-              <AppText className="text-[10px] font-bold uppercase tracking-wider text-foreground">
+              <AppText
+                numberOfLines={1}
+                className="text-label-xs font-bold uppercase tracking-wide text-foreground"
+              >
                 {item.contactName}
               </AppText>
             </AppView>
           ) : null}
         </AppView>
 
-        <AppText numberOfLines={1} className="mt-1 text-[13px] text-subtle">
+        <AppText numberOfLines={1} className="mt-1 text-label-sm text-subtle">
           {placeLine(undefined, item.address)}
         </AppText>
       </AppView>
 
       <AppPressable
         onPress={() => onToggleFavorite(item)}
+        pressScale={0.92}
         hitSlop={12}
-        accessibilityLabel={isSavedOrFav ? `Unsave ${item.name}` : `Save ${item.name}`}
-        className="items-center justify-center pl-3 min-w-[44px]"
+        accessibilityLabel={
+          isFavorite ? `Remove ${item.name} from favorites` : `Save ${item.name} to favorites`
+        }
+        className="w-14 shrink-0 items-center justify-center pl-2"
       >
         <Icon
-          name={isSavedOrFav ? 'heart.fill' : 'heart'}
+          name={isFavorite ? 'heart.fill' : 'heart'}
           size={22}
-          tone={isSavedOrFav ? 'brand' : 'icon-subtle'}
+          tone={isFavorite ? 'brand' : 'icon-subtle'}
         />
         <AppText
+          numberOfLines={1}
           className={cn(
-            'mt-0.5 text-[9px] font-bold uppercase tracking-wider',
-            isSavedOrFav ? 'text-brand' : 'text-subtle',
+            'mt-0.5 text-label-xs font-bold uppercase tracking-wider',
+            isFavorite ? 'text-brand' : 'text-subtle',
           )}
         >
-          {isSavedOrFav ? 'SAVED' : 'SAVE'}
+          {isFavorite ? t('place.savedTag') : t('place.saveTag')}
         </AppText>
       </AppPressable>
     </AppPressable>

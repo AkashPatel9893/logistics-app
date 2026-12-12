@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 
-import { AppPressable, AppText, AppView, Card, Icon, Skeleton } from '@/components/ui';
-import { VehicleImage } from '@/components/vehicle-image';
-import type { Order, OrderStatus } from '@/lib/api/models';
-import { cn } from '@/lib/cn';
-import { formatFare, formatOrderTime } from '@/lib/format';
+import { Skeleton } from '@/components/feedback';
+import { VehicleImage } from '@/components/media/vehicle-image';
+import { AppPressable, AppText, AppView, Card, Icon, StatusTag } from '@/components/ui';
+import type { Order, OrderStatus } from '@/types/api-models';
+import { formatFare, formatOrderTime } from '@/utils/format';
 
 import { useOrderVehicle } from '../hooks/use-order-vehicle';
+import { getOrderPayableTotal } from '../order-amount';
 import { ORDER_STAGE_LABEL } from '../order-stage-labels';
 import { OrderRoute } from './order-route';
 
@@ -18,35 +19,7 @@ export function statusTone(status: OrderStatus): 'success' | 'danger' | 'brand' 
 }
 
 export function StatusBadge({ status }: { status: OrderStatus }) {
-  const tone = statusTone(status);
-  return (
-    <AppView
-      row
-      className={cn(
-        'items-center gap-1 self-start rounded-full px-2.5 py-1',
-        tone === 'success' ? 'bg-success/10' : tone === 'danger' ? 'bg-danger/10' : 'bg-brand-soft',
-      )}
-    >
-      <AppView
-        className={cn(
-          'size-1.5 rounded-full',
-          tone === 'success' ? 'bg-success' : tone === 'danger' ? 'bg-danger' : 'bg-brand',
-        )}
-      />
-      <AppText
-        className={cn(
-          'text-[11px] font-bold uppercase tracking-wide',
-          tone === 'success'
-            ? 'text-success'
-            : tone === 'danger'
-              ? 'text-danger'
-              : 'text-brand-strong',
-        )}
-      >
-        {ORDER_STAGE_LABEL[status]}
-      </AppText>
-    </AppView>
-  );
+  return <StatusTag label={ORDER_STAGE_LABEL[status]} tone={statusTone(status)} dot />;
 }
 
 export interface OrderCardProps {
@@ -59,7 +32,7 @@ export function OrderCard({ order, onPress, action }: OrderCardProps) {
   const vehicle = useOrderVehicle(order);
   const hasPlaces = Boolean(order.pickup.label || order.drop.label);
   const amount =
-    order.status === 'cancelled' ? (order.cancellationFee ?? 0) : order.pricing.payable;
+    order.status === 'cancelled' ? (order.cancellationFee ?? 0) : getOrderPayableTotal(order);
 
   return (
     <Card variant="elevated" className="mb-3 overflow-hidden rounded-3xl p-0">
@@ -71,22 +44,22 @@ export function OrderCard({ order, onPress, action }: OrderCardProps) {
         className="p-4"
       >
         <AppView row className="items-center">
-          <AppView center className="mr-3 size-12 overflow-hidden rounded-2xl bg-brand-soft">
+          <AppView center className="mr-3 h-12 w-14">
             <VehicleImage
               imageUrl={vehicle.imageUrl}
               code={vehicle.code}
-              style={{ width: 40, height: 40 }}
+              style={{ width: 56, height: 42 }}
             />
           </AppView>
-          <AppView className="flex-1">
-            <AppText numberOfLines={1} className="text-[16px] font-bold text-foreground">
+          <AppView className="flex-1 pr-2">
+            <AppText numberOfLines={1} className="text-label-md font-bold text-foreground">
               {vehicle.name}
             </AppText>
-            <AppText className="mt-0.5 text-[12.5px] text-muted">
+            <AppText className="mt-0.5 text-label-xs text-muted">
               {order.createdAt ? formatOrderTime(Date.parse(order.createdAt)) : `#${order.number}`}
             </AppText>
           </AppView>
-          <AppText className="mr-1 text-[16px] font-bold tabular-nums text-foreground">
+          <AppText className="mr-1 shrink-0 text-label-md font-bold tabular-nums text-foreground">
             {amount != null ? formatFare(amount) : '—'}
           </AppText>
           <Icon name="chevron.right" size={15} tone="icon-subtle" />
@@ -99,9 +72,15 @@ export function OrderCard({ order, onPress, action }: OrderCardProps) {
         ) : null}
       </AppPressable>
 
-      <AppView row className="items-center justify-between border-t border-divider px-4 py-3">
-        <StatusBadge status={order.status} />
-        {action}
+      <AppView
+        row
+        className="flex-wrap items-center justify-between gap-2 border-t border-divider px-4 py-3"
+      >
+        <AppView row className="flex-wrap items-center gap-1.5">
+          <StatusBadge status={order.status} />
+          {order.isPriority ? <StatusTag label="Priority" tone="brand" /> : null}
+        </AppView>
+        {action ? <AppView className="ml-auto">{action}</AppView> : null}
       </AppView>
     </Card>
   );

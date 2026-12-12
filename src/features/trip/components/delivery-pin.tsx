@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
-import { AnimatedView, AppText, AppView, Icon } from '@/components/ui';
+import { AnimatedView } from '@/components/layout';
+import { AppText, AppView } from '@/components/ui';
 import {
   cancelAnimation,
   Easing,
@@ -12,7 +13,7 @@ import {
   withSequence,
   withSpring,
   withTiming,
-} from '@/lib/motion';
+} from '@/theme/motion';
 
 const LIFT = 14;
 const PULSE_MS = 1400;
@@ -49,6 +50,8 @@ export interface DeliveryPinProps {
   calloutSide?: CalloutSide;
   label?: string;
   isMoving?: boolean;
+  /** Which marker sits in the pin head: green dot (pickup) or brand orange square (drop / stop). */
+  kind?: 'pickup' | 'drop';
 }
 
 export function DeliveryPin({
@@ -59,6 +62,7 @@ export function DeliveryPin({
   label,
   calloutSide = 'center',
   isMoving = false,
+  kind = 'drop',
 }: DeliveryPinProps) {
   const reducedMotion = useReducedMotion();
   const lift = useSharedValue(0);
@@ -112,38 +116,40 @@ export function DeliveryPin({
           {reducedMotion ? null : (
             <AnimatedView
               style={pulseStyle}
-              className="absolute -left-[20px] -top-[20px] size-[40px] rounded-full border-2 border-brand bg-brand/20"
+              className="absolute -left-[14px] -top-[14px] size-[28px] rounded-full border-2 border-brand/40 bg-brand/15"
             />
           )}
           <AnimatedView
             style={shadowStyle}
-            className="absolute -left-[5px] -top-[2.5px] h-[5px] w-[10px] rounded-full bg-slate-900"
+            className="absolute -left-[5px] -top-[2.5px] h-[5px] w-[10px] rounded-full bg-foreground/60"
           />
           {label ? (
             <AnimatedView
               style={[CALLOUT_SIDE[calloutSide], pinStyle]}
-              className={`absolute bottom-[54px] w-[320px] ${CALLOUT_ALIGN[calloutSide]}`}
+              className={`absolute bottom-[48px] w-[320px] ${CALLOUT_ALIGN[calloutSide]}`}
             >
-              <AppView className="rounded-full bg-neutral-900 px-3 py-1 shadow-callout dark:bg-neutral-800">
-                <AppText className="text-[11px] font-semibold text-white">{label}</AppText>
+              <AppView className="rounded-full bg-brand px-3.5 py-1.5 shadow-callout">
+                <AppText className="text-label-xs font-bold text-brand-foreground">{label}</AppText>
               </AppView>
               <AppView
                 style={{ left: CALLOUT_PIN_X[calloutSide] - TAIL / 2 }}
-                className="absolute -bottom-[3px] size-[8px] rotate-45 rounded-[1.5px] bg-neutral-900 dark:bg-neutral-800"
+                className="absolute -bottom-[3px] size-[8px] rotate-45 rounded-[1.5px] bg-brand"
               />
             </AnimatedView>
           ) : null}
+          {/* White head with the pickup dot or orange drop square, on a thin stem whose tip is the spot. */}
           <AnimatedView
             style={pinStyle}
-            className="absolute bottom-0 -left-[19px] w-[38px] items-center"
+            className="absolute bottom-0 -left-[14px] w-[28px] items-center"
           >
-            <AppView
-              center
-              className="size-[38px] rounded-full border-[3px] border-white bg-brand shadow-pin"
-            >
-              <Icon name="mappin" size={18} tone="brand-foreground" />
+            <AppView center className="size-[28px] rounded-full bg-surface shadow-pin">
+              {kind === 'pickup' ? (
+                <AppView className="size-[10px] rounded-full bg-pickup" />
+              ) : (
+                <AppView className="size-[10px] rounded-[2px] bg-brand" />
+              )}
             </AppView>
-            <AppView className="-mt-0.5 h-2 w-[3px] rounded-b-sm bg-brand" />
+            <AppView className="h-[12px] w-[2px] rounded-b-full bg-brand" />
           </AnimatedView>
         </AppView>
       </AppView>

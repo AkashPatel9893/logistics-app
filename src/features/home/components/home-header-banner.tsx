@@ -1,14 +1,10 @@
-import { cn } from '@/lib/cn';
-import {
-  AnimatedView,
-  AppImage,
-  AppPressable,
-  AppText,
-  AppView,
-  Icon,
-  useAppSafeAreaInsets,
-} from '@/components/ui';
-import { placeLine } from '@/features/trip/place-line';
+import { cn } from '@/utils/cn';
+import { AnimatedView, useAppSafeAreaInsets } from '@/components/layout';
+import { AppImage, PinGlyph } from '@/components/media';
+import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { useTranslation, type TranslationKey } from '@/lib/i18n';
+import { useWindowDimensions } from '@/services/native/native';
+import { placeLine } from '@/utils/place-line';
 import {
   DURATION,
   ENTER_EASE_OUT,
@@ -16,21 +12,38 @@ import {
   fadeEnter,
   FadeInRight,
   ReduceMotion,
-} from '@/lib/motion';
+} from '@/theme/motion';
 
 const HERO_TRUCK_IMAGE = require('@/assets/images/HeroTruck.webp');
+const NARROW_SCREEN_WIDTH = 380;
+const SHORT_SCREEN_HEIGHT = 720;
+
+/**
+ * "Good evening, Pavan" by the phone's clock, with the first word of the signed-in user's name;
+ * the plain "Good evening" when there is no name yet.
+ */
+function greetingKey(): TranslationKey {
+  const hour = new Date().getHours();
+  return hour < 12
+    ? 'home.greeting.morning'
+    : hour < 17
+      ? 'home.greeting.afternoon'
+      : 'home.greeting.evening';
+}
 
 export interface HomeHeaderBannerProps {
+  /** The signed-in user's name, for "Good evening, {name}". */
+  userName?: string;
   pickupLabel?: string;
   pickupAddress?: string;
   isLoadingLocation?: boolean;
-  /** Current location couldn't be found (GPS off, no permission, no fix). */
   isLocationUnavailable?: boolean;
   onPress: () => void;
   onPressDrop: () => void;
 }
 
 export function HomeHeaderBanner({
+  userName,
   pickupLabel,
   pickupAddress,
   isLoadingLocation = false,
@@ -39,28 +52,73 @@ export function HomeHeaderBanner({
   onPressDrop,
 }: HomeHeaderBannerProps) {
   const insets = useAppSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const { t } = useTranslation();
+  const compact = width <= NARROW_SCREEN_WIDTH || height < SHORT_SCREEN_HEIGHT;
+
+  const firstName = userName?.trim().split(/\s+/)[0];
+  const hello = t(greetingKey());
+  const greetingText = firstName ? `${hello}, ${firstName}` : hello;
 
   const formattedAddress = isLocationUnavailable
-    ? 'Location unavailable'
+    ? t('home.locationUnavailable')
     : placeLine(pickupLabel, pickupAddress) ||
-      (isLoadingLocation ? 'Locating your pickup point...' : 'Tap to set address on map');
+      (isLoadingLocation ? t('home.locatingPickup') : t('home.tapToSetAddress'));
 
-  const topInset = Math.max(insets.top, 32) + 14;
+  const heroLine1 = t('home.heroLine1');
+  const heroLine2 = t('home.heroLine2');
+
+  const topInset = Math.max(insets.top, compact ? 24 : 32) + (compact ? 6 : 10);
 
   return (
     <AppView className="relative w-full">
       <AppView
-        className="relative w-full overflow-hidden rounded-b-[36px] bg-brand px-6"
-        style={{ paddingTop: topInset, paddingBottom: 46 }}
+        className={cn(
+          'relative w-full overflow-hidden rounded-b-[36px] bg-brand',
+          compact ? 'px-5' : 'px-6',
+        )}
+        style={{ paddingTop: topInset, paddingBottom: compact ? 40 : 44 }}
       >
-        <AppView row className="min-h-[136px] justify-between">
-          <AnimatedView entering={fadeEnter(0)} className="z-10 shrink-0 justify-center pr-2">
+        <AppView
+          row
+          className={cn('items-center justify-between', compact ? 'min-h-[96px]' : 'min-h-[112px]')}
+        >
+          <AnimatedView entering={fadeEnter(0)} className="z-10 flex-1 justify-center pr-2">
             <AppText
-              accessibilityRole="header"
-              className="text-[32px] font-black leading-[36px] tracking-tight text-brand-foreground"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+              className="text-label-sm font-medium text-brand-foreground/85"
             >
-              {'Delivering\nMore\nWorrying\nLess.'}
+              {greetingText}
             </AppText>
+            {/* Two lines set tight: each is its own text at the font's full line height, so Android
+                never trims the "y" and "g" tails, and the second is pulled up so the lines sit tight. */}
+            <AppView
+              accessible
+              accessibilityRole="header"
+              accessibilityLabel={`${heroLine1} ${heroLine2}`}
+              className="mt-1"
+            >
+              {[heroLine1, heroLine2].map((line, i) => (
+                <AppText
+                  key={i}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.85}
+                  importantForAccessibility="no"
+                  allowFontScaling={false}
+                  className={cn(
+                    compact
+                      ? 'text-heading-xs font-bold tracking-[-0.3px] text-brand-foreground'
+                      : 'text-heading-sm font-bold tracking-[-0.3px] text-brand-foreground',
+                    i > 0 && (compact ? '-mt-[3px]' : '-mt-[5px]'),
+                  )}
+                >
+                  {line}
+                </AppText>
+              ))}
+            </AppView>
           </AnimatedView>
           <AnimatedView
             center
@@ -69,76 +127,85 @@ export function HomeHeaderBanner({
               .easing(ENTER_EASE_OUT)
               .withInitialValues({ opacity: 0, transform: [{ translateX: 12 }] })
               .reduceMotion(ReduceMotion.System)}
-            className="relative h-[140px] max-w-[165px] flex-1"
+            className={compact ? 'relative h-[92px] w-[104px]' : 'relative h-[112px] w-[132px]'}
           >
             <AppImage
               source={HERO_TRUCK_IMAGE}
               contentFit="contain"
               priority="high"
-              className="size-full scale-115"
+              className="size-full"
             />
           </AnimatedView>
         </AppView>
       </AppView>
 
       <AnimatedView entering={enterFromBelow(0)} className="z-20 -mt-8 px-4">
-        <AppView className="w-full rounded-[24px] border border-border/70 bg-surface px-2 py-1.5 shadow-hero-card">
-          <AppPressable
-            onPress={onPress}
-            accessibilityLabel={
-              isLocationUnavailable
-                ? 'Pick up from: location unavailable. Tap to set the pickup.'
-                : `Pick up from: ${formattedAddress}. Tap to change.`
-            }
-            accessibilityRole="button"
-            pressScale={0.98}
-            className="flex-row items-center rounded-[18px] px-2 py-2.5"
-          >
-            <AppView center className="mr-3 size-9 rounded-full bg-pickup/15">
-              <AppView className="size-3 rounded-full border-[3px] border-pickup bg-surface" />
+        <AppView className="w-full rounded-3xl border border-border/70 bg-surface p-3 pl-2 shadow-hero-card">
+          {/* Each row owns its half of the connecting line so both pins stay centred on their
+              row at every text size. */}
+          <AppView className="flex-row items-stretch">
+            <AppView accessible={false} className="w-9 items-center">
+              <AppView className="flex-1" />
+              <PinGlyph kind="pickup" size={16} />
+              <AppView className="mt-0.5 w-[2px] flex-1 bg-brand/50" />
             </AppView>
-            <AppView className="flex-1 pr-2">
-              <AppText className="text-[11.5px] font-semibold uppercase tracking-wide text-muted">
-                Pick up from
-              </AppText>
-              <AppText
-                numberOfLines={1}
-                className={cn(
-                  'mt-0.5 text-[14.5px] font-semibold tracking-tight',
-                  isLocationUnavailable ? 'text-amber-600 dark:text-amber-500' : 'text-foreground',
-                )}
+            <AppView className="flex-1 pb-1">
+              <AppPressable
+                onPress={onPress}
+                accessibilityLabel={
+                  isLocationUnavailable
+                    ? 'Pick up from: location unavailable. Tap to set the pickup.'
+                    : `Pick up from: ${formattedAddress}. Tap to change.`
+                }
+                accessibilityRole="button"
+                pressScale={0.98}
+                className="min-h-12 flex-row items-center py-1 pl-1.5"
               >
-                {formattedAddress}
-              </AppText>
+                <AppView className="flex-1 pr-2">
+                  <AppText className="text-label-xs font-medium text-muted">
+                    {t('home.pickup')}
+                  </AppText>
+                  <AppText
+                    numberOfLines={1}
+                    className={cn(
+                      'text-label-md font-semibold tracking-tight',
+                      isLocationUnavailable ? 'text-warning' : 'text-foreground',
+                    )}
+                  >
+                    {formattedAddress}
+                  </AppText>
+                </AppView>
+                <Icon name="chevron.right" size={17} tone="icon-subtle" />
+              </AppPressable>
             </AppView>
-            <Icon name="chevron.right" size={17} tone="icon-subtle" weight="medium" />
-          </AppPressable>
-
-          <AppView row className="items-center">
-            <AppView className="ml-[25px] h-3 w-0 border-l-2 border-dotted border-border-strong" />
-            <AppView className="ml-[34px] mr-2 h-px flex-1 bg-border/70" />
           </AppView>
 
-          <AppPressable
-            onPress={onPressDrop}
-            accessibilityLabel="Where is it going? Set the drop location"
-            accessibilityRole="button"
-            pressScale={0.98}
-            className="flex-row items-center rounded-[18px] px-2 py-2.5"
-          >
-            <AppView center className="mr-3 size-9 rounded-full bg-brand/15">
-              <Icon name="mappin" size={17} tone="brand" />
+          <AppView className="flex-row items-stretch">
+            <AppView accessible={false} className="w-9 items-center">
+              <AppView className="mb-0.5 w-[2px] flex-1 bg-brand/50" />
+              <PinGlyph kind="drop" size={16} />
+              <AppView className="flex-1" />
             </AppView>
-            <AppText
-              numberOfLines={1}
-              className="flex-1 pr-2 text-[15px] font-bold text-foreground"
-            >
-              Where is it going?
-            </AppText>
-            <AppView center className="size-8 rounded-full bg-brand">
-              <Icon name="arrow.right" size={14} tone="brand-foreground" weight="bold" />
+            <AppView className="flex-1 pt-1">
+              <AppPressable
+                onPress={onPressDrop}
+                accessibilityLabel="Where is it going? Set the drop location"
+                accessibilityRole="button"
+                pressScale={0.98}
+                className="min-h-14 flex-row items-center rounded-2xl bg-surface-muted py-2 pl-4 pr-2.5"
+              >
+                <AppText
+                  numberOfLines={1}
+                  className="flex-1 pr-2 text-label-lg font-bold tracking-tight text-foreground"
+                >
+                  {t('home.whereGoing')}
+                </AppText>
+                <AppView center className="size-9 shrink-0 rounded-full bg-brand">
+                  <Icon name="arrow.right" size={16} tone="brand-foreground" />
+                </AppView>
+              </AppPressable>
             </AppView>
-          </AppPressable>
+          </AppView>
         </AppView>
       </AnimatedView>
     </AppView>

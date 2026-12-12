@@ -1,13 +1,15 @@
+import { EmptyState } from '@/components/feedback';
+import { AppScrollView } from '@/components/layout';
 import {
   AppPressable,
-  AppSpinner,
   AppText,
   AppView,
-  EmptyState,
+  ChoiceChip,
   Icon,
+  IconBadge,
   type IconName,
 } from '@/components/ui';
-import { cn } from '@/lib/cn';
+import { useTranslation } from '@/lib/i18n';
 
 export interface QuickAction {
   key: string;
@@ -17,63 +19,54 @@ export interface QuickAction {
   onPress: () => void;
   isActive?: boolean;
   isBusy?: boolean;
-  /** Drawn in the brand colour so it stands out from the other actions. */
   highlight?: boolean;
+  /** Shorter label for the chip; falls back to title. */
+  chipTitle?: string;
 }
 
+/** Shortcuts as a row of chips under the route box (current location, saved, map). */
 export function SearchQuickActions({ actions }: { actions: QuickAction[] }) {
   return (
-    <AppView className="mx-4 mb-3 overflow-hidden rounded-3xl border border-border/40 bg-surface shadow-quick-action">
+    <AppScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      contentContainerClassName="gap-2 px-4 pb-3"
+    >
       {actions.map((action) => (
-        <AppPressable
+        <ChoiceChip
           key={action.key}
-          onPress={action.onPress}
-          disabled={action.isBusy}
-          pressScale={0.99}
-          accessibilityRole="button"
+          label={action.chipTitle ?? action.title}
+          icon={action.icon}
+          selected={Boolean(action.isActive || action.highlight)}
+          loading={Boolean(action.isBusy)}
           accessibilityLabel={`${action.title}. ${action.subtitle}`}
-          accessibilityState={{ selected: action.isActive, busy: action.isBusy }}
-          className={cn(
-            'flex-row items-center px-4 py-3',
-            action.highlight ? 'bg-brand-soft active:bg-brand-tint' : 'active:bg-surface-muted',
-          )}
-        >
-          <AppView
-            center
-            className={cn(
-              'mr-3 size-10 rounded-full',
-              action.isActive || action.highlight ? 'bg-brand' : 'bg-brand-tint',
-            )}
-          >
-            {action.isBusy ? (
-              <AppSpinner tone="brand" />
-            ) : (
-              <Icon
-                name={action.icon}
-                size={18}
-                tone={action.isActive || action.highlight ? 'brand-foreground' : 'brand'}
-              />
-            )}
-          </AppView>
-          <AppView className="flex-1 flex-row items-center py-0.5">
-            <AppView className="flex-1">
-              <AppText
-                className={cn(
-                  'text-[15px] text-foreground',
-                  action.highlight ? 'font-bold text-brand-strong' : 'font-semibold',
-                )}
-              >
-                {action.title}
-              </AppText>
-              <AppText numberOfLines={1} className="mt-0.5 text-[12px] text-muted">
-                {action.subtitle}
-              </AppText>
-            </AppView>
-            <Icon name="chevron.right" size={16} tone="icon-subtle" />
-          </AppView>
-        </AppPressable>
+          onPress={action.onPress}
+        />
       ))}
-    </AppView>
+    </AppScrollView>
+  );
+}
+
+/** "Set location on map" as the last row of the list, aligned with LocationListItem's leading rail. */
+export function SetOnMapRow({ onPress }: { onPress: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <AppPressable
+      onPress={onPress}
+      pressScale={0.99}
+      accessibilityRole="button"
+      accessibilityLabel={t('place.setOnMap')}
+      className="mx-1 mt-2 flex-row items-center px-3 py-3 active:opacity-70"
+    >
+      <AppView center className="mr-3 w-14">
+        <IconBadge name="mappin" size="md" shape="circle" iconSize={18} tone="foreground" />
+      </AppView>
+      <AppText className="flex-1 pr-2 text-label-md font-semibold text-foreground">
+        {t('place.setOnMap')}
+      </AppText>
+      <Icon name="chevron.right" size={16} tone="icon-subtle" />
+    </AppPressable>
   );
 }
 

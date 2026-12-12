@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import type { GeoPoint } from '@/lib/api/models';
+import type { GeoPoint } from '@/types/api-models';
 
 const MIN_GLIDE_MS = 800;
 const MAX_GLIDE_MS = 6_000;

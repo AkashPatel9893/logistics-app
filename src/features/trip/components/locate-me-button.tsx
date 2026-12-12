@@ -1,44 +1,42 @@
-import { AppPressable, AppSpinner, AppText, Icon } from '@/components/ui';
+import { AnimatedView } from '@/components/layout';
+import { MapFab } from '@/components/ui';
+import { useWindowDimensions } from '@/services/native/native';
+import { Extrapolation, interpolate, useAnimatedStyle, type SharedValue } from '@/theme/motion';
 
 export interface LocateMeButtonProps {
   onPress: () => void;
   isLocating: boolean;
   bottomOffset: number;
-  /** Show the words next to the icon, so the action is easy to spot (the pickup map). */
-  labelled?: boolean;
+  /** Follows a sheet: the button's bottom edge, animated on the UI thread (replaces bottomOffset). */
+  animatedBottom?: SharedValue<number>;
 }
 
 export function LocateMeButton({
   onPress,
   isLocating,
   bottomOffset,
-  labelled = false,
+  animatedBottom,
 }: LocateMeButtonProps) {
-  const icon = isLocating ? (
-    <AppSpinner tone={labelled ? 'brand-foreground' : 'brand'} />
-  ) : (
-    <Icon name="scope" size={labelled ? 18 : 24} tone={labelled ? 'brand-foreground' : 'brand'} />
-  );
+  const { height: windowHeight } = useWindowDimensions();
+  const fadeStart = windowHeight * 0.56;
+  const fadeEnd = windowHeight * 0.66;
+
+  const followStyle = useAnimatedStyle(() => {
+    const pos = animatedBottom ? animatedBottom.get() : bottomOffset;
+    return {
+      bottom: Math.min(pos, fadeEnd) + 14,
+      opacity: interpolate(pos, [fadeStart, fadeEnd], [1, 0], Extrapolation.CLAMP),
+    };
+  });
+
   return (
-    <AppPressable
-      onPress={onPress}
-      disabled={isLocating}
-      accessibilityRole="button"
-      accessibilityLabel="Use my current location"
-      accessibilityState={{ busy: isLocating }}
-      style={{ bottom: bottomOffset + 16, opacity: isLocating ? 0.7 : 1 }}
-      className={
-        labelled
-          ? 'absolute right-4 z-[999] h-[46px] flex-row items-center gap-2 rounded-full bg-brand px-4 shadow-locate'
-          : 'absolute right-4 z-[999] size-[52px] items-center justify-center rounded-full border border-border bg-surface shadow-locate'
-      }
-    >
-      {icon}
-      {labelled ? (
-        <AppText className="text-[14px] font-bold text-brand-foreground">
-          {isLocating ? 'Finding you…' : 'Use current location'}
-        </AppText>
-      ) : null}
-    </AppPressable>
+    <AnimatedView pointerEvents="box-none" style={followStyle} className="absolute right-4 z-20">
+      <MapFab
+        icon="scope"
+        loading={isLocating}
+        accessibilityLabel="Use my current location"
+        onPress={onPress}
+      />
+    </AnimatedView>
   );
 }

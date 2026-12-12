@@ -1,6 +1,6 @@
 import { createNanoIconSet } from 'react-native-nano-icons';
 
-import { useThemeColor, type ThemeColor } from '@/hooks/use-theme-color';
+import { useThemeColor, type ThemeColor } from '@/theme/use-theme-color';
 
 import lucideGlyphMap from '../../../assets/icons/nanoicons/lucide.glyphmap.json';
 
@@ -26,6 +26,7 @@ const ICON_REGISTRY = {
   pencil: 'pencil',
   location: 'map-pin',
   scope: 'locate-fixed',
+  'location.north': 'navigation',
   star: 'star',
   'star.fill': 'star-fill',
   person: 'user',
@@ -68,6 +69,9 @@ const ICON_REGISTRY = {
   'hand.raised.fill': 'hand',
   'exclamationmark.bubble.fill': 'circle-alert',
   'person.2.fill': 'users',
+  'info.circle': 'info',
+  receipt: 'receipt-indian-rupee',
+  scroll: 'scroll-text',
 } as const satisfies Record<string, LucideIconName>;
 
 type LegacyIconName = keyof typeof ICON_REGISTRY;
@@ -79,16 +83,6 @@ export interface IconProps {
   size?: number;
   tone?: ThemeColor;
   color?: string;
-  weight?:
-    | 'ultraLight'
-    | 'thin'
-    | 'light'
-    | 'regular'
-    | 'medium'
-    | 'semibold'
-    | 'bold'
-    | 'heavy'
-    | 'black';
 }
 
 function isLegacyIconName(name: IconName): name is LegacyIconName {
@@ -100,5 +94,8 @@ export function Icon({ name, size = 20, tone = 'foreground', color }: IconProps)
   const tintColor = color ?? themeColor;
   const resolvedName: LucideIconName = isLegacyIconName(name) ? ICON_REGISTRY[name] : name;
 
-  return <NanoIcon name={resolvedName} size={size} color={tintColor} />;
+  // Icons stay at their design size: the icon library would otherwise grow them with the
+  // phone's text size setting with no limit (about 3x at the largest setting). Text alone
+  // follows that setting, within 85%-120% (see AppText).
+  return <NanoIcon name={resolvedName} size={size} color={tintColor} allowFontScaling={false} />;
 }

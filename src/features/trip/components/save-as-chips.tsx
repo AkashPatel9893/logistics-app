@@ -1,12 +1,12 @@
-import { AppPressable, AppText, AppTextInput, AppView, Icon, type IconName } from '@/components/ui';
-import { cn } from '@/lib/cn';
+import { AppText, AppView, ChoiceChip, TextField, type IconName } from '@/components/ui';
+import { useTranslation, type TranslationKey } from '@/lib/i18n';
 
 export type SaveAsLabel = 'home' | 'shop' | 'other';
 
-const OPTIONS: readonly { value: SaveAsLabel; label: string; icon: IconName }[] = [
-  { value: 'home', label: 'Home', icon: 'house.fill' },
-  { value: 'shop', label: 'Shop', icon: 'storefront.fill' },
-  { value: 'other', label: 'Other', icon: 'heart.fill' },
+const OPTIONS: readonly { value: SaveAsLabel; labelKey: TranslationKey; icon: IconName }[] = [
+  { value: 'home', labelKey: 'place.categoryHome', icon: 'house.fill' },
+  { value: 'shop', labelKey: 'place.categoryShop', icon: 'storefront.fill' },
+  { value: 'other', labelKey: 'place.categoryOther', icon: 'heart.fill' },
 ];
 
 export interface SaveAsChipsProps {
@@ -24,57 +24,56 @@ export function SaveAsChips({
   customName = '',
   onChangeCustomName,
 }: SaveAsChipsProps) {
+  const { t } = useTranslation();
+  const takenLabels = taken
+    .map((label) => {
+      const match = OPTIONS.find((o) => o.value === label);
+      return match ? t(match.labelKey) : '';
+    })
+    .filter(Boolean)
+    .join(', ');
+
   return (
-    <AppView className="mb-1">
-      <AppText className="mb-2 text-[13px] font-medium text-foreground-secondary">
-        Save as (optional):
+    <AppView className="mb-1 mt-5">
+      <AppText className="mb-2.5 text-label-sm font-semibold uppercase tracking-wide text-muted">
+        {t('place.saveThisPlace')}{' '}
+        <AppText className="text-label-sm normal-case tracking-normal text-subtle">
+          ({t('common.optional').toLowerCase()})
+        </AppText>
       </AppText>
-      <AppView className="flex-row gap-2.5">
+      <AppView className="flex-row flex-wrap gap-2.5">
         {OPTIONS.map((option) => {
           const isSelected = value === option.value;
           const isTaken = taken.includes(option.value);
+          const optLabel = t(option.labelKey);
           return (
-            <AppPressable
+            <ChoiceChip
               key={option.value}
+              label={optLabel}
+              icon={option.icon}
+              selected={isSelected}
               disabled={isTaken}
+              accessibilityLabel={optLabel}
               onPress={() => onChange(isSelected ? null : option.value)}
-              accessibilityRole="button"
-              accessibilityLabel={`Save as ${option.label}`}
-              accessibilityState={{ selected: isSelected, disabled: isTaken }}
-              className={cn(
-                'flex-row items-center gap-2 rounded-full border px-4 py-2.5',
-                isSelected ? 'border-brand bg-brand-tint' : 'border-border bg-surface',
-                isTaken && 'opacity-40',
-              )}
-            >
-              <Icon name={option.icon} size={15} tone={isSelected ? 'brand' : 'foreground'} />
-              <AppText
-                className={cn(
-                  'text-[14px] font-medium',
-                  isSelected ? 'text-brand' : 'text-foreground',
-                )}
-              >
-                {option.label}
-              </AppText>
-            </AppPressable>
+            />
           );
         })}
       </AppView>
-      {taken.length > 0 ? (
-        <AppText className="mt-2 text-[12px] text-subtle">
-          {taken.map((label) => OPTIONS.find((o) => o.value === label)?.label).join(', ')} already
-          saved. Use Other to name a new place.
+      {takenLabels ? (
+        <AppText className="mt-2 text-label-xs text-subtle">
+          {t('place.alreadySavedHint', { labels: takenLabels })}
         </AppText>
       ) : null}
       {value === 'other' && onChangeCustomName ? (
-        <AppTextInput
+        <TextField
+          variant="outlined"
+          className="mt-3"
           value={customName}
           onChangeText={onChangeCustomName}
-          placeholder="Name this place, e.g. Mom's house"
+          placeholder={t('place.customNamePlaceholder')}
           maxLength={40}
           autoCapitalize="words"
-          accessibilityLabel="Name for this place"
-          className="mt-3 rounded-xl border border-border-strong bg-surface px-4 py-3 text-[14px] font-medium text-foreground"
+          accessibilityLabel={t('place.customNamePlaceholder')}
         />
       ) : null}
     </AppView>

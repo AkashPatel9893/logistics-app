@@ -1,4 +1,4 @@
-import { AppPressable, AppSpinner, AppText, AppView, Icon } from '@/components/ui';
+import { ActionPill, AppText, AppView } from '@/components/ui';
 
 export interface ShareTrackingCardProps {
   deliveryOtp: string;
@@ -10,33 +10,30 @@ export function ShareTrackingCard({ deliveryOtp, isSharing, onShare }: ShareTrac
   return (
     <AppView
       row
-      className="mt-3 rounded-2xl border border-dashed border-brand-border bg-brand-tint px-3 py-2.5"
+      className="mt-4 items-center rounded-3xl border border-border/60 bg-surface p-4 shadow-card-subtle"
     >
-      <AppView className="flex-1">
-        <AppText className="text-[12px] text-muted">Receiver&apos;s delivery OTP</AppText>
+      <AppView className="flex-1 pr-3">
+        <AppText className="text-label-sm text-muted">Receiver&apos;s delivery code</AppText>
         {deliveryOtp ? (
-          <AppText className="text-[16px] font-extrabold tracking-[4px] text-foreground">
+          <AppText className="mt-0.5 text-heading-sm font-bold tabular-nums tracking-[3px] text-foreground">
             {deliveryOtp}
           </AppText>
         ) : (
-          <AppText className="text-[13px] font-medium text-subtle">
+          <AppText className="text-label-sm font-medium text-subtle">
             Shown once a driver is assigned
           </AppText>
         )}
       </AppView>
-      <AppPressable
-        onPress={onShare}
-        disabled={isSharing || !deliveryOtp}
+      <ActionPill
+        label="Share"
+        icon="square.and.arrow.up"
+        variant="muted"
+        size="md"
+        loading={isSharing}
+        disabled={!deliveryOtp}
         accessibilityLabel="Share the delivery code with the receiver"
-        className="flex-row items-center gap-1.5 rounded-full bg-brand px-3.5 py-2"
-      >
-        {isSharing ? (
-          <AppSpinner tone="brand-foreground" />
-        ) : (
-          <Icon name="square.and.arrow.up" size={14} tone="brand-foreground" />
-        )}
-        <AppText className="text-[13px] font-bold text-brand-foreground">Share code</AppText>
-      </AppPressable>
+        onPress={onShare}
+      />
     </AppView>
   );
 }

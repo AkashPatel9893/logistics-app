@@ -1,23 +1,18 @@
 import { useEffect, useState } from 'react';
 
-import type { RideQuoteOption } from '@/lib/api/models';
-import { useAppRules, useRideQuote } from '@/queries';
-import { useAuthStore, useTripStore } from '@/stores';
+import type { RideQuoteOption } from '@/types/api-models';
+import { useAppRules, useRideQuote } from '@/features/trip/api/use-catalog-queries';
+import { useAuthStore, useTripStore } from '@/store';
 
-const isTataAce = (option: RideQuoteOption) =>
-  option.vehicleCode === 'TATA_ACE' || /tata\s*ace/i.test(option.name);
+const hasDriversNearby = (option: RideQuoteOption) =>
+  (option.nearbyCount ?? 0) > 0 || option.etaMinutes != null;
 
-const hasDriversNearby = (option: RideQuoteOption) => option.etaMinutes != null;
-
-/**
- * The CMS pick (Tata Ace when it names none) is recommended only while a driver is near enough to
- * take it. Otherwise the badge moves to the first vehicle that can be booked now, so the booking
- * doesn't open on a vehicle that says "No drivers nearby". With no drivers at all, keep the CMS pick.
- */
 function withRecommendation(options: readonly RideQuoteOption[]): RideQuoteOption[] {
-  const cmsPick = options.find((o) => o.isRecommended) ?? options.find(isTataAce);
+  const cmsPick = options.find((o) => o.isRecommended);
   const pick =
-    cmsPick && hasDriversNearby(cmsPick) ? cmsPick : (options.find(hasDriversNearby) ?? cmsPick);
+    cmsPick && hasDriversNearby(cmsPick)
+      ? cmsPick
+      : (options.find(hasDriversNearby) ?? cmsPick ?? null);
   return options.map((option) => ({ ...option, isRecommended: option === pick }));
 }
 
@@ -35,21 +30,17 @@ export function useVehicleOptionsQuote() {
   });
 
   useEffect(() => {
-    // Priority is chosen fresh for every booking.
     if (useTripStore.getState().draft.priority) useTripStore.getState().setPriority(false);
   }, []);
 
   const [arrivalVehicleId] = useState(draft.selectedVehicleId);
-  // The vehicle picked on Home leads (it stays selected), then the recommended one, then the ones a
-  // driver can take now ahead of "No drivers nearby".
-  const options = withRecommendation(quote.data?.options ?? []).sort(
-    (a, b) =>
-      Number(b.vehicleId === arrivalVehicleId) - Number(a.vehicleId === arrivalVehicleId) ||
-      Number(b.isRecommended) - Number(a.isRecommended) ||
-      Number(hasDriversNearby(b)) - Number(hasDriversNearby(a)),
-  );
+  // Preserve backend catalog sort_order; preselect user's Home choice, else first nearby vehicle.
+  const options = withRecommendation(quote.data?.options ?? []);
   const selected =
-    options.find((o) => o.vehicleId === draft.selectedVehicleId) ?? options[0] ?? null;
+    options.find((o) => o.vehicleId === draft.selectedVehicleId) ??
+    options.find((o) => o.isRecommended) ??
+    options[0] ??
+    null;
 
   const fallbackSender = user ? { name: user.name ?? '', phone: user.phone ?? '' } : null;
 

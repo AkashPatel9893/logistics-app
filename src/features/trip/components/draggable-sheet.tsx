@@ -1,28 +1,34 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 
+import type { SharedValue } from '@/theme/motion';
+import {
+  AppBottomSheet,
+  type Detent,
+  type PositionChangeEventData,
+  type SurfaceStyle,
+} from '@/components/feedback';
 import {
   AnimatedView,
-  AppBottomSheet,
   AppKeyboardAvoidingView,
-  AppPressable,
-  AppText,
-  AppView,
-  Icon,
   useAppSafeAreaInsets,
-  type Detent,
-  type SurfaceStyle,
-} from '@/components/ui';
+  useResponsiveLayout,
+} from '@/components/layout';
+import { PinGlyph } from '@/components/media/map-pin';
+import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
 import {
+  Animated,
   DURATION,
   interpolate,
+  scheduleOnRN,
   useAnimatedStyle,
+  useEvent,
   useReducedMotion,
   useSharedValue,
   withTiming,
-} from '@/lib/motion';
-import type { LayoutChangeEvent } from '@/lib/native';
+} from '@/theme/motion';
+import type { LayoutChangeEvent } from '@/services/native/native';
 
-const HEADER_HEIGHT = 64;
+const HEADER_HEIGHT = 72;
 const PILL_SIDE = 16;
 const PILL_GAP_BELOW = 16;
 
@@ -39,6 +45,10 @@ export interface DraggableSheetProps {
   onCollapseEnd?: () => void;
   hidden?: boolean;
   header?: { collapsed: SheetHeaderText; expanded: SheetHeaderText };
+  /** Shows the map marker (green dot / dark square) in the header instead of a generic pin. */
+  markerKind?: 'pickup' | 'drop';
+  /** Set every frame to the sheet's top, measured up from the screen bottom (not while hidden). */
+  topValue?: SharedValue<number>;
   children: ReactNode;
 }
 
@@ -50,9 +60,18 @@ export function DraggableSheet({
   onCollapseEnd,
   hidden = false,
   header,
+  markerKind,
+  topValue,
   children,
 }: DraggableSheetProps) {
   const insets = useAppSafeAreaInsets();
+  const { width: windowWidth, sheetMaxWidth } = useResponsiveLayout();
+  // The sheet lays its content out at its full width (capped on tablets / open foldables) and
+  // scales it down to fit between the pill's side gaps, so the 64-high header shows smaller in the
+  // pill. Size the pill to match, or a strip of the body peeks out under the header.
+  const sheetWidth = sheetMaxWidth ? Math.min(windowWidth, sheetMaxWidth) : windowWidth;
+  const pillScale = sheetWidth > 0 ? (sheetWidth - PILL_SIDE * 2) / sheetWidth : 1;
+  const pillHeight = Math.round(HEADER_HEIGHT * pillScale * 2) / 2;
   const reducedMotion = useReducedMotion();
   const canCollapse = Boolean(onCollapsedChange && header);
 
@@ -96,7 +115,7 @@ export function DraggableSheet({
     ? [
         { value: 0, programmatic: true },
         {
-          value: HEADER_HEIGHT,
+          value: pillHeight,
           insets: { bottom: insets.bottom + PILL_GAP_BELOW, start: PILL_SIDE, end: PILL_SIDE },
         },
         'content',
@@ -105,21 +124,50 @@ export function DraggableSheet({
 
   const index = canCollapse ? (hidden ? 0 : collapsed ? 1 : 2) : hidden ? 0 : 1;
 
+  // Corner shape follows where the card actually is, not the `collapsed` flag: while it is
+  // dragged or animating between the pill and the full sheet it floats with gaps around it, so
+  // all four corners must be round. Only the docked full sheet has square bottom corners.
+  // (The library can't animate surface styles, so this switches between three shapes.)
+  const SHAPES = ['pill', 'floating', 'docked'] as const;
+  const [shape, setShape] = useState<(typeof SHAPES)[number]>(
+    canCollapse && collapsed ? 'pill' : 'docked',
+  );
+  const shapeIndex = useSharedValue(canCollapse && collapsed ? 0 : 2);
+  const isHidden = useSharedValue(hidden);
+  useEffect(() => {
+    isHidden.set(hidden);
+  }, [hidden, isHidden]);
+  const applyShape = (next: number) => setShape(SHAPES[next] ?? 'docked');
+
+  // Runs on the UI thread every frame the sheet moves: publishes its top for the map and the
+  // locate button, and switches the corner shape only when it crosses a boundary.
+  const handlePositionChange = useEvent(
+    (event: PositionChangeEventData) => {
+      'worklet';
+      if (topValue && !isHidden.get()) topValue.set(event.position);
+      if (!canCollapse) return;
+      const next = event.index >= 1.98 ? 2 : event.index <= 1.02 ? 0 : 1;
+      if (next !== shapeIndex.get()) {
+        shapeIndex.set(next);
+        scheduleOnRN(applyShape, next);
+      }
+    },
+    ['onPositionChange'],
+  );
+
+  const SHADOW = { boxShadow: '0 -2px 14px rgba(0, 0, 0, 0.18)', elevation: 16 } as const;
   const surfaceStyle: SurfaceStyle =
-    canCollapse && collapsed
-      ? {
-          borderRadius: HEADER_HEIGHT / 2,
-          boxShadow: '0 -2px 14px rgba(0, 0, 0, 0.18)',
-          elevation: 16,
-        }
-      : {
-          borderTopLeftRadius: 24,
-          borderTopRightRadius: 24,
-          borderBottomLeftRadius: 0,
-          borderBottomRightRadius: 0,
-          boxShadow: '0 -2px 14px rgba(0, 0, 0, 0.18)',
-          elevation: 16,
-        };
+    canCollapse && shape === 'pill'
+      ? { borderRadius: pillHeight / 2, ...SHADOW }
+      : canCollapse && shape === 'floating'
+        ? { borderRadius: 24, ...SHADOW }
+        : {
+            borderTopLeftRadius: 24,
+            borderTopRightRadius: 24,
+            borderBottomLeftRadius: 0,
+            borderBottomRightRadius: 0,
+            ...SHADOW,
+          };
 
   const handleIndexChange = (nextIndex: number) => {
     if (canCollapse) {
@@ -151,6 +199,13 @@ export function DraggableSheet({
         detents={detents}
         onIndexChange={handleIndexChange}
         onSettle={handleSettle}
+        wrapNativeView={Animated.createAnimatedComponent}
+
+        onPositionChange={
+          handlePositionChange as unknown as ComponentProps<
+            typeof AppBottomSheet
+          >['onPositionChange']
+        }
         animateContentHeight={!canCollapse}
         surface={<AppView className="flex-1 bg-surface" />}
         surfaceStyle={surfaceStyle}
@@ -164,17 +219,24 @@ export function DraggableSheet({
             accessibilityHint={
               !canCollapse ? undefined : collapsed ? 'Opens the details' : 'Shrinks to show the map'
             }
-            className="h-16 flex-row items-center border-b border-border/60 bg-surface pl-2.5 pr-3"
+            style={{ height: HEADER_HEIGHT }}
+            className={`flex-row items-center border-b bg-surface pl-3 pr-3 ${collapsed ? 'border-transparent' : 'border-border/60 pt-2'}`}
           >
             <AnimatedView
               style={handleStyle}
               className="pointer-events-none absolute left-1/2 top-1.5 -ml-4 h-1 w-8 rounded-full bg-border-strong"
             />
             <AppView className="flex-1 flex-row items-center">
-              <AppView center className="mr-3 size-11 rounded-full bg-brand-tint">
-                <Icon name="mappin" size={20} tone="brand" />
-              </AppView>
-              <AppView className="h-full flex-1 justify-center pr-6">
+              {markerKind ? (
+                <AppView center className="mr-3 size-11 rounded-full bg-surface-muted">
+                  <PinGlyph kind={markerKind} size={22} />
+                </AppView>
+              ) : (
+                <AppView center className="mr-3 size-11 rounded-full bg-brand-tint">
+                  <Icon name="mappin" size={20} tone="brand" />
+                </AppView>
+              )}
+              <AppView className="min-h-12 flex-1 justify-center pr-2">
                 <AnimatedView style={collapsedTextStyle} className="absolute inset-x-0">
                   <HeaderText {...header.collapsed} />
                 </AnimatedView>
@@ -198,7 +260,7 @@ export function DraggableSheet({
             accessibilityLabel="Drag down to close"
             className="items-center bg-surface py-2"
           >
-            <AppView className="h-1.5 w-9 rounded-full bg-border-strong" />
+            <AppView className="h-1 w-9 rounded-full bg-border-strong" />
           </AppView>
         )}
         <AnimatedView
@@ -217,10 +279,10 @@ export function DraggableSheet({
 function HeaderText({ title, subtitle }: SheetHeaderText) {
   return (
     <>
-      <AppText numberOfLines={1} className="text-[15px] font-bold text-foreground">
+      <AppText numberOfLines={1} className="text-label-md font-bold text-foreground">
         {title}
       </AppText>
-      <AppText numberOfLines={1} className="text-[12px] font-medium text-muted">
+      <AppText numberOfLines={1} className="text-label-xs font-medium text-muted">
         {subtitle}
       </AppText>
     </>

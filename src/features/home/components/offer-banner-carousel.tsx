@@ -1,48 +1,63 @@
 import { useEffect, useState } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 
-import { AnimatedView, AppImage, AppPressable, AppScrollView } from '@/components/ui';
-import { catalogApi } from '@/lib/api/catalog';
-import type { OfferBanner } from '@/lib/api/models';
-import { ENTER_EASE_OUT, FadeInRight } from '@/lib/motion';
-import { useWindowDimensions } from '@/lib/native';
+import { AnimatedView, AppScrollView, useContentWidth } from '@/components/layout';
+import { AppImage } from '@/components/media';
+import { AppPressable, AppText } from '@/components/ui';
+import type { OfferBanner } from '@/types/api-models';
+import { ENTER_EASE_OUT, FadeInRight } from '@/theme/motion';
+import { registerSessionCleanup } from '@/utils/session-cleanup';
 
-const SIDE_PADDING = 20;
+const SIDE_PADDING = 16;
 const CARD_GAP = 12;
 const CARD_WIDTH_RATIO = 0.86;
 const OFFER_BANNER_ASPECT_RATIO = 1200 / 440;
 
-/** Banners already counted as seen while the app is open: one view per banner per run. */
 const seen = new Set<string>();
 
-function markSeen(banner: OfferBanner | undefined) {
+registerSessionCleanup(() => {
+  seen.clear();
+});
+
+function markSeen(
+  banner: OfferBanner | undefined,
+  onTrackBanner?: (bannerId: string, event: 'IMPRESSION' | 'CLICK') => void,
+) {
   if (!banner || seen.has(banner.id)) return;
   seen.add(banner.id);
-  catalogApi.trackBanner(banner.id, 'IMPRESSION');
+  onTrackBanner?.(banner.id, 'IMPRESSION');
 }
 
 export interface OfferBannerCarouselProps {
   banners: OfferBanner[];
   onSelectBanner?: (banner: OfferBanner) => void;
+  onTrackBanner?: (bannerId: string, event: 'IMPRESSION' | 'CLICK') => void;
 }
 
-export function OfferBannerCarousel({ banners, onSelectBanner }: OfferBannerCarouselProps) {
-  const { width } = useWindowDimensions();
-  const cardWidth = Math.round((width - SIDE_PADDING * 2) * CARD_WIDTH_RATIO);
-  const cardHeight = Math.round(cardWidth / OFFER_BANNER_ASPECT_RATIO);
+export function OfferBannerCarousel({
+  banners,
+  onSelectBanner,
+  onTrackBanner,
+}: OfferBannerCarouselProps) {
+  const width = useContentWidth();
   const [failedIds, setFailedIds] = useState<ReadonlySet<string>>(new Set());
   const visible = banners.filter((banner) => !failedIds.has(banner.id));
   const firstId = visible[0]?.id;
+  const fullWidth = width - SIDE_PADDING * 2;
+  const cardWidth = visible.length === 1 ? fullWidth : Math.round(fullWidth * CARD_WIDTH_RATIO);
+  const cardHeight = Math.round(cardWidth / OFFER_BANNER_ASPECT_RATIO);
 
-  // The first card is on screen as soon as the carousel shows.
   useEffect(() => {
-    markSeen(visible.find((b) => b.id === firstId));
+    markSeen(
+      visible.find((b) => b.id === firstId),
+      onTrackBanner,
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the first banner changes
   }, [firstId]);
 
   const handleScrollEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const index = Math.round(event.nativeEvent.contentOffset.x / (cardWidth + CARD_GAP));
-    markSeen(visible[index]);
+    markSeen(visible[index], onTrackBanner);
   };
 
   if (visible.length === 0) return null;
@@ -50,8 +65,14 @@ export function OfferBannerCarousel({ banners, onSelectBanner }: OfferBannerCaro
   return (
     <AnimatedView
       entering={FadeInRight.duration(260).easing(ENTER_EASE_OUT)}
-      className="mt-5 w-full"
+      className="mt-8 w-full"
     >
+      <AppText
+        accessibilityRole="header"
+        className="mb-3 px-5 text-heading-xs font-bold text-foreground"
+      >
+        Offers for you
+      </AppText>
       <AppScrollView
         horizontal
         snapToInterval={cardWidth + CARD_GAP}
@@ -64,17 +85,18 @@ export function OfferBannerCarousel({ banners, onSelectBanner }: OfferBannerCaro
             <AppPressable
               key={banner.id}
               onPress={() => {
-                catalogApi.trackBanner(banner.id, 'CLICK');
+                onTrackBanner?.(banner.id, 'CLICK');
                 onSelectBanner?.(banner);
               }}
               disabled={!onSelectBanner}
+              dimOnDisabled={false}
               pressScale={0.98}
               accessibilityRole="button"
               accessibilityLabel={
                 banner.altText ||
                 (banner.couponCode ? `Apply offer ${banner.couponCode}` : 'View offer')
               }
-              className="overflow-hidden rounded-[24px]"
+              className="overflow-hidden rounded-3xl"
             >
               <AppImage
                 source={{ uri: banner.imageUrl }}

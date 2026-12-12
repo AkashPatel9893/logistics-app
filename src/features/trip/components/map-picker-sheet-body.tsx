@@ -1,4 +1,6 @@
 import { TextField } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
+import type { AddressLabel } from '@/types/api-models';
 
 import type { useContactDetailsForm } from '../hooks/use-contact-details-form';
 import {
@@ -6,17 +8,18 @@ import {
   toLocalPhone,
   type PickerStep,
 } from '../hooks/use-select-location-map';
-import type { MapPickerMode } from '../map-picker-route';
+import type { MapPickerMode } from '@/services/navigation/map-picker-route';
 import { ContactDetailsFields } from './contact-details-fields';
+import { EditAddressFields, type EditAddressErrors } from './edit-address-fields';
 import { LocationDetailsPanel } from './location-details-panel';
 import { PinStepPanel } from './pin-step-panel';
 import { SaveAsChips, type SaveAsLabel } from './save-as-chips';
+import type { SavedContactOption } from './saved-contacts-sheet';
 
 export interface MapPickerPinProps {
   hasPermission: boolean | null;
   isConfirming: boolean;
   onConfirm: () => void;
-  /** Address under the pin; null until it is known. */
   address: { label: string; address: string } | null;
   isFindingAddress: boolean;
 }
@@ -28,10 +31,19 @@ export interface MapPickerPlaceProps {
 }
 
 export interface MapPickerEditFormProps {
+  label: AddressLabel;
+  onChangeLabel: (value: AddressLabel) => void;
   name: string;
   onChangeName: (value: string) => void;
   address: string;
   onChangeAddress: (value: string) => void;
+  houseNumber: string;
+  onChangeHouseNumber: (value: string) => void;
+  contactName: string;
+  onChangeContactName: (value: string) => void;
+  contactPhone: string;
+  onChangeContactPhone: (value: string) => void;
+  errors?: EditAddressErrors;
   isSaving?: boolean;
   onSave: () => void;
 }
@@ -43,6 +55,7 @@ export interface MapPickerDetailsFormProps {
   instruction: string;
   onChangeInstruction: (value: string) => void;
   contactForm: ReturnType<typeof useContactDetailsForm>;
+  savedContacts?: readonly SavedContactOption[];
   ownPhone?: string | null;
   ownName?: string | null;
   hasSavedAddress: boolean;
@@ -60,6 +73,8 @@ export interface MapPickerSheetBodyProps {
   mode: MapPickerMode['mode'];
   kind: 'pickup' | 'drop';
   bottomInset: number;
+  /** Caps the details form's scroll height (set while the keyboard is up). */
+  scrollMaxHeight?: number;
   pin: MapPickerPinProps;
   place: MapPickerPlaceProps;
   editForm: MapPickerEditFormProps;
@@ -71,11 +86,13 @@ export function MapPickerSheetBody({
   mode,
   kind,
   bottomInset,
+  scrollMaxHeight,
   pin,
   place,
   editForm,
   detailsForm,
 }: MapPickerSheetBodyProps) {
+  const { t } = useTranslation();
   if (step === 'pin') {
     return (
       <PinStepPanel
@@ -92,25 +109,28 @@ export function MapPickerSheetBody({
   if (mode === 'edit') {
     return (
       <LocationDetailsPanel
-        title="Edit location"
-        submitLabel="Save changes"
+        title={t('place.editSavedAddress')}
+        hideHeading
+        submitLabel={t('place.saveChanges')}
         loading={editForm.isSaving}
         onSubmit={editForm.onSave}
         bottomInset={bottomInset}
+        scrollMaxHeight={scrollMaxHeight}
       >
-        <TextField
-          label="Label"
-          value={editForm.name}
-          onChangeText={editForm.onChangeName}
-          placeholder="e.g. Home, Work"
-          className="mb-3"
-        />
-        <TextField
-          label="Address"
-          value={editForm.address}
-          onChangeText={editForm.onChangeAddress}
-          placeholder="Full address"
-          className="mb-3"
+        <EditAddressFields
+          label={editForm.label}
+          onChangeLabel={editForm.onChangeLabel}
+          name={editForm.name}
+          onChangeName={editForm.onChangeName}
+          address={editForm.address}
+          onChangeAddress={editForm.onChangeAddress}
+          houseNumber={editForm.houseNumber}
+          onChangeHouseNumber={editForm.onChangeHouseNumber}
+          contactName={editForm.contactName}
+          onChangeContactName={editForm.onChangeContactName}
+          contactPhone={editForm.contactPhone}
+          onChangeContactPhone={editForm.onChangeContactPhone}
+          errors={editForm.errors}
         />
       </LocationDetailsPanel>
     );
@@ -119,21 +139,21 @@ export function MapPickerSheetBody({
   return (
     <LocationDetailsPanel
       title={place.label || PINNED_FALLBACK_LABEL}
-      subtitle={place.address}
+      hideHeading
       stop={kind}
-      submitLabel={detailsForm.contactForm.isValid ? 'Confirm and continue' : 'Add contact details'}
+      submitLabel={t('place.confirmProceed')}
       loading={detailsForm.isSaving}
       onSubmit={detailsForm.onSave}
-      onChangeLocation={place.onChangeLocation}
       bottomInset={bottomInset}
+      scrollMaxHeight={scrollMaxHeight}
     >
       {detailsForm.showHouseNumber ? (
         <TextField
           variant="outlined"
           value={detailsForm.houseNumber}
           onChangeText={detailsForm.onChangeHouseNumber}
-          placeholder="House / Apartment / Shop (optional)"
-          accessibilityLabel="House, apartment or shop (optional)"
+          placeholder={t('place.houseOptional')}
+          accessibilityLabel={t('place.houseOptional')}
           className="mb-3"
         />
       ) : null}
@@ -141,13 +161,14 @@ export function MapPickerSheetBody({
         form={detailsForm.contactForm}
         ownPhone={toLocalPhone(detailsForm.ownPhone)}
         ownName={detailsForm.ownName ?? undefined}
+        savedContacts={detailsForm.savedContacts}
       />
       <TextField
         variant="outlined"
         value={detailsForm.instruction}
         onChangeText={detailsForm.onChangeInstruction}
-        placeholder="Instructions for the driver (optional)"
-        accessibilityLabel="Instructions for the driver (optional)"
+        placeholder={t('place.driverNotePlaceholder')}
+        accessibilityLabel={t('place.driverNotePlaceholder')}
         maxLength={1000}
         className="mt-3"
       />
