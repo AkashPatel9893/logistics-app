@@ -79,23 +79,12 @@ export function TrackingSheetContent({
 }: TrackingSheetContentProps) {
   const { status } = order;
   const isSearching = status === 'searching';
-  const searchNow = useNow(15_000, isSearching);
   const canChat = canChatOnOrder(order);
   const etaCopy = liveEta ? liveEtaCopy(status, liveEta, order.stops.length > 1) : null;
   const pin = activePickupPin(order);
   const driverName = order.driver?.name;
 
   const prepaymentDue = order.payment.prepaymentDue;
-  const searchStartedMs = order.requestedAt
-    ? Date.parse(order.requestedAt)
-    : order.createdAt
-      ? Date.parse(order.createdAt)
-      : Number.NaN;
-  const isTakingLonger =
-    isSearching &&
-    !prepaymentDue &&
-    (order.noDriverFound ||
-      (Number.isFinite(searchStartedMs) && searchNow - searchStartedMs >= 60_000));
   const headline = prepaymentDue
     ? 'Waiting for payment'
     : isSearching
@@ -103,13 +92,11 @@ export function TrackingSheetContent({
       : (etaCopy?.headline ?? ORDER_STAGE_HEADLINE[status]);
   const detail = prepaymentDue
     ? `Booking #${order.number}`
-    : isTakingLonger
-      ? 'Taking longer than usual to find a driver. You can wait a bit or cancel anytime.'
-      : isSearching
-        ? 'Matching you with a nearby driver'
-        : status === 'heading_to_pickup' && driverName
-          ? `${driverName} is on the way to meet you`
-          : (etaCopy?.detail ?? `Booking #${order.number}`);
+    : isSearching
+      ? 'Matching you with a nearby driver'
+      : status === 'heading_to_pickup' && driverName
+        ? `${driverName} is on the way to meet you`
+        : (etaCopy?.detail ?? `Booking #${order.number}`);
 
   return (
     <>

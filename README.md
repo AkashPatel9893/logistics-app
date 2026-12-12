@@ -235,7 +235,7 @@ What was built and tested in this app. The open task list for all three apps is
   location is unknown; place search starts only at 3 characters, spaces trimmed (1–2 letters keep the
   saved/recent list unfiltered; `MIN_PLACE_QUERY_LENGTH` in `services/api/places.ts`); vehicles with no driver ETA say "No drivers nearby"; while searching the
   sheet shows only the headline "Looking for drivers", also for `NO_DRIVER_FOUND` (no "Search
-  again", no countdown: the backend re-offers the trip every 15 s until `search_expires_at`, 5 min,
+  again", no countdown, no "taking longer" line: the backend re-offers the trip every 15 s until `search_expires_at`, 5 min,
   then cancels it); the progress bar under it fills from `requested_at` to `search_expires_at`,
   ticking every second; the trip card adds the drop and chips for distance, drive time
   (`estimated_duration_seconds`), the total with payment method (no breakdown) and the goods
