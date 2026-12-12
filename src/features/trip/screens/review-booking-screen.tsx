@@ -205,9 +205,6 @@ export function ReviewBookingScreen() {
               <AppText className="text-heading-sm font-bold tabular-nums text-foreground">
                 {total}
               </AppText>
-              <AppText className="-mt-0.5 text-label-xs text-muted">
-                {t('review.inclTaxes')}
-              </AppText>
             </AppView>
           ) : null}
         </AppView>

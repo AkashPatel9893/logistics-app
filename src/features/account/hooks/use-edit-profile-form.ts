@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { getSelectedLanguage, translate } from '@/lib/i18n';
 import { getErrorMessage } from '@/utils/error';
 import { goBack, useRouter } from '@/services/navigation';
 import { useProfileQuery, useUpdateProfileName } from '@/features/auth';
@@ -26,7 +27,7 @@ export function useEditProfileForm() {
   const handleSave = () => {
     const trimmed = name.trim();
     if (!trimmed) {
-      setNameError('Enter your name.');
+      setNameError(translate(getSelectedLanguage(), 'profile.enterNameError'));
       return;
     }
     updateName.mutate(trimmed, {

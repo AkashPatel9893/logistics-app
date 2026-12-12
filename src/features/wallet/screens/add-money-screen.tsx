@@ -10,6 +10,7 @@ import {
   useLargeTitle,
 } from '@/components/layout';
 import { AppText, AppView, Button, ChoiceChip, CloseButton, TextField } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 import { formatFare } from '@/utils/format';
 import { goBack, useRouter } from '@/services/navigation';
 import { TOPUP_MAX, TOPUP_MIN, TOPUP_PRESETS } from '@/features/payments';
@@ -17,6 +18,7 @@ import { TOPUP_MAX, TOPUP_MIN, TOPUP_PRESETS } from '@/features/payments';
 /** Add money to Ryno credits: pick or type an amount, then pay it on Checkout (Easebuzz). */
 export function AddMoneyScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const insets = useAppSafeAreaInsets();
   const [text, setText] = useState('');
   const { scrollY, scrollRef, onScroll } = useLargeTitle();
@@ -24,14 +26,14 @@ export function AddMoneyScreen() {
   const valid = Number.isInteger(amount) && amount >= TOPUP_MIN && amount <= TOPUP_MAX;
   const error =
     text.length > 0 && !valid
-      ? `Enter a whole amount from ${formatFare(TOPUP_MIN)} to ${formatFare(TOPUP_MAX)}`
+      ? t('wallet.amountRangeError', { min: formatFare(TOPUP_MIN), max: formatFare(TOPUP_MAX) })
       : undefined;
 
   return (
     <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
       <LargeTitleBar
-        title="Add money"
+        title={t('wallet.addMoney')}
         scrollY={scrollY}
         leading={<CloseButton onPress={() => goBack(router)} />}
       />
@@ -41,17 +43,17 @@ export function AddMoneyScreen() {
           onScroll={onScroll}
           contentContainerClassName="px-5 pb-8"
         >
-          <LargeTitle title="Add money" />
+          <LargeTitle title={t('wallet.addMoney')} />
           <AppText className="mt-1 text-label-md text-muted">
-            To your Ryno credits, for trips and tips
+            {t('wallet.addMoneySubtitle')}
           </AppText>
 
           <TextField
             variant="outlined"
             value={text}
             onChangeText={(value) => setText(value.replace(/[^0-9]/g, '').slice(0, 5))}
-            placeholder="Amount"
-            accessibilityLabel="Amount in rupees"
+            placeholder={t('wallet.amountPlaceholder')}
+            accessibilityLabel={t('wallet.amountAccessibility')}
             keyboardType="number-pad"
             autoFocus
             inputClassName="text-heading-md font-bold tabular-nums"
@@ -77,7 +79,11 @@ export function AddMoneyScreen() {
 
         <AppView className="border-t border-divider px-5 pb-safe-offset-3 pt-3">
           <Button
-            label={valid ? `Continue with ${formatFare(amount)}` : 'Continue'}
+            label={
+              valid
+                ? t('wallet.continueWithAmount', { amount: formatFare(amount) })
+                : t('common.continue')
+            }
             variant="primary"
             size="lg"
             disabled={!valid}

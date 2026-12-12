@@ -5,6 +5,7 @@ import { env } from '@/constants/env';
 import { useIdentity, useProfileQuery } from '@/features/auth';
 import { useSavedAddresses } from '@/features/trip';
 import { useWalletBalance } from '@/features/wallet';
+import { getSelectedLanguage, translate } from '@/lib/i18n';
 import { Alert, openExternalUrl } from '@/services/native/native';
 import { getDisplayName, logOut, useAuthStore, useTripStore } from '@/store';
 
@@ -55,24 +56,23 @@ export function useAccountOverview() {
   const version = Constants.expoConfig?.version;
 
   const handleBusinessEnquiry = () => {
+    const lang = getSelectedLanguage();
     if (!env.BUSINESS_ENQUIRY_URL) {
       Alert.alert(
-        'Unavailable',
-        'Business enquiry is currently unavailable. Please try again later.',
+        translate(lang, 'account.unavailableTitle'),
+        translate(lang, 'account.businessUnavailableBody'),
       );
       return;
     }
-    openExternalUrl(
-      env.BUSINESS_ENQUIRY_URL,
-      'Could not open the business enquiry page in your browser.',
-    );
+    openExternalUrl(env.BUSINESS_ENQUIRY_URL, translate(lang, 'account.businessOpenError'));
   };
 
   const handleLogout = () => {
-    Alert.alert('Log out', 'Choose whether to log out of this device or all devices.', [
-      { text: 'Cancel', style: 'cancel' },
+    const lang = getSelectedLanguage();
+    Alert.alert(translate(lang, 'account.logout'), translate(lang, 'account.logoutPrompt'), [
+      { text: translate(lang, 'common.cancel'), style: 'cancel' },
       {
-        text: 'All devices',
+        text: translate(lang, 'account.allDevices'),
         style: 'destructive',
         onPress: () => {
           useTripStore.getState().reset();
@@ -80,7 +80,7 @@ export function useAccountOverview() {
         },
       },
       {
-        text: 'This device',
+        text: translate(lang, 'account.thisDevice'),
         style: 'destructive',
         onPress: () => {
           useTripStore.getState().reset();

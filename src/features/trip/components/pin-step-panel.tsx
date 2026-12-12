@@ -1,4 +1,5 @@
 import { AppText, AppView, Button, Icon } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 
 export interface PinStepPanelProps {
   isPermissionDenied: boolean;
@@ -17,13 +18,14 @@ export function PinStepPanel({
   isFindingAddress,
   bottomInset,
 }: PinStepPanelProps) {
+  const { t } = useTranslation();
   const title = isFindingAddress
-    ? 'Finding address…'
+    ? t('place.findingAddress')
     : address
       ? address.label || address.address
       : isPermissionDenied
-        ? 'Drag the map to choose the location'
-        : 'Move the map to set your location';
+        ? t('place.dragMapToChoose')
+        : t('place.moveMapToSet');
   const subtitle = !isFindingAddress && address?.label ? address.address : '';
 
   return (
@@ -52,7 +54,7 @@ export function PinStepPanel({
         </AppView>
       </AppView>
       <Button
-        label={isConfirming ? 'Locating address…' : 'Confirm location'}
+        label={isConfirming ? t('place.locatingAddress') : t('place.confirmLocation')}
         variant="primary"
         loading={isConfirming}
         onPress={onConfirm}

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys } from '@/constants/query-keys';
+import { getSelectedLanguage, translate } from '@/lib/i18n';
 import { Alert } from '@/services/native/native';
 import { getErrorMessage } from '@/utils/error';
 
@@ -28,7 +29,10 @@ export function useUpdateCustomerPreferences() {
       if (context?.previous) {
         queryClient.setQueryData(queryKeys.preferences, context.previous);
       }
-      Alert.alert('Could not update preferences', getErrorMessage(err));
+      Alert.alert(
+        translate(getSelectedLanguage(), 'settings.preferencesUpdateError'),
+        getErrorMessage(err),
+      );
     },
     onSuccess: (saved) => {
       queryClient.setQueryData(queryKeys.preferences, saved);

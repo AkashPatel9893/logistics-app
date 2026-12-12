@@ -237,7 +237,7 @@ export function ReviewGoodsCard({
       <AppPressable
         onPress={onPressGoods}
         accessibilityRole="button"
-        accessibilityLabel={goods ? `Goods: ${goods.label}. Change` : 'Choose goods type'}
+        accessibilityLabel={goods ? t(goods.labelKey) : t('review.chooseGoods')}
         className="flex-row items-center p-3.5 active:bg-surface-muted"
       >
         <IconBadge
@@ -250,7 +250,7 @@ export function ReviewGoodsCard({
         />
         <AppView className="flex-1 pr-3">
           <AppText className="text-label-md font-bold text-foreground">
-            {goods?.label ?? t('review.chooseGoods')}
+            {goods ? t(goods.labelKey) : t('review.chooseGoods')}
           </AppText>
           <AppText className="mt-0.5 text-label-sm text-muted">
             {goods ? '1 package' : t('review.requiredToBook')}

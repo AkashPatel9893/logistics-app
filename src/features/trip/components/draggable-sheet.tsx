@@ -7,7 +7,12 @@ import {
   type PositionChangeEventData,
   type SurfaceStyle,
 } from '@/components/feedback';
-import { AnimatedView, AppKeyboardAvoidingView, useAppSafeAreaInsets } from '@/components/layout';
+import {
+  AnimatedView,
+  AppKeyboardAvoidingView,
+  useAppSafeAreaInsets,
+  useResponsiveLayout,
+} from '@/components/layout';
 import { PinGlyph } from '@/components/media/map-pin';
 import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
 import {
@@ -21,7 +26,7 @@ import {
   useSharedValue,
   withTiming,
 } from '@/theme/motion';
-import { useWindowDimensions, type LayoutChangeEvent } from '@/services/native/native';
+import type { LayoutChangeEvent } from '@/services/native/native';
 
 const HEADER_HEIGHT = 72;
 const PILL_SIDE = 16;
@@ -60,11 +65,12 @@ export function DraggableSheet({
   children,
 }: DraggableSheetProps) {
   const insets = useAppSafeAreaInsets();
-  const { width: windowWidth } = useWindowDimensions();
-  // The sheet lays its content out at full width and scales it down to fit between the pill's
-  // side gaps, so the 64-high header shows smaller in the pill. Size the pill to match, or a
-  // strip of the body peeks out under the header.
-  const pillScale = windowWidth > 0 ? (windowWidth - PILL_SIDE * 2) / windowWidth : 1;
+  const { width: windowWidth, sheetMaxWidth } = useResponsiveLayout();
+  // The sheet lays its content out at its full width (capped on tablets / open foldables) and
+  // scales it down to fit between the pill's side gaps, so the 64-high header shows smaller in the
+  // pill. Size the pill to match, or a strip of the body peeks out under the header.
+  const sheetWidth = sheetMaxWidth ? Math.min(windowWidth, sheetMaxWidth) : windowWidth;
+  const pillScale = sheetWidth > 0 ? (sheetWidth - PILL_SIDE * 2) / sheetWidth : 1;
   const pillHeight = Math.round(HEADER_HEIGHT * pillScale * 2) / 2;
   const reducedMotion = useReducedMotion();
   const canCollapse = Boolean(onCollapsedChange && header);

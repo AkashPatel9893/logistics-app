@@ -53,12 +53,8 @@ export type CouponCheck = { valid: true; discount: number } | { valid: false; re
 export interface RideQuoteOption {
   vehicleId: string;
   quoteId: string;
-  priority: { available: boolean; active: boolean; amount: number | null };
+  priority: { available: boolean; active: boolean };
   breakdown: {
-    lines: { type: string; label: string; amount: number }[];
-    subtotal: number;
-    tax: number;
-    discount: number;
     total: number;
   };
   name: string;

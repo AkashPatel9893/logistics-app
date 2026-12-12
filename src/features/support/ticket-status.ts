@@ -1,19 +1,21 @@
 import type { StatusTagTone } from '@/components/ui';
+import { getSelectedLanguage, translate } from '@/lib/i18n';
 
 export function ticketStatusLabel(status: string): string {
+  const lang = getSelectedLanguage();
   switch (status) {
     case 'OPEN':
-      return 'Open';
+      return translate(lang, 'support.status.open');
     case 'ASSIGNED':
-      return 'Assigned';
+      return translate(lang, 'support.status.assigned');
     case 'WAITING_CUSTOMER':
-      return 'Waiting for your reply';
+      return translate(lang, 'support.status.waitingCustomer');
     case 'RESOLVED':
-      return 'Resolved';
+      return translate(lang, 'support.status.resolved');
     case 'CLOSED':
-      return 'Closed';
+      return translate(lang, 'support.status.closed');
     default:
-      return 'In progress';
+      return translate(lang, 'support.status.inProgress');
   }
 }
 
@@ -29,36 +31,38 @@ export function ticketStatusTone(status: string): StatusTagTone {
 }
 
 export function ticketCategoryLabel(category: string | undefined): string {
+  const lang = getSelectedLanguage();
   switch (category) {
     case 'ORDER':
-      return 'Trip';
+      return translate(lang, 'support.category.order');
     case 'PAYMENT':
-      return 'Payment';
+      return translate(lang, 'support.category.payment');
     case 'REFUND':
-      return 'Refund';
+      return translate(lang, 'support.category.refund');
     case 'DRIVER_BEHAVIOUR':
-      return 'Driver';
+      return translate(lang, 'support.category.driver');
     case 'DAMAGE':
-      return 'Goods';
+      return translate(lang, 'support.category.goods');
     case 'ACCOUNT':
-      return 'Account';
+      return translate(lang, 'support.category.account');
     case 'KYC':
-      return 'Verification';
+      return translate(lang, 'support.category.kyc');
     case 'EARNINGS':
-      return 'Earnings';
+      return translate(lang, 'support.category.earnings');
     case 'OTHER':
-      return 'General';
+      return translate(lang, 'support.category.other');
     default:
-      return 'Support';
+      return translate(lang, 'support.category.default');
   }
 }
 
 export function ticketPriorityLabel(priority: string | null | undefined): string | null {
+  const lang = getSelectedLanguage();
   switch (priority) {
     case 'URGENT':
-      return 'Urgent';
+      return translate(lang, 'support.priority.urgent');
     case 'HIGH':
-      return 'High priority';
+      return translate(lang, 'support.priority.high');
     default:
       return null;
   }

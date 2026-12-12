@@ -34,7 +34,12 @@ const GlidingDriverMarker = asMapLayer(function GlidingDriverMarker({
   heading: number | null;
   vehicleName: string;
 }) {
-  const glidingDriver = useGlidingPosition(position, heading);
+  const [lastHeading, setLastHeading] = useState<number | null>(heading);
+  if (heading !== null && heading !== lastHeading) {
+    setLastHeading(heading);
+  }
+  const effectiveHeading = heading ?? lastHeading;
+  const glidingDriver = useGlidingPosition(position, effectiveHeading);
   if (!glidingDriver.position) return null;
 
   return (
@@ -42,7 +47,7 @@ const GlidingDriverMarker = asMapLayer(function GlidingDriverMarker({
       key="driver-vehicle-marker"
       coordinate={glidingDriver.position}
       title="Your driver"
-      rotation={glidingDriver.heading ?? 0}
+      rotation={glidingDriver.heading ?? effectiveHeading ?? 0}
       flat
       zIndex={2}
     >
@@ -117,7 +122,8 @@ export function TrackingMap({
     );
   }
 
-  const { route, endMarker, showStartMarker, showRoute, routeMuted } = map;
+  const { route, endMarker, showStartMarker, showRoute, routeMuted, locationStale } = map;
+  const completedRoute = map.completedRoute ?? [];
   const routeColor = routeMuted ? mutedColor : brandColor;
   const padding = {
     ...MAP_PADDING,
@@ -136,7 +142,15 @@ export function TrackingMap({
         {bounds && !following ? (
           <AppMapCamera ref={cameraRef} bounds={bounds} padding={padding} />
         ) : null}
-        {showRoute && !routeMuted ? (
+        {showRoute && !routeMuted && completedRoute.length >= 2 ? (
+          <AppMapPolyline
+            key={`completed-${endMarker}`}
+            coordinates={completedRoute}
+            strokeColor={mutedColor}
+            strokeWidth={4}
+          />
+        ) : null}
+        {showRoute && !routeMuted && !locationStale ? (
           // A live route keeps a faint track with a bright stroke sweeping along it, so the trip
           // reads as moving; keyed by leg so the sweep restarts when the trip moves from pickup to drop.
           <AnimatedRoutePolyline
@@ -145,6 +159,14 @@ export function TrackingMap({
             strokeColor={brandColor}
             strokeWidth={5}
             paused={routePaused}
+          />
+        ) : showRoute && !routeMuted ? (
+          // When driver GPS is stale, keep the remaining route vibrant orange without a motion sweep.
+          <AppMapPolyline
+            key={`remaining-${endMarker}`}
+            coordinates={route}
+            strokeColor={brandColor}
+            strokeWidth={5}
           />
         ) : showRoute ? (
           <AppMapPolyline coordinates={route} strokeColor={routeColor} strokeWidth={4} />

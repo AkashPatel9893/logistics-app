@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { BookingSheet, SheetOption } from '@/components/feedback/booking-sheet';
 import { AppText, AppView, Button, TextField } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 import type { SupportCategory } from '@/types/api-models';
 
 import { TRIP_REPORT_ISSUES, type IssueOption } from '../hooks/use-report-issue-form';
@@ -23,6 +24,7 @@ export function RaiseChatTicketSheet({
   onClose,
   onSubmit,
 }: RaiseChatTicketSheetProps) {
+  const { t } = useTranslation();
   const [selected, setSelected] = useState<IssueOption | null>(null);
   const [subject, setSubject] = useState('');
   const [description, setDescription] = useState('');
@@ -39,8 +41,8 @@ export function RaiseChatTicketSheet({
 
   const handleSelect = (option: IssueOption) => {
     setSelected(option);
-    if (!subject.trim() || TRIP_REPORT_ISSUES.some((item) => item.label === subject.trim())) {
-      setSubject(option.label);
+    if (!subject.trim() || TRIP_REPORT_ISSUES.some((item) => t(item.labelKey) === subject.trim())) {
+      setSubject(t(option.labelKey));
     }
   };
 
@@ -63,11 +65,11 @@ export function RaiseChatTicketSheet({
       visible={visible}
       onClose={onClose}
       size="full"
-      title="Create a support ticket"
-      subtitle="Your chat transcript will be attached automatically"
+      title={t('support.ticket.createTitle')}
+      subtitle={t('support.ticket.createSubtitle')}
       footer={
         <Button
-          label="Create ticket"
+          label={t('support.chat.createTicket')}
           disabled={!canSubmit}
           loading={submitting}
           onPress={handlePressSubmit}
@@ -75,13 +77,13 @@ export function RaiseChatTicketSheet({
       }
     >
       <AppText className="mb-2 text-label-xs font-semibold uppercase tracking-wide text-muted">
-        Choose a category
+        {t('support.ticket.chooseCategory')}
       </AppText>
       <AppView className="gap-2">
         {TRIP_REPORT_ISSUES.map((option) => (
           <SheetOption
             key={option.category}
-            label={option.label}
+            label={t(option.labelKey)}
             icon={option.icon}
             selected={selected?.category === option.category}
             onPress={() => handleSelect(option)}
@@ -91,25 +93,25 @@ export function RaiseChatTicketSheet({
 
       <TextField
         className="mt-4"
-        label="Subject"
+        label={t('support.ticket.subject')}
         value={subject}
         onChangeText={setSubject}
-        placeholder="Brief summary of the issue"
+        placeholder={t('support.ticket.subjectPlaceholder')}
         maxLength={200}
-        accessibilityLabel="Ticket subject"
+        accessibilityLabel={t('support.ticket.subject')}
       />
 
       <TextField
         className="mt-3"
-        label="Details"
+        label={t('support.ticket.details')}
         value={description}
         onChangeText={setDescription}
-        placeholder="Describe your issue so our team can help quickly"
+        placeholder={t('support.ticket.detailsPlaceholder')}
         multiline
         maxLength={5000}
         inputClassName="min-h-[104px]"
         textAlignVertical="top"
-        accessibilityLabel="Ticket description"
+        accessibilityLabel={t('support.ticket.details')}
       />
     </BookingSheet>
   );

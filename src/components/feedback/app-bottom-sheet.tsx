@@ -12,6 +12,7 @@ import {
 } from '@swmansion/react-native-bottom-sheet';
 import type { ReactNode } from 'react';
 
+import { useResponsiveLayout } from '@/components/layout/responsive';
 import { AppView } from '@/components/ui/app-view';
 
 export type {
@@ -53,8 +54,11 @@ export function AppBottomSheet({
   scrollCoordination = DEFAULT_SCROLL_COORDINATION,
   ...props
 }: BottomSheetProps) {
+  // Tablets and open foldables: a centred card instead of an edge-to-edge sheet.
+  const { sheetMaxWidth } = useResponsiveLayout();
   return (
     <BottomSheet
+      maxWidth={sheetMaxWidth}
       surface={surface ?? <DefaultSurfaceFill />}
       surfaceStyle={surfaceStyle ? [DEFAULT_SURFACE_STYLE, surfaceStyle] : DEFAULT_SURFACE_STYLE}
       scrollCoordination={scrollCoordination}
@@ -77,8 +81,10 @@ export function AppModalBottomSheet({
   onIndexChange,
   ...props
 }: AppModalBottomSheetProps) {
+  const { sheetMaxWidth } = useResponsiveLayout();
   return (
     <ModalBottomSheet
+      maxWidth={sheetMaxWidth}
       lazy={lazy}
       scrimColor={scrimColor}
       surface={surface ?? <DefaultSurfaceFill />}

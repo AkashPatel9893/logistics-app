@@ -56,11 +56,6 @@ export function TipCard({ order }: { order: Order }) {
               {formatFare(current)}
             </AppText>
           </AppText>
-          {order.tipTotal > 0 ? (
-            <AppText className="text-label-sm text-success">
-              incl. {formatFare(order.tipTotal)} extra
-            </AppText>
-          ) : null}
         </AppView>
       ) : null}
       <AppText className="mt-2 text-label-sm text-muted">

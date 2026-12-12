@@ -882,3 +882,224 @@
   - `pnpm run format:check` — PASS
   - Live Android (`emulator-5554`) visual verification on `Review Booking` (top & scrolled bottom) — Confirmed zero itemized breakdown lines; only total price shown.
 - **Open Blockers / Handoff Notes:** None.
+
+---
+
+## CP-20261212-001-WB — Customer App Live Tracking Spec Polish, Auto-Open Rating Hardening & Mobile VAPT Security Hardening (`logistics-app`)
+
+- **Timestamp:** 2026-12-12 10:10 IST
+- **Agent / API / Author:** Antigravity Worker B (Conversation `e5de362d-d884-40a0-8703-33e8c6db1920`, parent `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-023`
+- **Work Summary:**
+  - **Live Tracking Spec & Auto-Open Rating (`TODO.md` §2.1):**
+    - Upgraded `remainingPath()` (`src/utils/geo.ts`) to split active route polylines at the closest snapped point into both remaining (`path`) and traveled (`completed`) polylines without duplicating vertices.
+    - Wired `completedPath` & `heading` through `events.ts`, `tracking-socket.ts`, `use-live-tracking.ts`, `use-road-tracking.ts`, `use-order-tracking.ts`, and `tracking-geometry.ts`, rendering the greyed-out completed route behind the vehicle (`mutedColor`, width 4) while keeping the remaining route ahead vibrant Ryno Orange (`brandColor`, width 5) in `tracking-map.tsx`.
+    - Tightened stale location threshold to `60s` (`LOCATION_FRESHNESS_MS = 60_000`), kept the last known driver marker visible with preserved last non-null GPS/road heading when updates go stale (pausing fake motion sweep and suppressing stale live ETA), and upgraded `StaleLocationBanner` (`tracking-sheet-content.tsx`) to surface `"Updated 1 min ago"` and `"Driver's network is weak · last seen X min ago"` using the freshest WS/REST timestamp.
+    - Hardened `OrderTrackingScreen` auto-open `RateTripSheet` on active → `'delivered'` transition with per-order identity matching (`prev.id === order.id`), once-per-session deduplication (`autoPromptedRateOrderIds`, cleared on logout via `registerSessionCleanup`), and automatic dismissal of any open sub-sheet.
+  - **Offers Cold-Open & Copy Verification (`TODO.md` §2.1):**
+    - Verified already in place with no regressions: unconditional `<AppRefreshControl enabled={list.length > 0} />` and no staggered entering animation in `offers-screen.tsx`, `COUPONS_STALE_MS = 60_000` on `useCoupons`, coupon preservation across `startDraft()` in `use-home-booking.ts`, updated map pin alert copy in `use-map-location-details-form.ts`, and `'Ryno for Business'` in `src/services/navigation/website.ts`.
+  - **Mobile VAPT Security Hardening (`TODO.md` §4.2):**
+    - Hardened `src/services/storage/index.ts`: generates and stores a 32-byte random AES-256 encryption key in hardware-backed `expo-secure-store` (`AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`), transparently migrates any pre-existing plaintext MMKV store in place via `existsMMKV` + `mmkv.encrypt(key, 'AES-256')` with safe recovery fallback, and removed all dead plaintext `kvStorage` fallbacks from `secureStorage`.
+    - Hardened `src/services/auth/token-storage.ts`: stores JWT `accessToken`/`refreshToken` directly in hardware-backed `expo-secure-store` via sync `getItem`/`setItem` + version-guarded `deleteItemAsync`, with in-memory caching and seamless one-time migration of existing MMKV tokens so signed-in sessions stay logged in.
+    - Added `plugins/with-security-hardening.js` (registered last in `app.config.ts`) and synced local prebuilt `android/app/src/main/AndroidManifest.xml` & `ios/Ryno/Info.plist`: sets `android:allowBackup="false"`, strips `RECORD_AUDIO` and `SYSTEM_ALERT_WINDOW` via `tools:node="remove"`, and removes unused iOS keys (`NSLocationAlways*`, `NSMicrophoneUsageDescription`, `NSFaceIDUsageDescription`, `NSMotionUsageDescription`).
+    - Enabled R8 minification (`enableMinifyInReleaseBuilds: true`) and resource shrinking (`enableShrinkResourcesInReleaseBuilds: true`) in `app.config.ts` (`expo-build-properties`), configured `expo-secure-store` (`faceIDPermission: false, configureAndroidBackup: false`) and `expo-location` (when-in-use only), and added `eas.json` (`development`, `preview`, `production` profiles). Verified zero committed Google Maps API keys in tracked files (`android/` & `ios/` are gitignored; `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` env usage preserved).
+- **Files Touched / Created:**
+  - `src/utils/geo.ts` — Added `completed` traveled polyline output to `remainingPath`.
+  - `src/services/realtime/events.ts`, `src/services/realtime/tracking-socket.ts` — Parsed optional GPS `heading` on `snapshot` & `location` frames.
+  - `src/features/orders/hooks/use-live-tracking.ts` — Preserved last non-null GPS `heading` across trip updates.
+  - `src/features/orders/tracking-geometry.ts` — Exported `TrackingDriverLocation`, added `completedRoute` and `locationStale` on `TrackingMapState`, resolved GPS/path heading, and fallback split for in-transit legs.
+  - `src/features/orders/hooks/use-road-tracking.ts` — Passed `completedPath` & `heading` onto `live` and skipped reroute API calls while stale.
+  - `src/features/orders/hooks/use-order-tracking.ts` — Set 60s freshness cutoff, preserved last known marker position/heading/timestamp when stale, gated `locationStale` to driver-tracking stages, and returned `locationRecordedAt`.
+  - `src/features/orders/components/tracking-map.tsx` — Rendered greyed-out completed route polyline behind vehicle, vibrant solid/animated remaining route ahead, and preserved heading in `GlidingDriverMarker`.
+  - `src/features/orders/components/tracking-sheet-content.tsx` — Passed `locationRecordedAt` and updated `StaleLocationBanner` copy (`"Updated X min ago"` / `"Driver's network is weak · last seen X min ago"`).
+  - `src/features/orders/screens/order-tracking-screen.tsx` — Wired `locationRecordedAt` and hardened once-per-session auto-open `RateTripSheet` on transition into `'delivered'`.
+  - `src/services/storage/index.ts` — AES-256 encrypted MMKV backed by hardware `expo-secure-store` key with in-place legacy migration; removed plaintext fallbacks in `secureStorage`.
+  - `src/services/auth/token-storage.ts` — Hardware-backed `expo-secure-store` JWT persistence with sync reads/writes, zero-race clear, and seamless legacy MMKV token migration.
+  - `plugins/with-security-hardening.js` — Created Expo config plugin for `allowBackup="false"`, `tools:node="remove"` permissions, and unused iOS plist key cleanup.
+  - `app.config.ts` — Registered `with-security-hardening`, enabled R8 minification & resource shrinking, tightened `expo-secure-store` & `expo-location` plugin options.
+  - `eas.json` — Created EAS Build/Submit config (`development`, `preview`, `production`).
+  - `android/app/src/main/AndroidManifest.xml`, `ios/Ryno/Info.plist` _(gitignored local prebuild)_ — Synced security hardening changes locally.
+  - `checkpoint.md` — Appended `CP-20261212-001-WB`.
+- **API / Schema / Contract Impact:** None (reads optional existing backend WS `heading` field; `ryno-logis-fastapi-backend` strictly untouched). **Release classification:** `plugins/with-security-hardening.js`, `app.config.ts`, `eas.json`, `AndroidManifest.xml`, and `Info.plist` are **Native-runtime-affecting** (take effect on next Android/iOS binary build); tracking/rating & storage JS changes are **JS-only** (OTA-safe, using already-linked `expo-secure-store` & `react-native-mmkv` v4).
+- **Verification Run:**
+  - `pnpm run typecheck` — **PASS** (0 errors)
+  - `pnpm run lint:strict` (`--max-warnings=0`) — **PASS** (0 warnings, 0 errors)
+  - `pnpm run arch:check:strict` — **PASS** (14/14, 0/0)
+  - `npx prettier --check` on all 15 touched/created JS/TS/JSON files — **PASS**
+  - `npx expo config --type introspect --json` — **PASS** (confirmed `android:allowBackup="false"`, `RECORD_AUDIO` & `SYSTEM_ALERT_WINDOW` with `tools:node="remove"`, 0 unused iOS plist keys, R8 minify & shrink enabled)
+  - `xmllint --noout android/app/src/main/AndroidManifest.xml` & `plutil -lint ios/Ryno/Info.plist` — **PASS**
+  - Functional unit assertions on `remainingPath` polyline split (5/5) and `plugins/with-security-hardening.js` — **PASS**
+  - `git -C ../ryno-logis-fastapi-backend status -s` — **CLEAN** (untouched)
+  - Not run in this pass: live Android/iOS native binary rebuild & physical/emulator runtime QA for encrypted MMKV upgrade and live GPS tracking.
+- **Open Blockers / Handoff Notes:**
+  - Rebuild native Android & iOS binaries (`pnpm android` / `pnpm ios` or EAS build) to bake `with-security-hardening.js` and R8 release minification into installed binaries.
+  - SSL/TLS certificate pinning (`network_security_config.xml` + `NSPinnedDomains`) remains dependent on production API domain + SPKI pin hashes once backend moves from `sslip.io` to production domain in `ap-south-1`.
+
+---
+
+## CP-20261212-002-WA — Completed 5-Language Localization Across Secondary Customer Screens (`logistics-app`)
+
+- **Timestamp:** 2026-12-12 04:53 IST
+- **Agent / API / Author:** Antigravity Worker A (Subagent `291d8b57-83fe-4dbc-ac8e-254753d4bf06`, parent `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-023`, `CP-20261212-001-WB`
+- **Work Summary:**
+  - Expanded all 5 locale catalogs (`en`, `kn` · ಕನ್ನಡ, `hi` · हिन्दी, `ta` · தமிழ், `te` · తెలుగు) by **505 new keys** (`214 → 719` total keys, 100% key set & `{{param}}` placeholder parity across all 5 languages, 0 duplicates, concise labels sized for small screens).
+  - **Wallet & Payments:** Localized `AddMoneyScreen`, `TransactionRow`, remaining `OnlineMethodsView` labels, `CheckoutScreen` (UPI recommended/other/VPA, cards, netbanking, wallets, error states), `PayBar`, `BankList`, `CardOptionSection`, `RynoWalletCard`, `useCheckout` errors, `PaymentStatusScreen`, `PaymentReturnScreen`, and `PayWithScreen`.
+  - **Support & Live Chat:** Localized `SupportScreen`, `SupportChatScreen`, `SupportTicketScreen`, `SupportTicketsScreen`, `MyTickets`, `ReportIssueSheet`, `RaiseChatTicketSheet`, `SupportChatBubbles`, `SupportChatComposer`, `ticket-status.ts`, `useReportIssueForm`, `useSupportChatScreen`, and `useSupportScreen` fallback alerts.
+  - **Account, Saved Addresses, Profile, Refer & Web:** Localized `SavedAddressesScreen` & `useSavedAddressesList`, `EditProfileScreen` & `useEditProfileForm`, `EmailVerification` & `useEmailVerification`, `ReferFriendsScreen` & `referral-parts.tsx`, `useAccountOverview`, `SettingsScreen` sign-out-all alert, `useUpdateCustomerPreferences` alert, `DeleteAccountScreen` / `DeletionOtpStep` rate-limit & MM:SS countdown strings, and `WebPageScreen`.
+  - **Orders Secondary Sheets & Cards:** Localized `OrderDetails`, `CancelTripSheet`, `RateTripSheet`, `OrderReceiptCard`, `OrderDocumentsCard` (+ `UploadDocumentSheet`), and `GoodsClaimCard`.
+  - **Location Search, Drop Contact & Vehicle Selection:** Localized `LocationSelectScreen`, `SelectLocationMapScreen`, `TripConfirmationScreen`, `RideOptionRow`, `RouteSummaryCard`, `StopsSheet`, `AddressDetailsSheet`, `AddressSearchCard`, `ContactDetailsFields`, `SavedContactsSheet`, `EditAddressFields`, `LocationDetailsPanel`, `LocationListItem`, `LocationResultsCard`, `LocationSearchList`, `MapPickerSheetBody`, `MapSearchBar`, `PinStepPanel`, `SaveAsChips`, `SearchFlowSheet`, `SearchQuickActions`, `GoodsTypeSheet`, `RestrictedItemsSheet`, `ReviewGoodsCard`, `map-sheet-copy.ts`, `useContactDetailsForm`, `useLocationSelect`, and `useMapListSheet`.
+- **Files Touched / Created:**
+  - `src/lib/i18n/translations/{en,kn,hi,ta,te}.ts` — Added 505 typed keys (719 total per locale).
+  - `src/features/wallet/{screens/add-money-screen.tsx,components/{transaction-row,online-methods-view}.tsx}` — Localized Add Money, transaction kinds/balances, and online payment tags.
+  - `src/features/payments/{screens/{checkout-screen,payment-status-screen,payment-return-screen}.tsx,components/{bank-list,card-option-section,pay-bar,ryno-wallet-card}.tsx,hooks/use-checkout.ts}` — Localized checkout, status, recovery, and errors.
+  - `src/features/support/{ticket-status.ts,screens/{support-screen,support-chat-screen,support-ticket-screen,support-tickets-screen}.tsx,components/{my-tickets,raise-chat-ticket-sheet,report-issue-sheet,support-chat-bubbles,support-chat-composer}.tsx,hooks/{use-report-issue-form,use-support-chat-screen,use-support-screen}.ts}` — Localized Help, 24×7 Live Chat, tickets, and issue reporting.
+  - `src/features/account/{api/use-preferences-query.ts,components/{deletion-otp-step,email-verification,referral-parts}.tsx,hooks/{use-account-overview,use-edit-profile-form,use-email-verification,use-saved-addresses-list}.ts,screens/{delete-account-screen,edit-profile-screen,refer-friends-screen,saved-addresses-screen,settings-screen,web-page-screen}.tsx}` — Localized Saved Addresses, Edit Profile, Email OTP, Refer & Earn, Settings/Delete alerts, and WebPage.
+  - `src/features/orders/components/{order-details,cancel-trip-sheet,rate-trip-sheet,order-receipt-card,order-documents-card,goods-claim-card}.tsx` — Localized order detail, cancel/rate sheets, receipt, commercial docs, and claims.
+  - `src/features/trip/{map-sheet-copy.ts,hooks/{use-contact-details-form,use-location-select,use-map-list-sheet}.ts,components/{address-details-sheet,address-search-card,contact-details-fields,edit-address-fields,goods-type-sheet,location-details-panel,location-list-item,location-results-card,location-search-list,map-picker-sheet-body,map-search-bar,pin-step-panel,restricted-items-sheet,review-booking-cards,ride-option-row,route-summary-card,save-as-chips,saved-contacts-sheet,search-flow-sheet,search-quick-actions,stops-sheet}.tsx,screens/{location-select-screen,pay-with-screen,select-location-map-screen,trip-confirmation-screen}.tsx}` — Localized Location Search, Drop Contact, Saved Contacts, Stops, Vehicle Selection, Goods, Restricted Items, and Pay With.
+  - `checkpoint.md` — Appended `CP-20261212-002-WA`.
+- **API / Schema / Contract Impact:** None (JS-only localization; OTA-safe; `ryno-logis-fastapi-backend` strictly untouched).
+- **Verification Run:**
+  - `pnpm run typecheck` — **PASS** (0 errors)
+  - `pnpm run lint:strict` (`--max-warnings=0`) — **PASS** (0 warnings, 0 errors)
+  - `pnpm run arch:check:strict` — **PASS** (14/14, 0/0 across every check)
+  - 5-language key & `{{placeholder}}` parity script — **PASS** (`719 keys × 5 locales`, 0 errors, 0 duplicates)
+  - `npx prettier --check` on all Worker A touched files + `checkpoint.md` — **PASS**
+  - `git -C ../ryno-logis-fastapi-backend status -s` — **CLEAN** (untouched)
+  - Not run in this pass: live multi-script device/emulator visual QA at min/max font scale (tracked in `TODO.md` §2.1).
+- **Open Blockers / Handoff Notes:**
+  - Files intentionally left untouched for Worker B: `use-map-location-details-form.ts`, `offers-screen.tsx`, `use-home-booking.ts`, `tracking-map*`, `tracking-sheet-content*`, `order-tracking-screen.tsx`, `use-order-tracking*`, `app.config.ts`, `plugins/`, and `services/storage/`.
+
+---
+
+## CP-20261212-003 — Removed All Remaining Fare Breakdown & Non-Total Price Components
+
+- **Timestamp:** 2026-12-12 10:36 IST
+- **Agent / API / Author:** Antigravity (Conversation `77450815-595d-4ad2-9715-4dca958dab28`)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261211-023`, `CP-20261212-002-WA`
+- **Work Summary:**
+  - Removed the remaining non-total price split (`incl. ₹X extra`) from `TipCard` (`src/features/orders/components/tip-card.tsx`) so only the single total (`Current price`) renders.
+  - Removed `{t('review.inclTaxes')}` under the sticky footer total in `ReviewBookingScreen` (`src/features/trip/screens/review-booking-screen.tsx`) and deleted `'review.inclTaxes'` from all 5 locale files (`en`, `kn`, `hi`, `ta`, `te` — `718 keys × 5 locales`, 100% parity), leaving strictly total price (and original − discount = final total when discounted).
+  - Removed dead unread breakdown fields/types (`RideQuoteOption.breakdown.{lines,subtotal,tax,discount}`, `priority.amount`, `RawQuoteComponent`, `formatLineLabel`, `OrderInvoiceLine`, `OrderInvoice.{lines,subtotal,tax_amount,tax_policy}`) across `api-models.ts`, `catalog.ts`, and `orders-api.ts` while preserving `RawPricingQuote.subtotal`/`tax_amount` for `preDiscountFare()` and `breakdown.total`.
+- **Files Touched / Created:**
+  - `src/features/orders/components/tip-card.tsx`
+  - `src/features/trip/screens/review-booking-screen.tsx`
+  - `src/lib/i18n/translations/{en,kn,hi,ta,te}.ts`
+  - `src/types/api-models.ts`, `src/services/api/catalog.ts`, `src/features/orders/api/orders-api.ts`
+- **API / Schema / Contract Impact:** None (`ryno-logis-fastapi-backend/` untouched).
+- **Verification Run:**
+  - `pnpm run arch:check:strict` → **14/14 PASS (0/0)**
+  - `pnpm run typecheck` → **PASS (0 errors)**
+  - `pnpm run lint:strict` → **PASS (0 errors, 0 warnings)**
+  - 5-locale parity (`718 keys × 5 locales`) & `prettier --check` → **PASS**
+  - `git -C ../ryno-logis-fastapi-backend status -s` → **empty (untouched)**
+- **Open Blockers / Handoff Notes:** None.
+
+---
+
+## CP-20261212-004 — Full Customer + Driver Flow QA on Emulator (Cash, Recorded)
+
+- **Timestamp:** 2026-12-12 10:55 IST
+- **Agent / API / Author:** Claude Code (Opus 5.5)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE` (QA only, no code changes)
+- **Work Summary:**
+  - With the user's approval, ran one real cash order end to end on emulator-5554 against the live API: Home → recent drop "MG Road" → 2 Wheeler (₹55) → Book → driver accept → pickup PIN → in transit → arrived at drop → delivery code → cash collected → Delivered. Rating skipped. Video: `qa-videos/full-flow-customer-driver-2026-12-12.mp4` (workspace root, not committed).
+  - **Bug (crash):** tapping **Book 2 Wheeler** on Review booking shows a red screen: `addViewAt: failed to insert view [1648] into parent [1652] at index 0 — The specified child already has a parent` (Fabric `SurfaceMountingManager.addViewAt`). The order is still created. After dismissing, the app stays blank until it is restarted; after restart it opens the live trip correctly.
+  - **Minor:** on the live trip after the driver arrives at drop, the card under the header still says "On the way to the drop". Right after the crash/restart the map tiles were briefly blank.
+- **Files Touched / Created:** this entry only.
+- **API / Schema / Contract Impact:** None. One real test order created on the live server (cash, delivered).
+- **Verification Run:** Manual flow via argent, screen-recorded.
+- **Open Blockers / Handoff Notes:** Fix the Book crash (likely a view moved between parents during the Review → live-trip transition; check the booking footer / sheet that mounts on success).
+
+---
+
+## CP-20261212-005 — Fixed Crash on "Book" (Button Label Re-parented During Press Animation)
+
+- **Timestamp:** 2026-12-12 11:03 IST
+- **Agent / API / Author:** Claude Code (Opus 5.5)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261212-004`
+- **Work Summary:**
+  - Root cause (from logcat): `IllegalStateException: addViewAt: cannot insert view into parent: View already has a parent ... View: ReactTextView`, raised from Reanimated's `performOperations` on an animation frame. In `Button`, the inner label row has only layout styles, so Fabric flattens it; on `loading` it gains `opacity-0`, becomes a real view and the label is re-parented while the `AppPressable` press-scale animation commits. Not caused by navigation.
+  - Fix: `collapsable={false}` on that inner row in `src/components/ui/button.tsx`, so the label never moves. Same fix applied to the driver app's `Button` (see driver `CP-20261212-010`).
+  - Re-tested with one more real cash order end to end on emulator-5554: Book now goes straight to the live trip with no red screen; full flow to Delivered passed; no `addViewAt` in logcat. Video: `qa-videos/full-flow-after-book-crash-fix-2026-12-12.mp4` (workspace root, not committed).
+  - `prettier --write checkpoint.md` also normalised one `***` separator line and a blank line between earlier entries (whitespace/separator only, no entry text changed).
+- **Files Touched / Created:** `src/components/ui/button.tsx`, `checkpoint.md`.
+- **API / Schema / Contract Impact:** None. One more real test order created and delivered on the live server (cash ₹55).
+- **Verification Run:** `typecheck` PASS, `lint:strict` PASS, `arch:check:strict` PASS, `format:check` PASS; manual flow on emulator via argent, recorded.
+- **Open Blockers / Handoff Notes:** Minor, not fixed: after the driver reaches the drop, the card under the header still says "On the way to the drop".
+
+---
+
+## CP-20261212-006 — Responsive Layout for Phones, Foldables and Tablets
+
+- **Timestamp:** 2026-12-12 17:45 IST
+- **Agent / API / Author:** Claude Code (Opus 5.5)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261212-005`
+- **Work Summary:**
+  - New `src/components/layout/responsive.tsx`: `WIDE_MIN_WIDTH` 600, `CONTENT_MAX_WIDTH` 640, `SHEET_MAX_WIDTH` 560; `useResponsiveLayout`, `useContentWidth`, `useMapOverlayInset`, `ResponsiveColumn`.
+  - Root stack `screenLayout` centres every non-map route in a column on wide windows; map routes (`select-location-map`, `add-stops`, `trip-confirmation`, `order-tracking`, `track/[token]`) stay full width.
+  - `AppBottomSheet` / `AppModalBottomSheet` pass `maxWidth` (library native card placement, centred) on wide windows. `DraggableSheet` pill scale uses the capped sheet width.
+  - Map overlays aligned to the sheet column: `TripRouteMap` top content, trip-confirmation footer, `StopsSheet`, `MorphSheet`, `MapSearchBar`.
+  - Offer carousel sizes from `useContentWidth()`.
+  - `app.config.ts`: iOS `supportsTablet: true`, `requireFullScreen: true` (needs native rebuild). Orientation still portrait.
+  - README "Screen sizes" section + CATALOG entry.
+- **Files Touched / Created:** `src/components/layout/responsive.tsx` (new), `src/components/layout/index.ts`, `src/providers/root-layout.tsx`, `src/components/feedback/app-bottom-sheet.tsx`, `src/features/trip/components/{draggable-sheet,trip-route-map,stops-sheet,morph-sheet,map-search-bar}.tsx`, `src/features/trip/screens/trip-confirmation-screen.tsx`, `src/features/home/components/offer-banner-carousel.tsx`, `app.config.ts`, `README.md`, `src/components/CATALOG.md`, `checkpoint.md`.
+- **API / Schema / Contract Impact:** None.
+- **Verification Run:** `typecheck` PASS, `lint:strict` PASS, `arch:check:strict` 14/14 PASS, `format:check` PASS. On Pixel Fold emulator (user approved unfolding): closed = unchanged phone layout; open (~830 dp) = Home, Review booking centred column, vehicle map sheet + route box + footer aligned, Address details modal as centred card; folding back switches live. Screenshots: `qa-videos/responsive/` (workspace root, not committed).
+- **Open Blockers / Handoff Notes:** Not tested: landscape (Android 16+ may rotate large screens despite portrait lock), real iPad (needs native rebuild), order-tracking / add-stops / select-location-map on the open fold, auth screens on wide. Fixed sizes in individual cards were not reviewed one by one.
+
+---
+
+## CP-20261212-007 — Removed Untracked `eas.json`
+
+- **Timestamp:** 2026-12-12 18:05 IST
+- **Agent / API / Author:** Claude Code (Opus 5.5)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261212-001-WB` (which added `eas.json`)
+- **Work Summary:** At the user's request, removed the untracked `eas.json` (EAS Build/Submit profiles). The project does not build with EAS (no EAS project ID in `app.config.ts`), and nothing else referenced the file. Moved to macOS Trash, not hard-deleted.
+- **Files Touched / Created:** `eas.json` (removed), `checkpoint.md`.
+- **API / Schema / Contract Impact:** None. Local builds (`pnpm android` / `pnpm ios`) unaffected.
+- **Verification Run:** File gone; grep found no other references.
+- **Open Blockers / Handoff Notes:** If EAS builds are wanted later, run `eas init` and recreate one `eas.json` per app with matching profiles.
+
+---
+
+## CP-20261212-008 — Verification of All Uncommitted Changes (Read-Only Audit)
+
+- **Timestamp:** 2026-12-12 18:30 IST
+- **Agent / API / Author:** Claude Code (Opus 5.5)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261212-007`
+- **Work Summary:** Reviewed every uncommitted change in this repo (own and other agents') and ran all checks. No code changed in this entry.
+- **Files Touched / Created:** `checkpoint.md` only.
+- **API / Schema / Contract Impact:** None.
+- **Verification Run:** `typecheck`, `lint:strict`, `arch:check:strict` (14/14), `format:check` PASS. Reviewed SecureStore token storage, MMKV AES-256 encryption + migration, live-tracking, payments, i18n (all languages type-complete).
+- **Open Blockers / Handoff Notes:** (1) `use-order-tracking.ts` `LOCATION_FRESHNESS_MS` was lowered 120 s → 60 s, but the driver app reports every 180 s while waiting at a stop, so customers see the stale-location banner and lose the ETA while the driver waits at pickup/drop. Not fixed; awaiting user decision. (2) `services/storage/index.ts`: if the SecureStore key cannot be read, storage falls back to memory only (user signed out on every launch). (3) Security-plugin/app.config changes need a native rebuild; R8 release build untested.
+
+---
+
+## CP-20261212-009 — Fix "Updated X min ago" While Driver Waits at a Stop
+
+- **Timestamp:** 2026-12-12 18:45 IST
+- **Agent / API / Author:** Claude Code (Opus 5.5)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261212-008` (finding 1)
+- **Work Summary:** The live-location freshness window had been lowered to 60 s and also required the backend `stale` flag (true after 30 s). The driver reports only every 180 s while waiting, so customers saw the stale banner and lost the ETA at every stop. Now one shared `DRIVER_LOCATION_FRESH_MS` = 240 s in `tracking-geometry.ts`, judged from `recorded_at` only; used by `use-order-tracking.ts` and the shared track-link mapper (`order-mapper.ts`, which previously used only the backend flag). Backend root cause added to `../BACKEND_TODO.md`.
+- **Files Touched / Created:** `src/features/orders/tracking-geometry.ts`, `src/features/orders/hooks/use-order-tracking.ts`, `src/features/orders/api/order-mapper.ts`, `checkpoint.md`; workspace `BACKEND_TODO.md`.
+- **API / Schema / Contract Impact:** None (backend `stale` field now ignored when `recorded_at` is present).
+- **Verification Run:** `typecheck`, `lint:strict`, `arch:check:strict`, `format:check` PASS. Not run on a live trip (needs a real order).
+- **Open Blockers / Handoff Notes:** If the driver app's waiting interval (`WAITING_REPORT_INTERVAL_MS`, 180 s) changes, update `DRIVER_LOCATION_FRESH_MS` to stay above it.

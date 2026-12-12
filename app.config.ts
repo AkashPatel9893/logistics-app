@@ -13,6 +13,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   backgroundColor: '#f9f8f5',
   ios: {
     bundleIdentifier: 'com.ryno.app',
+    // Runs as a real iPad app (not a scaled-up iPhone app); layouts centre on wide screens.
+    // Portrait only, so iPad split-screen is off (iPad multitasking needs every orientation).
+    supportsTablet: true,
+    requireFullScreen: true,
     config: {
       googleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY,
     },
@@ -47,7 +51,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ['./plugins/with-dark-window-background', { color: '#0a0a0a' }],
     './plugins/with-android-config-changes',
     './plugins/with-upi-queries',
-    'expo-secure-store',
+    [
+      'expo-secure-store',
+      {
+        faceIDPermission: false,
+        configureAndroidBackup: false,
+      },
+    ],
     'expo-notifications',
     [
       'react-native-nano-icons',
@@ -64,6 +74,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         locationWhenInUsePermission:
           'Allow Ryno to access your location to set your address on the map.',
+        locationAlwaysAndWhenInUsePermission: false,
+        locationAlwaysPermission: false,
+        motionUsagePermission: false,
       },
     ],
     [
@@ -77,6 +90,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-build-properties',
       {
         android: {
+          enableMinifyInReleaseBuilds: true,
+          enableShrinkResourcesInReleaseBuilds: true,
           // Room instantiates WorkManager's generated database through reflection.
           extraProguardRules: `-keep class androidx.work.impl.WorkDatabase_Impl {
     public <init>();
@@ -130,6 +145,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         },
       },
     ],
+    './plugins/with-security-hardening',
   ],
   experiments: {
     typedRoutes: true,

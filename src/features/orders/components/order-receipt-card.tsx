@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { AppPressable, AppText, AppView, Icon, StatusTag } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 import { Alert } from '@/services/native/native';
 import type { Order } from '@/types/api-models';
 import { getErrorMessage } from '@/utils/error';
@@ -65,6 +66,7 @@ function parseMoney(raw: string | undefined): number | null {
  * payment method, date, invoice number, and PDF download link (suppressed when voided).
  */
 export function OrderReceiptCard({ order }: { order: Order }) {
+  const { t } = useTranslation();
   const invoiceQuery = useOrderInvoice(order.id, true);
   const openPdf = useOpenInvoicePdf();
   const invoice = invoiceQuery.data;
@@ -100,24 +102,24 @@ export function OrderReceiptCard({ order }: { order: Order }) {
             accessibilityRole="header"
             className="text-center text-heading-xs font-bold tracking-tight text-foreground"
           >
-            Payment receipt
+            {t('order.receipt.title')}
           </AppText>
-          {isVoid ? <StatusTag label="Voided" tone="danger" /> : null}
+          {isVoid ? <StatusTag label={t('order.receipt.voided')} tone="danger" /> : null}
         </AppView>
         <Divider />
-        <ReceiptRow label="Delivered to">
+        <ReceiptRow label={t('order.receipt.deliveredTo')}>
           <ReceiptValue>{deliveredTo}</ReceiptValue>
         </ReceiptRow>
 
         {originalTotal != null && discountAmount != null ? (
           <>
             <Divider />
-            <ReceiptRow label="Total fare">
+            <ReceiptRow label={t('order.receipt.totalFare')}>
               <ReceiptValue className="text-right text-label-sm tabular-nums text-muted line-through">
                 {formatFare(originalTotal)}
               </ReceiptValue>
             </ReceiptRow>
-            <ReceiptRow label="Discount">
+            <ReceiptRow label={t('order.receipt.discount')}>
               <ReceiptValue className="text-right text-label-sm font-medium tabular-nums text-success">
                 -{formatFare(discountAmount)}
               </ReceiptValue>
@@ -125,17 +127,17 @@ export function OrderReceiptCard({ order }: { order: Order }) {
           </>
         ) : null}
 
-        <ReceiptRow label="Total" align="center">
+        <ReceiptRow label={t('order.receipt.total')} align="center">
           <ReceiptValue
             className={`text-right text-label-lg font-bold tabular-nums ${
               isVoid ? 'text-muted line-through' : 'text-foreground'
             }`}
           >
-            {total != null ? formatFare(total) : 'N/A'}
+            {total != null ? formatFare(total) : t('common.na')}
           </ReceiptValue>
         </ReceiptRow>
         <Divider />
-        <ReceiptRow label="Payment method" align="center">
+        <ReceiptRow label={t('order.paymentMethod')} align="center">
           <AppView row className="items-center gap-2">
             <AppView
               center
@@ -150,11 +152,11 @@ export function OrderReceiptCard({ order }: { order: Order }) {
             <ReceiptValue>{method}</ReceiptValue>
           </AppView>
         </ReceiptRow>
-        <ReceiptRow label="Trip date">
+        <ReceiptRow label={t('order.receipt.tripDate')}>
           <ReceiptValue>{orderDateTime(order.deliveredAt ?? order.createdAt) ?? '—'}</ReceiptValue>
         </ReceiptRow>
         <Divider />
-        <ReceiptRow label={invoice ? 'Invoice no.' : 'Order no.'}>
+        <ReceiptRow label={invoice ? t('order.receipt.invoiceNo') : t('order.receipt.orderNo')}>
           <ReceiptValue className="text-right text-label-sm font-semibold tabular-nums text-foreground">
             #{invoice?.invoice_number ?? order.number}
           </ReceiptValue>
@@ -173,22 +175,25 @@ export function OrderReceiptCard({ order }: { order: Order }) {
 
       <AppView className="items-center px-5 pb-4 pt-3">
         <AppText className="text-center text-label-sm text-subtle">
-          {isVoid ? 'This invoice has been voided.' : 'Thank you for shipping with Ryno!'}
+          {isVoid ? t('order.receipt.voidedNote') : t('order.receipt.thankYou')}
         </AppText>
         {invoice && !isVoid ? (
           <AppPressable
             onPress={() =>
               openPdf.mutate(order.id, {
-                onError: (error) => Alert.alert('Invoice', getErrorMessage(error)),
+                onError: (error) =>
+                  Alert.alert(t('order.receipt.invoiceTitle'), getErrorMessage(error)),
               })
             }
             disabled={openPdf.isPending}
             accessibilityRole="button"
-            accessibilityLabel="Download invoice PDF"
+            accessibilityLabel={t('order.receipt.downloadPdf')}
             className="mt-1 min-h-11 flex-row items-center justify-center gap-1.5"
           >
             <AppText className="text-center text-label-sm font-semibold text-foreground underline">
-              {openPdf.isPending ? 'Opening invoice…' : 'Download invoice (PDF)'}
+              {openPdf.isPending
+                ? t('order.receipt.openingInvoice')
+                : t('order.receipt.downloadPdf')}
             </AppText>
           </AppPressable>
         ) : invoiceQuery.isError ? (
@@ -198,8 +203,8 @@ export function OrderReceiptCard({ order }: { order: Order }) {
           >
             <AppText className="text-center text-label-sm text-muted">
               {'status' in invoiceQuery.error && invoiceQuery.error.status === 404
-                ? 'Invoice not available yet.'
-                : 'Could not load the invoice. Tap to retry.'}
+                ? t('order.receipt.notAvailableYet')
+                : t('order.receipt.loadError')}
             </AppText>
           </AppPressable>
         ) : null}

@@ -17,6 +17,7 @@ import {
   type IconName,
 } from '@/components/ui';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
+import { useTranslation } from '@/lib/i18n';
 import type { AddressLabel, SavedAddress } from '@/types/api-models';
 import { listItemEnter } from '@/theme/motion';
 import { goBack, useRouter } from '@/services/navigation';
@@ -42,6 +43,7 @@ function AddressCard({
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const { t } = useTranslation();
   const contact = address.contact
     ? [address.contact.name, address.contact.phone].filter(Boolean).join(' · ')
     : '';
@@ -53,7 +55,7 @@ function AddressCard({
           onPress={onEdit}
           pressScale={0.99}
           accessibilityRole="button"
-          accessibilityLabel={`Edit ${address.name}`}
+          accessibilityLabel={`${t('common.edit')} ${address.name}`}
           className="flex-1 flex-row items-start pr-2"
         >
           <AppView center className="mr-3.5 mt-0.5 size-11 shrink-0 rounded-full bg-surface-muted">
@@ -73,7 +75,7 @@ function AddressCard({
           hitSlop={8}
           pressScale={0.9}
           accessibilityRole="button"
-          accessibilityLabel={`Delete ${address.name}`}
+          accessibilityLabel={`${t('common.delete')} ${address.name}`}
           className="-mr-1 -mt-1 size-9 items-center justify-center rounded-full active:bg-danger-soft"
         >
           <TrashIcon size={18} tone="danger" />
@@ -96,11 +98,11 @@ function AddressCard({
           hitSlop={6}
           pressScale={0.95}
           accessibilityRole="button"
-          accessibilityLabel={`Edit ${address.name}`}
+          accessibilityLabel={`${t('common.edit')} ${address.name}`}
           className="shrink-0 flex-row items-center gap-1.5 rounded-full border border-brand-border bg-brand-soft px-3 py-1.5 active:opacity-80"
         >
           <Icon name="pencil" size={12} tone="brand" />
-          <AppText className="text-label-xs font-semibold text-brand">Edit</AppText>
+          <AppText className="text-label-xs font-semibold text-brand">{t('common.edit')}</AppText>
         </AppPressable>
       </AppView>
     </AppView>
@@ -109,6 +111,7 @@ function AddressCard({
 
 export function SavedAddressesScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const { addresses, isPending, isError, errorMessage, refetch, confirmDelete } =
     useSavedAddressesList();
   const { refreshing, refresh } = usePullToRefresh();
@@ -117,18 +120,20 @@ export function SavedAddressesScreen() {
 
   const title = (
     <AppView className="mb-2 px-1">
-      <LargeTitle title="Saved addresses" />
+      <LargeTitle title={t('savedAddresses.title')} />
       <TripStatusStrip className="-mx-5" />
-      <AppText className="mt-1 text-label-sm text-muted">
-        Places you send from or to often, one tap away when booking
-      </AppText>
+      <AppText className="mt-1 text-label-sm text-muted">{t('savedAddresses.subtitle')}</AppText>
     </AppView>
   );
 
   return (
     <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
-      <LargeTitleBar title="Saved addresses" scrollY={scrollY} onBack={() => goBack(router)} />
+      <LargeTitleBar
+        title={t('savedAddresses.title')}
+        scrollY={scrollY}
+        onBack={() => goBack(router)}
+      />
       {isPending ? (
         <AppView className="px-4">
           {title}
@@ -140,7 +145,7 @@ export function SavedAddressesScreen() {
           <AppView className="items-center py-16">
             <AppText className="text-center text-label-sm text-muted">{errorMessage}</AppText>
             <Button
-              label="Try again"
+              label={t('common.tryAgain')}
               variant="primary"
               size="md"
               className="mt-4"
@@ -154,8 +159,8 @@ export function SavedAddressesScreen() {
           <AppView className="flex-1 justify-center pb-16">
             <EmptyState
               illustration="addresses"
-              title="No saved addresses"
-              subtitle="Save a place when choosing a pickup or drop location so it appears here."
+              title={t('savedAddresses.emptyTitle')}
+              subtitle={t('savedAddresses.emptySubtitle')}
             />
           </AppView>
         </AppView>
@@ -171,7 +176,7 @@ export function SavedAddressesScreen() {
             accessibilityRole="header"
             className="mb-2.5 mt-5 px-1 text-label-lg font-bold text-foreground"
           >
-            Saved
+            {t('account.saved')}
           </AppText>
           {addresses.map((address, index) => (
             <AnimatedView key={address.id} entering={listItemEnter(index)} className="mb-2.5">

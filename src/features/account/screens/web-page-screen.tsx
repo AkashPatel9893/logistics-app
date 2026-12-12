@@ -4,6 +4,7 @@ import { AppSpinner } from '@/components/feedback';
 import { FocusAwareStatusBar } from '@/components/layout';
 import { AppWebView, isWebViewAvailable, type AppWebViewInstance } from '@/components/media';
 import { AppText, AppView, Button, CloseButton } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
 import { openInAppBrowser } from '@/services/navigation/browser';
 import { WEBSITE_PAGE_TITLES, isWebsitePage, websiteUrl } from '@/services/navigation/website';
@@ -22,6 +23,7 @@ function hostOf(url: string): string | null {
  */
 export function WebPageScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const { page } = useLocalSearchParams<{ page?: string }>();
   const validPage = isWebsitePage(page) ? page : null;
   const url = validPage ? websiteUrl(validPage) : null;
@@ -83,13 +85,13 @@ export function WebPageScreen() {
         failed ? (
           <AppView className="flex-1 items-center justify-center gap-4 px-8">
             <AppText className="text-center text-label-lg font-semibold text-foreground">
-              This page couldn&apos;t load
+              {t('web.loadErrorTitle')}
             </AppText>
             <AppText className="text-center text-label-sm text-muted">
-              Check your connection and try again.
+              {t('common.checkConnectionRetry')}
             </AppText>
             <Button
-              label="Try again"
+              label={t('common.tryAgain')}
               className="self-stretch"
               onPress={() => {
                 setFailed(false);
@@ -99,7 +101,7 @@ export function WebPageScreen() {
               }}
             />
             <Button
-              label="Open in browser"
+              label={t('web.openInBrowser')}
               variant="outline"
               className="self-stretch"
               onPress={() => void openInAppBrowser(url)}
@@ -126,7 +128,7 @@ export function WebPageScreen() {
             onShouldStartLoadWithRequest={(request) => {
               const host = hostOf(request.url);
               if (!host || host === siteHost) return true;
-              openExternalUrl(request.url, 'Could not open this link right now.');
+              openExternalUrl(request.url, t('web.linkError'));
               return false;
             }}
             setSupportMultipleWindows={false}

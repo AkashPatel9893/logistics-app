@@ -1,20 +1,21 @@
 import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import type { WalletTransaction } from '@/types/api-models';
 import { cn } from '@/utils/cn';
 import { formatFare, formatShortDate } from '@/utils/format';
 
-const KIND_LABELS: Record<string, string> = {
-  TOPUP: 'Top-up',
-  ORDER_PAYMENT: 'Trip payment',
-  REFUND: 'Refund',
-  ADJUSTMENT: 'Adjustment',
-  REFERRAL: 'Referral bonus',
+const KIND_LABEL_KEYS: Record<string, TranslationKey> = {
+  TOPUP: 'wallet.tx.topup',
+  ORDER_PAYMENT: 'wallet.tx.tripPayment',
+  REFUND: 'wallet.tx.refund',
+  ADJUSTMENT: 'wallet.tx.adjustment',
+  REFERRAL: 'wallet.tx.referralBonus',
 };
 
-function transactionKindLabel(transaction: WalletTransaction): string {
-  const mapped = transaction.rawKind ? KIND_LABELS[transaction.rawKind] : undefined;
+function transactionKindKey(transaction: WalletTransaction): TranslationKey {
+  const mapped = transaction.rawKind ? KIND_LABEL_KEYS[transaction.rawKind] : undefined;
   if (mapped) return mapped;
-  return transaction.kind === 'credit' ? 'Credit' : 'Debit';
+  return transaction.kind === 'credit' ? 'wallet.tx.credit' : 'wallet.tx.debit';
 }
 
 export function TransactionRow({
@@ -24,10 +25,11 @@ export function TransactionRow({
   transaction: WalletTransaction;
   onPressOrder?: (orderId: string) => void;
 }) {
+  const { t } = useTranslation();
   const isCredit = transaction.kind === 'credit';
   const absAmount = Math.abs(transaction.amount);
   const signedAmount = `${isCredit ? '+' : '-'}₹${absAmount.toFixed(2)}`;
-  const kindLabel = transactionKindLabel(transaction);
+  const kindLabel = t(transactionKindKey(transaction));
   const hasBalanceAfter =
     transaction.balanceAfter !== null && transaction.balanceAfter !== undefined;
   const orderId = transaction.orderId ?? null;
@@ -55,7 +57,7 @@ export function TransactionRow({
           </AppText>
           {hasBalanceAfter ? (
             <AppText className="mt-0.5 text-label-xs tabular-nums text-subtle">
-              Bal {formatFare(transaction.balanceAfter ?? 0)}
+              {t('wallet.tx.balanceShort', { amount: formatFare(transaction.balanceAfter ?? 0) })}
             </AppText>
           ) : null}
         </AppView>

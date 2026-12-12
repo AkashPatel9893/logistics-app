@@ -129,7 +129,7 @@ export function OnlineMethodsView({
             </AppView>
           }
           title="UPI"
-          subtitle="GPay, PhonePe, Paytm & UPI ID"
+          subtitle={t('wallet.upiAppsSubtitle')}
         />
 
         <MethodListRow
@@ -141,10 +141,10 @@ export function OnlineMethodsView({
         <MethodListRow
           leading={<SmallIconBadge icon="credit-card" tone="foreground" tint="bg-surface-muted" />}
           title={t('wallet.creditDebitCard')}
-          subtitle={cardsEnabled === true ? 'Visa, Mastercard & RuPay on Easebuzz' : undefined}
+          subtitle={cardsEnabled === true ? t('wallet.cardsOnEasebuzz') : undefined}
           trailing={
             cardsEnabled === true ? (
-              <StatusTag label="Active" tone="success" />
+              <StatusTag label={t('common.active')} tone="success" />
             ) : cardsEnabled === false ? (
               <StatusTag label={t('common.soon')} tone="neutral" />
             ) : null

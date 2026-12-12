@@ -21,6 +21,7 @@ import {
   type IconName,
 } from '@/components/ui';
 import { enterFromBelow } from '@/theme/motion';
+import { useTranslation } from '@/lib/i18n';
 import type { Order } from '@/types/api-models';
 import { cn } from '@/utils/cn';
 import { formatFare } from '@/utils/format';
@@ -70,21 +71,26 @@ function PaymentFailedBanner({
   onCancelTrip?: () => void;
   isCancelling: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <AppView className="mt-5 rounded-3xl border border-danger/30 bg-danger/10 p-4">
       <AppView row className="items-center gap-2">
         <Icon name="exclamationmark.bubble.fill" size={18} tone="danger" />
         <AppText className="flex-1 text-label-md font-bold text-foreground">
-          Payment did not go through
+          {t('order.paymentFailedTitle')}
         </AppText>
       </AppView>
       <AppText className="mt-1 text-paragraph-sm text-foreground-secondary">
-        Retry payment to dispatch a driver for this order, or cancel the trip.
+        {t('order.paymentFailedBody')}
       </AppText>
       <AppView className="mt-3 gap-2">
         {onRetryPayment ? (
           <Button
-            label={amount != null ? `Pay ${formatFare(amount)} · Retry payment` : 'Retry payment'}
+            label={
+              amount != null
+                ? t('order.payRetryAmount', { amount: formatFare(amount) })
+                : t('payment.status.retryPayment')
+            }
             variant="primary"
             size="md"
             onPress={onRetryPayment}
@@ -92,7 +98,7 @@ function PaymentFailedBanner({
         ) : null}
         {onCancelTrip ? (
           <Button
-            label="Cancel trip"
+            label={t('order.cancelTrip')}
             variant="destructive-soft"
             size="md"
             loading={isCancelling}
@@ -124,11 +130,12 @@ export function OrderDetails({
   isRebooking = false,
   routePaused = false,
 }: OrderDetailsProps) {
+  const { t } = useTranslation();
   const isDelivered = order.status === 'delivered';
   const isPaymentFailed = order.status === 'payment_failed';
   const { scrollY, titleY, scrollRef, onScroll } = useLargeTitle(-1);
   const vehicle = useOrderVehicle(order);
-  const title = `${vehicle.name} trip`;
+  const title = t('order.vehicleTrip', { vehicle: vehicle.name });
   const titleRow = useRef({ y: -1, inner: -1 });
   const placeTitle = () => {
     const { y, inner } = titleRow.current;
@@ -137,11 +144,11 @@ export function OrderDetails({
   const tone = statusTone(order.status);
   const payable = getOrderPayableTotal(order);
   const amount = order.status === 'cancelled' ? (order.cancellationFee ?? 0) : payable;
-  const when = orderDateTime(order.createdAt) ?? `Order #${order.number}`;
+  const when = orderDateTime(order.createdAt) ?? t('order.numberLabel', { number: order.number });
   const paymentLabel = formatPaymentMethodLabel(order);
   const driver = order.driver
     ? [order.driver.name, order.driver.vehiclePlate].filter(Boolean).join(' · ')
-    : 'No driver assigned';
+    : t('order.noDriverAssigned');
 
   return (
     <AppView className="flex-1 bg-background pt-safe">
@@ -194,7 +201,7 @@ export function OrderDetails({
         </AppText>
         <AppView row className="mt-2 flex-wrap items-center gap-2">
           <StatusTag label={ORDER_STAGE_LABEL[order.status]} tone={tone} />
-          {order.isPriority ? <StatusTag label="Priority" tone="brand" /> : null}
+          {order.isPriority ? <StatusTag label={t('order.priority')} tone="brand" /> : null}
         </AppView>
 
         {isPaymentFailed && (onRetryPayment || onCancelTrip) ? (
@@ -210,7 +217,7 @@ export function OrderDetails({
           {onRebook ? (
             <ActionPill
               icon="arrow.clockwise"
-              label="Rebook"
+              label={t('order.rebook')}
               variant="muted"
               size="md"
               loading={isRebooking}
@@ -219,7 +226,7 @@ export function OrderDetails({
           ) : null}
           <ActionPill
             icon="questionmark.circle"
-            label="Get help"
+            label={t('order.getHelp')}
             variant="muted"
             size="md"
             onPress={onHelp}
@@ -234,15 +241,19 @@ export function OrderDetails({
           <InfoRow
             icon="person"
             title={driver}
-            subtitle={order.driver ? 'Your driver' : undefined}
+            subtitle={order.driver ? t('order.yourDriver') : undefined}
           />
-          <InfoRow icon="creditcard" title={paymentLabel} subtitle="Payment method" />
+          <InfoRow icon="creditcard" title={paymentLabel} subtitle={t('order.paymentMethod')} />
           {order.goodsLabel ? (
-            <InfoRow icon="shippingbox.fill" title={order.goodsLabel} subtitle="What you sent" />
+            <InfoRow
+              icon="shippingbox.fill"
+              title={order.goodsLabel}
+              subtitle={t('order.whatYouSent')}
+            />
           ) : null}
           {isDelivered ? (
             <DeliveryRating
-              driverName={order.driver?.name || 'your driver'}
+              driverName={order.driver?.name || t('order.yourDriverLower')}
               rating={rating}
               alreadyRated={alreadyRated}
               isSubmitting={isRating}
@@ -263,12 +274,12 @@ export function OrderDetails({
           accessibilityRole="header"
           className="mb-1 mt-8 text-heading-sm font-bold tracking-tight text-foreground"
         >
-          Help & safety
+          {t('order.helpSafety')}
         </AppText>
         <InfoRow
           icon="message.fill"
-          title="Get help with this trip"
-          subtitle="Report an issue or talk to us"
+          title={t('order.helpWithTrip')}
+          subtitle={t('order.helpWithTripSubtitle')}
           onPress={onHelp}
           first
         />

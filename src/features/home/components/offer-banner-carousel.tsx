@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 
-import { AnimatedView, AppScrollView } from '@/components/layout';
+import { AnimatedView, AppScrollView, useContentWidth } from '@/components/layout';
 import { AppImage } from '@/components/media';
 import { AppPressable, AppText } from '@/components/ui';
 import type { OfferBanner } from '@/types/api-models';
 import { ENTER_EASE_OUT, FadeInRight } from '@/theme/motion';
-import { useWindowDimensions } from '@/services/native/native';
 import { registerSessionCleanup } from '@/utils/session-cleanup';
 
 const SIDE_PADDING = 16;
@@ -40,7 +39,7 @@ export function OfferBannerCarousel({
   onSelectBanner,
   onTrackBanner,
 }: OfferBannerCarouselProps) {
-  const { width } = useWindowDimensions();
+  const width = useContentWidth();
   const [failedIds, setFailedIds] = useState<ReadonlySet<string>>(new Set());
   const visible = banners.filter((banner) => !failedIds.has(banner.id));
   const firstId = visible[0]?.id;

@@ -9,6 +9,7 @@ import {
   StatusTag,
 } from '@/components/ui';
 import { enterFromBelow } from '@/theme/motion';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/utils/cn';
 
 import { CheckoutSectionHeader } from './upi-app-strip';
@@ -49,9 +50,10 @@ export function CardOptionSection({
   selected: boolean;
   onSelect: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <AnimatedView entering={enterFromBelow(2)}>
-      <CheckoutSectionHeader title="Cards" />
+      <CheckoutSectionHeader title={t('payment.cards')} />
       <AppView className={LIST_CARD}>
         {enabled ? (
           <AppView className={cn(selected && 'bg-brand-soft/45')}>
@@ -60,7 +62,7 @@ export function CardOptionSection({
               pressScale={0.99}
               accessibilityRole="radio"
               accessibilityState={{ checked: selected }}
-              accessibilityLabel="Credit or debit card. Pay securely on Easebuzz's card page"
+              accessibilityLabel={`${t('wallet.creditDebitCard')}. ${t('payment.cardsSubtitle')}`}
               className="flex-row items-center gap-3.5 px-4 py-3.5 active:bg-surface-muted/60"
             >
               <AppView
@@ -74,10 +76,10 @@ export function CardOptionSection({
               </AppView>
               <AppView className="min-w-0 flex-1">
                 <AppText numberOfLines={1} className="text-label-md font-semibold text-foreground">
-                  Credit or debit card
+                  {t('wallet.creditDebitCard')}
                 </AppText>
                 <AppText numberOfLines={1} className="mt-0.5 text-label-xs text-muted">
-                  Pay securely on Easebuzz&apos;s card page
+                  {t('payment.cardsSubtitle')}
                 </AppText>
               </AppView>
               {selected ? (
@@ -96,9 +98,9 @@ export function CardOptionSection({
               <Icon name="credit-card" size={20} tone="foreground" />
             </AppView>
             <AppText className="flex-1 text-label-md font-semibold text-foreground">
-              Credit or debit card
+              {t('wallet.creditDebitCard')}
             </AppText>
-            <StatusTag label="Soon" tone="neutral" />
+            <StatusTag label={t('common.soon')} tone="neutral" />
           </AppView>
         )}
       </AppView>

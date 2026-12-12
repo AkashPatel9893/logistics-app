@@ -10,3 +10,4 @@ export * from './map-sheet';
 export * from './screen-header';
 export * from './status-bar-scrim';
 export * from './large-title-header';
+export * from './responsive';

@@ -37,13 +37,6 @@ interface RawVehicleType {
   sort_order?: number | null;
 }
 
-interface RawQuoteComponent {
-  component_type: string;
-  description: string;
-  quantity?: number | string;
-  amount: number | string;
-}
-
 interface RawPricingQuote {
   id: string;
   subtotal?: number | string | null;
@@ -55,8 +48,6 @@ interface RawPricingQuote {
   expires_at?: string | null;
   priority_available?: boolean;
   is_priority?: boolean;
-  priority_amount?: number | string | null;
-  components?: RawQuoteComponent[];
   booking_notes?: unknown;
   restricted_items?: unknown;
 }
@@ -205,12 +196,6 @@ function mapRawVehicleType(v: RawVehicleType): VehicleType & { isRecommended?: b
   };
 }
 
-function formatLineLabel(line: RawQuoteComponent): string {
-  const desc = line.description?.trim();
-  if (desc) return desc;
-  return line.component_type === 'DISTANCE_CHARGE' ? 'Distance charge' : line.component_type;
-}
-
 function mapRideQuoteOption(
   vehicle: VehicleType & { isRecommended?: boolean },
   res: QuoteWithRejection,
@@ -237,17 +222,8 @@ function mapRideQuoteOption(
     priority: {
       available: Boolean(res.priority_available),
       active: Boolean(res.is_priority),
-      amount: res.priority_amount != null ? Number(res.priority_amount) : null,
     },
     breakdown: {
-      lines: (res.components ?? []).map((line) => ({
-        type: line.component_type,
-        label: formatLineLabel(line),
-        amount: requiredAmount(line.amount),
-      })),
-      subtotal: requiredAmount(res.subtotal),
-      tax: requiredAmount(res.tax_amount),
-      discount: requiredAmount(res.discount_amount),
       total: requiredAmount(res.total_amount),
     },
   };

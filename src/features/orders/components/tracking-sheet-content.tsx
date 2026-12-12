@@ -40,6 +40,7 @@ interface TrackingSheetContentProps {
   order: Order;
   liveEta: LiveEta | null;
   locationStale: boolean;
+  locationRecordedAt?: string | null;
   isRefetchError: boolean;
   isSharing: boolean;
   isOnTheRoad: boolean;
@@ -64,6 +65,7 @@ export function TrackingSheetContent({
   order,
   liveEta,
   locationStale,
+  locationRecordedAt,
   isRefetchError,
   isSharing,
   isOnTheRoad,
@@ -160,7 +162,9 @@ export function TrackingSheetContent({
         />
       ) : null}
 
-      {locationStale ? <StaleLocationBanner recordedAt={order.driverLocationRecordedAt} /> : null}
+      {locationStale ? (
+        <StaleLocationBanner recordedAt={locationRecordedAt ?? order.driverLocationRecordedAt} />
+      ) : null}
 
       {onPayOnline && order.payment.dueOnline ? (
         <PayOnlineCard
@@ -205,15 +209,33 @@ function StaleLocationBanner({ recordedAt }: { recordedAt: string | null }) {
   const now = useNow(30_000);
   const parsed = recordedAt ? Date.parse(recordedAt) : Number.NaN;
   const minutes = Number.isFinite(parsed) ? Math.max(1, Math.floor((now - parsed) / 60_000)) : null;
+  const isWeakNetwork = minutes === null || minutes >= 2;
   const message =
-    minutes != null
-      ? `Driver location last updated ${minutes} min ago.`
-      : 'Driver location is temporarily out of date.';
+    minutes === null
+      ? "Driver's network is weak · waiting for live location"
+      : minutes >= 2
+        ? `Driver's network is weak · last seen ${minutes} min ago`
+        : `Updated ${minutes} min ago`;
 
   return (
-    <AppView row className="mt-3 items-center gap-2 rounded-xl bg-surface-muted px-3 py-2">
-      <Icon name="clock" size={14} tone="icon-subtle" />
-      <AppText className="flex-1 text-label-xs text-muted">{message}</AppText>
+    <AppView
+      row
+      className={
+        isWeakNetwork
+          ? 'mt-3 items-center gap-2 rounded-xl bg-warning-soft px-3 py-2'
+          : 'mt-3 items-center gap-2 rounded-xl bg-surface-muted px-3 py-2'
+      }
+    >
+      <Icon name="clock" size={14} tone={isWeakNetwork ? 'warning' : 'icon-subtle'} />
+      <AppText
+        className={
+          isWeakNetwork
+            ? 'flex-1 text-label-xs font-medium text-warning'
+            : 'flex-1 text-label-xs text-muted'
+        }
+      >
+        {message}
+      </AppText>
     </AppView>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import { AnimatedView, useAppSafeAreaInsets } from '@/components/layout';
+import { AnimatedView, useAppSafeAreaInsets, useMapOverlayInset } from '@/components/layout';
 import {
   AnimatedRoutePolyline,
   AppMapCamera,
@@ -86,6 +86,7 @@ export function TripRouteMap({
   routePaused = false,
 }: TripRouteMapProps) {
   const insets = useAppSafeAreaInsets();
+  const overlayInset = useMapOverlayInset(16);
   const { height: windowHeight } = useWindowDimensions();
   const brandColor = useThemeColor('brand');
   const surfaceColor = useThemeColor('surface');
@@ -216,8 +217,8 @@ export function TripRouteMap({
 
       <AppView
         pointerEvents="box-none"
-        style={{ top: topOffset }}
-        className="absolute inset-x-4 z-10"
+        style={{ top: topOffset, left: overlayInset, right: overlayInset }}
+        className="absolute z-10"
       >
         <AppView
           onLayout={(event) => {

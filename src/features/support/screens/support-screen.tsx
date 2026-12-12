@@ -21,6 +21,7 @@ import {
 } from '@/components/ui';
 import { HelpTripList, HelpTripListSkeleton } from '@/features/orders';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
+import { useTranslation } from '@/lib/i18n';
 import { goBack, useRouter } from '@/services/navigation';
 import { enterFromBelow } from '@/theme/motion';
 
@@ -65,6 +66,7 @@ function SectionHeader({
  */
 export function SupportScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const {
     orderId,
     trips,
@@ -97,13 +99,18 @@ export function SupportScreen() {
 
   const contactItems: { key: string; icon: IconName; label: string; onPress: () => void }[] = [];
   if (support?.phone?.trim()) {
-    contactItems.push({ key: 'phone', icon: 'phone.fill', label: 'Call us', onPress: handleCall });
+    contactItems.push({
+      key: 'phone',
+      icon: 'phone.fill',
+      label: t('support.callUs'),
+      onPress: handleCall,
+    });
   }
   if (support?.email?.trim()) {
     contactItems.push({
       key: 'email',
       icon: 'envelope.fill',
-      label: 'Email us',
+      label: t('support.emailUs'),
       onPress: handleEmail,
     });
   }
@@ -111,7 +118,7 @@ export function SupportScreen() {
     contactItems.push({
       key: 'whatsapp',
       icon: 'message.fill',
-      label: 'WhatsApp',
+      label: t('support.whatsapp'),
       onPress: handleWhatsApp,
     });
   }
@@ -119,7 +126,7 @@ export function SupportScreen() {
     contactItems.push({
       key: 'faq',
       icon: 'questionmark.circle',
-      label: 'Help centre',
+      label: t('support.helpCentre'),
       onPress: handleOpenFaq,
     });
   }
@@ -132,17 +139,17 @@ export function SupportScreen() {
     <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
       <LargeTitleBar
-        title="Help"
+        title={t('account.help')}
         scrollY={scrollY}
         leading={<CloseButton onPress={() => goBack(router)} />}
         right={
           openTickets > 0 ? (
             <ActionPill
-              label={`Open (${openTickets})`}
+              label={t('support.openCount', { count: openTickets })}
               icon="envelope.fill"
               variant="muted"
               size="sm"
-              accessibilityLabel={`${openTickets} open request${openTickets > 1 ? 's' : ''}`}
+              accessibilityLabel={t('support.openCount', { count: openTickets })}
               onPress={() => scrollRef.current?.scrollTo({ y: requestsY.current, animated: true })}
               className="mr-2"
             />
@@ -156,7 +163,7 @@ export function SupportScreen() {
         refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         contentContainerClassName="px-5 pb-safe-offset-8"
       >
-        <LargeTitle title="Help" />
+        <LargeTitle title={t('account.help')} />
 
         <AnimatedView entering={enterFromBelow(0)}>
           <LiveChatHeroCard onPress={openLiveChat} />
@@ -164,14 +171,20 @@ export function SupportScreen() {
 
         {orderPending ? (
           <AppView>
-            <SectionHeader title="Select a trip" />
+            <SectionHeader title={t('support.selectTrip')} />
             <HelpTripListSkeleton />
           </AppView>
         ) : (
           <AnimatedView entering={enterFromBelow(1)}>
             <SectionHeader
-              title={trips.length ? (orderId ? 'This trip' : 'Select a trip') : 'Report an issue'}
-              action={!orderId && trips.length ? 'View all' : undefined}
+              title={
+                trips.length
+                  ? orderId
+                    ? t('support.thisTrip')
+                    : t('support.selectTrip')
+                  : t('support.reportAnIssue')
+              }
+              action={!orderId && trips.length ? t('common.viewAll') : undefined}
               onAction={!orderId && trips.length ? () => router.push('/orders') : undefined}
             />
             {trips.length ? <HelpTripList trips={trips} onPress={openReportForTrip} /> : null}
@@ -179,7 +192,7 @@ export function SupportScreen() {
               onPress={openGeneralReport}
               pressScale={0.98}
               accessibilityRole="button"
-              accessibilityLabel="General or account issue"
+              accessibilityLabel={t('support.generalAccountIssue')}
               className={`flex-row items-center gap-3 rounded-3xl border border-border/60 bg-surface px-4 py-3.5 shadow-card-subtle ${
                 trips.length ? 'mt-3' : ''
               }`}
@@ -193,10 +206,10 @@ export function SupportScreen() {
               />
               <AppView className="flex-1">
                 <AppText className="text-label-md font-semibold text-foreground">
-                  General or account issue
+                  {t('support.generalAccountIssue')}
                 </AppText>
                 <AppText className="mt-0.5 text-label-xs text-muted">
-                  Account, wallet, payment, or non-trip help
+                  {t('support.generalAccountSubtitle')}
                 </AppText>
               </AppView>
               <Icon name="chevron.right" size={14} tone="icon-subtle" />
@@ -211,8 +224,8 @@ export function SupportScreen() {
           }}
         >
           <SectionHeader
-            title="Your requests"
-            action={allTickets.length > 0 ? 'View all tickets' : undefined}
+            title={t('support.yourRequests')}
+            action={allTickets.length > 0 ? t('support.viewAllTickets') : undefined}
             onAction={allTickets.length > 0 ? () => router.push('/support-tickets') : undefined}
           />
           <MyTickets
@@ -228,7 +241,7 @@ export function SupportScreen() {
         </AnimatedView>
 
         <AnimatedView entering={enterFromBelow(3)}>
-          <SectionHeader title="Get in touch" />
+          <SectionHeader title={t('support.getInTouch')} />
           {isSupportPending ? (
             <AppView className="gap-3">
               {[0, 1].map((row) => (
@@ -260,7 +273,7 @@ export function SupportScreen() {
               className="rounded-3xl border border-border/60 bg-surface p-4"
             >
               <AppText className="text-label-sm text-muted">
-                Contact details could not be loaded. Tap to retry.
+                {t('support.contactLoadError')}
               </AppText>
             </AppPressable>
           )}

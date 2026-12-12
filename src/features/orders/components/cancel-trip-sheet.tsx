@@ -14,6 +14,7 @@ import {
   type IconName,
 } from '@/components/ui';
 import { haptics } from '@/services/native/haptics';
+import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import { cn } from '@/utils/cn';
 import { DURATION, ENTER_EASE_OUT, FadeInDown, FadeOut } from '@/theme/motion';
 
@@ -21,7 +22,7 @@ import { SheetActionButton } from './trip-details-sheet';
 
 interface CancelReason {
   code: string;
-  label: string;
+  labelKey: TranslationKey;
   icon: IconName;
 }
 
@@ -31,16 +32,40 @@ const MIN_OTHER_MESSAGE_LENGTH = 3;
 function cancelReasons(hasDriver: boolean): CancelReason[] {
   return hasDriver
     ? [
-        { code: 'DRIVER_DELAYED', label: 'Driver is taking too long', icon: 'clock' },
-        { code: 'DRIVER_ASKED_TO_CANCEL', label: 'Driver asked me to cancel', icon: 'phone' },
-        { code: 'CHANGED_MIND', label: 'Changed my mind', icon: 'arrow.up.arrow.down' },
-        { code: OTHER_REASON_CODE, label: 'Other', icon: 'questionmark.circle' },
+        { code: 'DRIVER_DELAYED', labelKey: 'order.cancel.reasonDriverDelayed', icon: 'clock' },
+        {
+          code: 'DRIVER_ASKED_TO_CANCEL',
+          labelKey: 'order.cancel.reasonDriverAsked',
+          icon: 'phone',
+        },
+        {
+          code: 'CHANGED_MIND',
+          labelKey: 'order.cancel.reasonChangedMind',
+          icon: 'arrow.up.arrow.down',
+        },
+        {
+          code: OTHER_REASON_CODE,
+          labelKey: 'order.cancel.reasonOther',
+          icon: 'questionmark.circle',
+        },
       ]
     : [
-        { code: 'NO_DRIVER_ALLOCATED', label: 'Driver was not allocated', icon: 'person' },
-        { code: 'CHANGED_MIND', label: 'Changed my mind', icon: 'arrow.up.arrow.down' },
-        { code: 'BOOKED_BY_MISTAKE', label: 'Booked by mistake', icon: 'xmark.circle.fill' },
-        { code: OTHER_REASON_CODE, label: 'Other', icon: 'questionmark.circle' },
+        { code: 'NO_DRIVER_ALLOCATED', labelKey: 'order.cancel.reasonNoDriver', icon: 'person' },
+        {
+          code: 'CHANGED_MIND',
+          labelKey: 'order.cancel.reasonChangedMind',
+          icon: 'arrow.up.arrow.down',
+        },
+        {
+          code: 'BOOKED_BY_MISTAKE',
+          labelKey: 'order.cancel.reasonMistake',
+          icon: 'xmark.circle.fill',
+        },
+        {
+          code: OTHER_REASON_CODE,
+          labelKey: 'order.cancel.reasonOther',
+          icon: 'questionmark.circle',
+        },
       ];
 }
 
@@ -63,6 +88,7 @@ export function CancelTripSheet({
   isCancelling,
   onSubmit,
 }: CancelTripSheetProps) {
+  const { t } = useTranslation();
   const [step, setStep] = useState<'reason' | 'confirm'>('reason');
   const [code, setCode] = useState<string | null>(null);
   const [comment, setComment] = useState('');
@@ -103,16 +129,20 @@ export function CancelTripSheet({
       <BookingSheet
         visible={visible}
         onClose={onClose}
-        title="Cancel trip?"
+        title={t('order.cancel.title')}
         footer={
           <AppView className="gap-3">
             <SheetActionButton
-              label="Yes, cancel"
+              label={t('order.cancel.yesCancel')}
               tone="danger"
               loading={isCancelling}
               onPress={() => code && onSubmit({ code, text: isOther ? comment.trim() : '' })}
             />
-            <SheetActionButton label="No, keep my trip" tone="primary" onPress={onClose} />
+            <SheetActionButton
+              label={t('order.cancel.noKeepTrip')}
+              tone="primary"
+              onPress={onClose}
+            />
           </AppView>
         }
       >
@@ -128,9 +158,7 @@ export function CancelTripSheet({
             className="bg-surface"
           />
           <AppText className="flex-1 text-paragraph-sm font-medium text-foreground">
-            {hasDriver
-              ? 'Your driver is already on the way to your pickup point.'
-              : 'We will stop looking for a driver for this trip right away.'}
+            {hasDriver ? t('order.cancel.driverOnWay') : t('order.cancel.stopLooking')}
           </AppText>
         </AppView>
       </BookingSheet>
@@ -142,27 +170,32 @@ export function CancelTripSheet({
       visible={visible}
       onClose={onClose}
       size="full"
-      title="Cancel trip?"
-      subtitle="Why do you want to cancel?"
+      title={t('order.cancel.title')}
+      subtitle={t('order.cancel.subtitle')}
       footer={
         <AppView className="gap-3">
           {isOther ? (
-            <SheetActionButton label="Continue" tone="danger" onPress={continueWithOther} />
+            <SheetActionButton
+              label={t('common.continue')}
+              tone="danger"
+              onPress={continueWithOther}
+            />
           ) : null}
-          <SheetActionButton label="Keep my trip" tone="primary" onPress={onClose} />
+          <SheetActionButton label={t('order.cancel.keepTrip')} tone="primary" onPress={onClose} />
         </AppView>
       }
     >
       <AppView className="gap-2">
         {cancelReasons(hasDriver).map((reason) => {
           const selected = code === reason.code;
+          const label = t(reason.labelKey);
           return (
             <AppPressable
               key={reason.code}
               onPress={() => choose(reason)}
               accessibilityRole="radio"
               accessibilityState={{ checked: selected }}
-              accessibilityLabel={reason.label}
+              accessibilityLabel={label}
               className={cn(
                 'flex-row items-center rounded-2xl border px-3.5 py-3',
                 selected
@@ -185,7 +218,7 @@ export function CancelTripSheet({
                   selected ? 'font-bold text-brand-strong' : 'font-medium text-foreground',
                 )}
               >
-                {reason.label}
+                {label}
               </AppText>
               <RadioIndicator selected={selected} />
             </AppPressable>
@@ -201,26 +234,22 @@ export function CancelTripSheet({
         >
           <TextField
             ref={messageRef}
-            label="Tell us what happened"
+            label={t('order.cancel.otherLabel')}
             required
             highlighted={!hasMessage}
-            error={
-              showMessageError && !hasMessage
-                ? 'Please write your reason to cancel the trip'
-                : undefined
-            }
+            error={showMessageError && !hasMessage ? t('order.cancel.otherError') : undefined}
             value={comment}
             onChangeText={(text) => {
               setComment(text);
               if (text.trim().length >= MIN_OTHER_MESSAGE_LENGTH) setShowMessageError(false);
             }}
-            placeholder="Write your reason here"
+            placeholder={t('order.cancel.otherPlaceholder')}
             multiline
             autoFocus
             maxLength={500}
             inputClassName="min-h-[88px]"
             textAlignVertical="top"
-            accessibilityLabel="Your reason for cancelling"
+            accessibilityLabel={t('order.cancel.otherLabel')}
           />
         </AnimatedView>
       ) : null}

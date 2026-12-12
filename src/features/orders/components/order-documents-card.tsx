@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Skeleton } from '@/components/feedback';
 import { BookingSheet, SheetOption } from '@/components/feedback/booking-sheet';
 import { AppPressable, AppText, AppView, Button, Card, Icon, TextField } from '@/components/ui';
+import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import {
   ImagePickerUnavailableError,
   ImagePickerValidationError,
@@ -23,21 +24,21 @@ import {
 } from '../hooks/use-order-actions';
 import { isTerminalOrder } from '../order-stage-labels';
 
-const DOCUMENT_TYPE_OPTIONS: { value: CommercialDocumentType; label: string }[] = [
-  { value: 'EWAY_BILL', label: 'e-Way Bill' },
-  { value: 'COMMERCIAL_INVOICE', label: 'Commercial Invoice' },
-  { value: 'DELIVERY_CHALLAN', label: 'Delivery Challan' },
-  { value: 'GOODS_PHOTO', label: 'Goods Photo' },
-  { value: 'OTHER', label: 'Other document' },
+const DOCUMENT_TYPE_OPTIONS: { value: CommercialDocumentType; labelKey: TranslationKey }[] = [
+  { value: 'EWAY_BILL', labelKey: 'order.docs.type.ewayBill' },
+  { value: 'COMMERCIAL_INVOICE', labelKey: 'order.docs.type.commercialInvoice' },
+  { value: 'DELIVERY_CHALLAN', labelKey: 'order.docs.type.deliveryChallan' },
+  { value: 'GOODS_PHOTO', labelKey: 'order.docs.type.goodsPhoto' },
+  { value: 'OTHER', labelKey: 'order.docs.type.other' },
 ];
 
-const DOCUMENT_TYPE_LABEL: Record<string, string> = {
-  EWAY_BILL: 'e-Way Bill',
-  COMMERCIAL_INVOICE: 'Commercial Invoice',
-  GOODS_INVOICE: 'Goods Invoice',
-  DELIVERY_CHALLAN: 'Delivery Challan',
-  GOODS_PHOTO: 'Goods Photo',
-  OTHER: 'Other document',
+const DOCUMENT_TYPE_LABEL_KEYS: Record<string, TranslationKey> = {
+  EWAY_BILL: 'order.docs.type.ewayBill',
+  COMMERCIAL_INVOICE: 'order.docs.type.commercialInvoice',
+  GOODS_INVOICE: 'order.docs.type.goodsInvoice',
+  DELIVERY_CHALLAN: 'order.docs.type.deliveryChallan',
+  GOODS_PHOTO: 'order.docs.type.goodsPhoto',
+  OTHER: 'order.docs.type.other',
 };
 
 function formatFileSize(bytes: number): string | null {
@@ -48,10 +49,12 @@ function formatFileSize(bytes: number): string | null {
 }
 
 function DocumentRow({ doc, first }: { doc: OrderCommercialDocument; first: boolean }) {
+  const { t } = useTranslation();
   const size = formatFileSize(doc.sizeBytes);
   const meta = [doc.createdAt ? formatShortDate(doc.createdAt) : null, size]
     .filter(Boolean)
     .join(' · ');
+  const labelKey = DOCUMENT_TYPE_LABEL_KEYS[doc.documentType];
 
   return (
     <AppView row className={`items-center py-2.5 ${first ? '' : 'border-t border-divider'}`}>
@@ -64,7 +67,7 @@ function DocumentRow({ doc, first }: { doc: OrderCommercialDocument; first: bool
       </AppView>
       <AppView className="flex-1 pr-2">
         <AppText numberOfLines={1} className="text-label-sm font-semibold text-foreground">
-          {DOCUMENT_TYPE_LABEL[doc.documentType] ?? doc.documentType}
+          {labelKey ? t(labelKey) : doc.documentType}
         </AppText>
         {doc.note ? (
           <AppText numberOfLines={2} className="mt-0.5 text-label-xs text-foreground-secondary">
@@ -86,6 +89,7 @@ function UploadDocumentSheet({
   order: Order;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const upload = useUploadOrderDocument(order.id);
   const [docType, setDocType] = useState<CommercialDocumentType>('EWAY_BILL');
   const [pickedFile, setPickedFile] = useState<PickedImage | null>(null);
@@ -107,10 +111,10 @@ function UploadDocumentSheet({
       if (photos[0]) setPickedFile(photos[0]);
     } catch (e) {
       Alert.alert(
-        'Could not add photo',
+        t('order.docs.photoErrorTitle'),
         e instanceof ImagePickerUnavailableError || e instanceof ImagePickerValidationError
           ? e.message
-          : 'Please try again.',
+          : t('common.pleaseTryAgain'),
       );
     }
   };
@@ -122,15 +126,15 @@ function UploadDocumentSheet({
       if (file) setPickedFile(file);
     } catch (e) {
       Alert.alert(
-        'Could not select file',
-        e instanceof ImagePickerValidationError ? e.message : 'Please try again.',
+        t('order.docs.fileErrorTitle'),
+        e instanceof ImagePickerValidationError ? e.message : t('common.pleaseTryAgain'),
       );
     }
   };
 
   const submit = () => {
     if (!pickedFile) {
-      setError('Select a photo or PDF to attach.');
+      setError(t('order.docs.selectFileError'));
       return;
     }
     setError(undefined);
@@ -148,11 +152,11 @@ function UploadDocumentSheet({
       visible={visible}
       onClose={upload.isPending ? () => undefined : resetAndClose}
       size="full"
-      title="Attach commercial document"
-      subtitle={`Order #${order.number}`}
+      title={t('order.docs.attachSheetTitle')}
+      subtitle={t('order.numberLabel', { number: order.number })}
       footer={
         <Button
-          label="Upload document"
+          label={t('order.docs.uploadCta')}
           disabled={!pickedFile}
           loading={upload.isPending}
           onPress={submit}
@@ -163,7 +167,7 @@ function UploadDocumentSheet({
         {DOCUMENT_TYPE_OPTIONS.map((option) => (
           <SheetOption
             key={option.value}
-            label={option.label}
+            label={t(option.labelKey)}
             icon="doc.text.fill"
             selected={docType === option.value}
             onPress={() => setDocType(option.value)}
@@ -173,9 +177,9 @@ function UploadDocumentSheet({
 
       <AppView className="mt-4">
         <AppText className="text-label-sm font-semibold text-foreground">
-          File{' '}
+          {t('order.docs.fileLabel')}{' '}
           <AppText className="text-label-sm font-normal text-muted">
-            (JPEG, PNG, or PDF · max 10 MB)
+            {t('order.docs.fileLimitHint')}
           </AppText>
         </AppText>
         {pickedFile ? (
@@ -189,7 +193,7 @@ function UploadDocumentSheet({
               </AppText>
               <AppText className="mt-0.5 text-label-xs text-muted">
                 {[
-                  pickedFile.mimeType === 'application/pdf' ? 'PDF' : 'Image',
+                  pickedFile.mimeType === 'application/pdf' ? 'PDF' : t('order.docs.image'),
                   pickedFile.sizeBytes ? formatFileSize(pickedFile.sizeBytes) : null,
                 ]
                   .filter(Boolean)
@@ -200,23 +204,25 @@ function UploadDocumentSheet({
               onPress={() => setPickedFile(null)}
               disabled={upload.isPending}
               accessibilityRole="button"
-              accessibilityLabel="Remove selected file"
+              accessibilityLabel={t('common.remove')}
               className="rounded-lg px-2 py-1"
             >
-              <AppText className="text-label-xs font-semibold text-danger">Remove</AppText>
+              <AppText className="text-label-xs font-semibold text-danger">
+                {t('common.remove')}
+              </AppText>
             </AppPressable>
           </AppView>
         ) : (
           <AppView row className="mt-2 gap-2.5">
             <Button
-              label="Choose photo"
+              label={t('order.docs.choosePhoto')}
               variant="secondary"
               size="md"
               className="flex-1"
               onPress={() => void handlePickPhoto()}
             />
             <Button
-              label="Choose PDF"
+              label={t('order.docs.choosePdf')}
               variant="secondary"
               size="md"
               className="flex-1"
@@ -230,9 +236,9 @@ function UploadDocumentSheet({
         className="mt-4"
         value={note}
         onChangeText={setNote}
-        placeholder="Reference number or note (optional)"
+        placeholder={t('order.docs.notePlaceholder')}
         maxLength={500}
-        accessibilityLabel="Document note or reference number"
+        accessibilityLabel={t('order.docs.notePlaceholder')}
       />
       {error ? <AppText className="mt-2 text-label-sm text-error">{error}</AppText> : null}
     </BookingSheet>
@@ -250,6 +256,7 @@ export function OrderDocumentsCard({
   order: Order;
   compact?: boolean;
 }) {
+  const { t } = useTranslation();
   const canUpload = !isTerminalOrder(order.status);
   const docsQuery = useOrderDocuments(order.id, true);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -270,21 +277,23 @@ export function OrderDocumentsCard({
         <AppView row className="items-center justify-between gap-2">
           <AppView className="flex-1 pr-2">
             <AppText accessibilityRole="header" className="text-label-md font-bold text-foreground">
-              Commercial documents
+              {t('order.docs.title')}
             </AppText>
             <AppText className="mt-0.5 text-label-xs text-muted">
-              e-Way Bill, commercial invoice, challan, or goods photo
+              {t('order.docs.subtitle')}
             </AppText>
           </AppView>
           {canUpload ? (
             <AppPressable
               onPress={() => setSheetOpen(true)}
               accessibilityRole="button"
-              accessibilityLabel="Attach commercial document"
+              accessibilityLabel={t('order.docs.attachSheetTitle')}
               className="shrink-0 flex-row items-center gap-1 rounded-full bg-brand-soft px-3 py-1.5 active:opacity-80"
             >
               <Icon name="plus" size={14} tone="brand-strong" />
-              <AppText className="text-label-xs font-semibold text-brand-strong">Attach</AppText>
+              <AppText className="text-label-xs font-semibold text-brand-strong">
+                {t('order.docs.attach')}
+              </AppText>
             </AppPressable>
           ) : null}
         </AppView>
@@ -293,9 +302,7 @@ export function OrderDocumentsCard({
           <Skeleton className="mt-3 h-12 rounded-xl" />
         ) : docsQuery.isError ? (
           <AppPressable onPress={() => void docsQuery.refetch()} className="mt-2 py-2">
-            <AppText className="text-label-xs text-muted">
-              Could not load documents. Tap to retry.
-            </AppText>
+            <AppText className="text-label-xs text-muted">{t('order.docs.loadError')}</AppText>
           </AppPressable>
         ) : docs.length > 0 ? (
           <AppView className="mt-2">
@@ -304,7 +311,7 @@ export function OrderDocumentsCard({
             ))}
           </AppView>
         ) : (
-          <AppText className="mt-2.5 text-label-xs text-muted">No documents attached yet.</AppText>
+          <AppText className="mt-2.5 text-label-xs text-muted">{t('order.docs.empty')}</AppText>
         )}
       </Card>
 

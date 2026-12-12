@@ -1,6 +1,7 @@
 import { BookingSheet } from '@/components/feedback/booking-sheet';
 import { AppText, AppView, Button, SplitLineText } from '@/components/ui';
 import { VehicleImage } from '@/components/media/vehicle-image';
+import { useTranslation } from '@/lib/i18n';
 import type { RideQuoteOption, VehicleType } from '@/types/api-models';
 import { cn } from '@/utils/cn';
 import type { StopDetails, TripDraft } from '@/store';
@@ -28,6 +29,7 @@ function StopRow({
   place: string;
   isLast: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <AppView className="flex-row items-stretch">
       <AppView className="mr-3 items-center">
@@ -36,7 +38,11 @@ function StopRow({
       </AppView>
       <AppView className={cn('flex-1', isLast ? 'pb-0.5' : 'pb-4')}>
         <AppText className="text-label-xs font-bold uppercase tracking-wider text-muted">
-          {kind === 'pickup' ? 'Pickup' : kind === 'drop' ? 'Drop' : `Stop ${number}`}
+          {kind === 'pickup'
+            ? t('home.pickup')
+            : kind === 'drop'
+              ? t('place.drop')
+              : t('place.stopN', { n: number ?? 1 })}
         </AppText>
         {contact ? (
           <SplitLineText
@@ -71,6 +77,7 @@ export function AddressDetailsSheet({
   cargoSizeCm,
   fallbackSender,
 }: AddressDetailsSheetProps) {
+  const { t } = useTranslation();
   const cargoLabel = formatCargoSize(cargoSizeCm ?? null);
   const rows: {
     kind: StopKind;
@@ -100,8 +107,8 @@ export function AddressDetailsSheet({
     <BookingSheet
       visible={visible}
       onClose={onClose}
-      title="Address details"
-      footer={<Button label="Okay" onPress={onClose} />}
+      title={t('trip.addressDetails')}
+      footer={<Button label={t('common.ok')} onPress={onClose} />}
     >
       {option ? (
         <AppView row className="mb-4 items-center">
@@ -127,7 +134,9 @@ export function AddressDetailsSheet({
               <AppText className="text-label-lg font-bold tabular-nums text-foreground">
                 {option.etaMinutes}
               </AppText>
-              <AppText className="text-label-xs font-semibold text-muted">mins</AppText>
+              <AppText className="text-label-xs font-semibold text-muted">
+                {t('trip.minsShort')}
+              </AppText>
             </AppView>
           ) : null}
         </AppView>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { AppPressable, AppText, AppView, Icon, TextField } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/utils/cn';
 
 import type { useContactDetailsForm } from '../hooks/use-contact-details-form';
@@ -19,18 +20,24 @@ export function ContactDetailsFields({
   ownName,
   savedContacts = [],
 }: ContactDetailsFieldsProps) {
+  const { t } = useTranslation();
   const [contactsOpen, setContactsOpen] = useState(false);
   const usesOwnPhone = Boolean(ownPhone) && form.contactPhone === ownPhone;
-  const roleWord = form.role === "Sender's" ? 'Sender' : 'Receiver';
+  const isSender = form.role === "Sender's";
+  const namePlaceholder = isSender ? t('place.senderName') : t('place.receiverName');
+  const mobilePlaceholder = isSender ? t('place.senderMobile') : t('place.receiverMobile');
+  const chooseContactTitle = isSender
+    ? t('place.chooseSenderContact')
+    : t('place.chooseReceiverContact');
 
   return (
     <>
       <TextField
         variant="outlined"
-        accessibilityLabel={`${form.role} name`}
+        accessibilityLabel={namePlaceholder}
         value={form.contactName}
         onChangeText={form.setContactName}
-        placeholder={`${form.role} Name`}
+        placeholder={namePlaceholder}
         autoComplete="name"
         error={form.nameError}
         className="mb-3"
@@ -40,7 +47,7 @@ export function ContactDetailsFields({
             hitSlop={8}
             pressScale={0.92}
             accessibilityRole="button"
-            accessibilityLabel={`Choose ${roleWord.toLowerCase()} from saved contacts`}
+            accessibilityLabel={chooseContactTitle}
             className="size-9 items-center justify-center rounded-xl bg-brand-soft active:opacity-80"
           >
             <Icon name="person.2.fill" size={17} tone="brand" />
@@ -49,10 +56,10 @@ export function ContactDetailsFields({
       />
       <TextField
         variant="outlined"
-        accessibilityLabel={`${form.role} mobile number`}
+        accessibilityLabel={mobilePlaceholder}
         value={form.contactPhone}
         onChangeText={form.setContactPhone}
-        placeholder={`${form.role} Mobile number`}
+        placeholder={mobilePlaceholder}
         keyboardType="phone-pad"
         autoComplete="tel"
         maxLength={10}
@@ -65,7 +72,7 @@ export function ContactDetailsFields({
           pressScale={0.99}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: usesOwnPhone }}
-          accessibilityLabel={`Use my mobile number ${ownPhone}`}
+          accessibilityLabel={`${t('place.useMyMobile')}${ownPhone}`}
           className="mt-3 flex-row items-center gap-2.5 py-1"
         >
           <AppView
@@ -78,7 +85,7 @@ export function ContactDetailsFields({
             {usesOwnPhone ? <Icon name="checkmark" size={12} tone="brand-foreground" /> : null}
           </AppView>
           <AppText className="flex-1 text-label-sm text-foreground">
-            Use my mobile number :{' '}
+            {t('place.useMyMobile')}
             <AppText className="text-label-sm font-bold tabular-nums text-foreground">
               {ownPhone}
             </AppText>
@@ -88,7 +95,7 @@ export function ContactDetailsFields({
 
       <SavedContactsSheet
         visible={contactsOpen}
-        roleLabel={roleWord}
+        title={chooseContactTitle}
         contacts={savedContacts}
         onSelect={(contact) => {
           form.setContactName(contact.name);

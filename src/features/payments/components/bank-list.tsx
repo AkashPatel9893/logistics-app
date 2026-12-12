@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { AppPressable, AppText, AppView, Icon, TextField } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/utils/cn';
 
 import type { CheckoutOption } from '../payment-types';
@@ -31,6 +32,7 @@ export function BankList({
   searchPlaceholder: string;
   rowSubtitle: string;
 }) {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState('');
   const popular = options.filter((o) => o.popular);
@@ -116,7 +118,7 @@ export function BankList({
           />
           {matches.length === 0 ? (
             <AppText className="py-4 text-label-sm text-muted">
-              No match for “{query.trim()}”.
+              {t('payment.noMatchFor', { query: query.trim() })}
             </AppText>
           ) : (
             matches.map((option, index) => (

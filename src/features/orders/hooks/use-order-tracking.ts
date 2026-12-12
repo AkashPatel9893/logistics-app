@@ -1,21 +1,35 @@
+import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys } from '@/constants/query-keys';
 import { useOrder } from '@/features/orders/api/use-order-queries';
 import { useLiveTracking } from '@/features/orders/hooks/use-live-tracking';
 import { useNow } from '@/hooks/use-now';
-import type { Order } from '@/types/api-models';
+import type { GeoPoint, Order } from '@/types/api-models';
 
-import { buildLiveEta, buildTrackingMap } from '../tracking-geometry';
+import { buildLiveEta, buildTrackingMap, DRIVER_LOCATION_FRESH_MS } from '../tracking-geometry';
 import { useRoadTracking } from './use-road-tracking';
 
 const COUNTDOWN_TICK_MS = 10_000;
-const LOCATION_FRESHNESS_MS = 120_000;
+
+interface LastKnownDriverState {
+  key: string;
+  position: GeoPoint | null;
+  heading: number | null;
+  recordedAt: string | null;
+}
+
+function samePoint(a: GeoPoint | null, b: GeoPoint | null): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return a.latitude === b.latitude && a.longitude === b.longitude;
+}
 
 function resolveLiveDriverLocation(
   order: Order | undefined,
   pushedDriver: ReturnType<typeof useLiveTracking>,
   now: number,
+  fallbackRecordedAt: string | null,
 ) {
   const socketTime = Date.parse(pushedDriver?.recordedAt ?? '');
   const apiTime = Date.parse(order?.driverLocationRecordedAt ?? '');
@@ -23,15 +37,20 @@ function resolveLiveDriverLocation(
     pushedDriver?.position != null &&
     Number.isFinite(socketTime) &&
     (!Number.isFinite(apiTime) || socketTime >= apiTime);
-  const locationTime = socketIsNewest ? socketTime : apiTime;
-  const isStale = socketIsNewest ? pushedDriver.stale : (order?.driverLocationStale ?? true);
-  const isCurrent =
-    !isStale && Number.isFinite(locationTime) && now - locationTime < LOCATION_FRESHNESS_MS;
+  const latestPosition = socketIsNewest
+    ? pushedDriver.position
+    : (order?.driverLocation ?? pushedDriver?.position ?? null);
+  const latestRecordedAt = socketIsNewest
+    ? pushedDriver.recordedAt
+    : (order?.driverLocationRecordedAt ?? pushedDriver?.recordedAt ?? fallbackRecordedAt);
+  const locationTime = Date.parse(latestRecordedAt ?? '');
+  const isCurrent = Number.isFinite(locationTime) && now - locationTime <= DRIVER_LOCATION_FRESH_MS;
 
   return {
     isCurrent,
-    orderWithFreshLocation: order && !isCurrent ? { ...order, driverLocation: null } : order,
-    pushedPosition: socketIsNewest && isCurrent ? (pushedDriver.position ?? null) : null,
+    latestPosition,
+    latestRecordedAt,
+    latestHeading: pushedDriver?.heading ?? null,
   };
 }
 
@@ -66,6 +85,11 @@ export function useOrderTracking(orderId: string | undefined) {
       order.status !== 'delivery_failed' &&
       order.status !== 'payment_failed'
     : false;
+  const isTrackingDriver =
+    order?.status === 'heading_to_pickup' ||
+    order?.status === 'arrived_at_pickup' ||
+    order?.status === 'pickup_complete' ||
+    order?.status === 'arrived_at_drop';
 
   const pushedDriver = useLiveTracking(order?.tripId && isLive ? order.tripId : null, () => {
     if (!orderId) return;
@@ -73,34 +97,88 @@ export function useOrderTracking(orderId: string | undefined) {
     queryClient.invalidateQueries({ queryKey: queryKeys.orders });
   });
   const now = useNow(COUNTDOWN_TICK_MS);
-  const { isCurrent, orderWithFreshLocation, pushedPosition } = resolveLiveDriverLocation(
+  const trackingKey = `${order?.id ?? ''}:${order?.tripId ?? ''}`;
+
+  const [lastKnown, setLastKnown] = useState<LastKnownDriverState>({
+    key: trackingKey,
+    position: null,
+    heading: null,
+    recordedAt: null,
+  });
+
+  const cachedForTrip = lastKnown.key === trackingKey ? lastKnown : null;
+  const { isCurrent, latestPosition, latestRecordedAt, latestHeading } = resolveLiveDriverLocation(
     order,
     pushedDriver,
     now,
+    cachedForTrip?.recordedAt ?? null,
   );
-  const road = useRoadTracking(orderWithFreshLocation, pushedPosition);
+
+  const effectivePosition = latestPosition ?? cachedForTrip?.position ?? null;
+  const effectiveHeading = latestHeading ?? cachedForTrip?.heading ?? null;
+  const effectiveRecordedAt = latestRecordedAt ?? cachedForTrip?.recordedAt ?? null;
+
+  if (
+    lastKnown.key !== trackingKey ||
+    !samePoint(lastKnown.position, effectivePosition) ||
+    lastKnown.heading !== effectiveHeading ||
+    lastKnown.recordedAt !== effectiveRecordedAt
+  ) {
+    setLastKnown({
+      key: trackingKey,
+      position: effectivePosition,
+      heading: effectiveHeading,
+      recordedAt: effectiveRecordedAt,
+    });
+  }
+
+  const locationStale = Boolean(order?.tripId && isTrackingDriver && !isCurrent);
+  const road = useRoadTracking(order, effectivePosition, {
+    heading: effectiveHeading,
+    isStale: locationStale,
+  });
 
   const arrivedDropIndex = order ? order.stops.findIndex((stop) => stop.status === 'arrived') : -1;
   const orderWithLiveEta = order ? { ...order, liveEta: mergeLiveEta(order, pushedDriver) } : null;
 
+  const rawMap = order
+    ? buildTrackingMap(
+        order.status === 'arrived_at_drop' &&
+          order.stops.length > 1 &&
+          !order.stops.some((stop) => stop.status === 'arrived')
+          ? 'pickup_complete'
+          : order.status,
+        order.status === 'arrived_at_pickup' || order.status === 'arrived_at_drop'
+          ? order.route
+          : road.route,
+        road.live,
+        arrivedDropIndex >= 0 ? arrivedDropIndex : undefined,
+        { locationStale },
+      )
+    : null;
+
+  const rawHeading = rawMap?.driverHeading ?? null;
+  const [lastHeading, setLastHeading] = useState<{ key: string; value: number | null }>({
+    key: trackingKey,
+    value: rawHeading,
+  });
+  if (lastHeading.key !== trackingKey) {
+    setLastHeading({ key: trackingKey, value: rawHeading });
+  } else if (rawHeading !== null && rawHeading !== lastHeading.value) {
+    setLastHeading({ key: trackingKey, value: rawHeading });
+  }
+  const preservedHeading =
+    lastHeading.key === trackingKey ? (rawHeading ?? lastHeading.value) : rawHeading;
+
+  const map =
+    rawMap && rawMap.driverPosition ? { ...rawMap, driverHeading: preservedHeading } : rawMap;
+
   return {
     orderQuery,
     order,
-    locationStale: Boolean(order?.tripId && isLive && !isCurrent),
-    map: order
-      ? buildTrackingMap(
-          order.status === 'arrived_at_drop' &&
-            order.stops.length > 1 &&
-            !order.stops.some((stop) => stop.status === 'arrived')
-            ? 'pickup_complete'
-            : order.status,
-          order.status === 'arrived_at_pickup' || order.status === 'arrived_at_drop'
-            ? order.route
-            : road.route,
-          road.live,
-          arrivedDropIndex >= 0 ? arrivedDropIndex : undefined,
-        )
-      : null,
-    liveEta: orderWithLiveEta ? buildLiveEta(orderWithLiveEta, road.live, now) : null,
+    locationStale,
+    locationRecordedAt: effectiveRecordedAt,
+    map,
+    liveEta: orderWithLiveEta && isCurrent ? buildLiveEta(orderWithLiveEta, road.live, now) : null,
   };
 }

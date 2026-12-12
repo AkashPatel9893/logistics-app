@@ -124,7 +124,7 @@ export function DeleteAccountScreen() {
         if (retryAfter !== null) setSecondsLeft(retryAfter);
         const waitMsg =
           retryAfter !== null
-            ? `Too many OTP requests. Please wait ${formatRetryWait(retryAfter)} and try again.`
+            ? t('delete.tooManyOtp', { wait: formatRetryWait(retryAfter) })
             : apiErr.message;
         if (step === 'otp') {
           haptics.error();
@@ -172,7 +172,7 @@ export function DeleteAccountScreen() {
         if (retryAfter !== null) setSecondsLeft(retryAfter);
         setOtpError(
           retryAfter !== null
-            ? `Too many attempts. Please wait ${formatRetryWait(retryAfter)} and try again.`
+            ? t('delete.tooManyAttempts', { wait: formatRetryWait(retryAfter) })
             : apiErr.message,
         );
         setShakeKey((k) => k + 1);

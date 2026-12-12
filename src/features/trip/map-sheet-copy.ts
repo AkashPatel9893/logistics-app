@@ -1,3 +1,4 @@
+import { getSelectedLanguage, translate } from '@/lib/i18n';
 import type { PickerStep } from './hooks/use-select-location-map';
 import type { MapPickerMode } from '@/services/navigation/map-picker-route';
 
@@ -8,38 +9,58 @@ export function resolveSheetCopy(
   isPickup: boolean,
   stopIndex?: number,
 ) {
+  const lang = getSelectedLanguage();
+  const tr = (key: Parameters<typeof translate>[1], params?: Parameters<typeof translate>[2]) =>
+    translate(lang, key, params);
+
   const pinLabel =
     step === 'pin' || mode === 'edit'
-      ? 'Set pin here'
+      ? tr('place.setPinHere')
       : isPickup
-        ? 'Your goods will be picked up here'
+        ? tr('place.pinPickupCallout')
         : stopIndex !== undefined
-          ? `Stop ${stopIndex + 1} goods will be dropped here`
-          : 'Your goods will be dropped here';
+          ? tr('place.pinStopCallout', { n: stopIndex + 1 })
+          : tr('place.pinDropCallout');
 
   const searchPlaceholder =
     mode === 'edit'
-      ? 'Search a place'
+      ? tr('place.searchPlace')
       : isPickup
-        ? 'Search pickup location'
+        ? tr('place.searchPickup')
         : stopIndex !== undefined
-          ? `Search stop ${stopIndex + 1} location`
-          : 'Search drop location';
+          ? tr('place.searchStopN', { n: stopIndex + 1 })
+          : tr('place.searchDrop');
 
   const expandedHeader =
     step === 'pin'
-      ? { title: 'Set the exact spot', subtitle: 'Move the map under the pin' }
+      ? { title: tr('place.setExactSpot'), subtitle: tr('place.moveMapUnderPin') }
       : mode === 'edit'
-        ? { title: 'Edit saved address', subtitle: 'Move the map or update details below' }
+        ? { title: tr('place.editSavedAddress'), subtitle: tr('place.editSavedSubtitle') }
         : {
             title:
               stopIndex !== undefined
-                ? `Stop ${stopIndex + 1} details`
+                ? tr('place.stopDetails', { n: stopIndex + 1 })
                 : isPickup
-                  ? 'Pickup details'
-                  : 'Drop details',
-            subtitle: isPickup ? 'Who hands over the goods' : 'Who receives the goods',
+                  ? tr('place.pickupDetails')
+                  : tr('place.dropDetails'),
+            subtitle: isPickup ? tr('place.whoHandsOver') : tr('place.whoReceives'),
           };
 
-  return { pinLabel, searchPlaceholder, expandedHeader };
+  const collapsedSubtitle = (isConfirming: boolean) =>
+    mode === 'edit'
+      ? tr('place.tapEditDetails')
+      : step !== 'pin'
+        ? tr('place.tapAddDetails')
+        : isConfirming
+          ? tr('place.checkingSpot')
+          : tr('place.tapConfirmSpot');
+
+  return {
+    pinLabel,
+    searchPlaceholder,
+    expandedHeader,
+    findingAddress: tr('place.findingAddress'),
+    moveMapAdjustPin: tr('place.moveMapAdjustPin'),
+    collapsedSubtitle,
+  };
 }

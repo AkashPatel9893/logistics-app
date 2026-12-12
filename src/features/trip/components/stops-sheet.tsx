@@ -1,6 +1,8 @@
+import { useMapOverlayInset } from '@/components/layout';
 import { useState, type ReactNode } from 'react';
 
 import { AppPressable, AppText, AppView, Button, Icon, CloseButton } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 import { GestureScrollView } from '@/services/native/gesture';
 import { useSharedValue } from '@/theme/motion';
 import { cn } from '@/utils/cn';
@@ -48,6 +50,8 @@ export function StopsSheet({
   onAddStop,
   onConfirm,
 }: StopsSheetProps) {
+  const { t } = useTranslation();
+  const sideInset = useMapOverlayInset();
   const dragIndex = useSharedValue(-1);
   const dragOffset = useSharedValue(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -59,7 +63,8 @@ export function StopsSheet({
 
   return (
     <AppView
-      className="absolute inset-x-0 bottom-0 rounded-t-[28px] bg-surface pb-safe-offset-3 shadow-sheet"
+      style={{ left: sideInset, right: sideInset }}
+      className="absolute bottom-0 rounded-t-[28px] bg-surface pb-safe-offset-3 shadow-sheet"
       onLayout={(event) => onLayoutHeight(Math.round(event.nativeEvent.layout.height))}
     >
       <AppView className="items-center pb-1 pt-2">
@@ -69,10 +74,11 @@ export function StopsSheet({
         accessibilityRole="header"
         className="mt-2 px-4 text-center text-heading-xs font-bold text-foreground"
       >
-        {mode === 'edit' ? 'Edit locations' : 'Add stops'}
+        {mode === 'edit' ? t('trip.editLocationsTitle') : t('trip.addStopsTitle')}
       </AppText>
       <AppText className="mb-4 mt-0.5 px-4 text-center text-label-xs text-muted">
-        {stops.length}/{maxDrops} drops{canRemove ? ' · hold ≡ and drag to reorder' : ''}
+        {t('trip.dropsProgress', { count: stops.length, max: maxDrops })}
+        {canRemove ? t('trip.dragToReorder') : ''}
       </AppText>
 
       <GestureScrollView
@@ -88,14 +94,14 @@ export function StopsSheet({
           <AppPressable
             onPress={onPressPickup}
             accessibilityRole="button"
-            accessibilityLabel={`Pickup: ${draft.pickupLabel || 'not set'}. Tap to change.`}
+            accessibilityLabel={`${t('home.pickup')}: ${draft.pickupLabel || t('place.pickupLocation')}`}
             className="relative flex-1 flex-row items-center rounded-t-2xl bg-surface-muted"
           >
             <Rail first>
               <StopBadge kind="pickup" />
             </Rail>
             <RowText
-              title={placeLine(draft.pickupLabel, draft.pickupAddress) || 'Pickup location'}
+              title={placeLine(draft.pickupLabel, draft.pickupAddress) || t('place.pickupLocation')}
               subtitle={pickupContact}
               endPad
             />
@@ -122,7 +128,7 @@ export function StopsSheet({
               dragOffset={dragOffset}
               onMove={onMoveStop}
               onDragChange={setIsDragging}
-              accessibilityLabel={`Reorder stop ${index + 1}`}
+              accessibilityLabel={t('place.stopN', { n: index + 1 })}
               cardClassName={isLastInCard ? 'rounded-b-2xl' : undefined}
               divider={!isLastInCard}
               trailing={
@@ -130,7 +136,7 @@ export function StopsSheet({
                   <AppView center className="w-9">
                     <CloseButton
                       onPress={() => onRemoveStop(index)}
-                      label={`Remove stop ${index + 1}`}
+                      label={`${t('common.remove')} ${t('place.stopN', { n: index + 1 })}`}
                       tone="icon"
                       className="-mr-1.5"
                     />
@@ -143,8 +149,8 @@ export function StopsSheet({
                 accessibilityRole="button"
                 accessibilityLabel={
                   stop.label
-                    ? `Stop ${index + 1}: ${stop.label}. Tap to change.`
-                    : `Choose stop ${index + 1}`
+                    ? `${t('place.stopN', { n: index + 1 })}: ${stop.label}`
+                    : t('trip.addStopN', { n: index + 1 })
                 }
                 className="h-full flex-1 flex-row items-center"
               >
@@ -154,13 +160,13 @@ export function StopsSheet({
                 {stop.label ? (
                   <RowText
                     title={placeLine(stop.label, stop.address)}
-                    subtitle={contact || 'Add receiver details'}
+                    subtitle={contact || t('place.addReceiverDetails')}
                     warn={Boolean(stop.region && !stop.details)}
                     endPad={stops.length === 1}
                   />
                 ) : (
                   <RowText
-                    title={isFinal ? 'Where to drop?' : `Add stop ${index + 1}`}
+                    title={isFinal ? t('place.whereDrop') : t('trip.addStopN', { n: index + 1 })}
                     placeholder
                     endPad={stops.length === 1}
                   />
@@ -175,19 +181,19 @@ export function StopsSheet({
             <AppPressable
               onPress={onAddStop}
               accessibilityRole="button"
-              accessibilityLabel="Add a stop"
+              accessibilityLabel={t('trip.addAStop')}
               className="flex-1 flex-row items-center rounded-b-2xl bg-surface-muted"
             >
               <Rail last>
                 <Icon name="plus" size={20} tone="foreground" />
               </Rail>
-              <RowText title="Add a stop" placeholder endPad />
+              <RowText title={t('trip.addAStop')} placeholder endPad />
             </AppPressable>
             {outsideColumn}
           </AppView>
         ) : (
           <AppText className="pt-2.5 text-center text-label-xs text-subtle">
-            That&apos;s the most stops for one trip ({maxDrops}).
+            {t('trip.maxStopsReached', { max: maxDrops })}
           </AppText>
         )}
       </GestureScrollView>
@@ -195,7 +201,13 @@ export function StopsSheet({
       <AppView className="mt-4 h-px bg-divider" />
       <AppView className="px-4 pt-4">
         <Button
-          label={!canConfirm ? 'Add details for every stop' : mode ? 'Done' : 'Select vehicle'}
+          label={
+            !canConfirm
+              ? t('trip.addDetailsAllStops')
+              : mode
+                ? t('common.done')
+                : t('trip.selectVehicle')
+          }
           variant="primary"
           disabled={!canConfirm}
           onPress={onConfirm}

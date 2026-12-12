@@ -9,6 +9,7 @@ import {
   type LocationSearchState,
 } from './location-search-list';
 import { AppView, Icon } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 
 import { MORPH_HEADER_HEIGHT, MorphSheet, SheetHeaderRow } from './morph-sheet';
 
@@ -53,6 +54,7 @@ export function SearchFlowSheet({
   onShowPin,
   onShowList,
 }: SearchFlowSheetProps) {
+  const { t } = useTranslation();
   if (step === 'search') {
     return (
       <MorphSheet
@@ -85,12 +87,12 @@ export function SearchFlowSheet({
           <SheetHeaderRow
             markerKind={markerKind}
             title={pin.title}
-            subtitle={pin.isConfirming ? 'Checking this spot…' : 'Tap to confirm this spot'}
+            subtitle={pin.isConfirming ? t('place.checkingSpot') : t('place.tapConfirmSpot')}
             bordered={false}
             onPress={() => {
               if (canConfirm) pin.onConfirm();
             }}
-            accessibilityHint="Confirms the spot and opens the details"
+            accessibilityHint={t('place.tapConfirmSpot')}
             trailing={<PillChevron />}
           />
         }
@@ -114,10 +116,10 @@ export function SearchFlowSheet({
           <SheetHeaderRow
             markerKind={markerKind}
             title={details.title}
-            subtitle="Tap to add details"
+            subtitle={t('place.tapAddDetails')}
             bordered={false}
             onPress={onExpandDetails}
-            accessibilityHint="Opens the details"
+            accessibilityHint={t('place.tapAddDetails')}
             trailing={<PillChevron />}
           />
         }

@@ -1,6 +1,7 @@
 import { BookingSheet, SheetOption } from '@/components/feedback/booking-sheet';
 import { AppScrollView } from '@/components/layout';
 import { AppText, AppView, Button, ChoiceChip, TextField } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 import type { Order } from '@/types/api-models';
 
 import { useReportIssueForm } from '../hooks/use-report-issue-form';
@@ -13,6 +14,7 @@ export interface ReportIssueSheetProps {
 }
 
 export function ReportIssueSheet({ visible, order, trips = [], onClose }: ReportIssueSheetProps) {
+  const { t } = useTranslation();
   const {
     activeOrder,
     options,
@@ -32,21 +34,30 @@ export function ReportIssueSheet({ visible, order, trips = [], onClose }: Report
       visible={visible}
       onClose={onClose}
       size="full"
-      title="What went wrong?"
-      subtitle={activeOrder ? `Trip #${activeOrder.number}` : 'General or account issue'}
+      title={t('support.report.title')}
+      subtitle={
+        activeOrder
+          ? t('support.report.tripSubtitle', { number: activeOrder.number })
+          : t('support.generalAccountIssue')
+      }
       footer={
-        <Button label="Report issue" disabled={!issue} loading={isSubmitting} onPress={submit} />
+        <Button
+          label={t('support.reportIssueCta')}
+          disabled={!issue}
+          loading={isSubmitting}
+          onPress={submit}
+        />
       }
     >
       {showTripPicker ? (
         <AppView className="mb-4">
           <AppText className="mb-2 text-label-xs font-semibold uppercase tracking-wide text-muted">
-            Link to a trip (optional)
+            {t('support.report.linkTripOptional')}
           </AppText>
           <AppScrollView horizontal contentContainerClassName="gap-2 pr-2">
             <ChoiceChip
               size="sm"
-              label="General / Account"
+              label={t('support.report.generalChip')}
               selected={activeOrder === null}
               onPress={() => selectOrder(null)}
             />
@@ -54,7 +65,7 @@ export function ReportIssueSheet({ visible, order, trips = [], onClose }: Report
               <ChoiceChip
                 key={trip.id}
                 size="sm"
-                label={`Trip #${trip.number}`}
+                label={t('support.report.tripSubtitle', { number: trip.number })}
                 selected={activeOrder?.id === trip.id}
                 onPress={() => selectOrder(trip)}
               />
@@ -67,7 +78,7 @@ export function ReportIssueSheet({ visible, order, trips = [], onClose }: Report
         {options.map((option) => (
           <SheetOption
             key={option.category}
-            label={option.label}
+            label={t(option.labelKey)}
             icon={option.icon}
             selected={issue?.category === option.category}
             onPress={() => setIssue(option)}
@@ -78,12 +89,12 @@ export function ReportIssueSheet({ visible, order, trips = [], onClose }: Report
         className="mt-3"
         value={details}
         onChangeText={setDetails}
-        placeholder="Tell us what happened (optional)"
+        placeholder={t('support.report.detailsPlaceholder')}
         multiline
         maxLength={1000}
         inputClassName="min-h-[96px]"
         textAlignVertical="top"
-        accessibilityLabel="Details"
+        accessibilityLabel={t('support.ticket.details')}
       />
     </BookingSheet>
   );

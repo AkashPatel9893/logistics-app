@@ -4,6 +4,8 @@ import { FocusAwareStatusBar, useAppSafeAreaInsets } from '@/components/layout';
 import { ActionPill, AppView, MapFab } from '@/components/ui';
 import { ONLINE_PAYMENTS_ENABLED } from '@/constants/env';
 import { goBack, useIsFocused, useLocalSearchParams, useRouter } from '@/services/navigation';
+import type { OrderStatus } from '@/types/api-models';
+import { registerSessionCleanup } from '@/utils/session-cleanup';
 
 import { useOrderChat } from '../api/use-order-chat';
 import { CancelTripSheet } from '../components/cancel-trip-sheet';
@@ -35,15 +37,20 @@ const CHAT_UNREAD_POLL_MS = 20_000;
 /** The map's floating buttons sit in this band under the status bar. */
 const FLOATING_BAR = 64;
 
+/** Tracks orders that already auto-opened the post-delivery rating prompt in this session. */
+const autoPromptedRateOrderIds = new Set<string>();
+registerSessionCleanup(() => autoPromptedRateOrderIds.clear());
+
 export function OrderTrackingScreen() {
   const isFocused = useIsFocused();
   const router = useRouter();
   const { orderId } = useLocalSearchParams<{ orderId?: string }>();
-  const { orderQuery, order, map, liveEta, locationStale } = useOrderTracking(orderId);
+  const { orderQuery, order, map, liveEta, locationStale, locationRecordedAt } =
+    useOrderTracking(orderId);
   const [sheet, setSheet] = useState<'details' | 'cancel' | 'share' | null>(null);
   const [showCancelled, setShowCancelled] = useState(false);
   const [showRatePrompt, setShowRatePrompt] = useState(false);
-  const prevStatusRef = useRef<string | null>(null);
+  const prevOrderRef = useRef<{ id: string; status: OrderStatus } | null>(null);
   const sheetHeight = useTrackingSheetHeight();
   const insets = useAppSafeAreaInsets();
   const { rebook, rebookingId } = useRebook();
@@ -59,16 +66,19 @@ export function OrderTrackingScreen() {
   });
 
   useEffect(() => {
-    const status = order?.status ?? null;
-    const prev = prevStatusRef.current;
-    prevStatusRef.current = status;
+    if (!order) return;
+    const prev = prevOrderRef.current;
+    prevOrderRef.current = { id: order.id, status: order.status };
     if (
       prev !== null &&
-      prev !== 'delivered' &&
-      status === 'delivered' &&
-      order &&
-      !actions.alreadyRated
+      prev.id === order.id &&
+      prev.status !== 'delivered' &&
+      order.status === 'delivered' &&
+      !actions.alreadyRated &&
+      !autoPromptedRateOrderIds.has(order.id)
     ) {
+      autoPromptedRateOrderIds.add(order.id);
+      setSheet(null);
       setShowRatePrompt(true);
     }
   }, [order, actions.alreadyRated]);
@@ -206,6 +216,7 @@ export function OrderTrackingScreen() {
           order={order}
           liveEta={liveEta}
           locationStale={locationStale}
+          locationRecordedAt={locationRecordedAt}
           isRefetchError={orderQuery.isRefetchError}
           isSharing={actions.isSharing}
           isOnTheRoad={isOnTheRoadOrder(order.status)}

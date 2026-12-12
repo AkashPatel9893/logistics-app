@@ -82,28 +82,15 @@ export interface UploadOrderDocumentInput {
   note?: string;
 }
 
-export interface OrderInvoiceLine {
-  line_number: number;
-  component_type?: string;
-  description: string;
-  quantity?: string;
-  unit_price?: string;
-  total: string;
-}
-
 export interface OrderInvoice {
   invoice_number: string;
   status: string;
   billing_name?: string;
   billing_address?: string;
   currency: string;
-  subtotal: string;
   discount_amount: string;
-  tax_amount: string;
   total_amount: string;
-  tax_policy?: string;
   issued_at?: string;
-  lines: OrderInvoiceLine[];
 }
 
 interface RawOrdersPage {

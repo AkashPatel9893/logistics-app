@@ -1,6 +1,7 @@
 import { Skeleton } from '@/components/feedback';
 import { VehicleImage } from '@/components/media/vehicle-image';
 import { AppPressable, AppText, AppView, Icon, SplitLineText, StatusTag } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 import type { RideQuoteOption, VehicleType } from '@/types/api-models';
 import { cn } from '@/utils/cn';
 import { formatFare } from '@/utils/format';
@@ -39,6 +40,7 @@ export function RideOptionRow({
   now,
   onPress,
 }: RideOptionRowProps) {
+  const { t } = useTranslation();
   const total = option.breakdown.total;
   const price = formatFare(total);
   const hasDiscount = Boolean(option.coupon?.valid && option.fare > total);
@@ -46,29 +48,31 @@ export function RideOptionRow({
   const capacity = extractCapacity(option.description);
   const cargoLabel = formatCargoSize(cargoSizeCm ?? null);
   const nearbyLabel =
-    option.nearbyCount != null && option.nearbyCount > 0 ? `${option.nearbyCount} nearby` : null;
+    option.nearbyCount != null && option.nearbyCount > 0
+      ? t('trip.nearbyCount', { count: option.nearbyCount })
+      : null;
 
   const etaParts: string[] = [];
   if (option.tripMinutes !== null) {
     const dropClock = formatClockTime(
       now + ((option.etaMinutes ?? 0) + option.tripMinutes) * 60_000,
     );
-    etaParts.push(`${dropClock} drop-off`);
+    etaParts.push(t('trip.dropOffAt', { time: dropClock }));
     if (option.etaMinutes !== null) {
-      etaParts.push(`${option.etaMinutes} min away`);
+      etaParts.push(t('trip.minAway', { mins: option.etaMinutes }));
     } else {
-      etaParts.push(`${option.tripMinutes} min`);
+      etaParts.push(t('trip.minOnly', { mins: option.tripMinutes }));
     }
   } else if (option.etaMinutes !== null) {
-    etaParts.push(`${option.etaMinutes} min away`);
+    etaParts.push(t('trip.minAway', { mins: option.etaMinutes }));
   }
   if (nearbyLabel) etaParts.push(nearbyLabel);
 
   const label = [
-    option.isRecommended && 'Best fit',
+    option.isRecommended && t('trip.bestFit'),
     option.name,
-    capacity && `up to ${capacity}`,
-    cargoLabel && `cargo ${cargoLabel}`,
+    capacity && t('trip.upToCapacity', { capacity }),
+    cargoLabel,
     price,
     etaParts.join(', '),
   ]
@@ -108,7 +112,7 @@ export function RideOptionRow({
           <AppView row className="mt-0.5 items-center gap-1">
             <Icon name="shippingbox.fill" size={11} tone="brand" />
             <SplitLineText
-              parts={[capacity ? `Up to ${capacity}` : null, cargoLabel]}
+              parts={[capacity ? t('trip.upToCapacity', { capacity }) : null, cargoLabel]}
               className="text-label-xs font-medium text-muted"
               containerClassName="flex-1"
             />
@@ -138,7 +142,7 @@ export function RideOptionRow({
         ) : null}
         {option.isRecommended ? (
           <StatusTag
-            label="Best fit"
+            label={t('trip.bestFit')}
             tone="brand"
             className={cn(
               'mt-1 self-end px-2 py-0.5',

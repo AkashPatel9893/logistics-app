@@ -11,6 +11,7 @@ import {
   type AppTextInputInstance,
 } from '@/components/ui';
 import { cn } from '@/utils/cn';
+import { useTranslation } from '@/lib/i18n';
 
 import { StopBadge } from './stop-badge';
 
@@ -119,12 +120,13 @@ export function AddressSearchCard({
   onChangeQuery,
   onSubmit,
   isSearching,
-  dropPlaceholder = 'Where to drop?',
+  dropPlaceholder,
   stopNumber,
   onAddStop,
   onSwap,
   showDrop = true,
 }: AddressSearchCardProps) {
+  const { t } = useTranslation();
   const inputRef = useRef<AppTextInputInstance>(null);
   const [isFocused, setIsFocused] = useState(false);
 
@@ -144,7 +146,7 @@ export function AddressSearchCard({
           onChangeQuery={onChangeQuery}
           onSubmit={onSubmit}
           isSearching={isSearching}
-          placeholder="Where to pick up?"
+          placeholder={t('place.wherePickup')}
           onFocusChange={setIsFocused}
         />
       </AppView>
@@ -153,7 +155,7 @@ export function AddressSearchCard({
     <AppPressable
       onPress={onPickupPress}
       accessibilityLabel={
-        pickupLabel ? `Pickup: ${pickupLabel}. Tap to change.` : 'Select pickup location'
+        pickupLabel ? `${t('home.pickup')}: ${pickupLabel}` : t('place.selectPickup')
       }
       className="min-h-14 flex-row items-stretch"
     >
@@ -161,10 +163,10 @@ export function AddressSearchCard({
       <AppView row className="flex-1 items-center py-2 pr-3">
         <AppView className="flex-1 pr-2">
           <AppText numberOfLines={1} className="text-label-md font-semibold text-foreground">
-            {pickupLabel || 'Select pickup location'}
+            {pickupLabel || t('place.selectPickup')}
           </AppText>
           <AppText numberOfLines={1} className="mt-0.5 text-label-xs text-subtle">
-            {pickupContact || 'Add sender details'}
+            {pickupContact || t('place.addSenderDetails')}
           </AppText>
         </AppView>
         <Icon name="chevron.right" size={16} tone="icon-subtle" />
@@ -182,7 +184,7 @@ export function AddressSearchCard({
           onChangeQuery={onChangeQuery}
           onSubmit={onSubmit}
           isSearching={isSearching}
-          placeholder={dropPlaceholder}
+          placeholder={dropPlaceholder ?? t('place.whereDrop')}
           onFocusChange={setIsFocused}
         />
       </AppView>
@@ -190,7 +192,7 @@ export function AddressSearchCard({
   ) : (
     <AppPressable
       onPress={onDropPress}
-      accessibilityLabel={`Drop: ${dropLabel || 'Select drop'}. Tap to change.`}
+      accessibilityLabel={`${t('place.drop')}: ${dropLabel || t('place.whereDrop')}`}
       className="min-h-14 flex-row items-stretch"
     >
       <RailCell kind="drop" topLine={hasTwoRows} />
@@ -199,7 +201,7 @@ export function AddressSearchCard({
           numberOfLines={1}
           className="flex-1 pr-2 text-label-md font-medium text-foreground"
         >
-          {dropLabel || 'Where to drop?'}
+          {dropLabel || t('place.whereDrop')}
         </AppText>
         <Icon name="chevron.right" size={16} tone="icon-subtle" />
       </AppView>

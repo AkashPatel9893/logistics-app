@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import type { UpiAppId } from '@/constants/payment-logos';
 import { queryKeys } from '@/constants/query-keys';
+import { getSelectedLanguage, translate } from '@/lib/i18n';
 import { useRouter } from '@/services/navigation';
 import { openAuthSession } from '@/services/navigation/browser';
 import { ApiError, getErrorMessage } from '@/utils/error';
@@ -85,13 +86,14 @@ export function useCheckout(target: CheckoutTarget, existingPaymentId?: string) 
   };
 
   const pay = async (method: CheckoutMethod) => {
+    const tr = (key: Parameters<typeof translate>[1]) => translate(getSelectedLanguage(), key);
     if (isStarting) return;
     if (target.kind === 'topup' && (!Number.isFinite(target.amount) || target.amount <= 0)) {
-      setError('Enter a valid amount to add to your Ryno credits.');
+      setError(tr('payment.errValidTopupAmount'));
       return;
     }
     if (target.kind === 'order' && !target.orderId) {
-      setError('Order details are missing. Please go back and try again.');
+      setError(tr('payment.errOrderMissing'));
       return;
     }
     if (!sameMethod(attempt.current.method, method)) attempt.current = { key: newKey(), method };
@@ -101,7 +103,7 @@ export function useCheckout(target: CheckoutTarget, existingPaymentId?: string) 
     try {
       if (method.kind === 'RYNO_WALLET') {
         if (target.kind !== 'order') {
-          setError('Ryno credits can only be used to pay for a trip.');
+          setError(tr('payment.errCreditsTripOnly'));
           return;
         }
         const payment = await paymentsApi.createForOrder(
@@ -118,15 +120,11 @@ export function useCheckout(target: CheckoutTarget, existingPaymentId?: string) 
         }
         if (payment.state === 'failed') {
           resetAttempt();
-          setError(
-            'Could not complete payment with Ryno credits. Please try again or pick another method.',
-          );
+          setError(tr('payment.errCreditsFailed'));
           return;
         }
         resetAttempt();
-        setError(
-          'An online payment is already open for this trip. Finish it with UPI, card, or netbanking, or try Ryno credits once it expires.',
-        );
+        setError(tr('payment.errOnlineAlreadyOpen'));
         return;
       }
 
@@ -159,9 +157,7 @@ export function useCheckout(target: CheckoutTarget, existingPaymentId?: string) 
       if (payment.state === 'failed') {
         resetAttempt();
         reusablePaymentId.current = null;
-        setError(
-          'Could not start this payment. Please try again or choose another payment method.',
-        );
+        setError(tr('payment.errCouldNotStart'));
         return;
       }
       const next = await paymentsApi.start(payment.id, method, `${attempt.current.key}-start`);
@@ -171,7 +167,7 @@ export function useCheckout(target: CheckoutTarget, existingPaymentId?: string) 
           await openUpiApp(next.upiUri, chosenApp);
         } catch {
           resetAttempt();
-          setError('No UPI app could open this payment. Try paying with your UPI ID instead.');
+          setError(tr('payment.errNoUpiApp'));
           return;
         }
         resetAttempt();
@@ -217,9 +213,7 @@ export function useCheckout(target: CheckoutTarget, existingPaymentId?: string) 
         if (e.status === 409 && e.code === 'INSUFFICIENT_BALANCE') {
           void queryClient.invalidateQueries({ queryKey: queryKeys.wallet });
           void queryClient.invalidateQueries({ queryKey: queryKeys.walletBalance });
-          setError(
-            'Insufficient Ryno credits balance. Add money or choose another payment method.',
-          );
+          setError(tr('payment.errInsufficientBalance'));
           return;
         }
         if (e.status === 409 && (e.code === 'PAYMENT_ALREADY_PAID' || e.code === 'ALREADY_PAID')) {

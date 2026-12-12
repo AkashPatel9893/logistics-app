@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import { AppScrollView } from '@/components/layout';
 import { AppPressable, AppText, AppView, Button, type ButtonVariant } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 import { useWindowDimensions } from '@/services/native/native';
 
 export interface LocationDetailsPanelProps {
@@ -37,6 +38,7 @@ export function LocationDetailsPanel({
   scrollMaxHeight,
   children,
 }: LocationDetailsPanelProps) {
+  const { t } = useTranslation();
   const { height } = useWindowDimensions();
 
   return (
@@ -63,10 +65,12 @@ export function LocationDetailsPanel({
               onPress={onChangeLocation}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel={`Change ${stop} location`}
+              accessibilityLabel={`${t('common.change')} ${stop === 'pickup' ? t('home.pickup') : t('place.drop')}`}
               className="rounded-full px-3 py-2 active:bg-surface"
             >
-              <AppText className="text-label-sm font-semibold text-foreground">Change</AppText>
+              <AppText className="text-label-sm font-semibold text-foreground">
+                {t('common.change')}
+              </AppText>
             </AppPressable>
           </AppView>
         ) : (

@@ -20,7 +20,7 @@ import {
 } from '@/components/ui';
 import { ONLINE_PAYMENTS_ENABLED } from '@/constants/env';
 import { useWalletBalance } from '@/features/wallet';
-import { useTranslation } from '@/lib/i18n';
+import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import { goBack, useRouter } from '@/services/navigation';
 import { enterFromBelow } from '@/theme/motion';
 import { cn } from '@/utils/cn';
@@ -37,11 +37,31 @@ const CARD = 'overflow-hidden rounded-3xl border border-border/60 bg-surface sha
 
 const METHOD_STYLE: Record<
   PaymentMode['id'],
-  { title: string; tint: string; tone: 'brand' | 'success' | 'foreground' }
+  {
+    titleKey: TranslationKey;
+    hintKey: TranslationKey;
+    tint: string;
+    tone: 'brand' | 'success' | 'foreground';
+  }
 > = {
-  ONLINE: { title: 'Pay online before trip', tint: 'bg-brand-soft', tone: 'brand' },
-  UPI: { title: 'UPI Scan and Pay', tint: 'bg-brand-soft', tone: 'brand' },
-  CASH: { title: 'Cash', tint: 'bg-success/15', tone: 'success' },
+  ONLINE: {
+    titleKey: 'payWith.onlineBeforeTrip',
+    hintKey: 'payWith.onlineBeforeTripSubtitle',
+    tint: 'bg-brand-soft',
+    tone: 'brand',
+  },
+  UPI: {
+    titleKey: 'wallet.upiScanPay',
+    hintKey: 'payWith.upiHint',
+    tint: 'bg-brand-soft',
+    tone: 'brand',
+  },
+  CASH: {
+    titleKey: 'wallet.cash',
+    hintKey: 'payWith.cashHint',
+    tint: 'bg-success/15',
+    tone: 'success',
+  },
 };
 
 function MethodOption({
@@ -55,7 +75,10 @@ function MethodOption({
   isLast: boolean;
   onPress: () => void;
 }) {
+  const { t } = useTranslation();
   const style = METHOD_STYLE[mode.id];
+  const title = t(style.titleKey);
+  const hint = t(style.hintKey);
   return (
     <AppView className={cn(selected && 'bg-brand-soft/45')}>
       <AppPressable
@@ -63,7 +86,7 @@ function MethodOption({
         pressScale={0.99}
         accessibilityRole="radio"
         accessibilityState={{ checked: selected }}
-        accessibilityLabel={`${style.title}. ${mode.hint}`}
+        accessibilityLabel={`${title}. ${hint}`}
         className="flex-row items-center px-4 py-4 active:bg-surface-muted/60"
       >
         {mode.id === 'UPI' ? (
@@ -81,8 +104,8 @@ function MethodOption({
           />
         )}
         <AppView className="min-w-0 flex-1 pr-3">
-          <AppText className="text-label-md font-semibold text-foreground">{style.title}</AppText>
-          <AppText className="mt-0.5 text-label-sm text-muted">{mode.hint}</AppText>
+          <AppText className="text-label-md font-semibold text-foreground">{title}</AppText>
+          <AppText className="mt-0.5 text-label-sm text-muted">{hint}</AppText>
         </AppView>
         <RadioIndicator selected={selected} />
       </AppPressable>
@@ -159,7 +182,7 @@ export function PayWithScreen() {
             <AppView
               row
               accessibilityState={{ disabled: true }}
-              accessibilityLabel="Pay online before trip. Coming soon."
+              accessibilityLabel={`${t('payWith.onlineBeforeTrip')}. ${t('common.soon')}.`}
               className="items-center px-4 py-4 opacity-60"
             >
               <IconBadge
@@ -213,8 +236,8 @@ export function PayWithScreen() {
                   </AppText>
                   <AppText numberOfLines={1} className="mt-0.5 text-label-sm text-muted">
                     {balance !== null
-                      ? `Available: ${formatFare(balance)} · Pay during or after trip`
-                      : 'Top up to pay online during or after your trip'}
+                      ? t('payWith.creditsAvailableTrip', { amount: formatFare(balance) })
+                      : t('payWith.creditsTopUpHint')}
                   </AppText>
                 </AppView>
                 <AppText className="shrink-0 text-label-sm font-bold tracking-wide text-brand">
@@ -231,9 +254,7 @@ export function PayWithScreen() {
               <Icon name="checkmark.shield.fill" size={18} tone="muted" />
             </AppView>
             <AppText className="ml-3 flex-1 text-paragraph-sm text-muted">
-              {ONLINE_PAYMENTS_ENABLED
-                ? 'Online payment (UPI apps, cards, netbanking, and Ryno credits) is available on active trips and after delivery from Order tracking. At drop-off, you can also pay the driver in cash or by scanning their UPI QR code.'
-                : 'You pay after the delivery is done, in cash to the driver or by scanning their UPI QR code.'}
+              {ONLINE_PAYMENTS_ENABLED ? t('payWith.shieldOnline') : t('payWith.shieldOffline')}
             </AppText>
           </AppView>
         </AnimatedView>

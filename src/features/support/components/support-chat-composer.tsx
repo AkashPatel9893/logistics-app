@@ -8,6 +8,7 @@ import {
   Button,
   Icon,
 } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 
 const MAX_MESSAGE_LENGTH = 2000;
 
@@ -46,6 +47,7 @@ export function SupportChatComposer({
   onStartNewChat,
   error,
 }: SupportChatComposerProps) {
+  const { t } = useTranslation();
   const canSend = draft.trim().length > 0 && !sending && !isClosed;
 
   return (
@@ -56,7 +58,7 @@ export function SupportChatComposer({
         <AppView row className="mb-2.5 items-center gap-2 rounded-2xl bg-warning-soft px-3 py-2">
           <AppSpinner tone="warning" />
           <AppText className="flex-1 text-label-xs font-medium text-warning">
-            You are in the queue — a support agent will join shortly.
+            {t('support.chat.queueBanner')}
           </AppText>
         </AppView>
       ) : null}
@@ -65,7 +67,7 @@ export function SupportChatComposer({
         <AppView row className="mb-2.5 flex-wrap items-center gap-2">
           {canRequestHandoff ? (
             <ActionPill
-              label="Talk to a human"
+              label={t('support.chat.talkToHuman')}
               icon="person.2.fill"
               size="sm"
               variant="muted"
@@ -76,7 +78,7 @@ export function SupportChatComposer({
           ) : null}
           {canRaiseTicket ? (
             <ActionPill
-              label="Create ticket"
+              label={t('support.chat.createTicket')}
               icon="doc.text.fill"
               size="sm"
               variant="muted"
@@ -90,10 +92,10 @@ export function SupportChatComposer({
       {isClosed ? (
         <AppView className="gap-2.5 py-1">
           <AppText className="text-center text-label-sm text-muted">
-            This conversation has ended. Start a new chat if you still need help.
+            {t('support.chat.endedNotice')}
           </AppText>
           <Button
-            label="Start new chat"
+            label={t('support.chat.startNewChat')}
             size="md"
             loading={startingNewChat}
             onPress={onStartNewChat}
@@ -104,10 +106,10 @@ export function SupportChatComposer({
           <AppTextInput
             value={draft}
             onChangeText={onChangeDraft}
-            placeholder="Ask a question or describe your issue"
+            placeholder={t('support.chat.inputPlaceholder')}
             multiline
             maxLength={MAX_MESSAGE_LENGTH}
-            accessibilityLabel="Support message"
+            accessibilityLabel={t('support.chat.inputPlaceholder')}
             className="max-h-28 min-h-[44px] flex-1 rounded-2xl bg-surface-muted px-4 py-2.5 text-label-md"
           />
           <AppPressable
@@ -115,7 +117,7 @@ export function SupportChatComposer({
             disabled={!canSend}
             dimOnDisabled={false}
             pressScale={0.92}
-            accessibilityLabel="Send message"
+            accessibilityLabel={t('support.chat.inputPlaceholder')}
             className={`size-11 items-center justify-center rounded-full ${
               canSend || sending ? 'bg-brand' : 'bg-disabled-bg'
             }`}

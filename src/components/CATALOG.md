@@ -15,6 +15,7 @@ Always import from the approved category barrel below instead of using raw `reac
 - **Screen & Scroll Containers:** `AppSafeAreaView`, `AppScrollView`, `AppFlatList`, `AppKeyboardAvoidingView`, `AnimatedView`
 - **Chrome & Navigation UI:** `ScreenHeader`, `FloatingTabBar` (`useFloatingTabBarInset`), `FocusAwareStatusBar`, `StatusBarScrim` (`useStatusBarScrim`)
 - **Composite Layouts:** `MapSheet`, `ChatThread`
+- **Responsive:** `ResponsiveColumn`, `useResponsiveLayout`, `useContentWidth`, `useMapOverlayInset` (phones, foldables, tablets; see README "Screen sizes")
 
 ## `src/components/media` (`@/components/media`)
 

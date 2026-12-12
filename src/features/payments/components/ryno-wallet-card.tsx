@@ -1,4 +1,5 @@
 import { AppPressable, AppText, AppView, Icon, RadioIndicator } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/utils/cn';
 import { formatFare } from '@/utils/format';
 
@@ -25,6 +26,7 @@ export function RynoWalletCard({
   onSelect,
   onAddMoney,
 }: RynoWalletCardProps) {
+  const { t } = useTranslation();
   const canPay = balance !== null && amount !== null && balance >= amount;
   const shortfall =
     balance !== null && amount !== null && balance < amount
@@ -32,18 +34,21 @@ export function RynoWalletCard({
       : null;
 
   const subtitle = isLoading
-    ? 'Checking your balance…'
+    ? t('payment.checkingBalance')
     : balance === null
-      ? 'Balance unavailable right now'
+      ? t('payment.balanceUnavailable')
       : canPay
-        ? `Available balance: ${formatFare(balance)} · Instant payment`
+        ? t('payment.creditsAvailableInstant', { amount: formatFare(balance) })
         : shortfall !== null
-          ? `Available: ${formatFare(balance)} · Add ${formatFare(shortfall)} more`
-          : `Available balance: ${formatFare(balance)}`;
+          ? t('payment.creditsShortfall', {
+              amount: formatFare(balance),
+              shortfall: formatFare(shortfall),
+            })
+          : t('payment.creditsAvailableOnly', { amount: formatFare(balance) });
 
   return (
     <AppView>
-      <CheckoutSectionHeader title="Ryno credits" />
+      <CheckoutSectionHeader title={t('wallet.credits')} />
       <AppView className="overflow-hidden rounded-3xl border border-border/60 bg-surface shadow-card-subtle">
         <AppView className={cn(selected && 'bg-brand-soft/45')}>
           <AppPressable
@@ -51,9 +56,7 @@ export function RynoWalletCard({
             pressScale={0.99}
             accessibilityRole={canPay ? 'radio' : 'button'}
             accessibilityState={canPay ? { checked: selected } : undefined}
-            accessibilityLabel={
-              canPay ? 'Pay with Ryno credits' : 'Add money to pay with Ryno credits'
-            }
+            accessibilityLabel={canPay ? t('wallet.credits') : t('wallet.addMoneyCta')}
             className="flex-row items-center gap-3.5 px-4 py-3.5 active:bg-surface-muted/60"
           >
             <AppView
@@ -67,7 +70,7 @@ export function RynoWalletCard({
             </AppView>
             <AppView className="min-w-0 flex-1">
               <AppText numberOfLines={1} className="text-label-md font-semibold text-foreground">
-                Ryno credits
+                {t('wallet.credits')}
               </AppText>
               <AppText numberOfLines={1} className="mt-0.5 text-label-xs text-muted">
                 {subtitle}
@@ -81,7 +84,7 @@ export function RynoWalletCard({
               )
             ) : !isLoading ? (
               <AppText className="shrink-0 text-label-sm font-bold tracking-wide text-brand">
-                ADD MONEY
+                {t('payWith.addMoneyShort')}
               </AppText>
             ) : null}
           </AppPressable>

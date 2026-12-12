@@ -4,6 +4,7 @@ import {
   useAppSafeAreaInsets,
 } from '@/components/layout';
 import { AppView } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
 import { mapPickerHref, parseLocationSearchParams } from '@/services/navigation/map-picker-route';
 import { draftStops } from '@/store';
@@ -19,6 +20,7 @@ import { useLocationSelect } from '../hooks/use-location-select';
  */
 export function LocationSelectScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const insets = useAppSafeAreaInsets();
   const { kind, stopIndex, returnTo } = parseLocationSearchParams(useLocalSearchParams());
   const isPickupMode = kind === 'pickup' && stopIndex === undefined;
@@ -50,8 +52,8 @@ export function LocationSelectScreen() {
   const dropPlaceholder =
     stopIndex !== undefined
       ? stopIndex === stopCount - 1
-        ? 'Where is your Final Destination?'
-        : `Where is your Stop ${stopIndex + 1}?`
+        ? t('place.whereFinalDest')
+        : t('place.whereStopN', { n: stopIndex + 1 })
       : undefined;
 
   return (

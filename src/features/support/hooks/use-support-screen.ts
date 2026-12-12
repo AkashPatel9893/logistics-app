@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { useOrder, useOrderHistory } from '@/features/orders';
 import { useSupportInfo, useSupportTickets } from '@/features/support/api/use-support-queries';
+import { getSelectedLanguage, translate } from '@/lib/i18n';
 import { openExternalUrl } from '@/services/native/native';
 import { useLocalSearchParams } from '@/services/navigation';
 import { openInAppBrowser } from '@/services/navigation/browser';
@@ -45,13 +46,19 @@ export function useSupportScreen() {
   const handleCall = () => {
     const rawPhone = support?.phone?.trim();
     if (!rawPhone) return;
-    openExternalUrl(`tel:${rawPhone.replace(/[^\d+]/g, '')}`, `Please dial ${rawPhone} manually.`);
+    openExternalUrl(
+      `tel:${rawPhone.replace(/[^\d+]/g, '')}`,
+      translate(getSelectedLanguage(), 'support.fallbackDial', { phone: rawPhone }),
+    );
   };
 
   const handleEmail = () => {
     const email = support?.email?.trim();
     if (!email) return;
-    openExternalUrl(`mailto:${email}?subject=${emailSubject}`, `Please write to ${email}.`);
+    openExternalUrl(
+      `mailto:${email}?subject=${emailSubject}`,
+      translate(getSelectedLanguage(), 'support.fallbackEmail', { email }),
+    );
   };
 
   const handleWhatsApp = () => {
@@ -63,7 +70,7 @@ export function useSupportScreen() {
     );
     openExternalUrl(
       `https://wa.me/${cleanPhone}?text=${text}`,
-      `Please message ${support.whatsapp} on WhatsApp.`,
+      translate(getSelectedLanguage(), 'support.fallbackWhatsApp', { phone: support.whatsapp }),
     );
   };
 

@@ -15,6 +15,7 @@ import {
 import { useOrderHistory } from '@/features/orders';
 import { useSupportTickets } from '@/features/support/api/use-support-queries';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
+import { useTranslation } from '@/lib/i18n';
 import { goBack, useRouter } from '@/services/navigation';
 import type { SupportTicketSummary } from '@/types/api-models';
 import { formatShortDate } from '@/utils/format';
@@ -31,6 +32,7 @@ import {
 type TicketFilter = 'all' | 'open' | 'closed';
 
 function TicketCard({ ticket, onPress }: { ticket: SupportTicketSummary; onPress: () => void }) {
+  const { t } = useTranslation();
   const priorityLabel = ticketPriorityLabel(ticket.priority);
 
   return (
@@ -38,7 +40,7 @@ function TicketCard({ ticket, onPress }: { ticket: SupportTicketSummary; onPress
       onPress={onPress}
       pressScale={0.98}
       accessibilityRole="button"
-      accessibilityLabel={`Request ${ticket.number}, ${ticket.subject}, ${ticketStatusLabel(ticket.status)}`}
+      accessibilityLabel={`${t('support.requestNumber', { number: ticket.number })}, ${ticket.subject}, ${ticketStatusLabel(ticket.status)}`}
       className="rounded-3xl border border-border/60 bg-surface p-4 shadow-card-subtle"
     >
       <AppView row className="items-center justify-between gap-2">
@@ -75,7 +77,9 @@ function TicketCard({ ticket, onPress }: { ticket: SupportTicketSummary; onPress
           {ticket.createdAt ? ` · ${formatShortDate(ticket.createdAt)}` : ''}
         </AppText>
         <AppView row className="items-center gap-1">
-          <AppText className="text-label-xs font-semibold text-brand-strong">Open</AppText>
+          <AppText className="text-label-xs font-semibold text-brand-strong">
+            {t('common.open')}
+          </AppText>
           <Icon name="chevron.right" size={12} tone="brand-strong" />
         </AppView>
       </AppView>
@@ -89,6 +93,7 @@ function TicketCard({ ticket, onPress }: { ticket: SupportTicketSummary; onPress
  */
 export function SupportTicketsScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const ticketsQuery = useSupportTickets();
   const history = useOrderHistory();
   const { refreshing, refresh } = usePullToRefresh();
@@ -96,8 +101,8 @@ export function SupportTicketsScreen() {
   const [reportOpen, setReportOpen] = useState(false);
 
   const allTickets = ticketsQuery.data ?? [];
-  const openTickets = allTickets.filter((t) => !isTicketDone(t.status));
-  const closedTickets = allTickets.filter((t) => isTicketDone(t.status));
+  const openTickets = allTickets.filter((ticket) => !isTicketDone(ticket.status));
+  const closedTickets = allTickets.filter((ticket) => isTicketDone(ticket.status));
   const filtered =
     filter === 'open' ? openTickets : filter === 'closed' ? closedTickets : allTickets;
   const recentTrips = (history.data?.pages[0]?.items ?? []).slice(0, 5);
@@ -108,11 +113,11 @@ export function SupportTicketsScreen() {
     <AppView className="flex-1 bg-background">
       <FocusAwareStatusBar />
       <ScreenHeader
-        title="Your requests"
+        title={t('support.yourRequests')}
         onBack={() => goBack(router)}
         right={
           <ActionPill
-            label="New"
+            label={t('common.new')}
             icon="plus"
             size="sm"
             variant="inverse"
@@ -124,19 +129,19 @@ export function SupportTicketsScreen() {
       <AppView row className="gap-2 px-5 pb-3">
         <ChoiceChip
           size="sm"
-          label={`All (${allTickets.length})`}
+          label={t('support.allCount', { count: allTickets.length })}
           selected={filter === 'all'}
           onPress={() => setFilter('all')}
         />
         <ChoiceChip
           size="sm"
-          label={`Open (${openTickets.length})`}
+          label={t('support.openCount', { count: openTickets.length })}
           selected={filter === 'open'}
           onPress={() => setFilter('open')}
         />
         <ChoiceChip
           size="sm"
-          label={`Closed (${closedTickets.length})`}
+          label={t('support.closedCount', { count: closedTickets.length })}
           selected={filter === 'closed'}
           onPress={() => setFilter('closed')}
         />
@@ -155,32 +160,36 @@ export function SupportTicketsScreen() {
         ) : ticketsQuery.isError && !ticketsQuery.data ? (
           <AppView className="items-center gap-3 rounded-3xl border border-border/60 bg-surface p-6 shadow-card-subtle">
             <AppText className="text-center text-label-md text-muted">
-              Could not load your requests.
+              {t('support.requestsLoadErrorShort')}
             </AppText>
-            <Button label="Try again" size="md" onPress={() => void ticketsQuery.refetch()} />
+            <Button
+              label={t('common.tryAgain')}
+              size="md"
+              onPress={() => void ticketsQuery.refetch()}
+            />
           </AppView>
         ) : filtered.length === 0 ? (
           <AppView className="items-center gap-3 rounded-3xl border border-border/60 bg-surface p-6 shadow-card-subtle">
             <Icon name="envelope.fill" size={28} tone="muted" />
             <AppText className="text-center text-label-md font-semibold text-foreground">
               {filter === 'open'
-                ? 'No open requests'
+                ? t('support.noOpenRequests')
                 : filter === 'closed'
-                  ? 'No closed requests yet'
-                  : 'No support requests yet'}
+                  ? t('support.noClosedRequests')
+                  : t('support.noSupportRequests')}
             </AppText>
             <AppText className="text-center text-paragraph-sm text-muted">
-              Chat with our 24×7 assistant or report an issue and we will keep track of it here.
+              {t('support.emptyTicketsBody')}
             </AppText>
             <AppView row className="mt-1 gap-2.5">
               <Button
-                label="Live chat"
+                label={t('support.liveChatShort')}
                 variant="primary"
                 size="sm"
                 onPress={() => router.push('/support-chat')}
               />
               <Button
-                label="Report issue"
+                label={t('support.reportIssueCta')}
                 variant="secondary"
                 size="sm"
                 onPress={() => setReportOpen(true)}

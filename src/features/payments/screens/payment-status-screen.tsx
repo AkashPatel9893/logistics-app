@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { AppSpinner } from '@/components/feedback';
 import { AnimatedView, FocusAwareStatusBar } from '@/components/layout';
 import { AppText, AppView, Button, Icon, type IconName } from '@/components/ui';
+import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import { useLocalSearchParams, useRouter } from '@/services/navigation';
 import { enterFromBelow } from '@/theme/motion';
 import type { ThemeColor } from '@/theme/use-theme-color';
@@ -31,67 +32,43 @@ function resolveTargetFor(
   return null;
 }
 
-function waitingCopy(
-  mode: Mode,
-  secondsLeft: number | null,
-  browserDismissed: boolean,
-): { title: string; body: string } {
-  if (mode === 'intent') {
-    return {
-      title: 'Finish in your UPI app',
-      body: 'Approve the payment in your UPI app, then come back here. We check it with the bank.',
-    };
-  }
-  if (mode === 'collect') {
-    const left =
-      secondsLeft !== null && secondsLeft > 0
-        ? ` within ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`
-        : '';
-    return {
-      title: 'Approve the request',
-      body: `We sent a payment request to your UPI ID. Open your UPI app and approve it${left}.`,
-    };
-  }
-  if (browserDismissed) {
-    return {
-      title: 'Checking your payment',
-      body: 'If you closed the bank or card page before finishing, you can try another method below.',
-    };
-  }
-  return { title: 'Confirming your payment', body: 'This usually takes a few seconds.' };
-}
-
 const RESULT: Record<
   Exclude<StatusPhase, 'waiting'>,
-  { icon: IconName; tone: ThemeColor; tint: string; title: string; body: string }
+  {
+    icon: IconName;
+    tone: ThemeColor;
+    tint: string;
+    titleKey: TranslationKey;
+    bodyKey: TranslationKey;
+  }
 > = {
   paid: {
     icon: 'circle-check',
     tone: 'success',
     tint: 'bg-success/15',
-    title: 'Payment successful',
-    body: 'Thanks! Your payment is confirmed.',
+    titleKey: 'payment.status.paidTitle',
+    bodyKey: 'payment.status.paidBody',
   },
   failed: {
     icon: 'circle-x',
     tone: 'danger',
     tint: 'bg-danger-soft',
-    title: 'Payment failed',
-    body: 'No money was taken, or it will be returned by your bank. Retry or try another method.',
+    titleKey: 'payment.status.failedTitle',
+    bodyKey: 'payment.status.failedBody',
   },
   timeout: {
     icon: 'clock',
     tone: 'foreground',
     tint: 'bg-surface-muted',
-    title: 'Still waiting for the bank',
-    body: 'If money left your account it will show up here once the bank confirms. You can check again.',
+    titleKey: 'payment.status.timeoutTitle',
+    bodyKey: 'payment.status.timeoutBody',
   },
   error: {
     icon: 'circle-alert',
     tone: 'danger',
     tint: 'bg-danger-soft',
-    title: "We couldn't check this payment",
-    body: 'Check your connection and try again.',
+    titleKey: 'payment.status.errorTitle',
+    bodyKey: 'common.checkConnectionRetry',
   },
 };
 
@@ -101,6 +78,7 @@ const RESULT: Record<
  */
 export function PaymentStatusScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const params = useLocalSearchParams<{
     paymentId?: string;
     mode?: string;
@@ -188,7 +166,7 @@ export function PaymentStatusScreen() {
     try {
       const retried = await retryMutation.mutateAsync(payment.id);
       if (retried.state === 'failed') {
-        setRetryError('Could not restart this payment. Try choosing another method below.');
+        setRetryError(t('payment.status.errRestartFailed'));
         return;
       }
       const nextOrderId = resolvedOrderId || retried.orderId;
@@ -221,12 +199,30 @@ export function PaymentStatusScreen() {
     try {
       await openUpiApp(upiUri, upiApp);
     } catch {
-      setReopenError('Could not open the UPI app. Try another payment method below.');
+      setReopenError(t('payment.status.errReopenUpi'));
     }
   };
 
   const result = phase === 'waiting' ? null : RESULT[phase];
-  const waiting = waitingCopy(mode, secondsLeft, browserDismissed);
+  const waiting =
+    mode === 'intent'
+      ? { title: t('payment.status.intentTitle'), body: t('payment.status.intentBody') }
+      : mode === 'collect'
+        ? {
+            title: t('payment.status.collectTitle'),
+            body:
+              secondsLeft !== null && secondsLeft > 0
+                ? t('payment.status.collectBodyWithTime', {
+                    time: `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`,
+                  })
+                : t('payment.status.collectBody'),
+          }
+        : browserDismissed
+          ? { title: t('payment.status.dismissedTitle'), body: t('payment.status.dismissedBody') }
+          : {
+              title: t('payment.status.confirmingTitle'),
+              body: t('payment.status.confirmingBody'),
+            };
   const inlineError =
     phase === 'waiting'
       ? (reopenError ?? syncError)
@@ -254,7 +250,7 @@ export function PaymentStatusScreen() {
             accessibilityRole="header"
             className="text-center text-heading-md font-bold tracking-tight text-foreground"
           >
-            {result ? result.title : waiting.title}
+            {result ? t(result.titleKey) : waiting.title}
           </AppText>
           {displayAmount !== null ? (
             <AppText className="mt-2 text-heading-xs font-semibold tabular-nums text-foreground">
@@ -262,12 +258,12 @@ export function PaymentStatusScreen() {
             </AppText>
           ) : null}
           <AppText className="mt-3 text-center text-paragraph-md text-muted">
-            {result ? result.body : waiting.body}
+            {result ? t(result.bodyKey) : waiting.body}
           </AppText>
           {phase === 'paid' && payment?.paymentReference ? (
             <AppView className="mt-4 rounded-xl bg-surface-muted px-3.5 py-2">
               <AppText className="text-center text-label-xs font-medium tabular-nums text-muted">
-                Ref: {payment.paymentReference}
+                {t('payment.status.refLabel', { ref: payment.paymentReference })}
               </AppText>
             </AppView>
           ) : null}
@@ -281,12 +277,12 @@ export function PaymentStatusScreen() {
       </AppView>
 
       {phase === 'paid' ? (
-        <Button label="Done" variant="primary" size="lg" onPress={done} />
+        <Button label={t('common.done')} variant="primary" size="lg" onPress={done} />
       ) : phase === 'failed' ? (
         <AppView className="gap-3">
           {canRetryPayment ? (
             <Button
-              label="Retry payment"
+              label={t('payment.status.retryPayment')}
               variant="primary"
               size="lg"
               loading={retryMutation.isPending}
@@ -295,19 +291,19 @@ export function PaymentStatusScreen() {
           ) : null}
           {canTryAnotherMethod ? (
             <Button
-              label="Try another method"
+              label={t('payment.status.tryAnotherMethod')}
               variant={canRetryPayment ? 'secondary' : 'primary'}
               size="lg"
               disabled={retryMutation.isPending}
               onPress={tryAgain}
             />
           ) : null}
-          <Button label="Not now" variant="ghost" size="lg" onPress={done} />
+          <Button label={t('common.notNow')} variant="ghost" size="lg" onPress={done} />
         </AppView>
       ) : phase === 'waiting' ? (
         <AppView className="gap-3">
           <Button
-            label={syncError ? 'Check again' : "I've paid, check now"}
+            label={syncError ? t('common.checkAgain') : t('payment.status.ivePaidCheck')}
             variant="primary"
             size="lg"
             loading={isSyncing}
@@ -315,7 +311,7 @@ export function PaymentStatusScreen() {
           />
           {mode === 'intent' && upiUri ? (
             <Button
-              label={`Reopen ${upiAppLabel(upiApp)}`}
+              label={t('payment.status.reopenApp', { app: upiAppLabel(upiApp) })}
               variant="secondary"
               size="lg"
               onPress={() => void reopenUpi()}
@@ -323,40 +319,45 @@ export function PaymentStatusScreen() {
           ) : null}
           {canTryAnotherMethod ? (
             <Button
-              label="Try another method"
+              label={t('payment.status.tryAnotherMethod')}
               variant={mode === 'intent' && upiUri ? 'ghost' : 'secondary'}
               size="lg"
               onPress={tryAgain}
             />
           ) : null}
           {mode === 'verify' || !canTryAnotherMethod ? (
-            <Button label="Back" variant="ghost" size="lg" onPress={done} />
+            <Button label={t('common.back')} variant="ghost" size="lg" onPress={done} />
           ) : null}
         </AppView>
       ) : phase === 'timeout' ? (
         <AppView className="gap-3">
           <Button
-            label="Check again"
+            label={t('common.checkAgain')}
             variant="primary"
             size="lg"
             loading={isSyncing}
             onPress={checkAgain}
           />
           {canTryAnotherMethod ? (
-            <Button label="Try another method" variant="secondary" size="lg" onPress={tryAgain} />
+            <Button
+              label={t('payment.status.tryAnotherMethod')}
+              variant="secondary"
+              size="lg"
+              onPress={tryAgain}
+            />
           ) : null}
-          <Button label="Not now" variant="ghost" size="lg" onPress={done} />
+          <Button label={t('common.notNow')} variant="ghost" size="lg" onPress={done} />
         </AppView>
       ) : (
         <AppView className="gap-3">
           <Button
-            label="Check again"
+            label={t('common.checkAgain')}
             variant="primary"
             size="lg"
             loading={isSyncing}
             onPress={checkAgain}
           />
-          <Button label="Back" variant="ghost" size="lg" onPress={done} />
+          <Button label={t('common.back')} variant="ghost" size="lg" onPress={done} />
         </AppView>
       )}
     </AppView>

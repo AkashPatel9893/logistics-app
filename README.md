@@ -57,6 +57,24 @@ Join our community of developers creating universal apps.
 
 # logistics-app
 
+## Screen sizes (phones, foldables, tablets)
+
+The app adapts to the window width, so it also follows a foldable when it is opened or closed
+(no restart). Rules live in `src/components/layout/responsive.tsx`.
+
+- **Under 600 dp** (phones, a closed foldable): full width, as designed.
+- **600 dp and wider** (an open foldable, tablets):
+  - Normal screens sit in a centred column at most 640 dp wide (set once for every route in
+    `src/providers/root-layout.tsx` with `screenLayout`).
+  - Map screens (`select-location-map`, `add-stops`, `trip-confirmation`, `order-tracking`,
+    `track/[token]`) keep the map full width. Their sheet, route box, search bar and bottom
+    button line up in a centred 560 dp column (`useMapOverlayInset`).
+  - Every bottom sheet (`AppBottomSheet`, `AppModalBottomSheet`) becomes a centred card at most
+    560 dp wide.
+- Size content with `useContentWidth()` (the column's width), not the window width.
+- iPad: `supportsTablet: true` with `requireFullScreen: true` (portrait only, so no iPad
+  split-screen). Needs a native rebuild to take effect.
+
 ## Open work (customer app)
 
 What was built and tested in this app. The open task list for all three apps is

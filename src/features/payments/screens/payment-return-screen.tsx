@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { AppSpinner } from '@/components/feedback';
 import { FocusAwareStatusBar } from '@/components/layout';
 import { AppText, AppView } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
 
 /**
@@ -11,6 +12,7 @@ import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
  */
 export function PaymentReturnScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const params = useLocalSearchParams<{
     paymentId?: string;
     payment_id?: string;
@@ -43,7 +45,9 @@ export function PaymentReturnScreen() {
     <AppView center className="flex-1 bg-background px-6">
       <FocusAwareStatusBar />
       <AppSpinner size="large" />
-      <AppText className="mt-4 text-label-md font-medium text-muted">Returning to Ryno…</AppText>
+      <AppText className="mt-4 text-label-md font-medium text-muted">
+        {t('payment.returningToRyno')}
+      </AppText>
     </AppView>
   );
 }

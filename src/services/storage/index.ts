@@ -1,6 +1,8 @@
 import * as SecureStore from 'expo-secure-store';
 import {
   createMMKV,
+  deleteMMKV,
+  existsMMKV,
   useMMKVBoolean,
   useMMKVNumber,
   useMMKVObject,
@@ -10,18 +12,97 @@ import {
 import type { StateStorage } from 'zustand/middleware';
 
 import { Platform } from '@/services/native/native';
+import { logger } from '@/utils/logger';
+
+const MMKV_STORAGE_ID = 'logistics_app_storage';
+const MMKV_ENCRYPTION_KEY_NAME = 'ryno.mmkv.encryption_key.v1';
+const MMKV_KEY_BYTES = 32;
+const KEY_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
+export const SECURE_STORE_OPTIONS: SecureStore.SecureStoreOptions = {
+  keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
+};
 
 const memoryStore = new Map<string, string>();
 
-export const storage: MMKV = (function () {
-  try {
-    if (Platform.OS !== 'web') {
-      return createMMKV({ id: 'logistics_app_storage' });
+function generateMmkvEncryptionKey(): string {
+  const bytes = new Uint8Array(MMKV_KEY_BYTES);
+  const cryptoObj = (
+    globalThis as { crypto?: { getRandomValues?: (array: Uint8Array) => Uint8Array } }
+  ).crypto;
+  if (typeof cryptoObj?.getRandomValues === 'function') {
+    cryptoObj.getRandomValues(bytes);
+  } else {
+    let seed =
+      Date.now() ^ (typeof performance !== 'undefined' ? Math.floor(performance.now() * 1000) : 0);
+    for (let i = 0; i < MMKV_KEY_BYTES; i += 1) {
+      seed =
+        (Math.imul(seed ^ (i * 0x9e3779b1), 0x45d9f3b) ^ Math.floor(Math.random() * 0xffffffff)) >>>
+        0;
+      bytes[i] = (seed ^ (seed >>> 16) ^ Math.floor(Math.random() * 256)) & 0xff;
     }
-  } catch {}
+  }
+  let key = '';
+  for (let i = 0; i < MMKV_KEY_BYTES; i += 1) {
+    key += KEY_ALPHABET[bytes[i] & 63];
+  }
+  return key;
+}
+
+function getOrCreateMmkvEncryptionKey(): { key: string; created: boolean } | null {
+  try {
+    const existing = SecureStore.getItem(MMKV_ENCRYPTION_KEY_NAME, SECURE_STORE_OPTIONS);
+    if (existing && existing.length > 0 && existing.length <= MMKV_KEY_BYTES) {
+      return { key: existing, created: false };
+    }
+    const generated = generateMmkvEncryptionKey();
+    SecureStore.setItem(MMKV_ENCRYPTION_KEY_NAME, generated, SECURE_STORE_OPTIONS);
+    return { key: generated, created: true };
+  } catch (error) {
+    logger.warn('Failed to load or persist MMKV encryption key in SecureStore', error);
+    return null;
+  }
+}
+
+function createEncryptedNativeStorage(): MMKV | null {
+  try {
+    const keyResult = getOrCreateMmkvEncryptionKey();
+    if (!keyResult) return null;
+    const { key, created } = keyResult;
+    if (created && existsMMKV(MMKV_STORAGE_ID)) {
+      try {
+        // Migrate pre-existing plaintext MMKV file to AES-256 in place without losing state.
+        const legacy = createMMKV({
+          id: MMKV_STORAGE_ID,
+          recoveryStrategy: 'recover-on-error',
+        });
+        legacy.encrypt(key, 'AES-256');
+        return legacy;
+      } catch (migrateError) {
+        logger.warn('Failed to migrate existing MMKV store; recreating encrypted', migrateError);
+        deleteMMKV(MMKV_STORAGE_ID);
+      }
+    }
+    return createMMKV({
+      id: MMKV_STORAGE_ID,
+      encryptionKey: key,
+      encryptionType: 'AES-256',
+      recoveryStrategy: 'recover-on-error',
+    });
+  } catch (error) {
+    logger.warn('Failed to initialize encrypted MMKV storage', error);
+    return null;
+  }
+}
+
+export const storage: MMKV = (function () {
+  if (Platform.OS !== 'web') {
+    const nativeMmkv = createEncryptedNativeStorage();
+    if (nativeMmkv) return nativeMmkv;
+  }
   return {
     getString: (key: string) => memoryStore.get(key),
-    set: (key: string, value: string | boolean | number | Uint8Array) =>
+    set: (key: string, value: string | boolean | number | ArrayBuffer) =>
       memoryStore.set(key, String(value)),
     remove: (key: string) => memoryStore.delete(key),
     delete: (key: string) => memoryStore.delete(key),
@@ -39,7 +120,10 @@ export const storage: MMKV = (function () {
     contains: (key: string) => memoryStore.has(key),
     addOnValueChangedListener: () => ({ remove: () => {} }),
     recrypt: () => {},
+    encrypt: () => {},
+    decrypt: () => {},
     trim: () => {},
+    isEncrypted: false,
   } as unknown as MMKV;
 })();
 
@@ -124,37 +208,33 @@ const TOKEN_KEY = 'auth_session_token';
 
 export const secureStorage = {
   setToken: async (token: string): Promise<void> => {
-    try {
-      if (Platform.OS === 'web') {
-        kvStorage.setString(TOKEN_KEY, token);
-      } else {
-        await SecureStore.setItemAsync(TOKEN_KEY, token);
-      }
-    } catch {
+    if (Platform.OS === 'web') {
       kvStorage.setString(TOKEN_KEY, token);
+      return;
     }
+    await SecureStore.setItemAsync(TOKEN_KEY, token, SECURE_STORE_OPTIONS);
+    kvStorage.delete(TOKEN_KEY);
   },
 
   getToken: async (): Promise<string | null> => {
-    try {
-      if (Platform.OS === 'web') {
-        return kvStorage.getString(TOKEN_KEY);
-      }
-      return await SecureStore.getItemAsync(TOKEN_KEY);
-    } catch {
+    if (Platform.OS === 'web') {
       return kvStorage.getString(TOKEN_KEY);
+    }
+    try {
+      return await SecureStore.getItemAsync(TOKEN_KEY, SECURE_STORE_OPTIONS);
+    } catch (error) {
+      logger.warn('Failed to read token from SecureStore', error);
+      return null;
     }
   },
 
   removeToken: async (): Promise<void> => {
+    kvStorage.delete(TOKEN_KEY);
+    if (Platform.OS === 'web') return;
     try {
-      if (Platform.OS === 'web') {
-        kvStorage.delete(TOKEN_KEY);
-      } else {
-        await SecureStore.deleteItemAsync(TOKEN_KEY);
-      }
-    } catch {
-      kvStorage.delete(TOKEN_KEY);
+      await SecureStore.deleteItemAsync(TOKEN_KEY, SECURE_STORE_OPTIONS);
+    } catch (error) {
+      logger.warn('Failed to delete token from SecureStore', error);
     }
   },
 };

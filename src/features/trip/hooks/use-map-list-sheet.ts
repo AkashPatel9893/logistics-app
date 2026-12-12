@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 import { BackHandler } from '@/services/native/native';
+import { useTranslation } from '@/lib/i18n';
 import { draftStops } from '@/store';
 
 import type { PickerStep } from './use-select-location-map';
@@ -32,6 +33,7 @@ export function useMapListSheet({
   onPickOnMap,
   onBack,
 }: UseMapListSheetOptions) {
+  const { t } = useTranslation();
   const state = useLocationSelect({
     isPickupMode: isPickup,
     stopIndex,
@@ -58,8 +60,8 @@ export function useMapListSheet({
   const dropPlaceholder =
     stopIndex !== undefined
       ? stopIndex === stopCount - 1
-        ? 'Where is your Final Destination?'
-        : `Where is your Stop ${stopIndex + 1}?`
+        ? t('place.whereFinalDest')
+        : t('place.whereStopN', { n: stopIndex + 1 })
       : undefined;
 
   return { state, dropPlaceholder };

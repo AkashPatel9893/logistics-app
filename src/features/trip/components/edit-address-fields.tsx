@@ -1,10 +1,15 @@
 import { AppText, AppView, ChoiceChip, TextField, type IconName } from '@/components/ui';
+import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import type { AddressLabel } from '@/types/api-models';
 
-const CATEGORY_OPTIONS: readonly { value: AddressLabel; label: string; icon: IconName }[] = [
-  { value: 'home', label: 'Home', icon: 'house.fill' },
-  { value: 'work', label: 'Shop', icon: 'storefront.fill' },
-  { value: 'other', label: 'Other', icon: 'mappin' },
+const CATEGORY_OPTIONS: readonly {
+  value: AddressLabel;
+  labelKey: TranslationKey;
+  icon: IconName;
+}[] = [
+  { value: 'home', labelKey: 'place.categoryHome', icon: 'house.fill' },
+  { value: 'work', labelKey: 'place.categoryShop', icon: 'storefront.fill' },
+  { value: 'other', labelKey: 'place.categoryOther', icon: 'mappin' },
 ];
 
 export interface EditAddressErrors {
@@ -44,30 +49,34 @@ export function EditAddressFields({
   onChangeContactPhone,
   errors,
 }: EditAddressFieldsProps) {
+  const { t } = useTranslation();
   return (
     <AppView>
       <AppText className="mb-2 text-label-xs font-semibold uppercase tracking-wide text-muted">
-        Type
+        {t('place.categoryType')}
       </AppText>
       <AppView className="mb-4 flex-row flex-wrap gap-2">
-        {CATEGORY_OPTIONS.map((option) => (
-          <ChoiceChip
-            key={option.value}
-            label={option.label}
-            icon={option.icon}
-            selected={label === option.value}
-            accessibilityLabel={`Category ${option.label}`}
-            onPress={() => onChangeLabel(option.value)}
-          />
-        ))}
+        {CATEGORY_OPTIONS.map((option) => {
+          const optLabel = t(option.labelKey);
+          return (
+            <ChoiceChip
+              key={option.value}
+              label={optLabel}
+              icon={option.icon}
+              selected={label === option.value}
+              accessibilityLabel={optLabel}
+              onPress={() => onChangeLabel(option.value)}
+            />
+          );
+        })}
       </AppView>
 
       <TextField
         variant="outlined"
-        label="Location name"
+        label={t('place.locationName')}
         value={name}
         onChangeText={onChangeName}
-        placeholder="e.g. Home, Warehouse, Mom's house"
+        placeholder={t('place.locationNamePlaceholder')}
         maxLength={40}
         autoCapitalize="words"
         error={errors?.name}
@@ -75,39 +84,39 @@ export function EditAddressFields({
       />
       <TextField
         variant="outlined"
-        label="Address"
+        label={t('place.address')}
         value={address}
         onChangeText={onChangeAddress}
-        placeholder="Street, area, city"
+        placeholder={t('place.addressPlaceholder')}
         maxLength={255}
         error={errors?.address}
         className="mb-3"
       />
       <TextField
         variant="outlined"
-        label="House / Apartment / Shop (optional)"
+        label={t('place.houseOptional')}
         value={houseNumber}
         onChangeText={onChangeHouseNumber}
-        placeholder="Flat, floor or building name"
+        placeholder={t('place.flatPlaceholder')}
         maxLength={120}
         className="mb-3"
       />
       <TextField
         variant="outlined"
-        label="Contact name"
+        label={t('place.contactName')}
         value={contactName}
         onChangeText={onChangeContactName}
-        placeholder="Who to contact at this location"
+        placeholder={t('place.contactNamePlaceholder')}
         maxLength={100}
         autoCapitalize="words"
         className="mb-3"
       />
       <TextField
         variant="outlined"
-        label="Contact mobile number"
+        label={t('place.contactMobile')}
         value={contactPhone}
         onChangeText={(text) => onChangeContactPhone(text.replace(/\D/g, '').slice(0, 10))}
-        placeholder="10-digit mobile number"
+        placeholder={t('place.contactMobilePlaceholder')}
         keyboardType="phone-pad"
         maxLength={10}
         error={errors?.contactPhone}

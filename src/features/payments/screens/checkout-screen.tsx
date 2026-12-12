@@ -15,6 +15,7 @@ import { AppText, AppView, CloseButton, TextField } from '@/components/ui';
 import type { UpiAppId } from '@/constants/payment-logos';
 import { useOrder } from '@/features/orders';
 import { useWalletBalance } from '@/features/wallet';
+import { useTranslation } from '@/lib/i18n';
 import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
 import { enterFromBelow } from '@/theme/motion';
 import { ApiError, getErrorMessage } from '@/utils/error';
@@ -70,6 +71,7 @@ function toMethod(choice: Choice | null, vpa: string): CheckoutMethod | null {
  */
 export function CheckoutScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const insets = useAppSafeAreaInsets();
   const { scrollY, scrollRef, onScroll } = useLargeTitle();
   const params = useLocalSearchParams<{
@@ -110,7 +112,7 @@ export function CheckoutScreen() {
   const method = choice?.kind === 'RYNO_WALLET' && !canPayWithWallet ? null : toMethod(choice, vpa);
   const vpaError =
     choice?.kind === 'UPI_COLLECT' && vpaTouched && !VPA_PATTERN.test(vpa.trim())
-      ? 'Enter a UPI ID like name@bank'
+      ? t('payment.upiIdError')
       : undefined;
   const options = optionsQuery.data;
   const hasOnlineMethod = Boolean(
@@ -124,7 +126,10 @@ export function CheckoutScreen() {
   const selectedUpiApp = choice?.kind === 'UPI_INTENT' ? choice.app : null;
   const selectedBank = choice?.kind === 'NETBANKING' ? choice.option.code : null;
   const selectedWallet = choice?.kind === 'WALLET' ? choice.option.code : null;
-  const title = amount !== null ? `Pay ${formatFare(amount)}` : 'Pay';
+  const title =
+    amount !== null
+      ? t('payment.payAmount', { amount: formatFare(amount) })
+      : t('payment.payTitle');
 
   return (
     <AppView className="flex-1 bg-background pt-safe">
@@ -144,7 +149,7 @@ export function CheckoutScreen() {
         >
           <LargeTitle title={title} />
           <AppText className="mt-1 text-label-md text-muted">
-            {target.kind === 'topup' ? 'Added to your Ryno credits' : 'For your Ryno trip'}
+            {target.kind === 'topup' ? t('payment.forTopup') : t('payment.forTrip')}
           </AppText>
 
           {target.kind === 'order' ? (
@@ -162,9 +167,9 @@ export function CheckoutScreen() {
 
           {isInvalidTopup ? (
             <CheckoutStateCard
-              title="Invalid top-up amount"
-              body="Enter a valid rupee amount to add money to your Ryno credits."
-              actionLabel="Go back"
+              title={t('payment.invalidTopupTitle')}
+              body={t('payment.invalidTopupBody')}
+              actionLabel={t('common.goBack')}
               onAction={() => goBack(router)}
             />
           ) : optionsQuery.isPending ? (
@@ -173,38 +178,40 @@ export function CheckoutScreen() {
             </AppView>
           ) : optionsQuery.isError || !options ? (
             <CheckoutStateCard
-              title="Online payment isn't available right now"
+              title={t('payment.onlineUnavailableTitle')}
               body={
                 optionsQuery.error instanceof ApiError && optionsQuery.error.status === 404
-                  ? 'Online payment is coming soon. You can still pay after delivery.'
+                  ? t('payment.onlineComingSoonBody')
                   : getErrorMessage(optionsQuery.error)
               }
-              actionLabel="Try again"
+              actionLabel={t('common.tryAgain')}
               onAction={() => void optionsQuery.refetch()}
             />
           ) : !hasOnlineMethod ? (
             <CheckoutStateCard
-              title="No online payment methods available right now"
+              title={t('payment.noMethodsTitle')}
               body={
                 target.kind === 'order'
-                  ? 'You can pay with Ryno credits above or pay after delivery.'
-                  : 'Online top-ups are temporarily unavailable. Please try again later.'
+                  ? t('payment.noMethodsOrderBody')
+                  : t('payment.noMethodsTopupBody')
               }
-              actionLabel="Refresh options"
+              actionLabel={t('payment.refreshOptions')}
               onAction={() => void optionsQuery.refetch()}
             />
           ) : (
             <>
               {options.upiIntent ? (
                 <AnimatedView entering={enterFromBelow(0)}>
-                  <CheckoutSectionHeader title="Recommended" />
+                  <CheckoutSectionHeader title={t('payment.recommended')} />
                   <AppView className={LIST_CARD}>
                     {recommendedApps.map((app, index) => (
                       <UpiOptionRow
                         key={app.id}
                         logo={app.id}
                         title={app.label}
-                        subtitle={installedIds.has(app.id) ? 'Installed on this phone' : undefined}
+                        subtitle={
+                          installedIds.has(app.id) ? t('payment.installedOnPhone') : undefined
+                        }
                         selected={selectedUpiApp === app.id}
                         isLast={index === recommendedApps.length - 1}
                         onPress={() => choose({ kind: 'UPI_INTENT', app: app.id })}
@@ -216,7 +223,7 @@ export function CheckoutScreen() {
 
               {options.upiIntent || options.upiCollect ? (
                 <AnimatedView entering={enterFromBelow(1)}>
-                  <CheckoutSectionHeader title="Pay by any UPI app" withUpiLogo />
+                  <CheckoutSectionHeader title={t('payment.payByAnyUpi')} withUpiLogo />
                   <AppView className={LIST_CARD}>
                     {options.upiIntent
                       ? otherApps.map((app, index) => (
@@ -233,13 +240,11 @@ export function CheckoutScreen() {
                     {options.upiCollect ? (
                       <UpiOptionRow
                         logo="upi"
-                        title="Add new UPI ID"
+                        title={t('payment.addNewUpiId')}
                         subtitle={
-                          choice?.kind === 'UPI_COLLECT'
-                            ? 'Get a payment request in your UPI app'
-                            : undefined
+                          choice?.kind === 'UPI_COLLECT' ? t('payment.upiCollectHint') : undefined
                         }
-                        actionLabel="ADD"
+                        actionLabel={t('common.add')}
                         selected={choice?.kind === 'UPI_COLLECT'}
                         isLast
                         onPress={() => choose({ kind: 'UPI_COLLECT' })}
@@ -252,8 +257,8 @@ export function CheckoutScreen() {
                             setVpa(text);
                           }}
                           onBlur={() => setVpaTouched(true)}
-                          placeholder="name@bank"
-                          accessibilityLabel="UPI ID"
+                          placeholder={t('payment.upiIdPlaceholder')}
+                          accessibilityLabel={t('payment.upiIdLabel')}
                           autoCapitalize="none"
                           autoCorrect={false}
                           keyboardType="email-address"
@@ -273,15 +278,15 @@ export function CheckoutScreen() {
 
               {options.netbanking.length > 0 ? (
                 <AnimatedView entering={enterFromBelow(3)}>
-                  <CheckoutSectionHeader title="Netbanking" />
+                  <CheckoutSectionHeader title={t('payment.netbanking')} />
                   <AppView className={PADDED_CARD}>
                     <BankList
                       options={options.netbanking}
                       selectedCode={selectedBank}
                       onSelect={(option) => choose({ kind: 'NETBANKING', option })}
-                      allLabel="All banks"
-                      searchPlaceholder="Search banks"
-                      rowSubtitle="Log in on your bank's secure page"
+                      allLabel={t('payment.allBanks')}
+                      searchPlaceholder={t('payment.searchBanks')}
+                      rowSubtitle={t('payment.bankRowSubtitle')}
                     />
                   </AppView>
                 </AnimatedView>
@@ -289,15 +294,15 @@ export function CheckoutScreen() {
 
               {options.wallets.length > 0 ? (
                 <AnimatedView entering={enterFromBelow(4)}>
-                  <CheckoutSectionHeader title="Wallets" />
+                  <CheckoutSectionHeader title={t('payment.wallets')} />
                   <AppView className={PADDED_CARD}>
                     <BankList
                       options={options.wallets}
                       selectedCode={selectedWallet}
                       onSelect={(option) => choose({ kind: 'WALLET', option })}
-                      allLabel="All wallets"
-                      searchPlaceholder="Search wallets"
-                      rowSubtitle="Log in to your wallet to pay"
+                      allLabel={t('payment.allWallets')}
+                      searchPlaceholder={t('payment.searchWallets')}
+                      rowSubtitle={t('payment.walletRowSubtitle')}
                     />
                   </AppView>
                 </AnimatedView>
@@ -317,8 +322,8 @@ export function CheckoutScreen() {
             error={error}
             securityNote={
               choice?.kind === 'RYNO_WALLET'
-                ? 'Instant payment from your Ryno credits'
-                : 'Secured by Easebuzz'
+                ? t('payment.instantFromCredits')
+                : t('wallet.securedByEasebuzz')
             }
             onPay={() => {
               if (choice?.kind === 'UPI_COLLECT') setVpaTouched(true);

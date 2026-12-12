@@ -9,6 +9,7 @@ import {
 } from '@/components/layout';
 import { AppText, AppView, Button } from '@/components/ui';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
+import { useTranslation } from '@/lib/i18n';
 import { shareText } from '@/services/native/native';
 import { goBack, useRouter } from '@/services/navigation';
 import { enterFromBelow } from '@/theme/motion';
@@ -30,6 +31,7 @@ import {
  */
 export function ReferFriendsScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const referral = useReferral();
   const { refreshing, refresh } = usePullToRefresh();
   const onRefresh = () => void refresh(() => referral.refetch({ throwOnError: true }));
@@ -39,9 +41,13 @@ export function ReferFriendsScreen() {
   return (
     <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
-      <LargeTitleBar title="Refer friends" scrollY={scrollY} onBack={() => goBack(router)} />
+      <LargeTitleBar
+        title={t('account.referTitle')}
+        scrollY={scrollY}
+        onBack={() => goBack(router)}
+      />
       {referral.isPending || referral.isError || !info?.code ? (
-        <LargeTitle title="Refer friends" className="mb-2 px-5" />
+        <LargeTitle title={t('account.referTitle')} className="mb-2 px-5" />
       ) : null}
 
       {referral.isPending ? (
@@ -51,11 +57,9 @@ export function ReferFriendsScreen() {
       ) : referral.isError || !info?.code ? (
         <AppView className="flex-1 items-center justify-center px-8">
           <AppText className="mb-4 text-center text-label-sm text-muted">
-            {referral.isError
-              ? getErrorMessage(referral.error)
-              : 'Your referral code is not ready yet.'}
+            {referral.isError ? getErrorMessage(referral.error) : t('refer.notReady')}
           </AppText>
-          <Button label="Try again" size="md" onPress={() => void referral.refetch()} />
+          <Button label={t('common.tryAgain')} size="md" onPress={() => void referral.refetch()} />
         </AppView>
       ) : (
         <LargeTitleScrollView
@@ -64,7 +68,7 @@ export function ReferFriendsScreen() {
           refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           contentContainerClassName="px-5 pb-safe-offset-8"
         >
-          <LargeTitle title="Refer friends" className="mb-4" />
+          <LargeTitle title={t('account.referTitle')} className="mb-4" />
           <AnimatedView entering={enterFromBelow(0)}>
             <ReferralHero rewardPerFriend={info.rewardPerFriend} />
             <ReferralCodeCard code={info.code} onShare={() => void shareText(info.shareMessage)} />
@@ -82,11 +86,11 @@ export function ReferFriendsScreen() {
               accessibilityRole="header"
               className="text-heading-xs font-bold text-foreground"
             >
-              Your friends
+              {t('refer.yourFriends')}
             </AppText>
             {info.friends.length === 0 ? (
               <AppText className="mt-2 text-paragraph-md text-muted">
-                No one has joined with your code yet. Friends show up here when they sign up.
+                {t('refer.noFriendsYet')}
               </AppText>
             ) : (
               <AppView className="mt-1">

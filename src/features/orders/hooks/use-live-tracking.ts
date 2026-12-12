@@ -7,6 +7,7 @@ import { subscribeToTrip } from '@/services/realtime/tracking-socket';
 export interface LiveTripState {
   tripId: string;
   position: GeoPoint | null;
+  heading: number | null;
   recordedAt: string | null;
   stale: boolean;
   eta: LiveSocketEta | null;
@@ -27,21 +28,29 @@ export function useLiveTracking(
     if (!tripId) return;
     return subscribeToTrip(tripId, (update) => {
       if (update.kind === 'position') {
-        setLive((prev) => ({
-          tripId,
-          position: update.position,
-          recordedAt: update.recordedAt,
-          stale: update.stale,
-          eta: prev && prev.tripId === tripId ? prev.eta : null,
-        }));
+        setLive((prev) => {
+          const sameTrip = prev && prev.tripId === tripId ? prev : null;
+          return {
+            tripId,
+            position: update.position,
+            heading: update.heading !== null ? update.heading : (sameTrip?.heading ?? null),
+            recordedAt: update.recordedAt,
+            stale: update.stale,
+            eta: sameTrip?.eta ?? null,
+          };
+        });
       } else if (update.kind === 'eta') {
-        setLive((prev) => ({
-          tripId,
-          position: prev && prev.tripId === tripId ? prev.position : null,
-          recordedAt: prev && prev.tripId === tripId ? prev.recordedAt : null,
-          stale: prev && prev.tripId === tripId ? prev.stale : true,
-          eta: update.eta,
-        }));
+        setLive((prev) => {
+          const sameTrip = prev && prev.tripId === tripId ? prev : null;
+          return {
+            tripId,
+            position: sameTrip?.position ?? null,
+            heading: sameTrip?.heading ?? null,
+            recordedAt: sameTrip?.recordedAt ?? null,
+            stale: sameTrip?.stale ?? true,
+            eta: update.eta,
+          };
+        });
       } else {
         onStatusChangeRef.current?.(update.status);
       }

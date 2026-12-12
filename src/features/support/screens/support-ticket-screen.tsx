@@ -9,6 +9,7 @@ import {
   useSupportTickets,
   useTicketMessages,
 } from '@/features/support/api/use-support-queries';
+import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
 
 import {
@@ -19,17 +20,18 @@ import {
   ticketStatusTone,
 } from '../ticket-status';
 
-const AUTHORS: Record<string, string> = {
-  AGENT: 'RYNO Support',
-  BOT: 'RYNO Support',
-  SYSTEM: 'Update',
+const AUTHOR_KEYS: Record<string, TranslationKey> = {
+  AGENT: 'support.rynoSupport',
+  BOT: 'support.rynoSupport',
+  SYSTEM: 'support.update',
 };
 
 export function SupportTicketScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const { ticketId = '' } = useLocalSearchParams<{ ticketId?: string }>();
   const tickets = useSupportTickets();
-  const ticket = tickets.data?.find((t) => t.id === ticketId);
+  const ticket = tickets.data?.find((item) => item.id === ticketId);
   const ticketDone = Boolean(ticket && isTicketDone(ticket.status));
   const messages = useTicketMessages(ticketId, ticketDone);
   const reply = useReplyToTicket(ticketId);
@@ -41,7 +43,7 @@ export function SupportTicketScreen() {
       await reply.mutateAsync(body);
       return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Message not sent. Try again.');
+      setError(e instanceof Error ? e.message : t('support.messageNotSent'));
       return false;
     }
   };
@@ -52,7 +54,11 @@ export function SupportTicketScreen() {
     <AppView className="flex-1 bg-background">
       <FocusAwareStatusBar />
       <ScreenHeader
-        title={ticket ? `Request ${ticket.number}` : 'Support request'}
+        title={
+          ticket
+            ? t('support.requestNumber', { number: ticket.number })
+            : t('support.supportRequest')
+        }
         onBack={() => goBack(router)}
       />
       <TripStatusStrip />
@@ -86,23 +92,22 @@ export function SupportTicketScreen() {
             </AppView>
           ) : null
         }
-        messages={(messages.data ?? []).map((m) => ({
-          id: m.id,
-          mine: m.sender === 'CUSTOMER',
-          body: m.body,
-          createdAt: m.createdAt,
-          author: AUTHORS[m.sender],
-        }))}
+        messages={(messages.data ?? []).map((m) => {
+          const authorKey = AUTHOR_KEYS[m.sender];
+          return {
+            id: m.id,
+            mine: m.sender === 'CUSTOMER',
+            body: m.body,
+            createdAt: m.createdAt,
+            author: authorKey ? t(authorKey) : undefined,
+          };
+        })}
         loading={messages.isPending}
         loadFailed={messages.isError && !messages.data}
         onRetry={() => messages.refetch()}
         onRefresh={() => messages.refetch()}
-        emptyText="No replies yet. Our team will answer here."
-        closedText={
-          ticket?.status === 'CLOSED'
-            ? 'This request is closed. Report a new issue if you still need help.'
-            : undefined
-        }
+        emptyText={t('support.noRepliesYet')}
+        closedText={ticket?.status === 'CLOSED' ? t('support.ticketClosedNotice') : undefined}
         maxLength={5000}
         sending={reply.isPending}
         onSend={handleSend}

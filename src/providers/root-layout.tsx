@@ -9,7 +9,7 @@ import {
 } from '@expo-google-fonts/plus-jakarta-sans';
 
 import { AppAlertHost, AppBottomSheetProvider, OfflineBanner } from '@/components/feedback';
-import { AppKeyboardProvider, AppSafeAreaProvider } from '@/components/layout';
+import { AppKeyboardProvider, AppSafeAreaProvider, ResponsiveColumn } from '@/components/layout';
 import { AppView } from '@/components/ui';
 import { useThemeConfig } from '@/theme';
 import { PushNotificationHost } from '@/providers/push-notification-host';
@@ -54,12 +54,28 @@ function Providers({ children }: { children: ReactNode }) {
   );
 }
 
+/** Map screens keep the map full width on tablets and open foldables; only their sheet narrows. */
+const FULL_WIDTH_ROUTES: ReadonlySet<string> = new Set([
+  'select-location-map',
+  'add-stops',
+  'trip-confirmation',
+  'order-tracking',
+  'track/[token]',
+]);
+
 function RootNavigator() {
   const transitions = useScreenTransitions();
   const backgroundColor = useThemeColor('background');
 
   return (
     <Stack
+      screenLayout={({ route, children }) =>
+        FULL_WIDTH_ROUTES.has(route.name) ? (
+          <>{children}</>
+        ) : (
+          <ResponsiveColumn backgroundColor={backgroundColor}>{children}</ResponsiveColumn>
+        )
+      }
       screenOptions={{
         headerShown: false,
         animation: transitions.push,

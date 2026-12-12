@@ -1,4 +1,5 @@
 import { TextField } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 import type { AddressLabel } from '@/types/api-models';
 
 import type { useContactDetailsForm } from '../hooks/use-contact-details-form';
@@ -91,6 +92,7 @@ export function MapPickerSheetBody({
   editForm,
   detailsForm,
 }: MapPickerSheetBodyProps) {
+  const { t } = useTranslation();
   if (step === 'pin') {
     return (
       <PinStepPanel
@@ -107,9 +109,9 @@ export function MapPickerSheetBody({
   if (mode === 'edit') {
     return (
       <LocationDetailsPanel
-        title="Edit saved address"
+        title={t('place.editSavedAddress')}
         hideHeading
-        submitLabel="Save changes"
+        submitLabel={t('place.saveChanges')}
         loading={editForm.isSaving}
         onSubmit={editForm.onSave}
         bottomInset={bottomInset}
@@ -139,7 +141,7 @@ export function MapPickerSheetBody({
       title={place.label || PINNED_FALLBACK_LABEL}
       hideHeading
       stop={kind}
-      submitLabel="Confirm and Proceed"
+      submitLabel={t('place.confirmProceed')}
       loading={detailsForm.isSaving}
       onSubmit={detailsForm.onSave}
       bottomInset={bottomInset}
@@ -150,8 +152,8 @@ export function MapPickerSheetBody({
           variant="outlined"
           value={detailsForm.houseNumber}
           onChangeText={detailsForm.onChangeHouseNumber}
-          placeholder="House / Apartment / Shop (optional)"
-          accessibilityLabel="House, apartment or shop (optional)"
+          placeholder={t('place.houseOptional')}
+          accessibilityLabel={t('place.houseOptional')}
           className="mb-3"
         />
       ) : null}
@@ -165,8 +167,8 @@ export function MapPickerSheetBody({
         variant="outlined"
         value={detailsForm.instruction}
         onChangeText={detailsForm.onChangeInstruction}
-        placeholder="Note for the driver (optional), e.g. call at gate"
-        accessibilityLabel="Instructions for the driver (optional)"
+        placeholder={t('place.driverNotePlaceholder')}
+        accessibilityLabel={t('place.driverNotePlaceholder')}
         maxLength={1000}
         className="mt-3"
       />

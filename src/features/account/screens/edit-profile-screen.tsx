@@ -46,7 +46,7 @@ export function EditProfileScreen() {
         <AnimatedView entering={enterFromBelow(1)} className="mt-7 gap-4">
           <TextField
             variant="outlined"
-            label="Full name"
+            label={t('profile.fullName')}
             value={form.name}
             onChangeText={form.handleNameChange}
             autoCapitalize="words"
@@ -56,14 +56,14 @@ export function EditProfileScreen() {
           />
           <TextField
             variant="outlined"
-            label="Phone number"
+            label={t('profile.phoneNumber')}
             value={form.phone}
             editable={false}
             accessibilityState={{ disabled: true }}
-            hint="Phone number cannot be changed here."
+            hint={t('profile.phoneReadOnlyHint')}
           />
           <Button
-            label="Save name"
+            label={t('profile.saveName')}
             disabled={!form.isNameChanged}
             loading={form.isSaving}
             onPress={form.handleSave}

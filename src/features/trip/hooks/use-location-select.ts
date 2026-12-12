@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { distanceKm } from '@/utils/geo';
+import { useTranslation } from '@/lib/i18n';
 import { useRouter } from '@/services/navigation';
 import { draftStops, useAuthStore, useTripStore } from '@/store';
 
@@ -11,28 +12,6 @@ import { useFavoriteAddressToggle } from './use-favorite-address-toggle';
 import { usePlaceSelection, type PickedPlace } from './use-place-selection';
 
 const SAME_PLACE_AS_PICKUP_KM = 0.1;
-
-function resolveHeading(isPickupMode: boolean, stopIndex?: number) {
-  if (stopIndex !== undefined) {
-    return {
-      title: `Stop ${stopIndex + 1}`,
-      subtitle: 'Where should this delivery go?',
-      hint: 'Type the stop address below, or pick it on the map. Then add who receives it there.',
-    };
-  }
-  if (isPickupMode) {
-    return {
-      title: 'Pickup location',
-      subtitle: 'Where should the driver collect from?',
-      hint: 'Use your current location, type an address, or pick it on the map.',
-    };
-  }
-  return {
-    title: 'Drop location',
-    subtitle: 'Where should it be delivered?',
-    hint: "Type the drop address below and pick it from the list. Then add the receiver's name and number.",
-  };
-}
 
 export interface UseLocationSelectOptions {
   isPickupMode: boolean;
@@ -51,6 +30,7 @@ export function useLocationSelect({
   onPickOnMap,
 }: UseLocationSelectOptions) {
   const router = useRouter();
+  const { t } = useTranslation();
 
   const draft = useTripStore((s) => s.draft);
   const user = useAuthStore((s) => s.user);
@@ -84,9 +64,9 @@ export function useLocationSelect({
           {
             key: 'current',
             icon: 'location.north.fill' as const,
-            title: 'Use current location',
-            chipTitle: 'Current location',
-            subtitle: 'Set pickup to where you are now (GPS)',
+            title: t('place.useCurrentLocation'),
+            chipTitle: t('place.currentLocationShort'),
+            subtitle: t('place.currentLocationHint'),
             onPress: selection.useCurrentLocation,
             isBusy: selection.isLocating,
             highlight: true,
@@ -96,9 +76,9 @@ export function useLocationSelect({
     {
       key: 'map',
       icon: 'mappin' as const,
-      title: 'Select on map',
-      chipTitle: 'On map',
-      subtitle: 'Move the map to the exact spot',
+      title: t('place.selectOnMap'),
+      chipTitle: t('place.onMapShort'),
+      subtitle: t('place.moveMapUnderPin'),
       onPress: selection.openOnMap,
     },
     ...(isPickupMode
@@ -107,11 +87,9 @@ export function useLocationSelect({
           {
             key: 'saved',
             icon: (isSavedOnly ? 'heart.fill' : 'heart') as 'heart' | 'heart.fill',
-            title: 'Saved addresses',
-            chipTitle: 'Saved',
-            subtitle: isSavedOnly
-              ? 'Showing saved places · tap to show all'
-              : 'Home, shop and other places',
+            title: t('savedAddresses.title'),
+            chipTitle: t('account.saved'),
+            subtitle: isSavedOnly ? t('place.showingSavedTapAll') : t('place.savedPlacesHint'),
             onPress: () => setIsSavedOnly((prev) => !prev),
             isActive: isSavedOnly,
           },
@@ -139,6 +117,13 @@ export function useLocationSelect({
         }
       : undefined;
 
+  const heading =
+    stopIndex !== undefined
+      ? { title: t('place.stopN', { n: stopIndex + 1 }), subtitle: t('place.whereDrop') }
+      : isPickupMode
+        ? { title: t('place.pickupLocation'), subtitle: t('place.wherePickup') }
+        : { title: t('place.dropLocation'), subtitle: t('place.whereDrop') };
+
   return {
     draft,
     isPickupMode,
@@ -155,7 +140,7 @@ export function useLocationSelect({
     isLoading,
     results,
     quickActions,
-    heading: resolveHeading(isPickupMode, stopIndex),
+    heading,
     pickupContactName: draft.pickupDetails?.contactName || user?.name || '',
     pickupContactPhone: draft.pickupDetails?.contactPhone || user?.phone || '',
     openPickupSearch: selection.openPickupSearch,

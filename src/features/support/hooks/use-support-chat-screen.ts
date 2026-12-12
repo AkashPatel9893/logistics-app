@@ -11,33 +11,19 @@ import {
   useSupportChatSession,
 } from '@/features/support/api/use-support-queries';
 import { useLocalSearchParams } from '@/services/navigation';
+import { useTranslation } from '@/lib/i18n';
 import type { SupportCategory, SupportChatAction } from '@/types/api-models';
 import { getErrorMessage } from '@/utils/error';
 
-import { actionChipKey, type LiveSupportChat } from '../support-chat-types';
+import { actionChipKey } from '../support-chat-types';
 
 export interface SupportChatStatusMeta {
   label: string;
   tone: StatusTagTone;
 }
 
-function getStatusMeta(
-  chat: LiveSupportChat | undefined,
-  isClosed: boolean,
-): SupportChatStatusMeta {
-  if (!chat) return { label: 'Connecting', tone: 'neutral' };
-  if (isClosed) {
-    return chat.status === 'CLOSED'
-      ? { label: 'Closed', tone: 'neutral' }
-      : { label: 'Resolved', tone: 'success' };
-  }
-  if (chat.channel === 'TICKET') return { label: 'Ticket raised', tone: 'brand' };
-  if (chat.agentJoined) return { label: 'Agent connected', tone: 'success' };
-  if (chat.handedOff) return { label: 'Waiting for agent', tone: 'warning' };
-  return { label: 'Bot assistant', tone: 'brand' };
-}
-
 export function useSupportChatScreen() {
+  const { t } = useTranslation();
   const { orderId } = useLocalSearchParams<{ orderId?: string }>();
   const openChat = useOpenSupportChat();
   const sendMessage = useSendSupportChatMessage();
@@ -72,7 +58,19 @@ export function useSupportChatScreen() {
   const sessionQuery = useSupportChatSession(activeTicketId);
   const chat = sessionQuery.data ?? openChat.data;
   const isClosed = sessionQuery.isClosed;
-  const statusMeta = getStatusMeta(chat, isClosed);
+  const statusMeta: SupportChatStatusMeta = !chat
+    ? { label: t('support.connecting'), tone: 'neutral' }
+    : isClosed
+      ? chat.status === 'CLOSED'
+        ? { label: t('support.status.closed'), tone: 'neutral' }
+        : { label: t('support.status.resolved'), tone: 'success' }
+      : chat.channel === 'TICKET'
+        ? { label: t('support.status.ticketRaised'), tone: 'brand' }
+        : chat.agentJoined
+          ? { label: t('support.status.agentConnected'), tone: 'success' }
+          : chat.handedOff
+            ? { label: t('support.status.waitingAgent'), tone: 'warning' }
+            : { label: t('support.status.botAssistant'), tone: 'brand' };
 
   const canRequestHandoff = Boolean(
     chat && !isClosed && chat.channel === 'LIVE_CHAT' && !chat.handedOff && !chat.agentJoined,
@@ -180,9 +178,9 @@ export function useSupportChatScreen() {
 
   const liveHoursSubtitle = chat?.liveHoursLabel
     ? chat.liveHours.isOpen
-      ? `Live team open · ${chat.liveHoursLabel}`
-      : `Assistant 24×7 · Team ${chat.liveHoursLabel}`
-    : '24×7 assistant & live support';
+      ? t('support.chat.liveTeamOpen', { hours: chat.liveHoursLabel })
+      : t('support.chat.assistantHours', { hours: chat.liveHoursLabel })
+    : t('support.chat.subtitle247');
 
   return {
     chat,

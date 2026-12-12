@@ -1,4 +1,5 @@
 import { AppPressable, AppText, AppView, Icon, type IconName } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/utils/cn';
 
 import type { DisplayAddress } from '../recent-addresses';
@@ -28,6 +29,7 @@ export function LocationListItem({
   onPress,
   onToggleFavorite,
 }: LocationListItemProps) {
+  const { t } = useTranslation();
   const isFavorite = item.isFavorite;
 
   return (
@@ -91,7 +93,7 @@ export function LocationListItem({
             isFavorite ? 'text-brand' : 'text-subtle',
           )}
         >
-          {isFavorite ? 'SAVED' : 'SAVE'}
+          {isFavorite ? t('place.savedTag') : t('place.saveTag')}
         </AppText>
       </AppPressable>
     </AppPressable>

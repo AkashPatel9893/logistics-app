@@ -1,5 +1,6 @@
 import { BookingSheet } from '@/components/feedback/booking-sheet';
 import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 
 export interface SavedContactOption {
   key: string;
@@ -10,7 +11,7 @@ export interface SavedContactOption {
 
 export interface SavedContactsSheetProps {
   visible: boolean;
-  roleLabel: string;
+  title: string;
   contacts: readonly SavedContactOption[];
   onSelect: (contact: SavedContactOption) => void;
   onClose: () => void;
@@ -19,17 +20,18 @@ export interface SavedContactsSheetProps {
 /** Quick picker of the customer's own number plus saved and recent sender/receiver contacts. */
 export function SavedContactsSheet({
   visible,
-  roleLabel,
+  title,
   contacts,
   onSelect,
   onClose,
 }: SavedContactsSheetProps) {
+  const { t } = useTranslation();
   return (
     <BookingSheet
       visible={visible}
       onClose={onClose}
-      title={`Choose ${roleLabel.toLowerCase()} contact`}
-      subtitle="Pick from your saved & recent contacts"
+      title={title}
+      subtitle={t('place.savedContactsSubtitle')}
     >
       {contacts.length === 0 ? (
         <AppView className="items-center py-6">
@@ -37,10 +39,10 @@ export function SavedContactsSheet({
             <Icon name="person.2.fill" size={22} tone="brand" />
           </AppView>
           <AppText className="text-center text-label-md font-semibold text-foreground">
-            No saved contacts yet
+            {t('place.noSavedContacts')}
           </AppText>
           <AppText className="mt-1 text-center text-paragraph-sm text-muted">
-            Contacts you use on bookings and saved addresses will appear here for one-tap fill.
+            {t('place.noSavedContactsBody')}
           </AppText>
         </AppView>
       ) : (

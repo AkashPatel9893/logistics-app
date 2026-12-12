@@ -8,6 +8,7 @@ import {
   useAppSafeAreaInsets,
 } from '@/components/layout';
 import { AppText, AppView, Button, LiquidGlassBackButton, StatusTag } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 import { goBack, useRouter } from '@/services/navigation';
 
 import { RaiseChatTicketSheet } from '../components/raise-chat-ticket-sheet';
@@ -22,6 +23,7 @@ import { useSupportChatScreen } from '../hooks/use-support-chat-screen';
  */
 export function SupportChatScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const insets = useAppSafeAreaInsets();
   const scrollRef = useRef<ComponentRef<typeof AppScrollView>>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -77,7 +79,7 @@ export function SupportChatScreen() {
               numberOfLines={1}
               className="shrink text-heading-xs font-bold tracking-tight text-foreground"
             >
-              Ryno Support
+              {t('support.rynoSupport')}
             </AppText>
             <StatusTag label={statusMeta.label} tone={statusMeta.tone} dot />
           </AppView>
@@ -92,15 +94,15 @@ export function SupportChatScreen() {
           <AppView className="flex-1 items-center justify-center gap-3 px-8">
             <AppSpinner />
             <AppText className="text-center text-label-sm text-muted">
-              Connecting to Ryno Support...
+              {t('support.connectingToSupport')}
             </AppText>
           </AppView>
         ) : initialError || !chat ? (
           <AppView className="flex-1 items-center justify-center gap-3 px-8">
             <AppText className="text-center text-label-md text-muted">
-              {initialError ?? 'Could not connect to Ryno Support.'}
+              {initialError ?? t('support.connectError')}
             </AppText>
-            <Button label="Try again" variant="primary" size="md" onPress={retryOpen} />
+            <Button label={t('common.tryAgain')} variant="primary" size="md" onPress={retryOpen} />
           </AppView>
         ) : (
           <>

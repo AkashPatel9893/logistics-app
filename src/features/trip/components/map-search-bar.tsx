@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 
 import { AppSpinner, EmptyState } from '@/components/feedback';
-import { AnimatedView, AppScrollView } from '@/components/layout';
+import { AnimatedView, AppScrollView, useMapOverlayInset } from '@/components/layout';
 import {
   AppPressable,
   AppText,
@@ -13,6 +13,7 @@ import {
   CloseButton,
 } from '@/components/ui';
 import { cn } from '@/utils/cn';
+import { useTranslation } from '@/lib/i18n';
 import type { GeoPoint } from '@/utils/geo';
 import {
   DURATION,
@@ -111,11 +112,14 @@ export function MapSearchBar({
   onSelect,
   onFocusChange,
   onBack,
-  placeholder = 'Search a place',
+  placeholder,
   inputRef,
   onRequestFocus,
   hideResults = false,
 }: MapSearchBarProps) {
+  const sideInset = useMapOverlayInset();
+  const { t } = useTranslation();
+  const effectivePlaceholder = placeholder ?? t('place.searchPlace');
   const [isFocused, setIsFocused] = useState(false);
   const ownInputRef = useRef<AppTextInputInstance>(null);
   const fieldRef = inputRef ?? ownInputRef;
@@ -138,7 +142,8 @@ export function MapSearchBar({
   } = useMapPlaceSearch(near, onSelect);
 
   const top = topInset + 8;
-  const barLeft = onBack ? SIDE + BAR_HEIGHT + GAP : SIDE;
+  const edge = SIDE + sideInset;
+  const barLeft = onBack ? edge + BAR_HEIGHT + GAP : edge;
 
   // 0 = resting (back button beside the bar), 1 = typing (bar full width, cross inside it).
   const focus = useSharedValue(0);
@@ -147,7 +152,7 @@ export function MapSearchBar({
   }, [focus, isFocused]);
 
   const barStyle = useAnimatedStyle(() => ({
-    left: interpolate(focus.get(), [0, 1], [barLeft, SIDE]),
+    left: interpolate(focus.get(), [0, 1], [barLeft, edge]),
   }));
   const backStyle = useAnimatedStyle(() => ({
     opacity: 1 - focus.get(),
@@ -190,7 +195,7 @@ export function MapSearchBar({
       {onBack ? (
         <AnimatedView
           pointerEvents={isFocused ? 'none' : 'auto'}
-          style={[{ top, left: SIDE, width: BAR_HEIGHT, height: BAR_HEIGHT }, backStyle]}
+          style={[{ top, left: edge, width: BAR_HEIGHT, height: BAR_HEIGHT }, backStyle]}
           className="absolute z-20"
         >
           <AppPressable
@@ -198,7 +203,7 @@ export function MapSearchBar({
             pressScale={0.92}
             hitSlop={6}
             accessibilityRole="button"
-            accessibilityLabel="Go back"
+            accessibilityLabel={t('common.goBack')}
             className="size-full items-center justify-center rounded-full bg-surface shadow-search"
           >
             <AppView className="-ml-0.5">
@@ -210,7 +215,7 @@ export function MapSearchBar({
 
       <AnimatedView
         pointerEvents="box-none"
-        style={[{ top, right: SIDE, height: BAR_HEIGHT }, barStyle]}
+        style={[{ top, right: edge, height: BAR_HEIGHT }, barStyle]}
         className={cn(
           'absolute z-20 flex-row items-center rounded-full border-[1.5px] bg-surface pl-4 shadow-search',
           isFocused ? 'border-brand pr-1.5' : 'border-transparent pr-4',
@@ -230,8 +235,8 @@ export function MapSearchBar({
             setIsFocused(false);
             onFocusChange?.(false);
           }}
-          placeholder={placeholder}
-          accessibilityLabel={placeholder}
+          placeholder={effectivePlaceholder}
+          accessibilityLabel={effectivePlaceholder}
           returnKeyType="search"
           onSubmitEditing={() => results[0] && handlePick(results[0])}
           autoCorrect={false}
@@ -244,14 +249,14 @@ export function MapSearchBar({
         ) : null}
         {isFocused ? (
           <AnimatedView style={crossStyle}>
-            <CloseButton variant="filled" onPress={closeSearch} label="Close search" />
+            <CloseButton variant="filled" onPress={closeSearch} label={t('common.close')} />
           </AnimatedView>
         ) : null}
         {onRequestFocus ? (
           <AppPressable
             onPress={onRequestFocus}
             accessibilityRole="search"
-            accessibilityLabel={placeholder}
+            accessibilityLabel={effectivePlaceholder}
             className="absolute inset-0 rounded-full"
           />
         ) : null}
@@ -263,14 +268,16 @@ export function MapSearchBar({
           exiting={FadeOut.duration(DURATION.small)}
           style={{
             top: top + BAR_HEIGHT + 8,
-            left: SIDE,
-            right: SIDE,
+            left: edge,
+            right: edge,
             maxHeight: SUGGESTIONS_MAX_HEIGHT,
           }}
           className="absolute z-20 overflow-hidden rounded-2xl bg-surface shadow-search"
         >
           <AppScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="pb-2">
-            {suggestions.saved.length > 0 ? <SectionLabel>Saved</SectionLabel> : null}
+            {suggestions.saved.length > 0 ? (
+              <SectionLabel>{t('account.saved')}</SectionLabel>
+            ) : null}
             {suggestions.saved.map((place) => (
               <SuggestionRow
                 key={`s-${place.id}`}
@@ -278,7 +285,9 @@ export function MapSearchBar({
                 onPress={() => pickSuggestion(place)}
               />
             ))}
-            {suggestions.recent.length > 0 ? <SectionLabel>Recent</SectionLabel> : null}
+            {suggestions.recent.length > 0 ? (
+              <SectionLabel>{t('place.recent')}</SectionLabel>
+            ) : null}
             {suggestions.recent.map((place) => (
               <SuggestionRow
                 key={`r-${place.id}`}
@@ -296,8 +305,8 @@ export function MapSearchBar({
           exiting={FadeOut.duration(DURATION.small)}
           style={{
             top: top + BAR_HEIGHT + 8,
-            left: SIDE,
-            right: SIDE,
+            left: edge,
+            right: edge,
             maxHeight: SUGGESTIONS_MAX_HEIGHT,
           }}
           className="absolute z-20 overflow-hidden rounded-2xl bg-surface shadow-search"
@@ -306,8 +315,8 @@ export function MapSearchBar({
             <EmptyState
               illustration="search"
               compact
-              title="No places found"
-              subtitle={`Nothing matches “${trimmed}”. Try a landmark or area name.`}
+              title={t('place.noPlacesFound')}
+              subtitle={t('place.noPlacesMatch', { query: trimmed })}
             />
           ) : (
             <AppScrollView keyboardShouldPersistTaps="handled">

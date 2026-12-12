@@ -1,4 +1,5 @@
 import { AppText, AppView, Button, Icon } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 import { formatFare } from '@/utils/format';
 
 /** The sticky bottom of Checkout: the total only (never a breakdown) and the black Pay button. */
@@ -7,7 +8,7 @@ export function PayBar({
   disabled,
   loading,
   error,
-  securityNote = 'Secured by Easebuzz',
+  securityNote,
   onPay,
 }: {
   amount: number;
@@ -17,6 +18,7 @@ export function PayBar({
   securityNote?: string;
   onPay: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <AppView className="border-t border-divider bg-surface px-5 pb-safe-offset-3 pt-3">
       {error ? (
@@ -28,7 +30,7 @@ export function PayBar({
         </AppView>
       ) : null}
       <Button
-        label={`Proceed to Pay ${formatFare(amount)}`}
+        label={t('payment.proceedToPay', { amount: formatFare(amount) })}
         variant="primary"
         size="lg"
         loading={loading}
@@ -37,7 +39,9 @@ export function PayBar({
       />
       <AppView row className="mt-3 items-center justify-center">
         <Icon name="lock" size={13} tone="muted" />
-        <AppText className="ml-1.5 shrink text-label-xs text-muted">{securityNote}</AppText>
+        <AppText className="ml-1.5 shrink text-label-xs text-muted">
+          {securityNote ?? t('wallet.securedByEasebuzz')}
+        </AppText>
       </AppView>
     </AppView>
   );

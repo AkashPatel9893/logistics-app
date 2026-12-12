@@ -2,6 +2,7 @@ import { EmptyState, Skeleton } from '@/components/feedback';
 import { AnimatedView } from '@/components/layout';
 import { AppView, Divider } from '@/components/ui';
 import { useLayoutTransition } from '@/hooks/use-layout-transition';
+import { useTranslation } from '@/lib/i18n';
 import { fadeEnter, staggerDelay } from '@/theme/motion';
 import { distanceKm, type GeoPoint } from '@/utils/geo';
 
@@ -32,6 +33,7 @@ export function LocationResultsCard({
   onToggleFavorite,
   distanceFrom,
 }: LocationResultsCardProps) {
+  const { t } = useTranslation();
   const resultsLayout = useLayoutTransition();
 
   if (showNoResults) {
@@ -40,8 +42,8 @@ export function LocationResultsCard({
         <EmptyState
           illustration="search"
           compact
-          title="No places found"
-          subtitle={`No matching address found for "${trimmedQuery}". Try a nearby landmark or area.`}
+          title={t('place.noPlacesFound')}
+          subtitle={t('place.noPlacesMatch', { query: trimmedQuery })}
         />
       </AnimatedView>
     );
@@ -53,8 +55,8 @@ export function LocationResultsCard({
         <EmptyState
           illustration="addresses"
           compact
-          title="No saved addresses yet"
-          subtitle="Tap the heart on any address to save it."
+          title={t('place.noSavedYet')}
+          subtitle={t('place.tapHeartToSave')}
         />
       </AnimatedView>
     );

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
-import { AnimatedView } from '@/components/layout';
+import { AnimatedView, useMapOverlayInset } from '@/components/layout';
 import { PinGlyph } from '@/components/media/map-pin';
 import { AppPressable, AppText, AppView } from '@/components/ui';
 import { Gesture, GestureDetector } from '@/services/native/gesture';
@@ -65,6 +65,7 @@ export function MorphSheet({
   onDragUp,
   pillGap,
 }: MorphSheetProps) {
+  const sideInset = useMapOverlayInset();
   // Each step's body height, as last measured. A step seen before starts morphing on its first
   // frame from the remembered size (corrected if its fresh layout differs); a new step holds the
   // current height until its body has laid out, so the sheet never heads for a wrong size.
@@ -110,8 +111,8 @@ export function MorphSheet({
     return {
       height: Math.max(MORPH_HEADER_HEIGHT, height.get() - drag.get()),
       bottom: lift.get() + gap.get() * p,
-      left: PILL_SIDE * p,
-      right: PILL_SIDE * p,
+      left: sideInset + PILL_SIDE * p,
+      right: sideInset + PILL_SIDE * p,
       borderTopLeftRadius: topRadius,
       borderTopRightRadius: topRadius,
       borderBottomLeftRadius: bottomRadius,

@@ -158,21 +158,17 @@ export function SettingsScreen() {
   };
 
   const handleSignOutAllDevices = () => {
-    Alert.alert(
-      'Sign out of all devices?',
-      'You will be signed out on this phone and every other device logged into your Ryno account.',
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: 'Sign out everywhere',
-          style: 'destructive',
-          onPress: () => {
-            useTripStore.getState().reset();
-            logOut(true);
-          },
+    Alert.alert(t('settings.signOutAllTitle'), t('settings.signOutAllBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('settings.signOutEverywhere'),
+        style: 'destructive',
+        onPress: () => {
+          useTripStore.getState().reset();
+          logOut(true);
         },
-      ],
-    );
+      },
+    ]);
   };
 
   return (

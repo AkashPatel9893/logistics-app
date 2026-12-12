@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useUniwind } from 'uniwind';
 
 import { THEME_PALETTE } from '@/theme';
+import { useTranslation } from '@/lib/i18n';
 import { useAnimatedStyle, useSharedValue } from '@/theme/motion';
 import { haptics } from '@/services/native/haptics';
 import { useWindowDimensions } from '@/services/native/native';
@@ -25,6 +26,7 @@ import { PINNED_FALLBACK_LABEL, useSelectLocationMap } from '../hooks/use-select
 import { resolveSheetCopy } from '../map-sheet-copy';
 
 export function SelectLocationMapScreen() {
+  const { t } = useTranslation();
   const map = useSelectLocationMap();
   const detailsForm = useMapLocationDetailsForm({
     picker: map.picker,
@@ -134,8 +136,10 @@ export function SelectLocationMapScreen() {
   useEffect(() => {
     if (resolvedEditAddress) setEditAddress(resolvedEditAddress);
   }, [resolvedEditAddress, setEditAddress]);
+  const sheetCopy = resolveSheetCopy(map.step, map.picker.mode, map.isPickup, map.stopIndex);
+  const { pinLabel, searchPlaceholder, expandedHeader } = sheetCopy;
   const pinTitle = pinAddress.isLooking
-    ? 'Finding address…'
+    ? sheetCopy.findingAddress
     : pinAddress.place?.label || pinAddress.place?.address || PINNED_FALLBACK_LABEL;
 
   const pinPillProps = {
@@ -150,7 +154,7 @@ export function SelectLocationMapScreen() {
 
   const placeLabel = isPinOffSavedSpot ? pinTitle : map.slot.label;
   const placeAddress = isPinOffSavedSpot
-    ? pinAddress.place?.address || 'Move the map to adjust the pin'
+    ? pinAddress.place?.address || sheetCopy.moveMapAdjustPin
     : map.slot.address;
 
   const handleCollapsedChange = (next: boolean) => {
@@ -164,13 +168,6 @@ export function SelectLocationMapScreen() {
       reopenSheet();
     }
   };
-
-  const { pinLabel, searchPlaceholder, expandedHeader } = resolveSheetCopy(
-    map.step,
-    map.picker.mode,
-    map.isPickup,
-    map.stopIndex,
-  );
 
   const detailsScrollMax =
     map.startedInSearch && keyboardHeight > 0
@@ -230,7 +227,7 @@ export function SelectLocationMapScreen() {
           onPress={map.goBack}
           pressScale={1}
           accessibilityRole="button"
-          accessibilityLabel="Go back to search"
+          accessibilityLabel={t('common.goBack')}
           className="absolute inset-0 bg-black/40"
         />
       ) : (
@@ -376,13 +373,7 @@ export function SelectLocationMapScreen() {
                 : showsPinAddress
                   ? pinTitle
                   : map.slot.label || PINNED_FALLBACK_LABEL,
-              subtitle: isEditing
-                ? 'Tap to edit details'
-                : map.step !== 'pin'
-                  ? 'Tap to add details'
-                  : map.isConfirming
-                    ? 'Checking this spot…'
-                    : 'Tap to confirm this spot',
+              subtitle: sheetCopy.collapsedSubtitle(map.isConfirming),
             },
             // The details sheet's header names the place itself (no separate address card below).
             expanded:

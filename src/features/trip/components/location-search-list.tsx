@@ -1,5 +1,6 @@
 import { AppScrollView } from '@/components/layout';
 import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 import { placeLine } from '@/utils/place-line';
 import type { DisplayAddress } from '../recent-addresses';
 import type { TripDraft } from '@/store';
@@ -43,6 +44,7 @@ export interface LocationSearchState {
 
 /** The list step's header row: back, and the title in the middle. */
 export function LocationSearchHeader({ title, onBack }: { title: string; onBack: () => void }) {
+  const { t } = useTranslation();
   return (
     <AppView row className="min-h-14 items-center px-2 py-1.5">
       <AppPressable
@@ -50,7 +52,7 @@ export function LocationSearchHeader({ title, onBack }: { title: string; onBack:
         pressScale={0.92}
         hitSlop={8}
         accessibilityRole="button"
-        accessibilityLabel="Go back"
+        accessibilityLabel={t('common.goBack')}
         className="size-11 items-center justify-center rounded-full active:bg-surface-muted"
       >
         <AppView className="-ml-0.5">
@@ -87,6 +89,7 @@ export function LocationSearchBody({
   bottomInset,
   dropPlaceholder,
 }: LocationSearchBodyProps) {
+  const { t } = useTranslation();
   const { draft, isPickupMode, stopIndex, trimmedQuery, isLoading, results, isSavedOnly } = state;
 
   return (
@@ -125,20 +128,18 @@ export function LocationSearchBody({
         {state.isCurrentLocationUnserved && (!draft.pickupRegion || draft.isPickupCarriedOver) ? (
           <AppView className="mx-4 mb-3 rounded-2xl bg-brand-tint p-4">
             <AppText className="text-label-sm font-bold text-foreground">
-              We don&apos;t deliver at your current location yet
+              {t('place.unservedTitle')}
             </AppText>
             <AppText className="mt-1 text-label-sm text-muted">
-              {draft.pickupRegion
-                ? 'We kept your last pickup. Tap it above to change it.'
-                : 'Tap the pickup above and choose a place in a city we serve.'}
+              {draft.pickupRegion ? t('place.unservedKeptPickup') : t('place.unservedChooseCity')}
             </AppText>
           </AppView>
         ) : null}
 
         {!isLoading && results.length === 0 && !trimmedQuery && !isSavedOnly ? (
           <SearchEmptyState
-            title={isPickupMode ? 'Find your pickup point' : 'Find where it goes'}
-            hint="Search by area, street, landmark or building name."
+            title={isPickupMode ? t('place.findPickup') : t('place.findDrop')}
+            hint={t('place.searchHint')}
           />
         ) : null}
 

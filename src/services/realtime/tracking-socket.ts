@@ -39,6 +39,13 @@ function parseEta(raw: RawSocketEta | null | undefined): LiveSocketEta | null {
   };
 }
 
+function parseHeading(raw: unknown): number | null {
+  if (raw == null || raw === '') return null;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < 0 || value > 360) return null;
+  return value % 360;
+}
+
 function toUpdates(event: TripSocketEvent): TripLiveUpdate[] {
   switch (event.type) {
     case 'snapshot': {
@@ -49,6 +56,7 @@ function toUpdates(event: TripSocketEvent): TripLiveUpdate[] {
         if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
           updates.push({
             kind: 'position',
+            heading: parseHeading(event.driver_location.heading),
             recordedAt: event.driver_location.recorded_at,
             stale: Boolean(event.driver_location.stale),
             position: { latitude, longitude },
@@ -66,6 +74,7 @@ function toUpdates(event: TripSocketEvent): TripLiveUpdate[] {
       return [
         {
           kind: 'position',
+          heading: parseHeading(event.heading),
           recordedAt: event.recorded_at,
           stale: false,
           position: { latitude, longitude },

@@ -8,6 +8,7 @@ import type {
 } from '@/types/api-models';
 
 import { getStoredOrderRating } from '../rated-orders-storage';
+import { DRIVER_LOCATION_FRESH_MS } from '../tracking-geometry';
 
 export interface RawOrderStop {
   id?: string | number;
@@ -587,11 +588,20 @@ export function mapFastApiSharedTracking(res: RawSharedTrackingResponse): Shared
             Number.isFinite(Number(res.driver_location.heading))
               ? Number(res.driver_location.heading)
               : null,
-          stale: Boolean(res?.driver_location?.stale),
+          stale: isSharedLocationStale(res?.driver_location),
         }
       : null,
     driver,
     deliveryOtp: String(res?.stop?.delivery_otp ?? res?.delivery_otp ?? res?.deliveryOtp ?? ''),
     route,
   };
+}
+
+/** Judged from the fix's own time (see `DRIVER_LOCATION_FRESH_MS`); the backend flag only without one. */
+function isSharedLocationStale(
+  raw: { recorded_at?: string; stale?: boolean } | null | undefined,
+): boolean {
+  const recordedAt = Date.parse(raw?.recorded_at ?? '');
+  if (Number.isFinite(recordedAt)) return Date.now() - recordedAt > DRIVER_LOCATION_FRESH_MS;
+  return Boolean(raw?.stale);
 }

@@ -1,5 +1,6 @@
 import { PinGlyph } from '@/components/media';
 import { ActionPill, AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 
 export interface RouteSummaryStop {
   /** Place name the customer picked ("Kushal home"), may be empty. */
@@ -23,11 +24,15 @@ export interface RouteSummaryCardProps {
 }
 
 function StopLine({ kind, stop }: { kind: 'pickup' | 'drop'; stop: RouteSummaryStop }) {
+  const { t } = useTranslation();
   const contact = [stop.contactName?.trim(), stop.contactPhone?.trim()].filter(Boolean).join(' · ');
   const label = stop.label.trim();
   const address = stop.address.trim();
-  const main = label || address || (kind === 'pickup' ? 'Choose pickup' : 'Choose drop');
-  const caption = [kind === 'pickup' ? 'Pickup' : 'Drop', contact].filter(Boolean).join(' · ');
+  const main =
+    label || address || (kind === 'pickup' ? t('trip.choosePickup') : t('trip.chooseDrop'));
+  const caption = [kind === 'pickup' ? t('home.pickup') : t('place.drop'), contact]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <AppView className="flex-row items-stretch">
@@ -71,7 +76,13 @@ export function RouteSummaryCard({
   onEditLocations,
   onAddStop,
 }: RouteSummaryCardProps) {
-  const stopsText = stopCount > 0 ? `${stopCount} stop${stopCount > 1 ? 's' : ''}` : null;
+  const { t } = useTranslation();
+  const stopsText =
+    stopCount > 0
+      ? stopCount === 1
+        ? t('trip.stopCountOne')
+        : t('trip.stopCountMany', { count: stopCount })
+      : null;
   return (
     <AppView
       row
@@ -82,7 +93,7 @@ export function RouteSummaryCard({
         pressScale={0.92}
         hitSlop={6}
         accessibilityRole="button"
-        accessibilityLabel="Go back"
+        accessibilityLabel={t('common.goBack')}
         className="mr-1 size-10 shrink-0 items-center justify-center rounded-full active:bg-surface-muted"
       >
         <AppView className="-ml-0.5">
@@ -95,7 +106,7 @@ export function RouteSummaryCard({
           onPress={onEditLocations}
           pressScale={0.99}
           accessibilityRole="button"
-          accessibilityLabel={`Pickup ${pickup.label || pickup.address}. Edit locations`}
+          accessibilityLabel={`${t('home.pickup')} ${pickup.label || pickup.address}. ${t('trip.editLocationsTitle')}`}
         >
           <StopLine kind="pickup" stop={pickup} />
         </AppPressable>
@@ -113,21 +124,21 @@ export function RouteSummaryCard({
             ) : null}
             {onAddStop ? (
               <ActionPill
-                label="Add stop"
+                label={t('trip.addStop')}
                 icon="plus"
                 variant="muted"
                 size="xs"
                 onPress={onAddStop}
-                accessibilityLabel="Add stop"
+                accessibilityLabel={t('trip.addStop')}
               />
             ) : null}
             <ActionPill
-              label="Edit"
+              label={t('common.edit')}
               icon="pencil"
               variant="muted"
               size="xs"
               onPress={onEditLocations}
-              accessibilityLabel="Edit locations"
+              accessibilityLabel={t('trip.editLocationsTitle')}
             />
           </AppView>
         </AppView>
@@ -136,9 +147,7 @@ export function RouteSummaryCard({
           onPress={onEditLocations}
           pressScale={0.99}
           accessibilityRole="button"
-          accessibilityLabel={`Drop ${drop.label || drop.address}${
-            stopsText ? `, ${stopsText} in between` : ''
-          }. Edit locations`}
+          accessibilityLabel={`${t('place.drop')} ${drop.label || drop.address}. ${t('trip.editLocationsTitle')}`}
         >
           <StopLine kind="drop" stop={drop} />
         </AppPressable>
@@ -150,7 +159,7 @@ export function RouteSummaryCard({
           pressScale={0.92}
           hitSlop={6}
           accessibilityRole="button"
-          accessibilityLabel="Swap pickup and drop"
+          accessibilityLabel={`${t('home.pickup')} / ${t('place.drop')}`}
           className="ml-2 size-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface-muted active:bg-border"
         >
           <Icon name="arrow.up.arrow.down" size={16} tone="foreground" />

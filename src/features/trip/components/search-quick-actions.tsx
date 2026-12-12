@@ -9,6 +9,7 @@ import {
   IconBadge,
   type IconName,
 } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 
 export interface QuickAction {
   key: string;
@@ -49,19 +50,20 @@ export function SearchQuickActions({ actions }: { actions: QuickAction[] }) {
 
 /** "Set location on map" as the last row of the list, aligned with LocationListItem's leading rail. */
 export function SetOnMapRow({ onPress }: { onPress: () => void }) {
+  const { t } = useTranslation();
   return (
     <AppPressable
       onPress={onPress}
       pressScale={0.99}
       accessibilityRole="button"
-      accessibilityLabel="Set location on map"
+      accessibilityLabel={t('place.setOnMap')}
       className="mx-1 mt-2 flex-row items-center px-3 py-3 active:opacity-70"
     >
       <AppView center className="mr-3 w-14">
         <IconBadge name="mappin" size="md" shape="circle" iconSize={18} tone="foreground" />
       </AppView>
       <AppText className="flex-1 pr-2 text-label-md font-semibold text-foreground">
-        Set location on map
+        {t('place.setOnMap')}
       </AppText>
       <Icon name="chevron.right" size={16} tone="icon-subtle" />
     </AppPressable>

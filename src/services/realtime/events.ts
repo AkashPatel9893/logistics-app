@@ -14,12 +14,19 @@ export type TripSocketEvent =
       driver_location: {
         latitude: number | string;
         longitude: number | string;
+        heading?: number | string | null;
         recorded_at: string;
         stale: boolean;
       } | null;
       eta?: RawSocketEta | null;
     }
-  | { type: 'location'; latitude: number; longitude: number; recorded_at: string }
+  | {
+      type: 'location';
+      latitude: number;
+      longitude: number;
+      heading?: number | string | null;
+      recorded_at: string;
+    }
   | ({ type: 'eta' } & RawSocketEta)
   | { type: 'trip_status'; status: string }
   | { type: 'reauthenticated' }
@@ -34,6 +41,12 @@ export interface LiveSocketEta {
 }
 
 export type TripLiveUpdate =
-  | { kind: 'position'; position: GeoPoint; recordedAt: string; stale: boolean }
+  | {
+      kind: 'position';
+      position: GeoPoint;
+      heading: number | null;
+      recordedAt: string;
+      stale: boolean;
+    }
   | { kind: 'eta'; eta: LiveSocketEta }
   | { kind: 'status'; status: string };

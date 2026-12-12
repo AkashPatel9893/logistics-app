@@ -32,8 +32,16 @@ export function remainingPath(
   path: GeoPoint[],
   point: GeoPoint,
   fromIndex = 0,
-): { path: GeoPoint[]; offPathKm: number; snapped: GeoPoint; index: number } {
-  if (path.length < 2) return { path: [point, ...path], offPathKm: 0, snapped: point, index: 0 };
+): {
+  path: GeoPoint[];
+  completed: GeoPoint[];
+  offPathKm: number;
+  snapped: GeoPoint;
+  index: number;
+} {
+  if (path.length < 2) {
+    return { path: [point, ...path], completed: [], offPathKm: 0, snapped: point, index: 0 };
+  }
   const kmPerLat = 111.32;
   const kmPerLng = 111.32 * Math.cos((point.latitude * Math.PI) / 180);
   let best = { index: 0, t: 0, km: Infinity };
@@ -55,8 +63,12 @@ export function remainingPath(
     latitude: from.latitude + (to.latitude - from.latitude) * best.t,
     longitude: from.longitude + (to.longitude - from.longitude) * best.t,
   };
+  const completedPrefix = path.slice(0, best.index + 1);
+  const completed =
+    best.t > 0 ? [...completedPrefix, snapped] : completedPrefix.length >= 2 ? completedPrefix : [];
   return {
     path: [snapped, ...path.slice(best.index + 1)],
+    completed,
     offPathKm: best.km,
     snapped,
     index: best.index,

@@ -34,7 +34,7 @@ export function DeletionOtpStep({
   const countdownLabel =
     secondsLeft < 60
       ? t('otp.resendIn', { seconds: String(secondsLeft).padStart(2, '0') })
-      : `Resend code via SMS in ${formatCountdownMmSs(secondsLeft)}`;
+      : t('otp.resendInMmSs', { time: formatCountdownMmSs(secondsLeft) });
 
   return (
     <AppView>

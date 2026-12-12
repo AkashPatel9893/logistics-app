@@ -1,19 +1,32 @@
 import { useEffect, useRef, useState } from 'react';
 
-import type { DriverLocation, GeoPoint, Order } from '@/types/api-models';
+import type { GeoPoint, Order } from '@/types/api-models';
 import { remainingPath } from '@/utils/geo';
 import { useRoadRoute } from '@/queries/use-road-route';
+
+import type { TrackingDriverLocation } from '../tracking-geometry';
 
 const REROUTE_AFTER_KM = 0.8;
 const SNAP_TO_ROAD_KM = 0.06;
 const REROUTE_COOLDOWN_MS = 120_000;
 const MAX_REROUTES_PER_LEG = 1;
 
-export function useRoadTracking(order: Order | undefined, pushedDriver: GeoPoint | null) {
+export interface UseRoadTrackingOptions {
+  heading?: number | null;
+  isStale?: boolean;
+}
+
+export function useRoadTracking(
+  order: Order | undefined,
+  pushedDriver: GeoPoint | null,
+  options?: UseRoadTrackingOptions,
+) {
   const status = order?.status;
   const pickup = order?.route[0] ?? null;
   const drop = order ? order.route[order.route.length - 1] : null;
   const driver = pushedDriver ?? order?.driverLocation ?? null;
+  const driverHeading = options?.heading ?? null;
+  const isStale = Boolean(options?.isStale);
   const leg =
     status === 'heading_to_pickup' || status === 'arrived_at_pickup'
       ? 'to_pickup'
@@ -38,7 +51,8 @@ export function useRoadTracking(order: Order | undefined, pushedDriver: GeoPoint
   const baseAhead =
     leg && driver && baseRoute ? remainingPath(baseRoute, driver, progressOn(baseRoute)) : null;
 
-  const needsDetour = leg === 'to_drop' && (baseAhead?.offPathKm ?? 0) > REROUTE_AFTER_KM;
+  const needsDetour =
+    !isStale && leg === 'to_drop' && (baseAhead?.offPathKm ?? 0) > REROUTE_AFTER_KM;
   const detour = useRoadRoute(`${order?.id}:detour`, needsDetour ? driver : null, drop);
   const legRoute = leg === 'to_drop' && detour.data ? detour.data : baseRoute;
   const ahead =
@@ -47,7 +61,7 @@ export function useRoadTracking(order: Order | undefined, pushedDriver: GeoPoint
     setProgress({ route: legRoute, index: ahead.index });
   }
 
-  const offPath = (ahead?.offPathKm ?? 0) > REROUTE_AFTER_KM;
+  const offPath = !isStale && (ahead?.offPathKm ?? 0) > REROUTE_AFTER_KM;
   const { refetch, isFetching } = approach;
   const { refetch: refetchDetour, isFetching: isFetchingDetour } = detour;
   const reroutes = useRef({ at: 0, count: 0 });
@@ -83,12 +97,14 @@ export function useRoadTracking(order: Order | undefined, pushedDriver: GeoPoint
   ]);
 
   const onRoad = ahead !== null && ahead.offPathKm <= SNAP_TO_ROAD_KM;
-  const live: DriverLocation | null =
+  const live: TrackingDriverLocation | null =
     leg && driver
       ? {
           location: onRoad ? ahead.snapped : driver,
           leg,
           path: ahead?.path ?? [driver, leg === 'to_pickup' ? pickup! : drop!],
+          completedPath: ahead?.completed ?? [],
+          heading: driverHeading,
           updatedAt: new Date().toISOString(),
         }
       : null;

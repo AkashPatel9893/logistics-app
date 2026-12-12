@@ -1,11 +1,17 @@
 import { useRef, type ComponentRef } from 'react';
 
 import { AppBottomSheet } from '@/components/feedback';
-import { AnimatedView, AppScrollView, FocusAwareStatusBar } from '@/components/layout';
+import {
+  AnimatedView,
+  AppScrollView,
+  FocusAwareStatusBar,
+  useMapOverlayInset,
+} from '@/components/layout';
 import { AppPressable, AppText, AppView, Button, Icon } from '@/components/ui';
 import { TripStatusStrip } from '@/features/orders';
 import { useLayoutTransition } from '@/hooks/use-layout-transition';
 import { useNow } from '@/hooks/use-now';
+import { useTranslation } from '@/lib/i18n';
 import { useWindowDimensions } from '@/services/native/native';
 import { goBack, useIsFocused, useRouter } from '@/services/navigation';
 import { DURATION, FadeIn, staggerDelay } from '@/theme/motion';
@@ -27,7 +33,9 @@ const ADDRESS_ERROR_CODES = new Set(['LOCATION_NOT_SERVICEABLE', 'CROSS_MARKET_R
 export function TripConfirmationScreen() {
   const isFocused = useIsFocused();
   const router = useRouter();
+  const { t } = useTranslation();
   const { height: windowHeight } = useWindowDimensions();
+  const footerInset = useMapOverlayInset();
   const layoutTransition = useLayoutTransition();
   const now = useNow(60_000);
   const { draft, maxDrops, quote, options, selected, selectVehicle, setPriority } =
@@ -66,7 +74,7 @@ export function TripConfirmationScreen() {
 
   // Show trip duration only (no km distance on customer-facing screens).
   const tripMinutes = (selected ?? options[0])?.tripMinutes ?? null;
-  const tripSummary = tripMinutes !== null ? `${tripMinutes} min trip` : '';
+  const tripSummary = tripMinutes !== null ? t('trip.minTrip', { mins: tripMinutes }) : '';
 
   const handleContinue = () => {
     if (!selected || isQuoteRefreshing) return;
@@ -147,7 +155,7 @@ export function TripConfirmationScreen() {
                 accessibilityRole="header"
                 className="text-heading-sm font-bold tracking-[-0.4px] text-foreground"
               >
-                Choose a vehicle
+                {t('home.chooseVehicle')}
               </AppText>
               {tripSummary ? (
                 <AppText className="text-label-sm text-muted">{tripSummary}</AppText>
@@ -186,14 +194,14 @@ export function TripConfirmationScreen() {
                       {quote.error instanceof ApiError &&
                       ADDRESS_ERROR_CODES.has(quote.error.code ?? '') ? (
                         <Button
-                          label="Change address"
+                          label={t('trip.changeAddress')}
                           variant="ghost"
                           size="sm"
                           onPress={() => goBack(router)}
                         />
                       ) : (
                         <Button
-                          label="Try again"
+                          label={t('common.tryAgain')}
                           variant="ghost"
                           size="sm"
                           onPress={() => quote.refetch()}
@@ -246,7 +254,8 @@ export function TripConfirmationScreen() {
 
       <AppView
         onLayout={(event) => sheet.setFooterHeight(Math.round(event.nativeEvent.layout.height))}
-        className="absolute inset-x-0 bottom-0 z-20 border-t border-divider bg-surface px-4 pb-safe-offset-3 pt-3"
+        style={{ left: footerInset, right: footerInset }}
+        className="absolute bottom-0 z-20 border-t border-divider bg-surface px-4 pb-safe-offset-3 pt-3"
       >
         {selected && (selected.priority.available || selected.priority.active) ? (
           <AppPressable
@@ -256,7 +265,7 @@ export function TripConfirmationScreen() {
             accessibilityState={{
               checked: Boolean(draft.priority && selected.priority.active),
             }}
-            accessibilityLabel="Priority matching"
+            accessibilityLabel={t('trip.priorityMatching')}
             className="mb-3 flex-row items-center justify-between py-1"
           >
             <AppView row className="flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 pr-3">
@@ -266,7 +275,7 @@ export function TripConfirmationScreen() {
                 tone={draft.priority && selected.priority.active ? 'brand' : 'muted'}
               />
               <AppText className="text-label-sm font-semibold text-foreground">
-                Priority matching
+                {t('trip.priorityMatching')}
               </AppText>
             </AppView>
             <AppView
@@ -286,15 +295,17 @@ export function TripConfirmationScreen() {
         ) : null}
 
         <Button
-          label={selected ? `Proceed with ${selected.name}` : 'Next'}
+          label={
+            selected ? t('trip.proceedWithVehicle', { vehicle: selected.name }) : t('common.next')
+          }
           variant="primary"
           align="between"
           disabled={isProceedDisabled}
           loading={Boolean(selected) && isQuoteRefreshing}
           accessibilityLabel={
             selected
-              ? `Proceed with ${selected.name}, ${formatFare(selected.breakdown.total)}`
-              : 'Next'
+              ? `${t('trip.proceedWithVehicle', { vehicle: selected.name })}, ${formatFare(selected.breakdown.total)}`
+              : t('common.next')
           }
           onPress={handleContinue}
           className="pl-5 pr-2.5"
