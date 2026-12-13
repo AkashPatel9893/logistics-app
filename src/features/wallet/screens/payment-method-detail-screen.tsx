@@ -117,7 +117,13 @@ export function PaymentMethodDetailScreen() {
   return (
     <AppView className="flex-1 bg-background pt-safe">
       <FocusAwareStatusBar />
-      <LargeTitleBar title={title} scrollY={scrollY} onBack={() => goBack(router)} />
+      {/* The bar draws the visible title; keep it clear of the 48 pt icon beside it (20 + 48 + 16). */}
+      <LargeTitleBar
+        title={title}
+        scrollY={scrollY}
+        onBack={() => goBack(router)}
+        titleInsetRight={84}
+      />
 
       <LargeTitleScrollView
         scrollRef={scrollRef}
@@ -126,9 +132,14 @@ export function PaymentMethodDetailScreen() {
       >
         <AnimatedView entering={enterFromBelow(0)}>
           <AppView row className="items-center justify-between gap-4">
+            {/* Placeholder only (as `LargeTitle`): a visible copy here doubled the title whenever
+                the text or display size moved it off the bar's. */}
             <AppText
               accessibilityRole="header"
-              className="flex-1 text-heading-xl font-bold tracking-tight text-foreground"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
+              className="flex-1 text-heading-xl font-bold tracking-tight text-foreground opacity-0"
             >
               {title}
             </AppText>

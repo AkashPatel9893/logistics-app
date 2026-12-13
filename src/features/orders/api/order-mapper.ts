@@ -428,7 +428,7 @@ export function mapFastApiOrder(
               : null,
           ratingCount: res.driver?.rating_count ?? null,
           photoUrl: res.driver?.photo_url ?? null,
-          vehicleLabel: res.vehicle?.model ?? '',
+          vehicleLabel: dedupeWords(res.vehicle?.model ?? ''),
           vehiclePlate: res.vehicle?.registration_number ?? '',
         }
       : null,
@@ -523,6 +523,15 @@ function toGeoPoint(
   const longitude = Number(point.longitude);
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
   return { latitude, longitude };
+}
+
+/** "Tata Tata" -> "Tata": the backend joins make and model, which can be the same word. */
+function dedupeWords(label: string): string {
+  return label
+    .trim()
+    .split(/\s+/)
+    .filter((word, i, words) => i === 0 || word.toLowerCase() !== words[i - 1].toLowerCase())
+    .join(' ');
 }
 
 export function mapFastApiSharedTracking(res: RawSharedTrackingResponse): SharedTracking {

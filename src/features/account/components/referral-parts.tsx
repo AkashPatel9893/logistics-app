@@ -1,5 +1,6 @@
 import { AppPressable, AppText, AppView, Button, Divider, Icon } from '@/components/ui';
 import { useTranslation, type TranslationKey } from '@/lib/i18n';
+import { useWindowDimensions } from '@/services/native/native';
 import { cn } from '@/utils/cn';
 import { formatFare, formatShortDate } from '@/utils/format';
 
@@ -28,6 +29,9 @@ export function ReferralHero({ rewardPerFriend }: { rewardPerFriend: number | nu
 /** Your code in a dashed box (long-press selects it), with the Share invite button under it. */
 export function ReferralCodeCard({ code, onShare }: { code: string; onShare: () => void }) {
   const { t } = useTranslation();
+  // Android's shrink-to-fit ignores letter spacing, so on a narrow screen (largest display size)
+  // wide spacing pushed the last letter out of the box. Space the letters less there.
+  const narrow = useWindowDimensions().width < 360;
   return (
     <AppView className="mt-4 rounded-3xl border border-divider bg-background p-5">
       <AppText className="text-label-sm font-medium text-muted">{t('refer.yourCode')}</AppText>
@@ -38,7 +42,10 @@ export function ReferralCodeCard({ code, onShare }: { code: string; onShare: () 
           adjustsFontSizeToFit
           minimumFontScale={0.7}
           accessibilityLabel={`${t('refer.yourCode')} ${code.split('').join(' ')}`}
-          className="pl-[6px] text-center text-heading-md font-bold tracking-[6px] text-foreground"
+          className={cn(
+            'text-center text-heading-md font-bold text-foreground',
+            narrow ? 'pl-[2px] tracking-[2px]' : 'pl-[6px] tracking-[6px]',
+          )}
         >
           {code}
         </AppText>

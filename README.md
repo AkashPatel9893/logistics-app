@@ -242,7 +242,11 @@ What was built and tested in this app. The open task list for all three apps is
   (`searching-trip-facts.tsx`); the Orders list and live strip say "Finding driver" for both. The app polls
   every 5 s while searching, every 30 s once no driver was found, and once more just after the
   window ends. An order Ryno cancelled that way (`cancellation.reason_code` `NO_DRIVER_FOUND`) shows
-  "No driver found · You have not been charged" with "Book again" (8 December).
+  "No driver found · You have not been charged" with "Book again" (8 December). Trip details on any
+  cancelled order give the reason under the charge ("No driver accepted in time…", `cancel-reason.ts`).
+  If the assigned driver cancels, the order searches again and the sheet says "Your driver cancelled.
+  Finding you another driver." A failed delivery ("Can't deliver" by the driver) shows ₹0 and "You
+  were not charged", since the backend takes no payment for it (13 December).
 - **Live-trip strip (2 December):** while an order is live, screens outside the tabs (Select
   vehicle, Review booking, Offers, Payments, Saved addresses, Help & support, a support request)
   show `TripStatusStrip` under the header: the stage and the ETA or destination, tap to track (or
@@ -496,12 +500,7 @@ What was built and tested in this app. The open task list for all three apps is
       materials · What you sent", from the order's `items`) and rating (stars to rate once
       delivered; no rating row on a cancelled or failed trip)
     - the fare card
-    - "Trip timeline" (8 December, `order-status-timeline.tsx`): the statuses from
-      `GET /orders/{id}/history`, oldest first, **without times** (the date is at the top). The
-      search retries (Finding a driver ↔ No driver found every 15 s) show as one "Finding a
-      driver" step. "Cancelled by you / by the driver / by Ryno" with the reason in words
-      ("Booked by mistake", never the raw code) for cancelled and failed deliveries (other
-      statuses' reasons stay hidden, they can hold internal notes)
+    - no trip timeline (removed 13 December at the owner's request)
     - "Help & safety" with "Get help with this trip" and the goods-claim card
   - **Unchanged:** Support still uses `OrderCard`.
 - **Blue dot and locate button:** kept as they were before (blue dot with a white ring and soft

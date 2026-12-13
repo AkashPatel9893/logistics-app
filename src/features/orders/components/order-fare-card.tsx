@@ -2,6 +2,7 @@ import { AppText, AppView, Card } from '@/components/ui';
 import type { Order } from '@/types/api-models';
 import { formatFare } from '@/utils/format';
 
+import { cancelReasonText } from '../cancel-reason';
 import { getOrderPayableTotal } from '../order-amount';
 import { formatPaymentMethodLabel } from '../order-stage-labels';
 
@@ -23,9 +24,22 @@ function getPaymentLabel(order: Order): string {
 export function OrderFareCard({ order }: { order: Order }) {
   const isCancelled = order.status === 'cancelled';
   const paymentLabel = getPaymentLabel(order);
-  const total = isCancelled ? (order.cancellationFee ?? 0) : getOrderPayableTotal(order);
+  // Why it was cancelled ("No driver accepted in time"): the only place it shows since the trip
+  // timeline was removed.
+  // A failed delivery is not charged (backend wallet/order_entries.py: nothing is paid).
+  const isFailed = order.status === 'delivery_failed';
+  const cancelReason = isCancelled
+    ? cancelReasonText(order.cancelReasonCode)
+    : isFailed
+      ? 'The parcel could not be delivered. You were not charged.'
+      : null;
+  const total = isCancelled
+    ? (order.cancellationFee ?? 0)
+    : isFailed
+      ? 0
+      : getOrderPayableTotal(order);
   const discount =
-    !isCancelled && order.pricing.discount != null && order.pricing.discount > 0
+    !isCancelled && !isFailed && order.pricing.discount != null && order.pricing.discount > 0
       ? order.pricing.discount
       : null;
   const originalTotal = total != null && discount != null ? total + discount : null;
@@ -59,7 +73,10 @@ export function OrderFareCard({ order }: { order: Order }) {
           {total != null ? formatFare(total) : 'N/A'}
         </AppText>
       </AppView>
-      {paymentLabel && !isCancelled ? (
+      {cancelReason ? (
+        <AppText className="mt-2 text-label-sm text-muted">{cancelReason}</AppText>
+      ) : null}
+      {paymentLabel && !isCancelled && !isFailed ? (
         <AppView row className="mt-2 items-start justify-between gap-3">
           <AppText className="shrink-0 text-label-sm text-muted">Payment</AppText>
           <AppText className="flex-1 text-right text-label-sm text-foreground">

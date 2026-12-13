@@ -194,8 +194,9 @@ export function HomeHeaderBanner({
                 pressScale={0.98}
                 className="min-h-14 flex-row items-center rounded-2xl bg-surface-muted py-2 pl-4 pr-2.5"
               >
+                {/* Two lines, not "…": on the largest display size or in longer languages the prompt wraps. */}
                 <AppText
-                  numberOfLines={1}
+                  numberOfLines={2}
                   className="flex-1 pr-2 text-label-lg font-bold tracking-tight text-foreground"
                 >
                   {t('home.whereGoing')}

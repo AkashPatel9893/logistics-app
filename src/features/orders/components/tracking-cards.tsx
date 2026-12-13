@@ -86,7 +86,8 @@ export function TripSummaryCard({
           <AppText numberOfLines={1} className="text-label-sm text-muted">
             {vehicle.name} details
           </AppText>
-          <AppText numberOfLines={1} className="mt-0.5 text-heading-xs font-bold text-foreground">
+          {/* Two lines so "Meet at the pickup point" is never cut off at large text sizes. */}
+          <AppText numberOfLines={2} className="mt-0.5 text-heading-xs font-bold text-foreground">
             {line}
           </AppText>
           {place ? (

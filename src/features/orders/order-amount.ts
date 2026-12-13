@@ -19,6 +19,8 @@ export function getOrderPayableTotal(order: Order): number | null {
  * what was payable. A free cancellation shows no amount (just "Cancelled"), never "₹0".
  */
 export function orderAmountLabel(order: Order): string | null {
+  // Nothing is paid on a failed delivery (backend wallet/order_entries.py), so show no amount.
+  if (order.status === 'delivery_failed') return null;
   const isCancelled = order.status === 'cancelled';
   const amount = isCancelled ? (order.cancellationFee ?? 0) : getOrderPayableTotal(order);
   if (amount == null || (isCancelled && amount === 0)) return null;

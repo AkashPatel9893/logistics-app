@@ -204,14 +204,6 @@ export function useUploadOrderDocument(orderId: string) {
 }
 
 /** The order's status steps, oldest first. */
-export function useOrderStatusHistory(orderId: string, enabled = true) {
-  return useQuery({
-    queryKey: queryKeys.orderHistory(orderId),
-    queryFn: ({ signal }) => ordersApi.history(orderId, signal),
-    enabled,
-  });
-}
-
 export function useUploadClaimPhoto() {
   return useMutation({ mutationFn: ordersApi.uploadClaimPhoto });
 }

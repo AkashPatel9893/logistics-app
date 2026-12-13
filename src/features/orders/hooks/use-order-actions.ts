@@ -5,7 +5,6 @@ export {
   useOpenInvoicePdf,
   useOrderDocuments,
   useOrderInvoice,
-  useOrderStatusHistory,
   useUploadClaimPhoto,
   useUploadOrderDocument,
   useUploadUrl,

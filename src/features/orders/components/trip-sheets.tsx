@@ -13,12 +13,13 @@ export interface BookingCancelledSheetProps {
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <AppView row className="items-center justify-between gap-4 py-3">
-      <AppText className="text-label-sm text-muted">{label}</AppText>
+      <AppText className="shrink-0 text-label-sm text-muted">{label}</AppText>
+      {/* Shrinks to fit: Android ignores "…" on selectable text, so a long booking number was cut. */}
       <AppText
         numberOfLines={1}
-        ellipsizeMode="middle"
-        selectable
-        className="shrink text-right text-label-sm font-semibold text-foreground"
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+        className="flex-1 text-right text-label-sm font-semibold text-foreground"
       >
         {value}
       </AppText>

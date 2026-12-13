@@ -37,7 +37,6 @@ import { OrderDocumentsCard } from './order-documents-card';
 import { OrderFareCard } from './order-fare-card';
 import { OrderReceiptCard } from './order-receipt-card';
 import { OrderRoute } from './order-route';
-import { OrderStatusTimeline } from './order-status-timeline';
 import { TripRoutePreview } from './trip-route-preview';
 
 export interface OrderDetailsProps {
@@ -143,7 +142,12 @@ export function OrderDetails({
   };
   const tone = statusTone(order.status);
   const payable = getOrderPayableTotal(order);
-  const amount = order.status === 'cancelled' ? (order.cancellationFee ?? 0) : payable;
+  const amount =
+    order.status === 'cancelled'
+      ? (order.cancellationFee ?? 0)
+      : order.status === 'delivery_failed'
+        ? 0
+        : payable;
   const when = orderDateTime(order.createdAt) ?? t('order.numberLabel', { number: order.number });
   const paymentLabel = formatPaymentMethodLabel(order);
   const driver = order.driver
@@ -267,8 +271,6 @@ export function OrderDetails({
         </AnimatedView>
 
         <OrderDocumentsCard order={order} />
-
-        <OrderStatusTimeline orderId={order.id} />
 
         <AppText
           accessibilityRole="header"

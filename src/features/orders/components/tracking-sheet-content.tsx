@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { AnimatedView } from '@/components/layout';
 import { AppPressable, AppText, AppView, Icon, StatusTag } from '@/components/ui';
 import { useNow } from '@/hooks/use-now';
@@ -84,6 +86,12 @@ export function TrackingSheetContent({
   const pin = activePickupPin(order);
   const driverName = order.driver?.name;
 
+  // A driver was assigned to this order and it is searching again: the driver cancelled and Ryno
+  // is finding another, so say so instead of a plain "Matching you with a nearby driver".
+  const [hadDriverFor, setHadDriverFor] = useState<string | null>(null);
+  if (order.driver && hadDriverFor !== order.id) setHadDriverFor(order.id);
+  const driverCancelled = isSearching && hadDriverFor === order.id;
+
   const prepaymentDue = order.payment.prepaymentDue;
   const headline = prepaymentDue
     ? 'Waiting for payment'
@@ -93,7 +101,9 @@ export function TrackingSheetContent({
   const detail = prepaymentDue
     ? `Booking #${order.number}`
     : isSearching
-      ? 'Matching you with a nearby driver'
+      ? driverCancelled
+        ? 'Your driver cancelled. Finding you another driver.'
+        : 'Matching you with a nearby driver'
       : status === 'heading_to_pickup' && driverName
         ? `${driverName} is on the way to meet you`
         : (etaCopy?.detail ?? `Booking #${order.number}`);

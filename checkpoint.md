@@ -1298,3 +1298,72 @@
 - **API / Schema / Contract Impact:** None. No backend writes by the agent (the user booked the test trip).
 - **Verification Run:** Release build on emulator: "Looking for drivers" shows the pickup→drop road route with the sweep; Trip details opens without the "No QueryClient set" crash; Home vehicle cards spaced with the capacity line.
 - **Open Blockers / Handoff Notes:** Root cause of the missing route on the 12 Dec build not isolated (source of the tracking files is unchanged since then). Test trip is still searching on the emulator account; the user may cancel it. APK is 54 MiB, above the 30 MiB Remote Control upload limit.
+
+---
+
+## CP-20261213-006 — Font and Display Size QA on LG G8X: Three Layout Fixes
+
+- **Timestamp:** 2026-12-13 17:45 IST
+- **Agent / API / Author:** Claude Code (Opus 5.5)
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261213-005`
+- **Work Summary:**
+  - Checked 16 screens plus the booking flow (to Review booking, not booked) on the LG G8X at text 85%/100%/130% and display density 357/420/480/546. Text is already clamped to 85%–120% in `AppText` / `AppTextInput`; no raw `Text`/`TextInput` bypasses it.
+  - Fixed: referral code lost its last letter on narrow screens (Android shrink-to-fit ignores letter spacing) → tighter spacing below 360 dp width.
+  - Fixed: Cash / UPI / Pay online detail screen drew its title twice (a visible copy plus `LargeTitleBar`'s) → content title is now a placeholder like `LargeTitle`; bar title kept clear of the icon.
+  - Fixed: Home "Where is it going?" cut to "Where is it goi…" at the largest display size → wraps to two lines.
+- **Files Changed:** `src/features/account/components/referral-parts.tsx`, `src/features/wallet/screens/payment-method-detail-screen.tsx`, `src/features/home/components/home-header-banner.tsx`.
+- **API / Schema / Contract Impact:** None.
+- **Verification Run:** typecheck, lint:strict, arch:check:strict, format:check — PASS. Release build installed on the phone; all three fixes seen at density 546, 357 and 420.
+- **Open Blockers / Handoff Notes:** At the largest display size long titles and addresses end in "…" (by design) and the pickup details form covers most of the map. Order tracking and order details were not checked (no active order).
+
+---
+
+## CP-20261213-007 — Full Booking-to-Delivery Test; Timeline Removed; Two Tracking Fixes
+
+- **Timestamp:** 2026-12-13 18:45 IST
+- **Agent / API / Author:** Claude Code (Opus 5.5)
+- **Status:** `DONE`
+- **Work Summary:**
+  - With the owner's go-ahead, one real cash booking on the live server (customer on the LG G8X, driver on the emulator): ORD-261213-LRY29KN2, MG Road → Cubbon Park, booked, accepted, picked up, delivered, cash collected, rated 5 stars. Checked on the way: receiver name/phone validation, an ineligible coupon (FLAT30) refused with its reason, payment options, "1 nearby" before booking, live status on tracking, pickup PIN, delivery code, the rating sheet, the receipt (total only) and the invoice number.
+  - Removed "Trip timeline" from order details at the owner's request (`order-status-timeline.tsx`, `order-timeline-labels.ts` and the unused `useOrderStatusHistory` hook deleted).
+  - Tracking card title ("Meet at the pickup point" / "On the way to the drop") may use two lines; it was cut off at 130% text.
+  - The driver card no longer repeats a word in the vehicle name ("Tata Tata" → "Tata"; the backend joins make and model).
+- **Files Changed:** `src/features/orders/components/order-details.tsx`, `tracking-cards.tsx`, `api/order-mapper.ts`, `api/use-order-queries.ts`, `hooks/use-order-actions.ts`; deleted `components/order-status-timeline.tsx`, `order-timeline-labels.ts`; `README.md`.
+- **API / Schema / Contract Impact:** `GET /orders/{id}/history` is no longer called.
+- **Verification Run:** typecheck, lint:strict, arch:check:strict, format:check PASS.
+- **Open Blockers / Handoff Notes:** Review booking said "Arrives in 6 min", but tracking said "Pickup in 18 min" for a driver 1.4 km away: not yet traced. Not committed.
+
+---
+
+## CP-20261213-008 — Edge Cases: Cancels, No Driver, Failed Delivery
+
+- **Timestamp:** 2026-12-13 19:00 IST
+- **Agent / API / Author:** Claude Code (Opus 5.5)
+- **Status:** `DONE`
+- **Follows up on:** CP-20261213-007
+- **Work Summary:**
+  - Tested live on the LG phone with a test account and cash: no driver found (auto-cancel after 5 min), cancel while searching, cancel after the driver accepted (driver-specific reasons and the "already on the way" confirm), driver cancels (the order searches again), and the driver's "Can't deliver". All worked; "Tata" now shows once.
+  - Fixed: cancelled orders gave no reason. Trip details now give it under the charge (`cancel-reason.ts`).
+  - Fixed: the booking number was cut off on the "Booking cancelled" sheet. It now shrinks to fit.
+  - Added: if the driver cancels, the searching sheet says "Your driver cancelled. Finding you another driver."
+  - Fixed: a failed delivery showed ₹58.37 and "Cash · Pay at drop", but the backend takes no payment for it. It now shows ₹0 and "You were not charged", and the Orders list shows no amount.
+- **Files Changed:** `src/features/orders/cancel-reason.ts` (new), `components/order-fare-card.tsx`, `components/trip-sheets.tsx`, `components/tracking-sheet-content.tsx`, `components/order-details.tsx`, `order-amount.ts`, `README.md`.
+- **API / Schema / Contract Impact:** None. The failure reason is not in the order response; asked in `../BACKEND_TODO.md`.
+- **Verification Run:** typecheck, lint:strict, arch:check:strict, format:check PASS.
+- **Open Blockers / Handoff Notes:** Still open: review booking says "Arrives in 6 min" and tracking said "Pickup in 18 min" once (8 min the other times). There is no Cancel button on the searching sheet itself (only in "···"). Not committed.
+
+---
+
+## CP-20261213-009 — "How it works" Popup Showed No Steps
+
+- **Timestamp:** 2026-12-13 19:10 IST
+- **Agent / API / Author:** Claude Code (Opus 5.5)
+- **Status:** `DONE`
+- **Follows up on:** CP-20261213-008
+- **Work Summary:** On a fresh install the Home "How it works" sheet showed only the title, intro and "Got it". The three built-in steps were missing. Cause: `AppScrollView` adds `flex-1` by default, and inside a sheet sized to its content that gives the list zero height. Fixed with `flex={false}`. The only other content-sized sheet with a scroll view (`booking-sheet.tsx`) already did this.
+- **Files Changed:** `src/features/home/components/how-it-works-sheet.tsx`.
+- **API / Schema / Contract Impact:** None.
+- **Verification Run:** typecheck, lint:strict, format:check PASS.
+- **Open Blockers / Handoff Notes:** The sheet shows once per install (`how_it_works_seen`), so seeing it again needs a cleared app and a sign-in. Not committed.

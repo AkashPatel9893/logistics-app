@@ -183,7 +183,8 @@ export function HowItWorksSheet({ content, contentPending }: HowItWorksSheetProp
             <AppView className="mb-5" />
           )}
 
-          <AppScrollView style={{ maxHeight: height * 0.52 }}>
+          {/* flex off: in a sheet sized to its content, flex-1 shrinks the steps to zero height. */}
+          <AppScrollView flex={false} style={{ maxHeight: height * 0.52 }}>
             {steps.map((step, index) => (
               <StepRow
                 key={step.key}
