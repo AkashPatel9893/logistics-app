@@ -44,7 +44,7 @@ function routeStops(order: Order): RouteStop[] {
       who: contactLine({ name: stop.contactName, phone: stop.contactPhone }),
       place: stop.label,
       note: stop.instruction,
-      location: null,
+      location: stop.location ?? null,
     })),
     {
       kind: 'drop',
@@ -127,7 +127,13 @@ export function OrderRoute({ order, compact = false, collapseStops = false }: Or
                   onPress={() => stop.location && openInGoogleMaps(stop.location)}
                   pressScale={0.92}
                   accessibilityRole="link"
-                  accessibilityLabel={`Open ${stop.kind === 'pickup' ? 'pickup' : 'drop'} in Google Maps`}
+                  accessibilityLabel={`Open ${
+                    stop.kind === 'pickup'
+                      ? 'pickup'
+                      : stop.kind === 'stop'
+                        ? `stop ${stop.number ?? ''}`.trim()
+                        : 'drop'
+                  } in Google Maps`}
                   hitSlop={8}
                   className="ml-2 size-8 shrink-0 items-center justify-center rounded-full bg-surface-muted active:bg-border"
                 >

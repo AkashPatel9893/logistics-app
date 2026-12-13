@@ -229,7 +229,7 @@ export function AddressSearchCard({
             pressScale={0.92}
             hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel="Swap pickup and drop"
+            accessibilityLabel={t('a11y.swapPickupDrop')}
             className="mr-2.5 size-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface-muted active:bg-border"
           >
             <Icon name="arrow.up.arrow.down" size={16} tone="foreground" />
@@ -243,7 +243,7 @@ export function AddressSearchCard({
           pressScale={0.92}
           hitSlop={6}
           accessibilityRole="button"
-          accessibilityLabel="Add stops"
+          accessibilityLabel={t('trip.addStopsTitle')}
           className="ml-3 size-11 shrink-0 items-center justify-center rounded-full bg-surface-muted active:bg-border"
         >
           <Icon name="plus" size={20} tone="foreground" />

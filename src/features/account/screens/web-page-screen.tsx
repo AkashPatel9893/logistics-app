@@ -10,6 +10,17 @@ import { openInAppBrowser } from '@/services/navigation/browser';
 import { WEBSITE_PAGE_TITLES, isWebsitePage, websiteUrl } from '@/services/navigation/website';
 import { BackHandler, openExternalUrl } from '@/services/native/native';
 
+/**
+ * Hides the website's cookie banner inside the app. Nothing is accepted: with no choice saved the
+ * site keeps only its strictly necessary cookies, and the banner otherwise covers the page.
+ */
+const HIDE_COOKIE_BANNER = `(function () {
+  var style = document.createElement('style');
+  style.textContent = '.prefs-panel[role="dialog"] { display: none !important; }';
+  (document.head || document.documentElement).appendChild(style);
+})();
+true;`;
+
 function hostOf(url: string): string | null {
   const match = /^https?:\/\/([^/?#]+)/i.exec(url);
   return match?.[1]?.toLowerCase() ?? null;
@@ -112,6 +123,8 @@ export function WebPageScreen() {
             key={attempt}
             ref={webViewRef}
             source={{ uri: url }}
+            injectedJavaScriptBeforeContentLoaded={HIDE_COOKIE_BANNER}
+            injectedJavaScript={HIDE_COOKIE_BANNER}
             style={{ flex: 1 }}
             startInLoadingState
             renderLoading={() => (

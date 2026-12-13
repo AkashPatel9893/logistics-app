@@ -73,19 +73,20 @@ export function SupportChatScreen() {
       >
         <LiquidGlassBackButton onPress={() => goBack(router)} size={44} controlSize="large" />
         <AppView className="flex-1">
-          <AppView row className="items-center gap-2">
-            <AppText
-              accessibilityRole="header"
-              numberOfLines={1}
-              className="shrink text-heading-xs font-bold tracking-tight text-foreground"
-            >
-              {t('support.rynoSupport')}
-            </AppText>
-            <StatusTag label={statusMeta.label} tone={statusMeta.tone} dot />
-          </AppView>
-          <AppText numberOfLines={1} className="mt-0.5 text-label-xs text-muted">
-            {liveHoursSubtitle}
+          <AppText
+            accessibilityRole="header"
+            numberOfLines={1}
+            className="text-heading-xs font-bold tracking-tight text-foreground"
+          >
+            {t('support.rynoSupport')}
           </AppText>
+          {/* Status under the title, so a long status never cuts "Ryno Support" short. */}
+          <AppView row className="mt-1 items-center gap-2">
+            <StatusTag label={statusMeta.label} tone={statusMeta.tone} dot />
+            <AppText numberOfLines={1} className="shrink text-label-xs text-muted">
+              {liveHoursSubtitle}
+            </AppText>
+          </AppView>
         </AppView>
       </AppView>
 

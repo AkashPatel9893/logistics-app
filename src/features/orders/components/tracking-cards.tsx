@@ -75,9 +75,15 @@ export function TripSummaryCard({
     ? order.status === 'arrived_at_pickup'
       ? 'Driver is at the pickup'
       : 'Meet at the pickup point'
-    : order.stops.length > 1
-      ? 'On the way to your stops'
-      : 'On the way to the drop';
+    : order.status === 'awaiting_payment' || order.status === 'payment_failed'
+      ? 'Parcel delivered'
+      : order.status === 'arrived_at_drop'
+        ? order.stops.length > 1
+          ? 'Driver is at a drop stop'
+          : 'Driver is at the drop'
+        : order.stops.length > 1
+          ? 'On the way to your stops'
+          : 'On the way to the drop';
 
   return (
     <AppView className={CARD}>

@@ -77,7 +77,9 @@ export function LocationListItem({
         pressScale={0.92}
         hitSlop={12}
         accessibilityLabel={
-          isFavorite ? `Remove ${item.name} from favorites` : `Save ${item.name} to favorites`
+          isFavorite
+            ? t('a11y.removeFavorite', { name: item.name })
+            : t('a11y.saveFavorite', { name: item.name })
         }
         className="w-14 shrink-0 items-center justify-center pl-2"
       >

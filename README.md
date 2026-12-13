@@ -247,6 +247,16 @@ What was built and tested in this app. The open task list for all three apps is
   If the assigned driver cancels, the order searches again and the sheet says "Your driver cancelled.
   Finding you another driver." A failed delivery ("Can't deliver" by the driver) shows ₹0 and "You
   were not charged", since the backend takes no payment for it (13 December).
+  After delivery, while payment is due, the trip card says "Parcel delivered" (and "Driver is at a drop
+  stop" while unloading). The waiting timer shows hours only after the first hour.
+- **Place search (13 December):** a place saved with the heart in search results now shows as saved
+  (filled heart). With the Saved filter on, "No places found" says only saved places were searched and
+  offers "Search all places".
+- **Smaller fixes (13 December):** website pages opened inside the app hide the site's cookie banner
+  (nothing is accepted, so only strictly necessary cookies apply). Trip details has a map button for
+  every stop. The support chat shows its status under "Ryno Support". Home, place search, account and
+  the sign-in terms box read their screen-reader labels in the chosen language (`a11y.*` keys); the
+  trip-tracking screens are still English only.
 - **Live-trip strip (2 December):** while an order is live, screens outside the tabs (Select
   vehicle, Review booking, Offers, Payments, Saved addresses, Help & support, a support request)
   show `TripStatusStrip` under the header: the stage and the ETA or destination, tap to track (or

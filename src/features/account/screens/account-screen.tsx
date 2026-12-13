@@ -89,7 +89,7 @@ export function AccountScreen() {
             onPress={() => router.push('/edit-profile')}
             pressScale={0.95}
             accessibilityRole="button"
-            accessibilityLabel="Edit profile"
+            accessibilityLabel={t('account.editProfile')}
             className="mt-2 size-[76px] items-center justify-center rounded-full bg-brand"
           >
             <AppText

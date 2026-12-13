@@ -457,6 +457,10 @@ export function mapFastApiOrder(
           contactName: s.contact_name ?? '',
           instruction: s.instruction ?? null,
           contactPhone: s.contact_phone ?? '',
+          location:
+            Number.isFinite(Number(s.latitude)) && Number.isFinite(Number(s.longitude))
+              ? { latitude: Number(s.latitude), longitude: Number(s.longitude) }
+              : null,
           status: mapStopStatus(execution?.status ?? s.status),
           code: execution?.delivery_otp ?? '',
         };

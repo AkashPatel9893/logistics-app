@@ -178,6 +178,7 @@ export interface OrderStopProgress {
   contactName: string;
   instruction: string | null;
   contactPhone: string;
+  location?: GeoPoint | null;
   status: 'pending' | 'arrived' | 'code_verified' | 'completed' | 'failed';
   code: string;
 }

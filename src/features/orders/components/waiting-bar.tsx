@@ -12,8 +12,10 @@ function clockParts(totalSeconds: number): [string, string, string] {
 }
 
 function TimerDigits({ seconds, toneClass }: { seconds: number; toneClass: string }) {
-  const parts = clockParts(seconds);
-  const units = ['HR', 'MIN', 'SEC'];
+  // Hours only once they count: an always-"00" column squeezed the title to "Loading ti…".
+  const showHours = seconds >= 3600;
+  const parts = showHours ? clockParts(seconds) : clockParts(seconds).slice(1);
+  const units = showHours ? ['HR', 'MIN', 'SEC'] : ['MIN', 'SEC'];
   return (
     <AppView row className="items-start">
       {parts.map((part, i) => (

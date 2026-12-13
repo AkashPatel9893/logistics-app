@@ -27,6 +27,7 @@ export interface LocationSearchState {
   isResolving: boolean;
   isLoading: boolean;
   isSavedOnly: boolean;
+  showAllPlaces: () => void;
   showNoResults: boolean;
   isCurrentLocationUnserved: boolean;
   results: DisplayAddress[];
@@ -149,6 +150,7 @@ export function LocationSearchBody({
           currentLabel={state.currentLabel}
           showNoResults={state.showNoResults}
           isSavedOnly={isSavedOnly}
+          onShowAll={state.showAllPlaces}
           trimmedQuery={trimmedQuery}
           onSelect={state.handleSelect}
           onToggleFavorite={state.handleToggleFavorite}

@@ -133,6 +133,7 @@ export function useLocationSelect({
     setQuery,
     isResolving: selection.isResolving,
     isSavedOnly,
+    showAllPlaces: () => setIsSavedOnly(false),
     isCurrentLocationUnserved,
     trimmedQuery,
     isSearching,

@@ -1367,3 +1367,42 @@
 - **API / Schema / Contract Impact:** None.
 - **Verification Run:** typecheck, lint:strict, format:check PASS.
 - **Open Blockers / Handoff Notes:** The sheet shows once per install (`how_it_works_seen`), so seeing it again needs a cleared app and a sign-in. Not committed.
+
+---
+
+## CP-20261213-010 — Full Feature Test on Device; Search, Tracking and Timer Fixes
+
+- **Timestamp:** 2026-12-13 20:25 IST
+- **Agent / API / Author:** Claude Code (Opus 5.5)
+- **Status:** `DONE`
+- **Follows up on:** CP-20261213-009
+- **Work Summary:**
+  - Tested on the LG phone with a test account and cash only, against the driver app on the emulator: wallet and Add money (stopped before paying), saved addresses, settings (Hindi, dark mode), delete account (stopped at the code), edit profile, refer, legal pages, help chat and report form, pickup note, phone check, 2-stop booking, FIRST50 coupon (half off), a made-up coupon, payment options, live chat both ways, share trip (stop picker, link with the receiver's code), per-stop delivery codes, loading timer into paid time, the claim form (not filed), and the invoice screen. All worked.
+  - Fixed: a place hearted in search results stayed an empty heart (it was saved, but the search list didn't match it to the saved place).
+  - Fixed: with the Saved filter on, "No places found" now says only saved places were searched and offers "Search all places" (strings in all five languages).
+  - Fixed: after delivery, while payment was due, the trip card still said "On the way to your stops". It now says "Parcel delivered" ("Driver is at a drop stop" while unloading).
+  - Fixed: the waiting timer's always-"00" hours column cut the title to "Loading ti…"; hours now show only after an hour.
+- **Files Changed:** `src/features/trip/hooks/use-address-search.ts`, `src/features/trip/hooks/use-location-select.ts`, `src/features/trip/components/location-search-list.tsx`, `src/features/trip/components/location-results-card.tsx`, `src/lib/i18n/translations/{en,hi,te,ta,kn}.ts`, `src/features/orders/components/tracking-cards.tsx`, `src/features/orders/components/waiting-bar.tsx`, `README.md`.
+- **API / Schema / Contract Impact:** None. Backend items added to `../BACKEND_TODO.md` ("Found in the full app test (13 Dec)").
+- **Verification Run:** typecheck, lint:strict, arch:check:strict, format:check PASS. Release build installed for a device check (see the session report).
+- **Open Blockers / Handoff Notes:** Not fixed: legal and business pages show the website's cookie banner over the content; Hindi screen-reader labels stay English; the support chat title is cut by the "Bot assistant" pill; the stop search placeholder reads "Where is your Final Destination?"; Trip details has no map button for a middle stop; no customer SOS (backend has none); the tip card only shows if the backend sends tip amounts (not seen). Scheduled booking is not in the app (the MVP rejects it). Not committed.
+
+---
+
+## CP-20261213-011 — Remaining Small Fixes from the Full Test
+
+- **Timestamp:** 2026-12-13 21:10 IST
+- **Agent / API / Author:** Claude Code (Opus 5.5)
+- **Status:** `DONE`
+- **Follows up on:** CP-20261213-010
+- **Work Summary:**
+  - Website pages in the app (terms, privacy, refunds, about, business) hide the site's cookie banner (`.prefs-panel`) with an injected style. Nothing is accepted.
+  - Trip details: middle stops now get a Google Maps button (stop coordinates are mapped in `order-mapper.ts`).
+  - Support chat: the status tag moved under the title, so "Ryno Support" is no longer cut off.
+  - Search placeholder "Where is your Final Destination?" is now "Where is the last drop?" (English).
+  - Search: a saved place now matches results by name only. The first version, which also matched by address, hid a nearby result; caught on the phone and fixed.
+  - Screen-reader labels on Home, place search, account and the terms checkbox are translated (new `a11y.*` keys in all five languages). The trip-tracking screens are not translated yet, labels included.
+- **Files Changed:** `src/features/account/screens/web-page-screen.tsx`, `src/features/orders/api/order-mapper.ts`, `src/types/api-models.ts`, `src/features/orders/components/order-route.tsx`, `src/features/support/screens/support-chat-screen.tsx`, `src/features/home/components/{home-header-banner,recent-activity}.tsx`, `src/features/trip/components/{location-list-item,address-search-card}.tsx`, `src/features/trip/hooks/use-address-search.ts`, `src/features/account/screens/account-screen.tsx`, `src/features/auth/components/terms-agreement-checkbox.tsx`, `src/lib/i18n/translations/{en,hi,te,ta,kn}.ts`, `README.md`.
+- **API / Schema / Contract Impact:** None.
+- **Verification Run:** typecheck, lint:strict, arch:check:strict, format:check PASS. Release APK built and installed on the LG.
+- **Open Blockers / Handoff Notes:** Trip-tracking and order screens are English only. Not committed.

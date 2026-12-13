@@ -154,8 +154,8 @@ export function HomeHeaderBanner({
                 onPress={onPress}
                 accessibilityLabel={
                   isLocationUnavailable
-                    ? 'Pick up from: location unavailable. Tap to set the pickup.'
-                    : `Pick up from: ${formattedAddress}. Tap to change.`
+                    ? t('a11y.pickupUnavailable')
+                    : t('a11y.pickupFrom', { place: formattedAddress })
                 }
                 accessibilityRole="button"
                 pressScale={0.98}
@@ -189,7 +189,7 @@ export function HomeHeaderBanner({
             <AppView className="flex-1 pt-1">
               <AppPressable
                 onPress={onPressDrop}
-                accessibilityLabel="Where is it going? Set the drop location"
+                accessibilityLabel={t('a11y.setDrop')}
                 accessibilityRole="button"
                 pressScale={0.98}
                 className="min-h-14 flex-row items-center rounded-2xl bg-surface-muted py-2 pl-4 pr-2.5"

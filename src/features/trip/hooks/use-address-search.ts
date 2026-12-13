@@ -135,10 +135,26 @@ export function useAddressSearch(
 
   if (activeQuery && !filterSavedOnly) {
     const providerPlaces = places.data ?? [];
+    const savedDisplays = addresses.map(fromSaved);
+    const listedIds = new Set(results.map((r) => r.id));
     for (const place of providerPlaces) {
       const key = place.name.toLowerCase();
       if (seenInResults.has(key)) continue;
       seenInResults.add(key);
+      // A place already saved (e.g. hearted from this list) shows as saved, so the heart fills.
+      // Name only: a saved place's stored address can equal a nearby result's, which would hide it.
+      const savedMatch = savedDisplays.find((saved) => saved.name.toLowerCase() === key);
+      if (savedMatch) {
+        if (!listedIds.has(savedMatch.id)) {
+          listedIds.add(savedMatch.id);
+          results.push({
+            ...savedMatch,
+            iconType: 'search',
+            location: savedMatch.location ?? place.location,
+          });
+        }
+        continue;
+      }
       results.push({
         id: place.id,
         name: place.name,

@@ -1,6 +1,7 @@
 import { AnimatedView } from '@/components/layout';
 import { AppPressable, AppText, AppView, Divider, IconBadge } from '@/components/ui';
 import type { DisplayAddress } from '@/features/trip';
+import { useTranslation } from '@/lib/i18n';
 import { enterFromBelow } from '@/theme/motion';
 
 const MAX_ROWS = 3;
@@ -12,6 +13,7 @@ export interface RecentActivityProps {
 
 /** Recent drops as quick rows under the booking card: one tap starts a trip to that place. */
 export function RecentActivity({ recentDrops, onSelectDrop }: RecentActivityProps) {
+  const { t } = useTranslation();
   if (recentDrops.length === 0) return null;
   const rows = recentDrops.slice(0, MAX_ROWS);
 
@@ -23,7 +25,9 @@ export function RecentActivity({ recentDrops, onSelectDrop }: RecentActivityProp
             onPress={() => onSelectDrop(drop)}
             pressScale={0.98}
             accessibilityRole="button"
-            accessibilityLabel={`Send to ${drop.name}${drop.address ? `, ${drop.address}` : ''}`}
+            accessibilityLabel={t('a11y.sendTo', {
+              place: `${drop.name}${drop.address ? `, ${drop.address}` : ''}`,
+            })}
             className="flex-row items-center py-3 pl-1.5 pr-2"
           >
             <IconBadge

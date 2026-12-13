@@ -670,7 +670,7 @@ export const en = {
   'place.selectPickup': 'Select pickup location',
   'place.wherePickup': 'Where to pick up?',
   'place.whereDrop': 'Where to drop?',
-  'place.whereFinalDest': 'Where is your Final Destination?',
+  'place.whereFinalDest': 'Where is the last drop?',
   'place.whereStopN': 'Where is your Stop {{n}}?',
   'place.addSenderDetails': 'Add sender details',
   'place.addReceiverDetails': 'Add receiver details',
@@ -744,6 +744,8 @@ export const en = {
   'place.findDrop': 'Find where it goes',
   'place.searchHint': 'Search by area, street, landmark or building name.',
   'place.noPlacesFound': 'No places found',
+  'place.noSavedMatch': 'None of your saved places match "{{query}}".',
+  'place.searchAllPlaces': 'Search all places',
   'place.noPlacesMatch':
     'No matching address found for "{{query}}". Try a nearby landmark or area.',
   'place.noSavedYet': 'No saved addresses yet',
@@ -797,6 +799,13 @@ export const en = {
   'trip.goods.OTHER': 'Something else',
   'trip.restrictedTitle': 'Restricted items',
   'trip.restrictedSubtitle': "These can't be sent with Ryno.",
+  'a11y.pickupFrom': 'Pick up from: {{place}}. Tap to change.',
+  'a11y.pickupUnavailable': 'Pick up from: location unavailable. Tap to set the pickup.',
+  'a11y.setDrop': 'Where is it going? Set the drop location',
+  'a11y.sendTo': 'Send to {{place}}',
+  'a11y.saveFavorite': 'Save {{name}} to favorites',
+  'a11y.removeFavorite': 'Remove {{name}} from favorites',
+  'a11y.swapPickupDrop': 'Swap pickup and drop',
 } as const;
 
 export type TranslationKey = keyof typeof en;

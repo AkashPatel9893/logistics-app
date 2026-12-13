@@ -28,7 +28,7 @@ export function TermsAgreementCheckbox({
           hitSlop={10}
           accessibilityRole="checkbox"
           accessibilityState={{ checked }}
-          accessibilityLabel="I agree to Ryno's Terms & Conditions and Privacy Policy"
+          accessibilityLabel={`${t('login.agreePrefix')}${t('login.terms')}${t('login.and')}${t('login.privacy')}${t('login.agreeSuffix')}`}
         >
           <AppView
             center

@@ -15,6 +15,8 @@ interface LocationResultsCardProps {
   currentLabel: string;
   showNoResults: boolean;
   isSavedOnly: boolean;
+  /** Turns the Saved filter off, so the search covers every place. */
+  onShowAll: () => void;
   trimmedQuery: string;
   onSelect: (item: DisplayAddress) => void;
   onToggleFavorite: (item: DisplayAddress) => void;
@@ -28,6 +30,7 @@ export function LocationResultsCard({
   currentLabel,
   showNoResults,
   isSavedOnly,
+  onShowAll,
   trimmedQuery,
   onSelect,
   onToggleFavorite,
@@ -43,7 +46,13 @@ export function LocationResultsCard({
           illustration="search"
           compact
           title={t('place.noPlacesFound')}
-          subtitle={t('place.noPlacesMatch', { query: trimmedQuery })}
+          subtitle={
+            isSavedOnly
+              ? t('place.noSavedMatch', { query: trimmedQuery })
+              : t('place.noPlacesMatch', { query: trimmedQuery })
+          }
+          actionLabel={isSavedOnly ? t('place.searchAllPlaces') : undefined}
+          onAction={isSavedOnly ? onShowAll : undefined}
         />
       </AnimatedView>
     );
