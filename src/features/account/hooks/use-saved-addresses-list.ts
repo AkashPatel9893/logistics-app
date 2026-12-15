@@ -1,36 +1,38 @@
-import { getErrorMessage } from '@/lib/api/api-error';
-import type { SavedAddress } from '@/lib/api/models';
-import { Alert } from '@/lib/native';
-import { useDeleteAddress, useSavedAddresses, useToggleFavoriteAddress } from '@/queries';
+import { getErrorMessage } from '@/utils/error';
+import type { SavedAddress } from '@/types/api-models';
+import { getSelectedLanguage, translate } from '@/lib/i18n';
+import { Alert } from '@/services/native/native';
+import { useDeleteAddress, useSavedAddresses } from '@/features/trip';
 
 export function useSavedAddressesList() {
   const addressesQuery = useSavedAddresses();
-  const toggleFavorite = useToggleFavoriteAddress();
   const deleteAddress = useDeleteAddress();
 
-  const addresses = (addressesQuery.data ?? []).filter((a) => a.label !== 'recent');
-
-  const handleToggleFavorite = (address: SavedAddress) => {
-    toggleFavorite.mutate(
-      { id: address.id, isFavorite: !address.isFavorite },
-      {
-        onError: (error) => Alert.alert('Could not update favourite', getErrorMessage(error)),
-      },
-    );
-  };
+  const addresses = (addressesQuery.data ?? [])
+    .filter((a) => a.label !== 'recent')
+    .sort((a, b) => Number(b.isFavorite) - Number(a.isFavorite));
 
   const confirmDelete = (address: SavedAddress) => {
-    Alert.alert('Delete this address?', `${address.name} will be removed from your saved places.`, [
-      { text: 'Keep', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () =>
-          deleteAddress.mutate(address.id, {
-            onError: (error) => Alert.alert('Could not delete', getErrorMessage(error)),
-          }),
-      },
-    ]);
+    const lang = getSelectedLanguage();
+    Alert.alert(
+      translate(lang, 'savedAddresses.deleteTitle'),
+      translate(lang, 'savedAddresses.deleteBody', { name: address.name }),
+      [
+        { text: translate(lang, 'common.keep'), style: 'cancel' },
+        {
+          text: translate(lang, 'common.delete'),
+          style: 'destructive',
+          onPress: () =>
+            deleteAddress.mutate(address.id, {
+              onError: (error) =>
+                Alert.alert(
+                  translate(lang, 'savedAddresses.deleteErrorTitle'),
+                  getErrorMessage(error),
+                ),
+            }),
+        },
+      ],
+    );
   };
 
   return {
@@ -39,7 +41,6 @@ export function useSavedAddressesList() {
     isError: addressesQuery.isError,
     errorMessage: addressesQuery.isError ? getErrorMessage(addressesQuery.error) : null,
     refetch: addressesQuery.refetch,
-    toggleFavorite: handleToggleFavorite,
     confirmDelete,
   };
 }

@@ -1,14 +1,17 @@
-import { ApiError, getErrorMessage } from '@/lib/api/api-error';
-import type { RideQuoteOption } from '@/lib/api/models';
-import type { GeoPoint } from '@/lib/geo';
-import { Alert } from '@/lib/native';
-import { useRouter } from '@/lib/navigation';
-import { requestPushPermission } from '@/lib/push';
-import { useCreateOrder } from '@/queries';
-import { draftStops, useAuthStore, useTripStore, type StopDetails, type TripDraft } from '@/stores';
+import { useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/constants/query-keys';
+import { ApiError, getErrorMessage } from '@/utils/error';
+import type { RideQuoteOption } from '@/types/api-models';
+import type { GeoPoint } from '@/utils/geo';
+import { Alert } from '@/services/native/native';
+import { useRouter } from '@/services/navigation';
+import { requestPushPermission } from '@/services/notifications/push';
+import { useCreateOrder } from '@/features/orders';
+import { draftStops, useAuthStore, useTripStore, type StopDetails, type TripDraft } from '@/store';
+import { locationSearchHref } from '@/services/navigation/map-picker-route';
 
 import type { GoodsType } from '../components/goods-type-sheet';
-import type { PaymentModeId } from '../components/payment-mode-sheet';
+import type { PaymentModeId } from '../payment-mode';
 import { saveLocalRecentAddress } from '../recent-addresses';
 
 function rememberTripPlaces(draft: TripDraft): void {
@@ -35,7 +38,6 @@ function rememberTripPlaces(draft: TripDraft): void {
         isSaved: false,
         location: place.region,
         usedAsDrop: place.usedAsDrop,
-        // Kept on this device so "Send again" doesn't ask who receives it a second time.
         contactName: place.details?.contactName || null,
         contactPhone: place.details?.contactPhone || null,
       }),
@@ -85,9 +87,9 @@ function buildOrderPayload(
     ),
     vehicleId: selected.vehicleId,
     quoteId: selected.quoteId,
+    expectedTotal: selected.breakdown.total,
     priority: selected.priority.active,
     couponCode: selected.coupon?.valid ? draft.couponCode : null,
-    // Left out, the order goes as general cargo (see ordersApi.create).
     goods: goods ? { category: goods.category, description: goods.label } : null,
     paymentMethod,
   };
@@ -97,31 +99,28 @@ export function useBookOrder({
   selected,
   goods,
   paymentMethod,
-  goodsRequired,
   onRequireGoods,
 }: {
   selected: RideQuoteOption | null;
   goods: GoodsType | null;
   paymentMethod: PaymentModeId;
-  /** Only a customer's first booking must name the goods; after that it is optional. */
-  goodsRequired: boolean;
   onRequireGoods: () => void;
 }) {
   const router = useRouter();
   const draft = useTripStore((s) => s.draft);
   const user = useAuthStore((s) => s.user);
   const createOrder = useCreateOrder();
+  const queryClient = useQueryClient();
 
   const fallbackContact = user?.name && user.phone ? { name: user.name, phone: user.phone } : null;
 
   const bookOrder = () => {
     if (!selected || createOrder.isPending) return;
-    if (!goods && goodsRequired) {
+    if (!goods) {
       onRequireGoods();
       return;
     }
     const payload = buildOrderPayload(draft, fallbackContact, selected, goods, paymentMethod);
-    // Catch a stop without a contact here, with a way to fix it, rather than failing the request.
     const missing = [payload.pickup, ...payload.stops, payload.drop].find(
       (stop) => !stop.contact?.name || !stop.contact.phone,
     );
@@ -136,10 +135,10 @@ export function useBookOrder({
             text: 'Add details',
             onPress: () =>
               isPickup
-                ? router.push({ pathname: '/location-select', params: { target: 'pickup' } })
+                ? router.push(locationSearchHref({ kind: 'pickup' }))
                 : draft.midStops.length > 0
                   ? router.push({ pathname: '/add-stops', params: { mode: 'edit' } })
-                  : router.push('/location-select'),
+                  : router.push(locationSearchHref()),
           },
         ],
       );
@@ -149,15 +148,34 @@ export function useBookOrder({
       onSuccess: (order) => {
         rememberTripPlaces(useTripStore.getState().draft);
         requestPushPermission();
+        // Consumed quoteIds must never be reused by a subsequent booking or Rebook.
+        queryClient.removeQueries({ queryKey: ['rides', 'quote'] });
         useTripStore.getState().setCouponCode(null);
         router.dismissAll();
         router.push({ pathname: '/order-tracking', params: { orderId: order.id } });
+        // Pay now: Checkout opens over tracking, so closing it leaves "Pay to confirm" there.
+        if (paymentMethod === 'ONLINE' && order.payment.dueOnline) {
+          router.push({ pathname: '/checkout', params: { for: 'order', orderId: order.id } });
+        }
       },
-      onError: (error) =>
+      onError: (error) => {
+        if (error instanceof ApiError && error.code === 'PRICE_CHANGED') {
+          // Fetch the new fares so the screen shows the price they'd now pay.
+          void queryClient.invalidateQueries({ queryKey: ['rides', 'quote'] });
+          Alert.alert('Price updated', error.message);
+          return;
+        }
+        if (error instanceof ApiError && error.code === 'PREVIOUS_BOOKING_PLACED') {
+          // Show the trip that went through in Orders and the live-trip bar.
+          void queryClient.invalidateQueries({ queryKey: queryKeys.orders });
+          Alert.alert('You already have this booking', error.message);
+          return;
+        }
         Alert.alert(
           'Could not place order',
           error instanceof ApiError ? error.message : getErrorMessage(error),
-        ),
+        );
+      },
     });
   };
 

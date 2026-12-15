@@ -1,0 +1,116 @@
+import type { ReactNode } from 'react';
+
+import { AppModalBottomSheet } from './app-bottom-sheet';
+import { AppKeyboardAvoidingView } from '@/components/layout/app-keyboard-avoiding-view';
+import { AppScrollView } from '@/components/layout/app-scroll-view';
+import { AppPressable } from '@/components/ui/app-pressable';
+import { AppText } from '@/components/ui/app-text';
+import { AppView } from '@/components/ui/app-view';
+import { CloseButton } from '@/components/ui/close-button';
+import type { IconName } from '@/components/ui/icon';
+import { IconBadge } from '@/components/ui/icon-badge';
+import { RadioIndicator } from '@/components/ui/radio-indicator';
+import { cn } from '@/utils/cn';
+import { useWindowDimensions } from '@/services/native/native';
+
+const MAX_CONTENT_SHARE = 0.68;
+
+export interface BookingSheetProps {
+  visible: boolean;
+  onClose: () => void;
+  title: string;
+  subtitle?: string;
+  children: ReactNode;
+  footer?: ReactNode;
+  size?: 'auto' | 'full';
+}
+
+export function BookingSheet({
+  visible,
+  onClose,
+  title,
+  subtitle,
+  children,
+  footer,
+  size = 'auto',
+}: BookingSheetProps) {
+  const { height } = useWindowDimensions();
+
+  return (
+    <AppModalBottomSheet
+      index={visible ? 1 : 0}
+      detents={size === 'full' ? [0, '92%'] : [0, 'content']}
+      onClose={onClose}
+    >
+      <AppKeyboardAvoidingView flex={size === 'full'} behavior="padding">
+        <AppView className={cn(size === 'full' && 'flex-1', 'pb-safe-offset-3')}>
+          <AppView className="items-center pb-2 pt-2.5">
+            <AppView className="h-1 w-9 rounded-full bg-border-strong" />
+          </AppView>
+          <AppView className="px-5 pb-3 pt-1">
+            <AppView row className="items-center">
+              <AppText
+                accessibilityRole="header"
+                className="flex-1 pr-3 text-heading-xs font-bold text-foreground"
+              >
+                {title}
+              </AppText>
+              <CloseButton variant="filled" onPress={onClose} />
+            </AppView>
+            {subtitle ? (
+              <AppText className="mt-1 pr-10 text-label-sm text-muted">{subtitle}</AppText>
+            ) : null}
+          </AppView>
+          <AppScrollView
+            flex={size === 'full'}
+            style={size === 'full' ? undefined : { maxHeight: height * MAX_CONTENT_SHARE }}
+            contentContainerClassName="px-5 pb-3"
+          >
+            {children}
+          </AppScrollView>
+          {footer ? (
+            <AppView className="border-t border-divider px-5 pt-3">{footer}</AppView>
+          ) : null}
+        </AppView>
+      </AppKeyboardAvoidingView>
+    </AppModalBottomSheet>
+  );
+}
+
+export interface SheetOptionProps {
+  label: string;
+  subtitle?: string;
+  icon: IconName;
+  selected: boolean;
+  onPress: () => void;
+}
+
+export function SheetOption({ label, subtitle, icon, selected, onPress }: SheetOptionProps) {
+  return (
+    <AppPressable
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
+      accessibilityLabel={[label, subtitle].filter(Boolean).join(', ')}
+      pressScale={0.98}
+      className={cn(
+        'flex-row items-center gap-3 rounded-2xl border px-3 py-3',
+        selected ? 'border-brand bg-brand-soft' : 'border-border bg-surface',
+      )}
+    >
+      <IconBadge
+        name={icon}
+        shape="rounded"
+        tone={selected ? 'brand-foreground' : 'foreground'}
+        className={selected ? 'bg-brand' : 'bg-surface-muted'}
+      />
+      <AppView className="flex-1">
+        <AppText className="text-label-md font-semibold text-foreground">{label}</AppText>
+        {subtitle ? (
+          <AppText className="mt-0.5 text-label-xs text-muted">{subtitle}</AppText>
+        ) : null}
+      </AppView>
+      <RadioIndicator selected={selected} />
+    </AppPressable>
+  );
+}

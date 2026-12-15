@@ -1,3 +1,3 @@
-import { SupportTicketScreen } from '@/features/support/support-ticket-screen';
+import { SupportTicketScreen } from '@/features/support/screens/support-ticket-screen';
 
 export default SupportTicketScreen;

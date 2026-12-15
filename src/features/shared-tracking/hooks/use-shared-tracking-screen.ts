@@ -1,9 +1,8 @@
-import { buildTrackingMap, type TrackingMapState } from '@/features/orders/tracking-geometry';
-import { getErrorMessage } from '@/lib/api/api-error';
-import { computeBounds } from '@/lib/geo';
-import { openExternalUrl } from '@/lib/native';
-import { useLocalSearchParams, useRouter } from '@/lib/navigation';
-import { useSharedTracking } from '@/queries';
+import { buildTrackingMap, type TrackingMapState, useSharedTracking } from '@/features/orders';
+import { getErrorMessage } from '@/utils/error';
+import { computeBounds } from '@/utils/geo';
+import { openExternalUrl } from '@/services/native/native';
+import { useLocalSearchParams, useRouter } from '@/services/navigation';
 
 export function useSharedTrackingScreen() {
   const router = useRouter();

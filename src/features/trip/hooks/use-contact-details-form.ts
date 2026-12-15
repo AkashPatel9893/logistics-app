@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+import { useTranslation } from '@/lib/i18n';
+
 const PHONE_LENGTH = 10;
 
 export interface ContactDetails {
@@ -8,6 +10,7 @@ export interface ContactDetails {
 }
 
 export function useContactDetailsForm(kind: 'pickup' | 'drop', initial?: Partial<ContactDetails>) {
+  const { t } = useTranslation();
   const [contactName, setContactName] = useState(initial?.contactName ?? '');
   const [contactPhone, setContactPhone] = useState(initial?.contactPhone ?? '');
   const [showErrors, setShowErrors] = useState(false);
@@ -16,12 +19,19 @@ export function useContactDetailsForm(kind: 'pickup' | 'drop', initial?: Partial
   const name = contactName.trim();
   const phone = contactPhone.trim();
 
-  const nameError = name.length === 0 ? `${role} name is required` : undefined;
+  const nameError =
+    name.length === 0
+      ? kind === 'pickup'
+        ? t('place.senderNameRequired')
+        : t('place.receiverNameRequired')
+      : undefined;
   const phoneError =
     phone.length === 0
-      ? `${role} phone number is required`
+      ? kind === 'pickup'
+        ? t('place.senderPhoneRequired')
+        : t('place.receiverPhoneRequired')
       : phone.length !== PHONE_LENGTH || !/^\d+$/.test(phone)
-        ? 'Enter a valid 10-digit phone number'
+        ? t('place.valid10DigitPhone')
         : undefined;
 
   const submit = (): ContactDetails | null => {

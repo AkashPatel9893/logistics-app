@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import { AppState } from '@/lib/native';
+import { AppState } from '@/services/native/native';
 
 export function useOnAppForeground(onForeground: () => void): void {
   useEffect(() => {

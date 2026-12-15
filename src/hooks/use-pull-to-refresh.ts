@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert } from '@/lib/native';
+import { Alert } from '@/services/native/native';
 
-/** The pull indicator belongs only to a user-initiated refresh, not background refetches. */
 export function usePullToRefresh() {
   const [refreshing, setRefreshing] = useState(false);
   const busy = useRef(false);

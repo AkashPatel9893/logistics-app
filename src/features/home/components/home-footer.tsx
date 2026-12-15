@@ -1,25 +1,29 @@
-import { AppImage, AppText, AppView, Icon } from '@/components/ui';
-import { useThemeColor } from '@/hooks/use-theme-color';
+import { AppImage } from '@/components/media';
+import { AppText, AppView, Icon } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
+import { useThemeColor } from '@/theme/use-theme-color';
 
-const HOME_FOOTER_SKYLINE = require('@/assets/images/home-footer-skyline.png');
+const HOME_FOOTER_SKYLINE = require('@/assets/images/home-footer-skyline.webp');
 const SKYLINE_ASPECT_RATIO = 1200 / 487;
 
 export function HomeFooter() {
   const skylineTint = useThemeColor('subtle');
+  const { t } = useTranslation();
 
   return (
     <AppView className="mt-10">
-      {/* A quiet sign-off: big, tight, muted type that reads as part of the page, not a heading. */}
+      {/* A sign-off in two tones: a faint first line, a stronger second line with the heart, in
+          the app's heading type (Plus Jakarta Sans Bold, normal spacing), not a display face. */}
       <AppView className="mb-3 px-5">
-        <AppText className="text-[40px] font-bold leading-[42px] tracking-[-1.6px] text-subtle">
-          Proudly made
+        <AppText allowFontScaling={false} className="text-heading-lg font-bold text-icon-faint">
+          {t('home.footerLine1')}
         </AppText>
-        <AppView row className="items-center">
-          <AppText className="text-[40px] font-bold leading-[42px] tracking-[-1.6px] text-subtle">
-            in India
+        <AppView row className="-mt-1.5 items-center">
+          <AppText allowFontScaling={false} className="text-heading-lg font-bold text-muted">
+            {t('home.footerLine2')}
           </AppText>
-          <AppView className="ml-2 -rotate-12">
-            <Icon name="heart.fill" size={30} tone="brand" />
+          <AppView className="ml-2 mt-0.5 -rotate-12">
+            <Icon name="heart.fill" size={26} tone="brand" />
           </AppView>
         </AppView>
       </AppView>

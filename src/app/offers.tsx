@@ -1,3 +1,3 @@
-import { OffersScreen } from '@/features/trip/offers-screen';
+import { OffersScreen } from '@/features/trip/screens/offers-screen';
 
 export default OffersScreen;

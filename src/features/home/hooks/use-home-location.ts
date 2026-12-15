@@ -1,17 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { getCurrentPosition, reverseGeocodePlace } from '@/features/trip/geocoding';
-import { hasLocationAccess, requestLocationAccess } from '@/features/trip/location-access';
+import { getCurrentPosition, reverseGeocodePlace } from '@/services/location/geocoding';
+import { hasLocationAccess, requestLocationAccess } from '@/services/location/location-access';
 import { useOnAppForeground } from '@/hooks/use-app-state';
-import { useTripStore } from '@/stores';
+import { useTripStore } from '@/store';
 
 type PickupRegion = ReturnType<typeof useTripStore.getState>['draft']['pickupRegion'];
 
 let hasAskedForLocationOnHome = false;
-// The saved pickup is replaced with the current location once per cold launch.
 let hasRefreshedPickupThisLaunch = false;
-// When locating fails, the pickup it failed to replace. The pickup counts as
-// "location unavailable" until a locate succeeds or the user picks another one.
 let failedPickup: { region: PickupRegion } | null = null;
 
 export function hasAskedHomeLocation(): boolean {
@@ -19,7 +16,6 @@ export function hasAskedHomeLocation(): boolean {
 }
 
 function isUnavailableFor(region: PickupRegion): boolean {
-  // An empty pickup (e.g. the stale one cleared when booking started) stays unavailable too.
   return failedPickup !== null && (failedPickup.region === region || region == null);
 }
 
@@ -64,7 +60,7 @@ export function useHomeLocation() {
         let granted = await hasLocationAccess();
         if (!granted && !hasAskedForLocationOnHome) {
           hasAskedForLocationOnHome = true;
-          granted = (await requestLocationAccess()) === 'granted';
+          granted = (await requestLocationAccess({ explain: true })) === 'granted';
         }
         if (!granted) return markUnavailable();
 
@@ -72,7 +68,6 @@ export function useHomeLocation() {
         if (!pos) return markUnavailable();
 
         const place = await reverseGeocodePlace(pos, 'Current location');
-        // Skip if the user picked a pickup themselves while we were locating.
         if (userChangedPickup()) return;
         if (!replaceSaved && useTripStore.getState().draft.pickupLabel) return;
 
@@ -90,6 +85,7 @@ export function useHomeLocation() {
   return {
     pickupLabel,
     pickupAddress,
+    pickupRegion,
     isLocating,
     isLocationUnavailable: !isLocating && isUnavailableFor(pickupRegion),
     refreshLocation,

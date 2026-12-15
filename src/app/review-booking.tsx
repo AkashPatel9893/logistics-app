@@ -1,3 +1,3 @@
-import { ReviewBookingScreen } from '@/features/trip/review-booking-screen';
+import { ReviewBookingScreen } from '@/features/trip/screens/review-booking-screen';
 
 export default ReviewBookingScreen;

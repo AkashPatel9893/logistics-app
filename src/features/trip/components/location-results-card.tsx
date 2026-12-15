@@ -1,6 +1,10 @@
-import { AnimatedView, AppSpinner, AppView, Divider, EmptyState } from '@/components/ui';
+import { EmptyState, Skeleton } from '@/components/feedback';
+import { AnimatedView } from '@/components/layout';
+import { AppView, Divider } from '@/components/ui';
 import { useLayoutTransition } from '@/hooks/use-layout-transition';
-import { fadeEnter, staggerDelay } from '@/lib/motion';
+import { useTranslation } from '@/lib/i18n';
+import { fadeEnter, staggerDelay } from '@/theme/motion';
+import { distanceKm, type GeoPoint } from '@/utils/geo';
 
 import { type DisplayAddress } from '../hooks/use-address-search';
 import { LocationListItem } from './location-list-item';
@@ -11,9 +15,13 @@ interface LocationResultsCardProps {
   currentLabel: string;
   showNoResults: boolean;
   isSavedOnly: boolean;
+  /** Turns the Saved filter off, so the search covers every place. */
+  onShowAll: () => void;
   trimmedQuery: string;
   onSelect: (item: DisplayAddress) => void;
   onToggleFavorite: (item: DisplayAddress) => void;
+  /** Where distances are measured from (the pickup, or you); none hides them. */
+  distanceFrom?: GeoPoint | null;
 }
 
 export function LocationResultsCard({
@@ -22,10 +30,13 @@ export function LocationResultsCard({
   currentLabel,
   showNoResults,
   isSavedOnly,
+  onShowAll,
   trimmedQuery,
   onSelect,
   onToggleFavorite,
+  distanceFrom,
 }: LocationResultsCardProps) {
+  const { t } = useTranslation();
   const resultsLayout = useLayoutTransition();
 
   if (showNoResults) {
@@ -34,8 +45,14 @@ export function LocationResultsCard({
         <EmptyState
           illustration="search"
           compact
-          title="No places found"
-          subtitle={`No matching address found for "${trimmedQuery}". Try a nearby landmark or area.`}
+          title={t('place.noPlacesFound')}
+          subtitle={
+            isSavedOnly
+              ? t('place.noSavedMatch', { query: trimmedQuery })
+              : t('place.noPlacesMatch', { query: trimmedQuery })
+          }
+          actionLabel={isSavedOnly ? t('place.searchAllPlaces') : undefined}
+          onAction={isSavedOnly ? onShowAll : undefined}
         />
       </AnimatedView>
     );
@@ -47,8 +64,8 @@ export function LocationResultsCard({
         <EmptyState
           illustration="addresses"
           compact
-          title="No saved addresses yet"
-          subtitle="Tap the heart on any address to save it."
+          title={t('place.noSavedYet')}
+          subtitle={t('place.tapHeartToSave')}
         />
       </AnimatedView>
     );
@@ -59,13 +76,21 @@ export function LocationResultsCard({
   }
 
   return (
-    <AnimatedView
-      layout={resultsLayout}
-      className="mx-4 overflow-hidden rounded-2xl border border-border/40 bg-surface shadow-xs"
-    >
-      {isLoading ? (
-        <AppView className="p-6">
-          <AppSpinner tone="brand" />
+    <AnimatedView layout={resultsLayout} className="mx-1">
+      {isLoading && results.length === 0 ? (
+        // Shimmer rows shaped like results, so the list doesn't jump when they arrive.
+        <AppView className="px-3 py-1">
+          {[0, 1, 2].map((row) => (
+            <AppView key={row} row className="items-center py-3.5">
+              <AppView center className="mr-3 w-14">
+                <Skeleton className="size-9 rounded-full" />
+              </AppView>
+              <AppView className="flex-1 gap-2">
+                <Skeleton className="h-4 w-3/5 rounded-md" />
+                <Skeleton className="h-3 w-4/5 rounded-md" />
+              </AppView>
+            </AppView>
+          ))}
         </AppView>
       ) : null}
 
@@ -77,10 +102,13 @@ export function LocationResultsCard({
           <LocationListItem
             item={item}
             isSelected={currentLabel === item.name}
+            distanceKm={
+              distanceFrom && item.location ? distanceKm(distanceFrom, item.location) : null
+            }
             onPress={onSelect}
             onToggleFavorite={onToggleFavorite}
           />
-          {index < results.length - 1 ? <Divider insetClassName="ml-[64px]" /> : null}
+          {index < results.length - 1 ? <Divider insetClassName="ml-[80px] mr-3" /> : null}
         </AnimatedView>
       ))}
     </AnimatedView>

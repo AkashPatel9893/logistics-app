@@ -1,18 +1,24 @@
 import { useState } from 'react';
 
-import { getErrorMessage } from '@/lib/api/api-error';
-import { useRouter } from '@/lib/navigation';
-import { STORAGE_KEYS, useStorageString } from '@/lib/storage';
-import { useSendOtp } from '@/queries';
+import { useSendOtp } from '@/features/auth/api/use-auth-queries';
+import { useAppRules } from '@/features/trip';
+import { useRouter } from '@/services/navigation';
+import { STORAGE_KEYS, useStorageBoolean, useStorageString } from '@/services/storage';
+import { toApiError } from '@/utils/error';
 
+import { formatRetryWait, getRetryAfterSeconds, resolveOtpLength } from '../otp-helpers';
 import { phoneLoginSchema } from '../schema';
 
 export function useLoginForm() {
   const router = useRouter();
+  const appRules = useAppRules();
+  const otpLength = resolveOtpLength(appRules.otpLength);
 
   const [cachedPhone, setCachedPhone] = useStorageString(STORAGE_KEYS.CACHED_PHONE);
   const [phone, setPhone] = useState(() => cachedPhone ?? '');
   const [validationError, setValidationError] = useState<string | null>(null);
+  // Remembered so onboarding can send the backend's 18+ confirmation (the terms' first point).
+  const [termsAgreed = false, setTermsAgreed] = useStorageBoolean(STORAGE_KEYS.TERMS_AGREED);
 
   const sendOtp = useSendOtp();
   const isPhoneValid = phoneLoginSchema.safeParse({ phone }).success;
@@ -34,7 +40,7 @@ export function useLoginForm() {
   };
 
   const handleContinue = () => {
-    if (sendOtp.isPending) return;
+    if (sendOtp.isPending || !termsAgreed) return;
     const parsed = phoneLoginSchema.safeParse({ phone });
     if (!parsed.success) {
       setValidationError(parsed.error.issues[0]?.message ?? 'Enter a valid 10-digit mobile number');
@@ -42,18 +48,33 @@ export function useLoginForm() {
     }
     const cleanPhone = parsed.data.phone;
     setCachedPhone(cleanPhone);
-    sendOtp.mutate(cleanPhone, {
-      onSuccess: (challenge) =>
-        router.push({
-          pathname: '/otp',
-          params: {
-            phone: cleanPhone,
-            otpLength: String(challenge.otpLength),
-            resendIn: String(challenge.resendInSeconds),
-          },
-        }),
-      onError: (error) => setValidationError(getErrorMessage(error)),
-    });
+    sendOtp.mutate(
+      { phone: cleanPhone, otpLength },
+      {
+        onSuccess: (challenge) =>
+          router.push({
+            pathname: '/otp',
+            params: {
+              phone: cleanPhone,
+              otpLength: String(resolveOtpLength(challenge.otpLength, otpLength)),
+              resendIn: String(challenge.resendInSeconds),
+            },
+          }),
+        onError: (error) => {
+          const apiErr = toApiError(error);
+          const retryAfter = getRetryAfterSeconds(apiErr);
+          if (apiErr.status === 429 || retryAfter !== null) {
+            setValidationError(
+              retryAfter !== null
+                ? `Too many OTP requests. Please wait ${formatRetryWait(retryAfter)} and try again.`
+                : apiErr.message,
+            );
+            return;
+          }
+          setValidationError(apiErr.message);
+        },
+      },
+    );
   };
 
   return {
@@ -61,6 +82,8 @@ export function useLoginForm() {
     isLoading: sendOtp.isPending,
     validationError: validationError ?? formatError,
     isPhoneValid,
+    termsAgreed,
+    toggleTermsAgreed: () => setTermsAgreed(!termsAgreed),
     handlePhoneChange,
     handleContinue,
   };

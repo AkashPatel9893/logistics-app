@@ -1,21 +1,25 @@
-import type { DisplayAddress } from '@/features/trip/hooks/use-address-search';
-import type { OfferBanner, VehicleType } from '@/lib/api/models';
-import { useRouter } from '@/lib/navigation';
-import { useTripStore } from '@/stores';
+import type { DisplayAddress } from '@/features/trip';
+import type { OfferBanner, VehicleType } from '@/types/api-models';
+
+import { useRouter, type Href } from '@/services/navigation';
+import { openInAppBrowser } from '@/services/navigation/browser';
+import { useTripStore } from '@/store';
+import { locationSearchHref } from '@/services/navigation/map-picker-route';
+
+import { bannerTarget } from '../banner-link';
 
 export interface UseHomeBookingOptions {
-  /** Current location couldn't be found, so the saved pickup may be stale. */
   isPickupUnavailable?: boolean;
 }
 
 export function useHomeBooking({ isPickupUnavailable = false }: UseHomeBookingOptions = {}) {
   const router = useRouter();
 
-  // Start a fresh draft. While location is unavailable, drop the stale saved
-  // pickup so the booking flow makes the user choose one.
   const startDraft = () => {
     const trip = useTripStore.getState();
+    const existingCoupon = trip.draft.couponCode;
     trip.resetDraft(false);
+    if (existingCoupon) trip.setCouponCode(existingCoupon);
     if (isPickupUnavailable) trip.setPickup('', null);
     return trip;
   };
@@ -23,14 +27,12 @@ export function useHomeBooking({ isPickupUnavailable = false }: UseHomeBookingOp
   const startBooking = (vehicleId?: string) => {
     const trip = startDraft();
     if (vehicleId) trip.setSelectedVehicle(vehicleId);
-    router.push('/location-select');
+    router.push(locationSearchHref());
   };
 
   const selectRecentDrop = (drop: DisplayAddress) => {
     const trip = startDraft();
     trip.setDrop(drop.name, drop.location, drop.address);
-    // Booked here before: reuse the receiver and go straight to choosing a vehicle (they can
-    // still change it there). Without a known pickup or receiver, fill them in first.
     const { draft } = useTripStore.getState();
     if (drop.contactName && drop.contactPhone && draft.pickupRegion) {
       trip.setDropDetails({
@@ -41,7 +43,7 @@ export function useHomeBooking({ isPickupUnavailable = false }: UseHomeBookingOp
       router.push('/trip-confirmation');
       return;
     }
-    router.push('/location-select');
+    router.push(locationSearchHref());
   };
 
   const selectVehicle = (vehicle: VehicleType) => {
@@ -49,20 +51,24 @@ export function useHomeBooking({ isPickupUnavailable = false }: UseHomeBookingOp
   };
 
   const openPickupSelector = () => {
-    router.push({
-      pathname: '/location-select',
-      params: { target: 'pickup', from: 'home' },
-    });
+    router.push(locationSearchHref({ kind: 'pickup', returnTo: 'home' }));
   };
 
   const selectOfferBanner = (banner: OfferBanner) => {
+    const target = bannerTarget(banner.deepLink);
+    if (target) {
+      if (banner.couponCode) useTripStore.getState().setCouponCode(banner.couponCode);
+      if (target.kind === 'web') void openInAppBrowser(target.url);
+      else router.push(target.path as Href);
+      return;
+    }
     if (banner.couponCode) {
       const trip = startDraft();
       trip.setCouponCode(banner.couponCode);
-      router.push('/location-select');
-    } else {
-      router.push('/offers');
+      router.push(locationSearchHref());
+      return;
     }
+    router.push('/offers');
   };
 
   return {

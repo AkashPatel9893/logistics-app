@@ -1,3 +1,3 @@
-import { TripConfirmationScreen } from '@/features/trip/trip-confirmation-screen';
+import { TripConfirmationScreen } from '@/features/trip/screens/trip-confirmation-screen';
 
 export default TripConfirmationScreen;

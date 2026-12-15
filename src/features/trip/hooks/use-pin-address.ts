@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 
-import type { GeoPoint } from '@/lib/geo';
+import type { GeoPoint } from '@/utils/geo';
 
-import { peekResolvedPlace, reverseGeocodePlace, type ResolvedPlace } from '../geocoding';
+import {
+  peekResolvedPlace,
+  reverseGeocodePlace,
+  type ResolvedPlace,
+} from '@/services/location/geocoding';
 
 const SETTLE_MS = 500;
 
-/**
- * The address under the map pin. Looked up only once the map has stopped for half a second
- * (one lookup per spot, cached), so dragging around costs nothing.
- */
 export function usePinAddress(center: GeoPoint | null, isMoving: boolean) {
   const [result, setResult] = useState<{ key: string; place: ResolvedPlace | null } | null>(null);
   const latitude = center?.latitude;

@@ -1,19 +1,22 @@
 import { useRef, useState } from 'react';
 
-import { useAppSafeAreaInsets } from '@/components/ui';
-import { distanceKm, type GeoPoint } from '@/lib/geo';
-import { goBack, useLocalSearchParams, useRouter } from '@/lib/navigation';
-import { draftStops, useTripStore, type StopDetails, type TripDraft } from '@/stores';
+import { useAppSafeAreaInsets } from '@/components/layout';
+import { distanceKm, type GeoPoint } from '@/utils/geo';
+import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
+import { draftStops, useTripStore, type StopDetails, type TripDraft } from '@/store';
 
-import { reverseGeocodePlace } from '../geocoding';
-import { parseMapPickerParams } from '../map-picker-route';
-import { alertNotServiceable, isServiceable } from '../serviceability';
+import { reverseGeocodePlace } from '@/services/location/geocoding';
+import {
+  parseMapPickerParams,
+  type ActivePickerMode,
+} from '@/services/navigation/map-picker-route';
+import { alertNotServiceable, isServiceable } from '@/services/location/serviceability';
 
 export const PINNED_FALLBACK_LABEL = 'Pinned location';
 
 const SAME_POINT_TOLERANCE_KM = 0.02;
 
-export type PickerStep = 'pin' | 'details';
+export type PickerStep = 'search' | 'pin' | 'details';
 
 export interface SlotState {
   label: string;
@@ -46,27 +49,44 @@ export function readSlot(
 export function useSelectLocationMap() {
   const router = useRouter();
   const insets = useAppSafeAreaInsets();
-  const picker = parseMapPickerParams(useLocalSearchParams());
-  const kind: 'pickup' | 'drop' = picker.mode === 'confirm' ? picker.kind : 'drop';
+  const opened = parseMapPickerParams(useLocalSearchParams());
+  // Opened on the address list: the list is a sheet on this page. Choosing a place (or "on map")
+  // turns this page into the confirm (or pin) picker in place, without opening another screen.
+  const startedInSearch = opened.mode === 'search';
+  const [picked, setPicked] = useState<{ region: GeoPoint; addressId?: string } | null>(null);
+  const picker: ActivePickerMode =
+    opened.mode !== 'search'
+      ? opened
+      : picked
+        ? {
+            mode: 'confirm',
+            kind: opened.kind,
+            addressId: picked.addressId,
+            region: picked.region,
+            stopIndex: opened.stopIndex,
+            returnTo: opened.returnTo,
+          }
+        : { mode: 'pin', stopIndex: opened.stopIndex };
+  const kind: 'pickup' | 'drop' =
+    opened.mode === 'confirm' || opened.mode === 'search' ? opened.kind : 'drop';
   const isPickup = kind === 'pickup';
-  const stopIndex = picker.mode !== 'edit' ? picker.stopIndex : undefined;
+  const stopIndex = opened.mode !== 'edit' ? opened.stopIndex : undefined;
+  const returnTo =
+    opened.mode === 'confirm' || opened.mode === 'search' ? opened.returnTo : undefined;
   const stopKind: 'pickup' | 'drop' | 'stop' =
     stopIndex !== undefined ? 'stop' : isPickup ? 'pickup' : 'drop';
 
   const draft = useTripStore((s) => s.draft);
   const slot = readSlot(draft, isPickup, stopIndex);
 
-  // With nothing to confirm yet (e.g. pickup cleared because location was unavailable),
-  // start on the pin step so the address under the pin is looked up as the map moves.
   const hasNothingToConfirm = picker.mode === 'confirm' && !picker.region;
   const [step, setStep] = useState<PickerStep>(
-    picker.mode === 'pin' || hasNothingToConfirm ? 'pin' : 'details',
+    startedInSearch ? 'search' : picker.mode === 'pin' || hasNothingToConfirm ? 'pin' : 'details',
   );
   const [sheetHeight, setSheetHeight] = useState(0);
   const [isConfirming, setIsConfirming] = useState(false);
 
   const initialCommitted = picker.mode !== 'pin' ? (picker.region ?? null) : null;
-  // The ref answers async handlers at once; the state re-renders the screen when it changes.
   const committedRegionRef = useRef<GeoPoint | null>(initialCommitted);
   const [committedRegion, setCommittedRegion] = useState<GeoPoint | null>(initialCommitted);
 
@@ -79,7 +99,6 @@ export function useSelectLocationMap() {
     setCommittedRegion(region);
   };
 
-  /** For rendering: whether the pin sits on the spot whose address is saved. */
   const isAtCommittedRegion = (region: GeoPoint) =>
     committedRegion !== null && distanceKm(committedRegion, region) < SAME_POINT_TOLERANCE_KM;
 
@@ -95,7 +114,6 @@ export function useSelectLocationMap() {
     markRegionCommitted(region);
   };
 
-  /** Saves the spot under the pin and moves on to the details step. Resolves false if it didn't. */
   const confirmPin = async (region: GeoPoint): Promise<boolean> => {
     if (isConfirming) return false;
     setIsConfirming(true);
@@ -112,9 +130,36 @@ export function useSelectLocationMap() {
     }
   };
 
+  /** A place chosen from the list sheet (already in the draft): commit it and show its details. */
+  const pick = (region: GeoPoint, addressId?: string) => {
+    markRegionCommitted(region);
+    setPicked({ region, addressId });
+    setStep('details');
+  };
+
+  /** The list sheet closed ("On map", or dragged down): place the pin by moving the map. */
+  const showPin = () => {
+    setPicked(null);
+    setStep('pin');
+  };
+
+  /** Back: from the pin or details step to the list when the page opened on it, else leave. */
+  const back = () => {
+    if (startedInSearch && step !== 'search') {
+      setPicked(null);
+      setStep('search');
+      return;
+    }
+    goBack(router);
+  };
+
   return {
     insets,
     picker,
+    startedInSearch,
+    returnTo,
+    pick,
+    showPin,
     kind,
     isPickup,
     stopIndex,
@@ -131,6 +176,6 @@ export function useSelectLocationMap() {
     markRegionCommitted,
     saveLocation,
     confirmPin,
-    goBack: () => goBack(router),
+    goBack: back,
   };
 }

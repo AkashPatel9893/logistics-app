@@ -1,10 +1,10 @@
 import { AppText, AppView } from '@/components/ui';
-import type { OrderStatus } from '@/lib/api/models';
-import { cn } from '@/lib/cn';
+import type { OrderStatus } from '@/types/api-models';
+import { useNow } from '@/hooks/use-now';
+import { cn } from '@/utils/cn';
 
 import { TRACKING_STEPS } from '../order-stage-labels';
 
-// Arrival states sit between the visible steps without completing the next milestone.
 const STAGE_ORDER: OrderStatus[] = [
   'searching',
   'heading_to_pickup',
@@ -14,6 +14,31 @@ const STAGE_ORDER: OrderStatus[] = [
   'awaiting_payment',
   'delivered',
 ];
+
+/**
+ * While looking for a driver: one bar that fills from the search start (`requestedAt`) to when Ryno
+ * stops searching (`searchExpiresAt`), ticking every second.
+ */
+export function SearchProgressBar({ startedAt, endsAt }: { startedAt: string; endsAt: string }) {
+  const now = useNow(1_000);
+  const start = Date.parse(startedAt);
+  const end = Date.parse(endsAt);
+  const fraction = end > start ? Math.min(1, Math.max(0, (now - start) / (end - start))) : 0;
+
+  return (
+    <AppView
+      accessibilityRole="progressbar"
+      accessibilityLabel="Looking for drivers"
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(fraction * 100) }}
+      className="mt-3 h-1 overflow-hidden rounded-full bg-border"
+    >
+      <AppView
+        className="h-full rounded-full bg-brand"
+        style={{ width: `${Math.max(fraction, 0.02) * 100}%` }}
+      />
+    </AppView>
+  );
+}
 
 export function TrackingProgressBar({ stage }: { stage: OrderStatus }) {
   if (
@@ -43,9 +68,9 @@ export function TrackingProgressBar({ stage }: { stage: OrderStatus }) {
 export function TrackingTimeline({ stage }: { stage: OrderStatus }) {
   if (stage === 'cancelled') {
     return (
-      <AppView row className="mt-4 py-1.5">
-        <AppView className="mr-3 size-2.5 rounded-full bg-danger" />
-        <AppText className="text-[14px] font-semibold text-danger">Trip cancelled</AppText>
+      <AppView className="mt-4 flex-row items-start py-1.5">
+        <AppView className="mr-3 mt-1.5 size-2.5 shrink-0 rounded-full bg-danger" />
+        <AppText className="flex-1 text-label-sm font-semibold text-danger">Trip cancelled</AppText>
       </AppView>
     );
   }
@@ -57,13 +82,16 @@ export function TrackingTimeline({ stage }: { stage: OrderStatus }) {
       {TRACKING_STEPS.map((step) => {
         const isComplete = STAGE_ORDER.indexOf(step.id) <= currentIndex;
         return (
-          <AppView key={step.id} row className="py-1.5">
+          <AppView key={step.id} className="flex-row items-start py-1.5">
             <AppView
-              className={cn('mr-3 size-2.5 rounded-full', isComplete ? 'bg-brand' : 'bg-border')}
+              className={cn(
+                'mr-3 mt-1.5 size-2.5 shrink-0 rounded-full',
+                isComplete ? 'bg-brand' : 'bg-border',
+              )}
             />
             <AppText
               className={cn(
-                'text-[14px]',
+                'flex-1 text-label-sm',
                 isComplete ? 'font-semibold text-foreground' : 'font-medium text-subtle',
               )}
             >

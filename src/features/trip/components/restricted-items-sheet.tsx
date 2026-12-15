@@ -1,5 +1,6 @@
 import { AppText, AppView } from '@/components/ui';
-import { BookingSheet } from '@/components/booking-sheet';
+import { BookingSheet } from '@/components/feedback/booking-sheet';
+import { useTranslation } from '@/lib/i18n';
 
 export interface RestrictedItemsSheetProps {
   visible: boolean;
@@ -8,18 +9,19 @@ export interface RestrictedItemsSheetProps {
 }
 
 export function RestrictedItemsSheet({ visible, items, onClose }: RestrictedItemsSheetProps) {
+  const { t } = useTranslation();
   return (
     <BookingSheet
       visible={visible}
       onClose={onClose}
-      title="Restricted items"
-      subtitle="These can't be sent with Ryno."
+      title={t('trip.restrictedTitle')}
+      subtitle={t('trip.restrictedSubtitle')}
     >
       <AppView className="gap-2.5 pb-2">
         {items.map((item) => (
           <AppView key={item} row className="items-start">
-            <AppText className="mr-2 text-[15px] text-muted">•</AppText>
-            <AppText className="flex-1 text-[15px] text-foreground">{item}</AppText>
+            <AppText className="mr-2 text-label-md text-muted">•</AppText>
+            <AppText className="flex-1 text-label-md text-foreground">{item}</AppText>
           </AppView>
         ))}
       </AppView>

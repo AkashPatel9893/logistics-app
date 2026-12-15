@@ -1,10 +1,12 @@
 import { useState } from 'react';
 
-import type { Order } from '@/lib/api/models';
-import { openInAppBrowser } from '@/lib/browser';
-import { openExternalUrl } from '@/lib/native';
-import { useLocalSearchParams } from '@/lib/navigation';
-import { useOrder, useOrderHistory, useSupportInfo, useSupportTickets } from '@/queries';
+import { useOrder, useOrderHistory } from '@/features/orders';
+import { useSupportInfo, useSupportTickets } from '@/features/support/api/use-support-queries';
+import { getSelectedLanguage, translate } from '@/lib/i18n';
+import { openExternalUrl } from '@/services/native/native';
+import { useLocalSearchParams } from '@/services/navigation';
+import { openInAppBrowser } from '@/services/navigation/browser';
+import type { Order } from '@/types/api-models';
 
 export function useSupportScreen() {
   const { orderId } = useLocalSearchParams<{ orderId?: string }>();
@@ -13,10 +15,28 @@ export function useSupportScreen() {
   const linkedOrder = useOrder(orderId);
   const history = useOrderHistory();
   const tickets = useSupportTickets();
-  const latest = history.data?.pages[0]?.items[0];
-  const order = orderId ? linkedOrder.data : latest;
+  const recent = history.data?.pages[0]?.items ?? [];
+  const order = orderId ? linkedOrder.data : recent[0];
+  // The trips to pick from: just the linked one when opened from a trip, else the latest three.
+  const trips = orderId ? (linkedOrder.data ? [linkedOrder.data] : []) : recent.slice(0, 3);
   const orderPending = orderId ? linkedOrder.isPending : history.isPending;
+  const [reportSheetOpen, setReportSheetOpen] = useState(false);
   const [reportFor, setReportFor] = useState<Order | null>(null);
+
+  const openReportForTrip = (trip: Order) => {
+    setReportFor(trip);
+    setReportSheetOpen(true);
+  };
+
+  const openGeneralReport = () => {
+    setReportFor(null);
+    setReportSheetOpen(true);
+  };
+
+  const closeReportSheet = () => {
+    setReportSheetOpen(false);
+    setReportFor(null);
+  };
 
   const orderRef = order ? `#${order.number}` : null;
   const emailSubject = encodeURIComponent(
@@ -26,13 +46,19 @@ export function useSupportScreen() {
   const handleCall = () => {
     const rawPhone = support?.phone?.trim();
     if (!rawPhone) return;
-    openExternalUrl(`tel:${rawPhone.replace(/[^\d+]/g, '')}`, `Please dial ${rawPhone} manually.`);
+    openExternalUrl(
+      `tel:${rawPhone.replace(/[^\d+]/g, '')}`,
+      translate(getSelectedLanguage(), 'support.fallbackDial', { phone: rawPhone }),
+    );
   };
 
   const handleEmail = () => {
     const email = support?.email?.trim();
     if (!email) return;
-    openExternalUrl(`mailto:${email}?subject=${emailSubject}`, `Please write to ${email}.`);
+    openExternalUrl(
+      `mailto:${email}?subject=${emailSubject}`,
+      translate(getSelectedLanguage(), 'support.fallbackEmail', { email }),
+    );
   };
 
   const handleWhatsApp = () => {
@@ -44,7 +70,7 @@ export function useSupportScreen() {
     );
     openExternalUrl(
       `https://wa.me/${cleanPhone}?text=${text}`,
-      `Please message ${support.whatsapp} on WhatsApp.`,
+      translate(getSelectedLanguage(), 'support.fallbackWhatsApp', { phone: support.whatsapp }),
     );
   };
 
@@ -53,7 +79,6 @@ export function useSupportScreen() {
     void openInAppBrowser(support.faqUrl);
   };
 
-  /** The help details, the order shown and the support requests, fetched again (pull to refresh). */
   const refetchAll = () =>
     Promise.all([
       supportQuery.refetch({ throwOnError: true }),
@@ -66,13 +91,16 @@ export function useSupportScreen() {
   return {
     refetchAll,
     orderId,
-    order,
+    trips,
     orderPending,
     support,
     isSupportPending: supportQuery.isPending,
     refetchSupport: supportQuery.refetch,
+    reportSheetOpen,
     reportFor,
-    setReportFor,
+    openReportForTrip,
+    openGeneralReport,
+    closeReportSheet,
     handleCall,
     handleEmail,
     handleWhatsApp,

@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 
-import type { GeoPoint } from '@/lib/geo';
-import { Alert } from '@/lib/native';
+import type { GeoPoint } from '@/utils/geo';
+import { Alert } from '@/services/native/native';
 
-import { geocodeAddress, getCurrentPosition } from '../geocoding';
-import { hasLocationAccess, requestLocationAccess } from '../location-access';
-import type { MapPickerMode } from '../map-picker-route';
+import { geocodeAddress, getCurrentPosition } from '@/services/location/geocoding';
+import { hasLocationAccess, requestLocationAccess } from '@/services/location/location-access';
+import type { ActivePickerMode } from '@/services/navigation/map-picker-route';
 
 interface UsePickerLocationOptions {
-  picker: MapPickerMode;
+  picker: ActivePickerMode;
   animateTo: (point: GeoPoint, duration?: number) => void;
   onAddressResolved: (point: GeoPoint) => void;
 }
@@ -34,12 +34,9 @@ export function usePickerLocation({
       if (initial.mode === 'pin') {
         const access = await requestLocationAccess();
         if (cancelled) return;
+        // Only the permission here: the map frames itself on the same fix the blue
+        // "you are here" dot shows (useMapPinFraming), so the pin starts exactly on it.
         setHasPermission(access === 'granted');
-        if (access !== 'granted') return;
-        const position = await getCurrentPosition((approx) =>
-          latestRef.current.animateTo(approx, 400),
-        );
-        if (!cancelled && position) latestRef.current.animateTo(position, 600);
         return;
       }
 

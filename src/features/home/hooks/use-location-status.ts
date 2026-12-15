@@ -4,7 +4,7 @@ import {
   getLocationStatus,
   requestLocationAccess,
   type LocationStatus,
-} from '@/features/trip/location-access';
+} from '@/services/location/location-access';
 import { useOnAppForeground } from '@/hooks/use-app-state';
 
 import { hasAskedHomeLocation } from './use-home-location';

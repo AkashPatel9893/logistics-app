@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 
-import { useFloatingTabBarInset } from '@/components/floating-tab-bar';
-import { AnimatedView, AppPressable, AppText, AppView, Icon } from '@/components/ui';
-import { Gesture, GestureDetector } from '@/lib/gesture';
-import { haptics } from '@/lib/haptics';
+import { useFloatingTabBarInset } from '@/components/layout/floating-tab-bar';
+import { AnimatedView } from '@/components/layout';
+import { AppPressable, AppText, AppView, Icon } from '@/components/ui';
+import { GestureDetector, usePanGesture } from '@/services/native/gesture';
+import { haptics } from '@/services/native/haptics';
 import {
   DURATION,
   ENTER_EASE_OUT,
@@ -16,13 +17,15 @@ import {
   useAnimatedStyle,
   useSharedValue,
   withTiming,
-} from '@/lib/motion';
-import { useRouter } from '@/lib/navigation';
+} from '@/theme/motion';
+import {
+  useActiveOrderNavigation,
+  useActiveOrders,
+  type ActiveOrderSummary,
+} from '../hooks/use-active-orders';
 
-import { useActiveOrders, type ActiveOrderSummary } from '../hooks/use-active-orders';
-
-const CARD_HEIGHT = 54;
-const CARD_HEIGHT_WITH_DOTS = 62;
+const CARD_HEIGHT = 56;
+const CARD_HEIGHT_WITH_DOTS = 68;
 const ICON_SIZE = 38;
 const DOT_SIZE = 5;
 const DOT_ACTIVE_WIDTH = 14;
@@ -65,17 +68,28 @@ function RideInfo({ order }: { order: ActiveOrderSummary }) {
   return (
     <AppView row className="flex-1 items-center">
       <AppView className="flex-1 justify-center pr-2">
-        <AppText numberOfLines={1} className="text-[14px] font-bold text-brand-foreground">
+        <AppText
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.15}
+          className="text-label-sm font-bold text-brand-foreground"
+        >
           {order.status}
         </AppText>
-        <AppText numberOfLines={1} className="text-[11.5px] font-medium text-brand-foreground/85">
+        <AppText
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.15}
+          className="text-label-xs font-medium text-brand-foreground/85"
+        >
           {subtitle}
         </AppText>
       </AppView>
       {order.estimatedTime ? (
-        <AppView row className="mr-2 gap-1 rounded-full bg-white/20 px-2 py-[3px]">
+        <AppView row className="mr-2 shrink-0 gap-1 rounded-full bg-white/20 px-2 py-[3px]">
           <Icon name="clock" size={11} tone="brand-foreground" />
-          <AppText className="text-[11.5px] font-bold tabular-nums text-brand-foreground">
+          <AppText
+            maxFontSizeMultiplier={1.1}
+            className="text-label-xs font-bold tabular-nums text-brand-foreground"
+          >
             {order.estimatedTime}
           </AppText>
         </AppView>
@@ -100,17 +114,18 @@ function useRideCarousel(count: number) {
     haptics.selection();
   };
 
-  const swipe = Gesture.Pan()
-    .enabled(isMulti)
-    .runOnJS(true)
-    .activeOffsetX([-12, 12])
-    .failOffsetY([-12, 12])
-    .onEnd((event) => {
+  const swipe = usePanGesture({
+    enabled: isMulti,
+    runOnJS: true,
+    activeOffsetX: [-12, 12],
+    failOffsetY: [-12, 12],
+    onDeactivate: (event) => {
       const isSwipe =
         Math.abs(event.translationX) > SWIPE_DISTANCE || Math.abs(event.velocityX) > SWIPE_VELOCITY;
       if (!isSwipe) return;
       swap(event.translationX < 0 ? 1 : -1);
-    });
+    },
+  });
 
   const entering = hasSwapped
     ? (direction === 1 ? SlideInRight : SlideInLeft).duration(SWAP_MS).easing(ENTER_EASE_OUT)
@@ -123,7 +138,7 @@ function useRideCarousel(count: number) {
 }
 
 export function ActiveRidesDock() {
-  const router = useRouter();
+  const { openOrder: navigateToOrder } = useActiveOrderNavigation();
   const tabBarInset = useFloatingTabBarInset();
   const orders = useActiveOrders();
   const count = orders.length;
@@ -132,8 +147,7 @@ export function ActiveRidesDock() {
 
   if (!order) return null;
 
-  const openOrder = () =>
-    router.push({ pathname: '/order-tracking', params: { orderId: order.id } });
+  const openOrder = () => navigateToOrder(order.id);
 
   return (
     <AnimatedView
@@ -180,8 +194,8 @@ export function ActiveRidesDock() {
             exiting={exiting}
             className={
               isMulti
-                ? 'absolute inset-0 flex-row pb-2.5 pl-2 pr-2 pt-2'
-                : 'absolute inset-0 flex-row px-2'
+                ? 'absolute inset-0 flex-row items-center pb-3.5 pl-2 pr-2 pt-1.5'
+                : 'absolute inset-0 flex-row items-center px-2'
             }
           >
             <AppView
@@ -195,7 +209,7 @@ export function ActiveRidesDock() {
             <RideInfo order={order} />
 
             <AppView center className="size-[30px] self-center rounded-full bg-surface">
-              <Icon name="arrow.right" size={13} tone="brand" weight="bold" />
+              <Icon name="arrow.right" size={13} tone="brand" />
             </AppView>
           </AnimatedView>
 

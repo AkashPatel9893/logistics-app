@@ -1,15 +1,15 @@
 import { useState } from 'react';
 
-import { getErrorMessage } from '@/lib/api/api-error';
-import { Alert } from '@/lib/native';
-import { useDeleteAddress, useSaveAddress } from '@/queries';
+import { getErrorMessage } from '@/utils/error';
+import { Alert } from '@/services/native/native';
+import { useSaveAddress, useToggleFavoriteAddress } from '@/features/trip/api/use-address-queries';
 
-import { resolvePlaceCoordinates } from '../geocoding';
+import { resolvePlaceCoordinates } from '@/services/location/geocoding';
 import { updateLocalRecentFavorite, type DisplayAddress } from '../recent-addresses';
 
 export function useFavoriteAddressToggle() {
   const saveAddress = useSaveAddress();
-  const deleteAddress = useDeleteAddress();
+  const toggleFavorite = useToggleFavoriteAddress();
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const handleToggleFavorite = async (item: DisplayAddress) => {
@@ -17,12 +17,16 @@ export function useFavoriteAddressToggle() {
     setBusyId(item.id);
     try {
       if (item.isSaved && !item.id.startsWith('recent:')) {
-        updateLocalRecentFavorite(item.id, false);
+        const nextFavorite = !item.isFavorite;
+        updateLocalRecentFavorite(item.id, nextFavorite);
         try {
-          await deleteAddress.mutateAsync(item.id);
+          await toggleFavorite.mutateAsync({ id: item.id, isFavorite: nextFavorite });
         } catch (error) {
-          updateLocalRecentFavorite(item.id, true);
-          Alert.alert('Could not remove saved address', getErrorMessage(error));
+          updateLocalRecentFavorite(item.id, item.isFavorite);
+          Alert.alert(
+            nextFavorite ? 'Could not favorite address' : 'Could not remove from favorites',
+            getErrorMessage(error),
+          );
         }
         return;
       }
@@ -40,6 +44,10 @@ export function useFavoriteAddressToggle() {
           address: item.address,
           location,
           isFavorite: true,
+          contact:
+            item.contactName && item.contactPhone
+              ? { name: item.contactName, phone: item.contactPhone }
+              : undefined,
         });
         updateLocalRecentFavorite(saved.id, true);
       } catch (error) {

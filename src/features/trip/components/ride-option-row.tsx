@@ -1,39 +1,80 @@
-import { AppPressable, AppText, AppView, Icon, Skeleton } from '@/components/ui';
-import { VehicleImage } from '@/components/vehicle-image';
-import type { RideQuoteOption } from '@/lib/api/models';
-import { cn } from '@/lib/cn';
-import { formatFare } from '@/lib/format';
+import { Skeleton } from '@/components/feedback';
+import { VehicleImage } from '@/components/media/vehicle-image';
+import { AppPressable, AppText, AppView, Icon, SplitLineText, StatusTag } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
+import type { RideQuoteOption, VehicleType } from '@/types/api-models';
+import { cn } from '@/utils/cn';
+import { formatFare } from '@/utils/format';
 
 export interface RideOptionRowProps {
   option: RideQuoteOption;
+  cargoSizeCm?: VehicleType['cargoSizeCm'];
   isSelected: boolean;
-  /** The vehicle picked on Home before this screen: marked so the customer sees their choice. */
-  isPrevious?: boolean;
+  now: number;
   onPress: () => void;
 }
 
-function formatDescription(description: string) {
-  return description.replace(/^([\d.,]+\s?(?:kg|t))\s+capacity\b/i, 'Up to $1');
+function extractCapacity(description: string): string | null {
+  const match = description.match(/([\d.,]+\s?(?:kg|t))/i);
+  return match ? match[1] : null;
 }
 
-export function RideOptionRow({ option, isSelected, isPrevious, onPress }: RideOptionRowProps) {
-  const price = formatFare(option.breakdown.total);
-  // Driver to pickup (only with a free driver nearby), then the trip itself; neither calls Google.
-  const eta = [
-    option.etaMinutes !== null ? `${option.etaMinutes} min away` : 'No drivers nearby',
-    option.tripMinutes !== null && `${option.tripMinutes} min trip`,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  const description = formatDescription(option.description);
-  const featured = option.isRecommended;
+function formatCargoSize(size: VehicleType['cargoSizeCm']): string | null {
+  if (!size) return null;
+  return `${size.length}×${size.width}×${size.height} cm`;
+}
+
+function formatClockTime(timestampMs: number): string {
+  const date = new Date(timestampMs);
+  const hours24 = date.getHours();
+  const period = hours24 >= 12 ? 'PM' : 'AM';
+  const hours12 = hours24 % 12 || 12;
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${hours12}:${minutes} ${period}`;
+}
+
+export function RideOptionRow({
+  option,
+  cargoSizeCm,
+  isSelected,
+  now,
+  onPress,
+}: RideOptionRowProps) {
+  const { t } = useTranslation();
+  const total = option.breakdown.total;
+  const price = formatFare(total);
+  const hasDiscount = Boolean(option.coupon?.valid && option.fare > total);
+  const originalPrice = hasDiscount ? formatFare(option.fare) : null;
+  const capacity = extractCapacity(option.description);
+  const cargoLabel = formatCargoSize(cargoSizeCm ?? null);
+  const nearbyLabel =
+    option.nearbyCount != null && option.nearbyCount > 0
+      ? t('trip.nearbyCount', { count: option.nearbyCount })
+      : null;
+
+  const etaParts: string[] = [];
+  if (option.tripMinutes !== null) {
+    const dropClock = formatClockTime(
+      now + ((option.etaMinutes ?? 0) + option.tripMinutes) * 60_000,
+    );
+    etaParts.push(t('trip.dropOffAt', { time: dropClock }));
+    if (option.etaMinutes !== null) {
+      etaParts.push(t('trip.minAway', { mins: option.etaMinutes }));
+    } else {
+      etaParts.push(t('trip.minOnly', { mins: option.tripMinutes }));
+    }
+  } else if (option.etaMinutes !== null) {
+    etaParts.push(t('trip.minAway', { mins: option.etaMinutes }));
+  }
+  if (nearbyLabel) etaParts.push(nearbyLabel);
+
   const label = [
-    featured && 'Recommended',
-    isPrevious && 'Your pick',
+    option.isRecommended && t('trip.bestFit'),
     option.name,
+    capacity && t('trip.upToCapacity', { capacity }),
+    cargoLabel,
     price,
-    description,
-    eta,
+    etaParts.join(', '),
   ]
     .filter(Boolean)
     .join(', ');
@@ -41,82 +82,73 @@ export function RideOptionRow({ option, isSelected, isPrevious, onPress }: RideO
   return (
     <AppPressable
       onPress={onPress}
-      pressScale={0.985}
+      pressScale={0.99}
       accessibilityRole="radio"
       accessibilityLabel={label}
       accessibilityState={{ checked: isSelected }}
       className={cn(
-        'mb-3 flex-row items-center rounded-[20px] border-[1.5px] bg-surface px-3.5 shadow-card-subtle',
-        featured ? 'pt-9 pb-5' : 'py-3.5',
-        isSelected ? 'border-[2px] border-brand bg-brand-soft' : 'border-border',
+        'mx-3 flex-row items-start rounded-2xl border-2 px-3 py-3',
+        isSelected ? 'border-brand bg-brand-soft' : 'border-transparent',
       )}
     >
-      {featured ? (
-        <AppView
-          row
-          className="absolute top-0 left-0 gap-1 rounded-tl-[18px] rounded-br-[14px] bg-brand px-3 py-1.5"
-        >
-          <Icon name="star" size={12} tone="brand-foreground" />
-          <AppText className="text-[12px] font-bold text-brand-foreground">Recommended</AppText>
-        </AppView>
-      ) : null}
-
-      <AppView
-        center
-        className={cn('mr-3.5', featured ? 'h-[92px] w-[120px]' : 'h-[64px] w-[84px]')}
-      >
+      <AppView center className="mr-2.5 h-[44px] w-[58px] self-center">
         <VehicleImage
           imageUrl={option.imageUrl}
           code={option.vehicleCode}
-          style={featured ? { width: 120, height: 88 } : { width: 84, height: 60 }}
+          style={{ width: 56, height: 42 }}
         />
       </AppView>
 
-      <AppView className="flex-1 pr-3">
-        <AppView row className="items-center gap-2">
-          <AppText
-            numberOfLines={1}
-            className={cn(
-              'shrink font-bold text-foreground',
-              featured ? 'text-[20px]' : 'text-[17px]',
-            )}
-          >
-            {option.name}
-          </AppText>
-          {isPrevious ? (
-            <AppView className="rounded-full bg-brand px-2 py-0.5">
-              <AppText className="text-[10.5px] font-bold text-brand-foreground">Your pick</AppText>
-            </AppView>
-          ) : null}
-        </AppView>
-        {description ? (
-          <AppText numberOfLines={1} className="mt-0.5 text-[13px] text-muted">
-            {description}
-          </AppText>
-        ) : null}
-        {eta ? (
-          <AppView row className="mt-1.5 gap-1.5">
-            <Icon name="clock" size={14} tone="muted" />
-            <AppText className="text-[13px] font-medium text-muted">{eta}</AppText>
+      <AppView className="flex-1 pr-2">
+        <AppText
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.82}
+          className="text-label-md font-bold tracking-[-0.2px] text-foreground"
+        >
+          {option.name}
+        </AppText>
+        {capacity || cargoLabel ? (
+          <AppView row className="mt-0.5 items-center gap-1">
+            <Icon name="shippingbox.fill" size={11} tone="brand" />
+            <SplitLineText
+              parts={[capacity ? t('trip.upToCapacity', { capacity }) : null, cargoLabel]}
+              className="text-label-xs font-medium text-muted"
+              containerClassName="flex-1"
+            />
           </AppView>
+        ) : null}
+        {/* "1:11 AM drop-off · 29 min away · 3 nearby": breaks cleanly at the dot when narrow. */}
+        {etaParts.length > 0 ? (
+          <SplitLineText
+            parts={etaParts}
+            className="text-label-xs text-muted"
+            containerClassName="mt-0.5"
+          />
         ) : null}
       </AppView>
 
-      <AppView className="items-end">
-        <AppText
-          className={cn(
-            'font-bold tabular-nums',
-            featured ? 'text-[28px]' : 'text-[24px]',
-            isSelected ? 'text-brand' : 'text-foreground',
-          )}
-        >
-          {price}
-        </AppText>
-        {isSelected ? (
-          <AppView row className="mt-1 items-center gap-1">
-            <Icon name="checkmark.circle.fill" size={14} tone="brand" />
-            <AppText className="text-[11.5px] font-bold text-brand">Selected</AppText>
-          </AppView>
+      <AppView className="shrink-0 items-end">
+        <AppView row className="items-center gap-1">
+          {hasDiscount ? <Icon name="tag.fill" size={13} tone="brand" /> : null}
+          <AppText className="text-label-lg font-bold tracking-[-0.2px] tabular-nums text-foreground">
+            {price}
+          </AppText>
+        </AppView>
+        {originalPrice ? (
+          <AppText className="text-label-xs tabular-nums text-muted line-through">
+            {originalPrice}
+          </AppText>
+        ) : null}
+        {option.isRecommended ? (
+          <StatusTag
+            label={t('trip.bestFit')}
+            tone="brand"
+            className={cn(
+              'mt-1 self-end px-2 py-0.5',
+              isSelected && 'border border-brand-border bg-surface',
+            )}
+          />
         ) : null}
       </AppView>
     </AppPressable>
@@ -125,20 +157,15 @@ export function RideOptionRow({ option, isSelected, isPrevious, onPress }: RideO
 
 export function RideOptionsSkeleton() {
   return (
-    <AppView>
+    <AppView className="px-3">
       {[0, 1, 2, 3].map((key) => (
-        <AppView
-          key={key}
-          row
-          className="mb-3 rounded-[20px] border-[1.5px] border-border px-3.5 py-3.5"
-        >
-          <Skeleton className="mr-3.5 h-[60px] w-[84px] rounded-2xl" />
-          <AppView className="flex-1 gap-2 pr-3">
+        <AppView key={key} row className="items-center rounded-2xl px-3 py-3">
+          <Skeleton className="mr-2.5 h-[44px] w-[58px] rounded-xl" />
+          <AppView className="flex-1 gap-2 pr-2">
             <Skeleton className="h-4 w-28 rounded-md" />
-            <Skeleton className="h-3 w-40 rounded-md" />
-            <Skeleton className="h-3 w-16 rounded-md" />
+            <Skeleton className="h-3 w-24 rounded-md" />
           </AppView>
-          <Skeleton className="h-6 w-14 rounded-md" />
+          <Skeleton className="h-5 w-14 rounded-md" />
         </AppView>
       ))}
     </AppView>

@@ -1,14 +1,9 @@
 import type { ReactNode } from 'react';
 
-import {
-  AppText,
-  AppView,
-  Button,
-  FocusAwareStatusBar,
-  ScreenHeader,
-  Skeleton,
-} from '@/components/ui';
-import { getErrorMessage } from '@/lib/api/api-error';
+import { Skeleton } from '@/components/feedback';
+import { FocusAwareStatusBar, ScreenHeader } from '@/components/layout';
+import { AppText, AppView, Button } from '@/components/ui';
+import { getErrorMessage } from '@/utils/error';
 
 export function CenteredMessage({ children }: { children: ReactNode }) {
   return (
@@ -25,7 +20,7 @@ export function TrackingSkeleton({ onBack }: { onBack: () => void }) {
       <FocusAwareStatusBar />
       <ScreenHeader title="Trip" onBack={onBack} className="pb-3" />
       <Skeleton className="flex-1 rounded-none" />
-      <AppView className="gap-3 rounded-t-[28px] bg-surface px-4 pb-10 pt-5">
+      <AppView className="gap-3 rounded-t-[28px] bg-surface px-4 pb-safe-offset-6 pt-5">
         <Skeleton className="h-5 w-48 rounded-md" />
         <Skeleton className="h-3.5 w-32 rounded-md" />
         <Skeleton className="mt-2 h-2 w-full rounded-full" />
@@ -55,10 +50,10 @@ export function TrackingErrorState({
 }) {
   return (
     <CenteredMessage>
-      <AppText className="text-center text-[17px] font-bold text-foreground">
+      <AppText className="text-center text-label-lg font-bold text-foreground">
         {getErrorMessage(error)}
       </AppText>
-      <AppText className="mt-2 text-center text-[13px] text-muted">
+      <AppText className="mt-2 text-center text-label-sm text-muted">
         Order ID: {orderId ?? 'none'}
       </AppText>
       <Button label="Try Again" className="mt-6 self-stretch" onPress={onRetry} />
@@ -70,7 +65,7 @@ export function TrackingErrorState({
 export function TrackingNotFoundState({ onHome }: { onHome: () => void }) {
   return (
     <CenteredMessage>
-      <AppText className="text-center text-[17px] font-bold text-foreground">
+      <AppText className="text-center text-label-lg font-bold text-foreground">
         We couldn&apos;t find that order
       </AppText>
       <Button label="Back to Home" className="mt-6 self-stretch" onPress={onHome} />

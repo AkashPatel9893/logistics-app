@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 
-import { useTripStore } from '@/stores';
+import { useTripStore } from '@/store';
 
-import { getCurrentPosition, reverseGeocodePlace } from '../geocoding';
-import { requestLocationAccess } from '../location-access';
-import { isServiceable } from '../serviceability';
+import { getCurrentPosition, reverseGeocodePlace } from '@/services/location/geocoding';
+import { requestLocationAccess } from '@/services/location/location-access';
+import { isServiceable } from '@/services/location/serviceability';
 
 export function useAutoFillCurrentPickup(isPickupMode: boolean) {
   const [isCurrentLocationUnserved, setIsCurrentLocationUnserved] = useState(false);
