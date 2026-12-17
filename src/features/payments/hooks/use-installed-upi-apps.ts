@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react';
 
 import {
   ALL_UPI_APPS,
-  OTHER_UPI_APPS,
-  RECOMMENDED_UPI_APPS,
   UPI_APP_URI_PREFIXES,
   type UpiAppId,
   type UpiAppOption,
@@ -22,13 +20,11 @@ async function isAppInstalled(appId: UpiAppId): Promise<boolean> {
 }
 
 /**
- * Checks which UPI apps are installed on this device. When installed apps are found, floats them
- * into "Recommended" so the user's own UPI apps appear first; falls back to Google Pay + PhonePe
- * on emulators or when none are detected.
+ * Checks which UPI apps are installed on this device. Returns every UPI app, with the installed
+ * ones first; keeps the default order on emulators or when none are detected.
  */
 export function useInstalledUpiApps(): {
-  recommendedApps: readonly UpiAppOption[];
-  otherApps: readonly UpiAppOption[];
+  apps: readonly UpiAppOption[];
   installedIds: ReadonlySet<UpiAppId>;
 } {
   const [installed, setInstalled] = useState<UpiAppId[]>([]);
@@ -47,17 +43,10 @@ export function useInstalledUpiApps(): {
   }, []);
 
   const installedIds = new Set<UpiAppId>(installed);
-  if (installedIds.size === 0) {
-    return {
-      recommendedApps: RECOMMENDED_UPI_APPS,
-      otherApps: OTHER_UPI_APPS,
-      installedIds,
-    };
-  }
+  const apps = [
+    ...ALL_UPI_APPS.filter((app) => installedIds.has(app.id)),
+    ...ALL_UPI_APPS.filter((app) => !installedIds.has(app.id)),
+  ];
 
-  return {
-    recommendedApps: ALL_UPI_APPS.filter((app) => installedIds.has(app.id)),
-    otherApps: ALL_UPI_APPS.filter((app) => !installedIds.has(app.id)),
-    installedIds,
-  };
+  return { apps, installedIds };
 }

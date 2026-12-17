@@ -66,7 +66,7 @@ function toMethod(choice: Choice | null, vpa: string): CheckoutMethod | null {
 }
 
 /**
- * Checkout: our own Easebuzz payment page. Recommended UPI apps, Pay by any UPI app + UPI ID,
+ * Checkout: our own Easebuzz payment page. One UPI group (apps + UPI ID), then
  * hosted Easebuzz cards, netbanking, and wallets. Pay hands the chosen method to the backend.
  */
 export function CheckoutScreen() {
@@ -98,7 +98,7 @@ export function CheckoutScreen() {
 
   const optionsQuery = useCheckoutOptions(!isInvalidTopup);
   const { pay, isStarting, error, clearError } = useCheckout(target, params.paymentId);
-  const { recommendedApps, otherApps, installedIds } = useInstalledUpiApps();
+  const { apps: upiApps, installedIds } = useInstalledUpiApps();
   const [choice, setChoice] = useState<Choice | null>(null);
   const [vpa, setVpa] = useState('');
   const [vpaTouched, setVpaTouched] = useState(false);
@@ -200,39 +200,21 @@ export function CheckoutScreen() {
             />
           ) : (
             <>
-              {options.upiIntent ? (
-                <AnimatedView entering={enterFromBelow(0)}>
-                  <CheckoutSectionHeader title={t('payment.recommended')} />
-                  <AppView className={LIST_CARD}>
-                    {recommendedApps.map((app, index) => (
-                      <UpiOptionRow
-                        key={app.id}
-                        logo={app.id}
-                        title={app.label}
-                        subtitle={
-                          installedIds.has(app.id) ? t('payment.installedOnPhone') : undefined
-                        }
-                        selected={selectedUpiApp === app.id}
-                        isLast={index === recommendedApps.length - 1}
-                        onPress={() => choose({ kind: 'UPI_INTENT', app: app.id })}
-                      />
-                    ))}
-                  </AppView>
-                </AnimatedView>
-              ) : null}
-
               {options.upiIntent || options.upiCollect ? (
-                <AnimatedView entering={enterFromBelow(1)}>
-                  <CheckoutSectionHeader title={t('payment.payByAnyUpi')} withUpiLogo />
+                <AnimatedView entering={enterFromBelow(0)}>
+                  <CheckoutSectionHeader title={t('payment.upi')} />
                   <AppView className={LIST_CARD}>
                     {options.upiIntent
-                      ? otherApps.map((app, index) => (
+                      ? upiApps.map((app, index) => (
                           <UpiOptionRow
                             key={app.id}
                             logo={app.id}
                             title={app.label}
+                            subtitle={
+                              installedIds.has(app.id) ? t('payment.installedOnPhone') : undefined
+                            }
                             selected={selectedUpiApp === app.id}
-                            isLast={!options.upiCollect && index === otherApps.length - 1}
+                            isLast={!options.upiCollect && index === upiApps.length - 1}
                             onPress={() => choose({ kind: 'UPI_INTENT', app: app.id })}
                           />
                         ))

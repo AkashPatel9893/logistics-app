@@ -11,7 +11,7 @@ export function PaymentLogoTile({ logo, selected }: { logo: PaymentLogoKey; sele
     <AppView
       center
       className={cn(
-        'h-9 w-[54px] shrink-0 overflow-hidden rounded-xl border bg-surface px-1.5 py-1',
+        'h-9 w-[54px] shrink-0 overflow-hidden rounded-xl border bg-white px-1.5 py-1',
         selected ? 'border-brand' : 'border-border/80',
       )}
     >
@@ -83,24 +83,10 @@ export function UpiOptionRow({
   );
 }
 
-/** Centered uppercase section divider header with optional inline UPI logo. */
-export function CheckoutSectionHeader({
-  title,
-  withUpiLogo = false,
-}: {
-  title: string;
-  withUpiLogo?: boolean;
-}) {
+/** Centered uppercase section divider header. */
+export function CheckoutSectionHeader({ title }: { title: string }) {
   return (
-    <AppView row center className="mb-3 mt-6 gap-2">
-      {withUpiLogo ? (
-        <AppImage
-          source={PAYMENT_LOGOS.upi}
-          contentFit="contain"
-          transition={0}
-          className="h-4 w-11"
-        />
-      ) : null}
+    <AppView row center className="mb-3 mt-6">
       <AppText
         accessibilityRole="header"
         className="text-label-xs font-bold uppercase tracking-[1.6px] text-muted"

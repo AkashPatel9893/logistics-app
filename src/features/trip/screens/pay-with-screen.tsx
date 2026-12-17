@@ -6,6 +6,7 @@ import {
   LargeTitleScrollView,
   useLargeTitle,
 } from '@/components/layout';
+import { AppImage } from '@/components/media';
 import {
   AppPressable,
   AppText,
@@ -19,6 +20,7 @@ import {
   StatusTag,
 } from '@/components/ui';
 import { ONLINE_PAYMENTS_ENABLED } from '@/constants/env';
+import { PAYMENT_LOGOS, type UpiAppId } from '@/constants/payment-logos';
 import { useWalletBalance } from '@/features/wallet';
 import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import { goBack, useRouter } from '@/services/navigation';
@@ -64,6 +66,30 @@ const METHOD_STYLE: Record<
   },
 };
 
+/** Brand marks shown under "UPI Scan and Pay". Display only: nothing here is selectable. */
+const SCAN_AND_PAY_APPS: readonly UpiAppId[] = ['phonepe', 'gpay', 'cred', 'amazonpay'];
+
+function UpiAppIcons() {
+  return (
+    <AppView row className="mt-2 flex-wrap gap-1.5">
+      {SCAN_AND_PAY_APPS.map((app) => (
+        <AppView
+          key={app}
+          center
+          className="h-7 w-11 overflow-hidden rounded-lg border border-border/80 bg-white px-1 py-0.5"
+        >
+          <AppImage
+            source={PAYMENT_LOGOS[app]}
+            contentFit="contain"
+            transition={0}
+            className="size-full"
+          />
+        </AppView>
+      ))}
+    </AppView>
+  );
+}
+
 function MethodOption({
   mode,
   selected,
@@ -106,6 +132,7 @@ function MethodOption({
         <AppView className="min-w-0 flex-1 pr-3">
           <AppText className="text-label-md font-semibold text-foreground">{title}</AppText>
           <AppText className="mt-0.5 text-label-sm text-muted">{hint}</AppText>
+          {mode.id === 'UPI' ? <UpiAppIcons /> : null}
         </AppView>
         <RadioIndicator selected={selected} />
       </AppPressable>

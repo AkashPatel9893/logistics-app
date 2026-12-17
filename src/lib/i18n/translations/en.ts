@@ -315,9 +315,8 @@ export const en = {
   'payment.noMethodsTopupBody':
     'Online top-ups are temporarily unavailable. Please try again later.',
   'payment.refreshOptions': 'Refresh options',
-  'payment.recommended': 'Recommended',
+  'payment.upi': 'UPI',
   'payment.installedOnPhone': 'Installed on this phone',
-  'payment.payByAnyUpi': 'Pay by any UPI app',
   'payment.addNewUpiId': 'Add new UPI ID',
   'payment.upiCollectHint': 'Get a payment request in your UPI app',
   'payment.upiIdPlaceholder': 'name@bank',

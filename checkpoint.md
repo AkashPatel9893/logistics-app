@@ -1406,3 +1406,19 @@
 - **API / Schema / Contract Impact:** None.
 - **Verification Run:** typecheck, lint:strict, arch:check:strict, format:check PASS. Release APK built and installed on the LG.
 - **Open Blockers / Handoff Notes:** Trip-tracking and order screens are English only. Not committed.
+
+---
+
+## CP-20261214-001 — One "UPI" Group on Checkout; App Icons on "Pay with"
+
+- **Timestamp:** 2026-12-14 IST
+- **Agent / API / Author:** Claude Code (Sonnet 5.5)
+- **Status:** `DONE`
+- **Work Summary:**
+  - Checkout: the "Recommended" and "Pay by any UPI app" blocks are now one "UPI" group (installed apps first, then the rest, then Add new UPI ID). Row names dropped the "UPI" suffix (Google Pay, PhonePe, ...).
+  - "Pay with": the "UPI Scan and Pay" row shows PhonePe, Google Pay, CRED and Amazon Pay marks (existing assets, display only).
+  - Logo tiles are white in both themes, as the marks are dark on transparent.
+- **Files Changed:** `src/constants/payment-logos.ts`, `src/features/payments/{screens/checkout-screen.tsx,components/upi-app-strip.tsx,hooks/use-installed-upi-apps.ts,upi-intent.ts}`, `src/features/trip/screens/pay-with-screen.tsx`, `src/lib/i18n/translations/{en,hi,te,ta,kn}.ts`.
+- **API / Schema / Contract Impact:** None. The app ids sent with a UPI intent are unchanged.
+- **Verification Run:** typecheck, lint:strict, arch:check:strict, format:check PASS. Release build on `emulator-5554`: "Pay with" icons seen; checkout UPI group and row selection seen in a temporary build with stubbed checkout options (source restored, clean build reinstalled). Pay not pressed; dark mode not checked.
+- **Open Blockers / Handoff Notes:** The emulator app is signed out ("Authentication required"), so checkout with real backend options was not checked. Not committed.

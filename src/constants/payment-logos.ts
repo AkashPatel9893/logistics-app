@@ -19,19 +19,15 @@ export interface UpiAppOption {
   label: string;
 }
 
-export const RECOMMENDED_UPI_APPS: readonly UpiAppOption[] = [
-  { id: 'gpay', label: 'Google Pay UPI' },
-  { id: 'phonepe', label: 'PhonePe UPI' },
+/** Every UPI app we can hand a payment to, in the order shown when none is detected. */
+export const ALL_UPI_APPS: readonly UpiAppOption[] = [
+  { id: 'gpay', label: 'Google Pay' },
+  { id: 'phonepe', label: 'PhonePe' },
+  { id: 'paytm', label: 'Paytm' },
+  { id: 'cred', label: 'CRED' },
+  { id: 'bhim', label: 'BHIM' },
+  { id: 'amazonpay', label: 'Amazon Pay' },
 ];
-
-export const OTHER_UPI_APPS: readonly UpiAppOption[] = [
-  { id: 'paytm', label: 'Paytm UPI' },
-  { id: 'cred', label: 'CRED UPI' },
-  { id: 'bhim', label: 'BHIM UPI' },
-  { id: 'amazonpay', label: 'Amazon Pay UPI' },
-];
-
-export const ALL_UPI_APPS: readonly UpiAppOption[] = [...RECOMMENDED_UPI_APPS, ...OTHER_UPI_APPS];
 
 /** Deep-link URI prefixes tried in order for a chosen UPI app before falling back to `upi://pay`. */
 export const UPI_APP_URI_PREFIXES: Record<UpiAppId, readonly string[]> = {

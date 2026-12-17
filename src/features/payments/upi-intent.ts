@@ -10,7 +10,7 @@ export function parseUpiAppId(value: string | undefined): UpiAppId | undefined {
 export function upiAppLabel(app: UpiAppId | undefined): string {
   if (!app) return 'UPI app';
   const match = ALL_UPI_APPS.find((item) => item.id === app);
-  return match ? match.label.replace(/\s+UPI$/i, '') : 'UPI app';
+  return match ? match.label : 'UPI app';
 }
 
 /**
