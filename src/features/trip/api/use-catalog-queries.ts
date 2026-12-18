@@ -109,5 +109,8 @@ export function useCoupons() {
 }
 
 export function useValidateCoupon() {
-  return useMutation({ mutationFn: (code: string) => catalogApi.validateCoupon(code) });
+  return useMutation({
+    mutationFn: (input: string | { code: string; priceQuoteId?: string | null }) =>
+      catalogApi.validateCoupon(input),
+  });
 }

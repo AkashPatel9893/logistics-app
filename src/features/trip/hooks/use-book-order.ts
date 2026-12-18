@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/constants/query-keys';
+import { getSelectedLanguage, translate } from '@/lib/i18n';
 import { ApiError, getErrorMessage } from '@/utils/error';
 import type { RideQuoteOption } from '@/types/api-models';
 import type { GeoPoint } from '@/utils/geo';
@@ -67,6 +68,7 @@ function buildOrderPayload(
   selected: RideQuoteOption,
   goods: GoodsType | null,
   paymentMethod: PaymentModeId,
+  billingGstin?: string | null,
 ) {
   return {
     pickup: toOrderStop(
@@ -92,6 +94,7 @@ function buildOrderPayload(
     couponCode: selected.coupon?.valid ? draft.couponCode : null,
     goods: goods ? { category: goods.category, description: goods.label } : null,
     paymentMethod,
+    ...(billingGstin !== undefined ? { billingGstin } : {}),
   };
 }
 
@@ -99,11 +102,13 @@ export function useBookOrder({
   selected,
   goods,
   paymentMethod,
+  billingGstin,
   onRequireGoods,
 }: {
   selected: RideQuoteOption | null;
   goods: GoodsType | null;
   paymentMethod: PaymentModeId;
+  billingGstin?: string | null;
   onRequireGoods: () => void;
 }) {
   const router = useRouter();
@@ -120,7 +125,14 @@ export function useBookOrder({
       onRequireGoods();
       return;
     }
-    const payload = buildOrderPayload(draft, fallbackContact, selected, goods, paymentMethod);
+    const payload = buildOrderPayload(
+      draft,
+      fallbackContact,
+      selected,
+      goods,
+      paymentMethod,
+      billingGstin,
+    );
     const missing = [payload.pickup, ...payload.stops, payload.drop].find(
       (stop) => !stop.contact?.name || !stop.contact.phone,
     );
@@ -169,6 +181,13 @@ export function useBookOrder({
           // Show the trip that went through in Orders and the live-trip bar.
           void queryClient.invalidateQueries({ queryKey: queryKeys.orders });
           Alert.alert('You already have this booking', error.message);
+          return;
+        }
+        if (error instanceof ApiError && error.code === 'INVALID_GSTIN') {
+          Alert.alert(
+            translate(getSelectedLanguage(), 'gstin.title'),
+            translate(getSelectedLanguage(), 'gstin.invalidError'),
+          );
           return;
         }
         Alert.alert(

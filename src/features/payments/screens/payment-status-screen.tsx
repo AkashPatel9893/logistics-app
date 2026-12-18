@@ -17,6 +17,18 @@ import { openUpiApp, parseUpiAppId, upiAppLabel } from '../upi-intent';
 
 type Mode = 'intent' | 'collect' | 'verify';
 
+const RETURN_TO_PATH = {
+  'pay-with': '/pay-with',
+  'review-booking': '/review-booking',
+} as const;
+
+type ReturnToKey = keyof typeof RETURN_TO_PATH;
+
+function resolveReturnToPath(raw: string | undefined): '/pay-with' | '/review-booking' | null {
+  if (raw && raw in RETURN_TO_PATH) return RETURN_TO_PATH[raw as ReturnToKey];
+  return null;
+}
+
 function isOrderPurpose(purpose: string | null | undefined): boolean {
   return purpose === 'ORDER' || Boolean(purpose?.startsWith('ORDER_'));
 }
@@ -89,6 +101,7 @@ export function PaymentStatusScreen() {
     upiUri?: string;
     upiApp?: string;
     browserDismissed?: string;
+    returnTo?: string;
   }>();
   const mode: Mode = params.mode === 'intent' || params.mode === 'collect' ? params.mode : 'verify';
   const browserDismissed = params.browserDismissed === '1';
@@ -104,6 +117,7 @@ export function PaymentStatusScreen() {
 
   const resolvedOrderId = params.orderId || payment?.orderId || null;
   const targetFor = resolveTargetFor(payment, resolvedOrderId, params.for);
+  const returnToPath = !resolvedOrderId ? resolveReturnToPath(params.returnTo) : null;
 
   const paramAmount = Number(params.amount);
   const displayAmount =
@@ -124,6 +138,11 @@ export function PaymentStatusScreen() {
     (targetFor === 'topup' && displayAmount !== null && displayAmount > 0);
 
   const done = () => {
+    if (returnToPath) {
+      if (router.canDismiss()) router.dismissTo(returnToPath);
+      else router.replace(returnToPath);
+      return;
+    }
     if (router.canDismiss()) {
       router.dismissAll();
       if (resolvedOrderId) {
@@ -146,7 +165,11 @@ export function PaymentStatusScreen() {
     if (targetFor === 'topup') {
       router.replace({
         pathname: '/checkout',
-        params: { for: 'topup', amount: displayAmount !== null ? String(displayAmount) : '' },
+        params: {
+          for: 'topup',
+          amount: displayAmount !== null ? String(displayAmount) : '',
+          ...(params.returnTo ? { returnTo: params.returnTo } : {}),
+        },
       });
       return;
     }
@@ -186,6 +209,7 @@ export function PaymentStatusScreen() {
           for: 'topup',
           amount: topupAmount > 0 ? String(topupAmount) : '',
           paymentId: retried.id,
+          ...(params.returnTo ? { returnTo: params.returnTo } : {}),
         },
       });
     } catch (e) {

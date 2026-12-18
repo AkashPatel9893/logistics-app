@@ -12,7 +12,6 @@ import {
 } from 'react-native-mmkv';
 import type { StateStorage } from 'zustand/middleware';
 
-import { Platform } from '@/services/native/native';
 import { logger } from '@/utils/logger';
 
 const MMKV_STORAGE_ID = 'logistics_app_storage';
@@ -36,7 +35,7 @@ function notifyMemoryListeners(key: string): void {
 }
 
 function fillSecureRandomBytes(bytes: Uint8Array): boolean {
-  if (Platform.OS !== 'web' && requireOptionalNativeModule('ExpoCrypto') != null) {
+  if (requireOptionalNativeModule('ExpoCrypto') != null) {
     try {
       // Lazy-load so an older native binary without ExpoCrypto doesn't crash at module evaluation.
       // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -123,10 +122,8 @@ function createEncryptedNativeStorage(): MMKV | null {
 }
 
 export const storage: MMKV = (function () {
-  if (Platform.OS !== 'web') {
-    const nativeMmkv = createEncryptedNativeStorage();
-    if (nativeMmkv) return nativeMmkv;
-  }
+  const nativeMmkv = createEncryptedNativeStorage();
+  if (nativeMmkv) return nativeMmkv;
   return {
     getString: (key: string) => memoryStore.get(key),
     set: (key: string, value: string | boolean | number | ArrayBuffer) => {
@@ -250,18 +247,11 @@ const TOKEN_KEY = 'auth_session_token';
 
 export const secureStorage = {
   setToken: async (token: string): Promise<void> => {
-    if (Platform.OS === 'web') {
-      kvStorage.setString(TOKEN_KEY, token);
-      return;
-    }
     await SecureStore.setItemAsync(TOKEN_KEY, token, SECURE_STORE_OPTIONS);
     kvStorage.delete(TOKEN_KEY);
   },
 
   getToken: async (): Promise<string | null> => {
-    if (Platform.OS === 'web') {
-      return kvStorage.getString(TOKEN_KEY);
-    }
     try {
       return await SecureStore.getItemAsync(TOKEN_KEY, SECURE_STORE_OPTIONS);
     } catch (error) {
@@ -272,7 +262,6 @@ export const secureStorage = {
 
   removeToken: async (): Promise<void> => {
     kvStorage.delete(TOKEN_KEY);
-    if (Platform.OS === 'web') return;
     try {
       await SecureStore.deleteItemAsync(TOKEN_KEY, SECURE_STORE_OPTIONS);
     } catch (error) {

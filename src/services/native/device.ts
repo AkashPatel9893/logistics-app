@@ -23,10 +23,10 @@ function appVersion(): string | undefined {
 
 export function deviceInfo(): {
   device_uuid: string;
-  platform: 'IOS' | 'ANDROID' | 'WEB';
+  platform: 'IOS' | 'ANDROID';
   app_version?: string;
 } {
-  const platform = Platform.OS === 'ios' ? 'IOS' : Platform.OS === 'android' ? 'ANDROID' : 'WEB';
+  const platform = Platform.OS === 'ios' ? 'IOS' : 'ANDROID';
   const app_version = appVersion();
   return {
     device_uuid: installId(),

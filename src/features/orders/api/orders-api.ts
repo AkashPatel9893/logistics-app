@@ -425,6 +425,7 @@ export const ordersApi = {
             stops,
             payment_method: input.paymentMethod ?? 'CASH',
             items: [goodsItem],
+            ...(input.billingGstin !== undefined ? { billing_gstin: input.billingGstin } : {}),
           },
         };
         storage.set(storageKey, JSON.stringify(next));

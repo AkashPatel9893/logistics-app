@@ -12,13 +12,14 @@ import {
 import { AppText, AppView, Button, ChoiceChip, CloseButton, TextField } from '@/components/ui';
 import { useTranslation } from '@/lib/i18n';
 import { formatFare } from '@/utils/format';
-import { goBack, useRouter } from '@/services/navigation';
+import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
 import { TOPUP_MAX, TOPUP_MIN, TOPUP_PRESETS } from '@/features/payments';
 
 /** Add money to Ryno credits: pick or type an amount, then pay it on Checkout (Easebuzz). */
 export function AddMoneyScreen() {
   const router = useRouter();
   const { t } = useTranslation();
+  const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
   const insets = useAppSafeAreaInsets();
   const [text, setText] = useState('');
   const { scrollY, scrollRef, onScroll } = useLargeTitle();
@@ -90,7 +91,11 @@ export function AddMoneyScreen() {
             onPress={() =>
               router.push({
                 pathname: '/checkout',
-                params: { for: 'topup', amount: String(amount) },
+                params: {
+                  for: 'topup',
+                  amount: String(amount),
+                  ...(returnTo ? { returnTo } : {}),
+                },
               })
             }
           />

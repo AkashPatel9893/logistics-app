@@ -49,6 +49,21 @@ function withAndroidSecurityHardening(config) {
     }
 
     manifest['uses-permission'] = filtered;
+
+    // Resolve manifest merger conflict between expo-notifications (defaultChannel) and
+    // @react-native-firebase/messaging, both declaring default_notification_channel_id.
+    const metaData = Array.isArray(mainApplication['meta-data'])
+      ? mainApplication['meta-data']
+      : [];
+    for (const item of metaData) {
+      if (
+        item?.$?.['android:name'] ===
+        'com.google.firebase.messaging.default_notification_channel_id'
+      ) {
+        item.$['tools:replace'] = 'android:value';
+      }
+    }
+
     return mod;
   });
 }

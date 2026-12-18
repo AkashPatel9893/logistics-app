@@ -2,7 +2,7 @@ import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-
 import { useEffect, type ReactNode } from 'react';
 
 import { ApiError } from '@/utils/error';
-import { AppState, Platform, type AppStateStatus } from '@/services/native/native';
+import { AppState, type AppStateStatus } from '@/services/native/native';
 import { setupQueryOnlineManager } from '@/services/network';
 
 setupQueryOnlineManager();
@@ -24,7 +24,7 @@ export const queryClient = new QueryClient({
 });
 
 function onAppStateChange(status: AppStateStatus) {
-  if (Platform.OS !== 'web') focusManager.setFocused(status === 'active');
+  focusManager.setFocused(status === 'active');
 }
 
 export function APIProvider({ children }: { children: ReactNode }) {

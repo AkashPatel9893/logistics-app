@@ -79,6 +79,7 @@ export function CheckoutScreen() {
     orderId?: string;
     amount?: string;
     paymentId?: string;
+    returnTo?: string;
   }>();
   const target: CheckoutTarget =
     params.for === 'topup'
@@ -97,7 +98,11 @@ export function CheckoutScreen() {
   const walletBalance = target.kind === 'order' ? (walletQuery.data?.balance ?? null) : null;
 
   const optionsQuery = useCheckoutOptions(!isInvalidTopup);
-  const { pay, isStarting, error, clearError } = useCheckout(target, params.paymentId);
+  const { pay, isStarting, error, clearError } = useCheckout(
+    target,
+    params.paymentId,
+    params.returnTo,
+  );
   const { apps: upiApps, installedIds } = useInstalledUpiApps();
   const [choice, setChoice] = useState<Choice | null>(null);
   const [vpa, setVpa] = useState('');

@@ -19,7 +19,7 @@ import {
 import { cn } from '@/utils/cn';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { getErrorMessage } from '@/utils/error';
-import { goBack, useRouter } from '@/services/navigation';
+import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
 import { useCoupons } from '@/features/trip/api/use-catalog-queries';
 
 import { CouponCard } from '../components/coupon-card';
@@ -28,6 +28,7 @@ import { TripStatusStrip } from '@/features/orders';
 
 export function OffersScreen() {
   const router = useRouter();
+  const { quoteId } = useLocalSearchParams<{ quoteId?: string }>();
   const coupons = useCoupons();
   const {
     appliedCode,
@@ -38,7 +39,7 @@ export function OffersScreen() {
     applyCode,
     removeCode,
     handleTypedApply,
-  } = useCouponInput();
+  } = useCouponInput(quoteId);
 
   const list = coupons.data ?? [];
   const { refreshing, refresh } = usePullToRefresh();

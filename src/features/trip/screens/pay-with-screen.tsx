@@ -243,7 +243,9 @@ export function PayWithScreen() {
             </AppText>
             <AppView className={CARD}>
               <AppPressable
-                onPress={() => router.push('/add-money')}
+                onPress={() =>
+                  router.push({ pathname: '/add-money', params: { returnTo: 'pay-with' } })
+                }
                 pressScale={0.99}
                 accessibilityRole="button"
                 accessibilityLabel={t('wallet.addMoneyCta')}

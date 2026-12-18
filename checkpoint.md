@@ -1422,3 +1422,57 @@
 - **API / Schema / Contract Impact:** None. The app ids sent with a UPI intent are unchanged.
 - **Verification Run:** typecheck, lint:strict, arch:check:strict, format:check PASS. Release build on `emulator-5554`: "Pay with" icons seen; checkout UPI group and row selection seen in a temporary build with stubbed checkout options (source restored, clean build reinstalled). Pay not pressed; dark mode not checked.
 - **Open Blockers / Handoff Notes:** The emulator app is signed out ("Authentication required"), so checkout with real backend options was not checked. Not committed.
+
+---
+
+## CP-20261217-001 — Customer Booking Payment Reference Review
+
+- **Timestamp:** 2026-12-17 22:30 IST
+- **Agent / API / Author:** Codex
+- **Branch:** `refactor_codebase`
+- **Status:** `AUDIT_ONLY`
+- **Follows up on:** `CP-20261214-001` and workspace `CP-20261217-001`
+- **Work Summary:**
+  - Reviewed the supplied reference video frames. The payment picker opens over Review Booking, a ₹10 UPI top-up returns to the picker, and applying credits shows ₹249 cash remaining on a ₹259 fare before confirmation.
+  - Compared the current working tree. Ryno's full-screen picker saves a method immediately. In-progress changes already pass the booking return destination through checkout and its status screen. The standalone payment return route omits that destination, and mixed credits plus cash is outside the current booking and collection contracts.
+- **Files Touched / Created:**
+  - `checkpoint.md` — Appended this audit entry.
+- **API / Schema / Contract Impact:** None from this review. Split settlement requires a backend contract for applied credits and the driver collection amount.
+- **Verification Run:** Inspected reference frames, customer source, and the read-only backend schema and collection code. `git diff --cached --check` passed. Device QA, live payments, and app test suites were not run. The media tool did not provide audible playback in this session.
+- **Open Blockers / Handoff Notes:** Confirm the scope of implementation separately. Verify booking-context recovery through UPI, hosted checkout, and the standalone deep-link fallback.
+
+---
+
+## CP-20261217-002 — Checked Customer Payment Flow Against Workbook
+
+- **Timestamp:** 2026-12-17 22:31 IST
+- **Agent / API / Author:** Codex
+- **Branch:** `refactor_codebase`
+- **Status:** `AUDIT_ONLY`
+- **Follows up on:** `CP-20261217-001`
+- **Work Summary:**
+  - Read the B2C/D2C worksheet steps and cross-checked the current checkout, wallet top-up, cash copy, and booking selection. The target includes a driver-direct cash option, wallet recharge within the booking, non-UPI fee disclosure, a confirmed wallet and cash breakdown, and driver settlement after collection.
+  - Checkout already renders enabled UPI, cards, and net banking. The current working tree includes coupon validation, GSTIN wiring, and part of the booking return path. The flow still needs a consistent return after payment and backend support for fees and split collection.
+- **Files Touched / Created:**
+  - `checkpoint.md` — Appended this audit entry.
+- **API / Schema / Contract Impact:** None. Contract gaps logged in workspace `BACKEND_TODO.md`.
+- **Verification Run:** Read workbook cells and compared with source. Device QA, app test suites, and gateway transactions were not run.
+- **Open Blockers / Handoff Notes:** The workbook gives no fee schedule, credit reservation timing, or policy for allocating commission on a split fare.
+
+---
+
+## CP-20261217-003 — Standardized Ryno Credits in Customer App Copy
+
+- **Timestamp:** 2026-12-17 23:03 IST
+- **Agent / API / Author:** Codex
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261217-002`
+- **Work Summary:**
+  - Standardized the English wallet product name to “Ryno Credits” across Pay with, checkout, Wallet, and related customer app copy. The Cash label continues to identify the separate cash payment option.
+- **Files Touched / Created:**
+  - `src/lib/i18n/translations/en.ts` — Standardized user-facing English wallet branding.
+  - `checkpoint.md` — Appended this entry.
+- **API / Schema / Contract Impact:** None. Copy-only change.
+- **Verification Run:** Direct equivalents of architecture, typecheck, and strict lint passed. Prettier passed for the changed files. Repository-wide Prettier flagged existing formatting in `plugins/with-security-hardening.js`. Device QA was not run.
+- **Open Blockers / Handoff Notes:** None for the copy change.

@@ -1,23 +1,34 @@
 import type { ExpoConfig, ConfigContext } from 'expo/config';
 
+declare const __dirname: string;
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const fs = require('node:fs') as { existsSync: (targetPath: string) => boolean };
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const path = require('node:path') as { join: (...segments: string[]) => string };
+
+const HAS_IOS_GOOGLE_SERVICES = fs.existsSync(path.join(__dirname, 'GoogleService-Info.plist'));
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Ryno',
   slug: 'ryno',
   version: '1.0.0',
+  platforms: ['ios', 'android'],
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'ryno',
   userInterfaceStyle: 'automatic',
-  // Window colour between the splash and the first screen (app background; dark one in the plugin).
   backgroundColor: '#f9f8f5',
   ios: {
     bundleIdentifier: 'com.ryno.app',
     deploymentTarget: '17.0',
-    // Runs as a real iPad app (not a scaled-up iPhone app); layouts centre on wide screens.
-    // Portrait only, so iPad split-screen is off (iPad multitasking needs every orientation).
     supportsTablet: true,
     requireFullScreen: true,
+    ...(HAS_IOS_GOOGLE_SERVICES ? { googleServicesFile: './GoogleService-Info.plist' } : {}),
+    infoPlist: {
+      UIBackgroundModes: ['remote-notification'],
+    },
   },
   android: {
     package: 'com.ryno.app',
@@ -92,13 +103,19 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         androidGoogleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY,
       },
     ],
+    ...(HAS_IOS_GOOGLE_SERVICES
+      ? ['@react-native-firebase/app', '@react-native-firebase/messaging']
+      : ['./plugins/with-firebase-android-only']),
     [
       'expo-build-properties',
       {
+        ios: {
+          useFrameworks: 'static',
+          forceStaticLinking: ['RNFBApp', 'RNFBMessaging'],
+        },
         android: {
           enableMinifyInReleaseBuilds: true,
           enableShrinkResourcesInReleaseBuilds: true,
-          // Room instantiates WorkManager's generated database through reflection.
           extraProguardRules: `-keep class androidx.work.impl.WorkDatabase_Impl {
     public <init>();
 }`,

@@ -13,6 +13,7 @@ import { useTranslation } from '@/lib/i18n';
 import { formatFare } from '@/utils/format';
 import { enterFromBelow } from '@/theme/motion';
 import { goBack, useFocusEffect, useRouter } from '@/services/navigation';
+import { useProfileQuery } from '@/features/auth';
 import { TripStatusStrip } from '@/features/orders';
 import { useAppRules, useRideQuote } from '@/features/trip/api/use-catalog-queries';
 import { useVehicleCatalog } from '@/queries/use-vehicle-catalog';
@@ -32,6 +33,7 @@ import {
   saveLastGoodsType,
   type GoodsType,
 } from '../components/goods-type-sheet';
+import { GstinSheet } from '../components/gstin-sheet';
 import { loadLastPaymentMode } from '../payment-mode';
 import { RestrictedItemsSheet } from '../components/restricted-items-sheet';
 import {
@@ -46,7 +48,7 @@ import {
 import { ReviewFareCard } from '../components/review-fare-card';
 import { useBookOrder } from '../hooks/use-book-order';
 
-type Sheet = 'addresses' | 'goods' | 'restricted' | null;
+type Sheet = 'addresses' | 'goods' | 'gstin' | 'restricted' | null;
 
 export function ReviewBookingScreen() {
   const router = useRouter();
@@ -54,6 +56,7 @@ export function ReviewBookingScreen() {
   const { scrollY, scrollRef, onScroll } = useLargeTitle();
   const draft = useTripStore((s) => s.draft);
   const user = useAuthStore((s) => s.user);
+  const { data: profile } = useProfileQuery();
   const catalogQuery = useVehicleCatalog();
   const quote = useRideQuote(
     {
@@ -67,6 +70,7 @@ export function ReviewBookingScreen() {
   );
   const appRules = useAppRules();
   const [goods, setGoods] = useState<GoodsType | null>(loadLastGoodsType);
+  const [gstinOverride, setGstinOverride] = useState<string | null | undefined>(undefined);
   const [paymentMode, setPaymentMode] = useState(loadLastPaymentMode);
   // Pay with saves the choice; pick it up whenever this screen is back in front.
   useFocusEffect(
@@ -103,11 +107,15 @@ export function ReviewBookingScreen() {
     selected?.restrictedItems,
     pickNotice(appRules.restrictedItems, DEFAULT_RESTRICTED_ITEMS),
   );
+  const profileGstin = profile?.gstin ?? user?.gstin ?? null;
+  const activeGstin = gstinOverride !== undefined ? gstinOverride : profileGstin;
+  const billingGstin = gstinOverride !== undefined ? gstinOverride : (profileGstin ?? undefined);
   const fallbackSender = user ? { name: user.name ?? '', phone: user.phone ?? '' } : null;
   const { bookOrder, isBooking } = useBookOrder({
     selected,
     goods,
     paymentMethod: paymentMode.id,
+    billingGstin,
     onRequireGoods: () => setSheet('goods'),
   });
 
@@ -152,13 +160,18 @@ export function ReviewBookingScreen() {
           <ReviewOffersCard
             couponCode={draft.couponCode}
             coupon={isQuoteRefreshing ? null : (selected?.coupon ?? null)}
-            onPressOffers={() => router.push('/offers')}
+            onPressOffers={() =>
+              router.push({
+                pathname: '/offers',
+                params: selected?.quoteId ? { quoteId: selected.quoteId } : undefined,
+              })
+            }
             onRemoveCoupon={() => useTripStore.getState().setCouponCode(null)}
           />
         </AnimatedView>
 
         <AnimatedView entering={enterFromBelow(3)} className="mt-3">
-          <ReviewGstinCard />
+          <ReviewGstinCard gstin={activeGstin} onPress={() => setSheet('gstin')} />
         </AnimatedView>
 
         {!selected ? (
@@ -239,6 +252,12 @@ export function ReviewBookingScreen() {
           setGoods(picked);
           saveLastGoodsType(picked);
         }}
+        onClose={closeSheet}
+      />
+      <GstinSheet
+        visible={sheet === 'gstin'}
+        value={activeGstin}
+        onConfirm={(next) => setGstinOverride(next)}
         onClose={closeSheet}
       />
     </AppView>

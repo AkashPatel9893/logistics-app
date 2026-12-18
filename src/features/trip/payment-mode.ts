@@ -22,7 +22,7 @@ export const PAYMENT_MODES: readonly PaymentMode[] = [
   {
     id: 'CASH',
     label: 'Cash',
-    hint: 'Pay the driver after delivery',
+    hint: 'Pay the driver directly with cash or their own UPI (not Ryno UPI)',
     icon: 'banknote',
     when: 'after',
   },

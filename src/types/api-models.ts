@@ -10,6 +10,7 @@ export interface User {
   email: string;
   name: string;
   phone: string | null;
+  gstin?: string | null;
   usageType: UsageType;
   isOnboarded: boolean;
 }
@@ -84,6 +85,22 @@ export interface CouponSummary {
   code: string;
   title: string;
   description: string;
+}
+
+export type CouponValidationReasonCode =
+  | 'COUPON_NOT_FOUND'
+  | 'COUPON_NOT_STARTED'
+  | 'COUPON_EXPIRED'
+  | 'COUPON_NOT_APPLICABLE'
+  | 'COUPON_MIN_ORDER_NOT_MET'
+  | 'COUPON_USAGE_LIMIT_REACHED';
+
+export interface CouponValidationResult {
+  valid: boolean;
+  reasonCode: CouponValidationReasonCode | string | null;
+  coupon: CouponSummary | null;
+  discountAmount: number | null;
+  fareBeforeDiscount: number | null;
 }
 
 export interface Coupon extends CouponSummary {
@@ -312,6 +329,8 @@ export interface CreateOrderInput {
   couponCode: string | null;
   goods?: { category: string; description: string } | null;
   paymentMethod?: 'CASH' | 'UPI' | 'ONLINE';
+  /** Undefined omits the field (uses profile GSTIN); null explicitly clears it for this order. */
+  billingGstin?: string | null;
 }
 
 export interface DriverLocation {

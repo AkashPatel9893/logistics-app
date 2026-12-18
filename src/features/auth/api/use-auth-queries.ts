@@ -18,6 +18,7 @@ function syncUserToStore(incoming: User): void {
     name: incoming.name || existing?.name || '',
     email: incoming.email || existing?.email || '',
     phone: incoming.phone ?? existing?.phone ?? null,
+    gstin: incoming.gstin !== undefined ? incoming.gstin : (existing?.gstin ?? null),
     isOnboarded: true,
   };
   if (
@@ -26,6 +27,7 @@ function syncUserToStore(incoming: User): void {
     existing.name !== merged.name ||
     existing.email !== merged.email ||
     existing.phone !== merged.phone ||
+    (existing.gstin ?? null) !== (merged.gstin ?? null) ||
     existing.isOnboarded !== merged.isOnboarded
   ) {
     state.setUser(merged);
@@ -66,6 +68,7 @@ export function useUpdateProfile() {
     mutationFn: (input: {
       name?: string;
       phone?: string;
+      gstin?: string | null;
       usageType?: UsageType;
       ageConfirmed?: boolean;
       referralCode?: string;

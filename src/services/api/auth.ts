@@ -43,6 +43,7 @@ interface RawCustomerProfile {
   display_name?: string | null;
   phone?: string | null;
   phone_masked?: string | null;
+  gstin?: string | null;
   preferred_language?: string | null;
   /** Only on the first PUT /customers/me with a `referral_code`. */
   referral?: { applied?: boolean; error_code?: string | null } | null;
@@ -77,6 +78,14 @@ function referralResult(
 interface RawAuthIdentity {
   email?: string | null;
   email_verified?: boolean;
+}
+
+interface RawDeviceRegisterResponse {
+  device_uuid: string;
+  app_type: string;
+  platform: 'ANDROID' | 'IOS';
+  app_version?: string | null;
+  push_registered: boolean;
 }
 
 function toPhone(mobile: string): string {
@@ -145,6 +154,7 @@ export const authApi = {
         email: profile?.email ?? res.user?.email ?? '',
         name: profile?.display_name ?? res.user?.name ?? '',
         phone,
+        gstin: profile?.gstin ?? null,
         usageType: 'personal',
         isOnboarded: profile !== null,
       },
@@ -160,6 +170,7 @@ export const authApi = {
         email: res.email ?? '',
         name: res.display_name ?? '',
         phone: res.phone ?? res.phone_masked ?? null,
+        gstin: res.gstin ?? null,
         usageType: 'personal',
         isOnboarded: true,
       };
@@ -170,6 +181,7 @@ export const authApi = {
         email: '',
         name: '',
         phone: null,
+        gstin: null,
         usageType: 'personal',
         isOnboarded: false,
       };
@@ -179,6 +191,7 @@ export const authApi = {
   updateProfile: async (input: {
     name?: string;
     phone?: string;
+    gstin?: string | null;
     usageType?: UsageType;
     ageConfirmed?: boolean;
     /** A friend's referral code; only counts on the first save (sign-up). */
@@ -191,6 +204,7 @@ export const authApi = {
       data: {
         display_name: input.name,
         preferred_language: getSelectedLanguage(),
+        ...(input.gstin !== undefined ? { gstin: input.gstin } : {}),
         ...(input.ageConfirmed ? { age_confirmed: true } : {}),
         ...(referralCode ? { referral_code: referralCode } : {}),
       },
@@ -201,6 +215,7 @@ export const authApi = {
         email: res.email ?? '',
         name: res.display_name ?? input.name ?? '',
         phone: res.phone ?? input.phone ?? null,
+        gstin: res.gstin ?? null,
         usageType: 'personal',
         isOnboarded: true,
       },
@@ -219,6 +234,7 @@ export const authApi = {
       email: res.email ?? '',
       name: res.display_name ?? name,
       phone: res.phone ?? null,
+      gstin: res.gstin ?? null,
       usageType: 'personal',
       isOnboarded: true,
     };
@@ -263,6 +279,18 @@ export const authApi = {
       data: { email },
     });
     return Number(res.expires_in_seconds ?? 600);
+  },
+
+  registerDevice: async (pushToken: string | null): Promise<RawDeviceRegisterResponse> => {
+    const normalized = pushToken?.trim() || null;
+    return request<RawDeviceRegisterResponse>({
+      method: 'PUT',
+      url: '/auth/device',
+      data: {
+        ...deviceInfo(),
+        push_token: normalized,
+      },
+    });
   },
 
   verifyEmail: async (input: { email: string; code: string }): Promise<AccountIdentity> => {

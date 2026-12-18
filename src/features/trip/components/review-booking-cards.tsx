@@ -301,31 +301,44 @@ export function ReviewRulesCard({ rules }: { rules: readonly string[] }) {
   );
 }
 
-/** Disabled GSTIN placeholder on Review Booking until backend GSTIN tax invoices launch. */
-export function ReviewGstinCard() {
+/** Interactive GSTIN card on Review Booking: shows saved/selected GSTIN or lets the customer add one. */
+export function ReviewGstinCard({ gstin, onPress }: { gstin: string | null; onPress: () => void }) {
   const { t } = useTranslation();
   return (
-    <AppView
-      accessible
-      accessibilityLabel="GST Number (GSTIN), coming soon. GSTIN tax invoices are coming soon."
-      className={cn(CARD, 'flex-row items-center p-3.5 opacity-80')}
+    <AppPressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={
+        gstin
+          ? `${t('gstin.title')}: ${gstin}. ${t('common.change')}`
+          : `${t('gstin.title')}. ${t('gstin.reviewHint')}`
+      }
+      pressScale={0.98}
+      className={cn(CARD, 'flex-row items-center p-3.5 active:bg-surface-muted')}
     >
       <IconBadge
         name="receipt"
         size="lg"
         shape="circle"
         iconSize={18}
-        tone="muted"
-        className="mr-3.5 bg-surface-muted"
+        tone="brand"
+        className="mr-3.5 bg-brand-soft"
       />
       <AppView className="flex-1 pr-2.5">
-        <AppView row className="flex-wrap items-center gap-2">
-          <AppText className="text-label-md font-bold text-foreground">{t('gstin.title')}</AppText>
-          <StatusTag label={t('common.soon')} tone="neutral" />
-        </AppView>
-        <AppText className="mt-0.5 text-label-xs text-muted">{t('gstin.comingSoonShort')}</AppText>
+        <AppText className="text-label-md font-bold text-foreground">{t('gstin.title')}</AppText>
+        <AppText
+          className={cn(
+            'mt-0.5 text-label-sm',
+            gstin ? 'font-semibold tabular-nums text-foreground' : 'text-muted',
+          )}
+        >
+          {gstin ?? t('gstin.reviewHint')}
+        </AppText>
       </AppView>
-    </AppView>
+      <AppText className="text-label-sm font-semibold text-foreground">
+        {gstin ? t('common.change') : t('common.add')}
+      </AppText>
+    </AppPressable>
   );
 }
 

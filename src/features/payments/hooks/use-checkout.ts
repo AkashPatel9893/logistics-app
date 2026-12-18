@@ -36,12 +36,24 @@ interface StatusRouteOptions {
   browserDismissed?: boolean;
 }
 
+const RETURN_TO_PATH = {
+  'pay-with': '/pay-with',
+  'review-booking': '/review-booking',
+} as const;
+
+type ReturnToKey = keyof typeof RETURN_TO_PATH;
+
+function resolveReturnToPath(raw: string | undefined): '/pay-with' | '/review-booking' | null {
+  if (raw && raw in RETURN_TO_PATH) return RETURN_TO_PATH[raw as ReturnToKey];
+  return null;
+}
+
 /**
  * Pay: create (or reuse) the payment on our backend, ask it to start Easebuzz with the chosen
  * method (or capture Ryno credits immediately), then do the one next step and hand over to the
  * status screen, which asks the server for the outcome.
  */
-export function useCheckout(target: CheckoutTarget, existingPaymentId?: string) {
+export function useCheckout(target: CheckoutTarget, existingPaymentId?: string, returnTo?: string) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const refreshAfterPayment = useRefreshAfterPayment();
@@ -81,6 +93,7 @@ export function useCheckout(target: CheckoutTarget, existingPaymentId?: string) 
         upiUri,
         upiApp: upiApp ?? '',
         browserDismissed: browserDismissed ? '1' : '',
+        ...(returnTo ? { returnTo } : {}),
       },
     });
   };
@@ -225,6 +238,12 @@ export function useCheckout(target: CheckoutTarget, existingPaymentId?: string) 
               amount: activePayment.amount,
             });
           } else {
+            const returnToPath = target.kind === 'topup' ? resolveReturnToPath(returnTo) : null;
+            if (returnToPath) {
+              if (router.canDismiss()) router.dismissTo(returnToPath);
+              else router.replace(returnToPath);
+              return;
+            }
             if (router.canDismiss()) router.dismissAll();
             if (target.kind === 'order' && target.orderId) {
               router.push({ pathname: '/order-tracking', params: { orderId: target.orderId } });

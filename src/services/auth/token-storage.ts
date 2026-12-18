@@ -1,6 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
 
-import { Platform } from '@/services/native/native';
 import { kvStorage, SECURE_STORE_OPTIONS, STORAGE_KEYS } from '@/services/storage';
 import type { User } from '@/types/api-models';
 import { logger } from '@/utils/logger';
@@ -34,10 +33,6 @@ function parseToken(raw: string | null): TokenType | null {
 
 function writeSecureToken(value: TokenType): void {
   const serialized = JSON.stringify(value);
-  if (Platform.OS === 'web') {
-    kvStorage.setString(STORAGE_KEYS.TOKEN, serialized);
-    return;
-  }
   try {
     SecureStore.setItem(STORAGE_KEYS.TOKEN, serialized, SECURE_STORE_OPTIONS);
     // Ensure no legacy copy lingers in MMKV.
@@ -48,9 +43,6 @@ function writeSecureToken(value: TokenType): void {
 }
 
 function readSecureToken(): TokenType | null {
-  if (Platform.OS === 'web') {
-    return parseToken(kvStorage.getString(STORAGE_KEYS.TOKEN));
-  }
   try {
     const stored = parseToken(SecureStore.getItem(STORAGE_KEYS.TOKEN, SECURE_STORE_OPTIONS));
     if (stored) {
@@ -105,7 +97,6 @@ export const removeToken = (): void => {
   const deleteVersion = sessionVersion;
   cachedToken = null;
   kvStorage.delete(STORAGE_KEYS.TOKEN);
-  if (Platform.OS === 'web') return;
   try {
     // Synchronously overwrite so a fast app kill before deleteItemAsync completes cannot leave a token behind.
     SecureStore.setItem(STORAGE_KEYS.TOKEN, '', SECURE_STORE_OPTIONS);

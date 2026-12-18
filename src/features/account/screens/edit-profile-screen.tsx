@@ -5,10 +5,11 @@ import {
   LargeTitle,
   LargeTitleBar,
 } from '@/components/layout';
-import { AppText, AppView, Button, IconBadge, StatusTag, TextField } from '@/components/ui';
+import { AppText, AppView, Button, Icon, TextField } from '@/components/ui';
 import { useTranslation } from '@/lib/i18n';
 import { useLocalSearchParams } from '@/services/navigation';
 import { enterFromBelow, useSharedValue } from '@/theme/motion';
+import { GSTIN_LENGTH } from '@/utils/gstin';
 
 import { EmailVerification } from '../components/email-verification';
 import { useEditProfileForm } from '../hooks/use-edit-profile-form';
@@ -75,29 +76,42 @@ export function EditProfileScreen() {
         </AnimatedView>
 
         <AnimatedView entering={enterFromBelow(3)} className="mt-8 border-t border-divider pt-6">
-          <AppView
-            accessibilityRole="summary"
-            accessibilityState={{ disabled: true }}
-            className="rounded-3xl border border-border/60 bg-surface-muted/60 p-4"
-          >
-            <AppView row className="items-start gap-3">
-              <IconBadge
-                name="receipt"
-                tone="muted"
-                iconSize={20}
-                className="mt-0.5 size-10 shrink-0 rounded-xl bg-surface"
+          <AppView className="gap-3">
+            <TextField
+              variant="outlined"
+              label={t('gstin.title')}
+              value={form.gstin}
+              onChangeText={form.handleGstinChange}
+              placeholder={t('gstin.placeholder')}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={GSTIN_LENGTH}
+              error={form.gstinError}
+              hint={t('gstin.profileHint')}
+              leading={
+                form.savedGstin && !form.isGstinChanged ? (
+                  <Icon name="checkmark.circle.fill" size={16} tone="success" />
+                ) : null
+              }
+            />
+            <AppView row className="items-stretch gap-3">
+              {form.savedGstin ? (
+                <Button
+                  label={t('gstin.remove')}
+                  variant="outline"
+                  className="flex-1"
+                  disabled={form.isSavingGstin}
+                  onPress={form.handleClearGstin}
+                />
+              ) : null}
+              <Button
+                label={t('gstin.save')}
+                variant={form.savedGstin ? 'primary' : 'outline'}
+                className="flex-1"
+                disabled={!form.isGstinChanged}
+                loading={form.isSavingGstin}
+                onPress={form.handleSaveGstin}
               />
-              <AppView className="min-w-0 flex-1">
-                <AppView row className="flex-wrap items-center gap-2">
-                  <AppText className="text-label-md font-bold text-foreground">
-                    {t('gstin.title')}
-                  </AppText>
-                  <StatusTag label={t('common.soon')} tone="neutral" />
-                </AppView>
-                <AppText className="mt-1 text-label-sm text-muted">
-                  {t('gstin.comingSoonProfile')}
-                </AppText>
-              </AppView>
             </AppView>
           </AppView>
         </AnimatedView>

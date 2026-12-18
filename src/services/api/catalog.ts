@@ -4,7 +4,7 @@ import { ApiError } from '@/utils/error';
 import { request } from './client';
 import type {
   Coupon,
-  CouponSummary,
+  CouponValidationResult,
   GeoPoint,
   NearbyVehicleSummary,
   OfferBanner,
@@ -90,6 +90,22 @@ interface RawCoupon {
   min_fare?: number | string | null;
   vehicle_type_codes?: string[] | null;
   valid_until?: string | null;
+}
+
+interface RawCouponValidationResponse {
+  valid: boolean;
+  reason_code?: string | null;
+  coupon?: {
+    code: string;
+    title?: string | null;
+    description?: string | null;
+    discount_type?: string | null;
+    value?: number | string | null;
+    max_discount?: number | string | null;
+    min_fare?: number | string | null;
+  } | null;
+  discount_amount?: string | number | null;
+  fare_before_discount?: string | number | null;
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -528,21 +544,63 @@ export const catalogApi = {
     }));
   },
 
-  validateCoupon: async (code: string): Promise<CouponSummary> => {
-    const wanted = code.trim().toUpperCase();
+  validateCoupon: async (
+    input: string | { code: string; priceQuoteId?: string | null },
+  ): Promise<CouponValidationResult> => {
+    const rawCode = typeof input === 'string' ? input : input.code;
+    const priceQuoteId = typeof input === 'string' ? null : (input.priceQuoteId ?? null);
+    const wanted = rawCode.trim().toUpperCase();
     if (wanted.length < MIN_COUPON_LENGTH) {
       throw new Error(`Coupon code must be at least ${MIN_COUPON_LENGTH} characters.`);
     }
     if (wanted.length > MAX_COUPON_LENGTH) {
       throw new Error(`Coupon code must be at most ${MAX_COUPON_LENGTH} characters.`);
     }
-    const coupons = await request<RawCoupon[]>({ url: '/coupons' });
-    const match = (coupons ?? []).find((c) => String(c.code).toUpperCase() === wanted);
-    if (!match) throw new Error('This coupon code is not valid for your account.');
+
+    const postValidate = (quoteId: string | null) =>
+      request<RawCouponValidationResponse>({
+        method: 'POST',
+        url: '/coupons/validate',
+        data: {
+          code: wanted,
+          ...(quoteId ? { price_quote_id: quoteId } : {}),
+        },
+      });
+
+    let res: RawCouponValidationResponse;
+    try {
+      res = await postValidate(priceQuoteId);
+    } catch (error) {
+      if (
+        priceQuoteId &&
+        error instanceof ApiError &&
+        error.status === 404 &&
+        error.code === 'QUOTE_NOT_FOUND'
+      ) {
+        res = await postValidate(null);
+      } else {
+        throw error;
+      }
+    }
+
+    const toNumberOrNull = (val: string | number | null | undefined): number | null => {
+      if (val == null || val === '') return null;
+      const num = Number(val);
+      return Number.isFinite(num) ? num : null;
+    };
+
     return {
-      code: match.code,
-      title: match.title ?? match.code,
-      description: match.description ?? '',
+      valid: Boolean(res.valid),
+      reasonCode: res.reason_code ?? null,
+      coupon: res.coupon
+        ? {
+            code: String(res.coupon.code),
+            title: res.coupon.title ?? String(res.coupon.code),
+            description: res.coupon.description ?? '',
+          }
+        : null,
+      discountAmount: toNumberOrNull(res.discount_amount),
+      fareBeforeDiscount: toNumberOrNull(res.fare_before_discount),
     };
   },
 };

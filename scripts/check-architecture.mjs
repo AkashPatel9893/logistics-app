@@ -68,7 +68,7 @@ const OFF_SCALE_FONT_RE =
   /(?<![\w-])(?:text-\[\d+(?:\.\d+)?(?:px|rem)?\]|text-(?:xs|sm|base|lg|xl|[2-9]xl)|leading-[\w[\].-]+)(?![\w-])/g;
 const CONSOLE_RE = /\bconsole\.(log|debug|info|warn|error)\s*\(/;
 const ANY_RE = /:\s*any\b|\bas\s+any\b|<any>/g;
-const PLATFORM_EXT_RE = /\.(ios|android|native|web)\.(ts|tsx|js|jsx)$/;
+const PLATFORM_EXT_RE = /\.(ios|android|native)\.(ts|tsx|js|jsx)$/;
 
 function walkFiles(dir) {
   const out = [];
@@ -283,16 +283,9 @@ for (const rel of files) {
 
     if (target) {
       adj.get(rel).add(target);
-      // Also mark sibling platform-specific files (.ios/.android/.native/.web) as reachable
+      // Also mark sibling platform-specific files (.ios/.android/.native) as reachable
       const targetNoExt = target.replace(/\.(ts|tsx|js|jsx)$/, '');
-      for (const ext of [
-        '.ios.tsx',
-        '.ios.ts',
-        '.android.tsx',
-        '.android.ts',
-        '.native.tsx',
-        '.web.tsx',
-      ]) {
+      for (const ext of ['.ios.tsx', '.ios.ts', '.android.tsx', '.android.ts', '.native.tsx']) {
         const sibling = `${targetNoExt}${ext}`;
         if (files.includes(sibling)) adj.get(rel).add(sibling);
       }
