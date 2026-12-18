@@ -9,6 +9,7 @@ import { useRouter } from '@/services/navigation';
 import { requestPushPermission } from '@/services/notifications/push';
 import { useCreateOrder } from '@/features/orders';
 import { draftStops, useAuthStore, useTripStore, type StopDetails, type TripDraft } from '@/store';
+import { rememberRynoCreditsPreference } from '@/services/storage/wallet-payment-preference';
 import { locationSearchHref } from '@/services/navigation/map-picker-route';
 
 import type { GoodsType } from '../components/goods-type-sheet';
@@ -102,12 +103,14 @@ export function useBookOrder({
   selected,
   goods,
   paymentMethod,
+  preferRynoCredits,
   billingGstin,
   onRequireGoods,
 }: {
   selected: RideQuoteOption | null;
   goods: GoodsType | null;
   paymentMethod: PaymentModeId;
+  preferRynoCredits: boolean;
   billingGstin?: string | null;
   onRequireGoods: () => void;
 }) {
@@ -158,6 +161,7 @@ export function useBookOrder({
     }
     createOrder.mutate(payload, {
       onSuccess: (order) => {
+        if (preferRynoCredits) rememberRynoCreditsPreference(order.id);
         rememberTripPlaces(useTripStore.getState().draft);
         requestPushPermission();
         // Consumed quoteIds must never be reused by a subsequent booking or Rebook.

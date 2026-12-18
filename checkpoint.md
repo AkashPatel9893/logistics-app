@@ -1476,3 +1476,47 @@
 - **API / Schema / Contract Impact:** None. Copy-only change.
 - **Verification Run:** Direct equivalents of architecture, typecheck, and strict lint passed. Prettier passed for the changed files. Repository-wide Prettier flagged existing formatting in `plugins/with-security-hardening.js`. Device QA was not run.
 - **Open Blockers / Handoff Notes:** None for the copy change.
+
+---
+
+## CP-20261217-004 — Payment Selection Sheet on Review Booking
+
+- **Timestamp:** 2026-12-17 23:29 IST
+- **Agent / API / Author:** Codex
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261217-003`
+- **Work Summary:**
+  - Opened a Ryno-styled payment sheet from the Review Booking payment pill. It shows the Ryno Credits balance, Add money, Cash/UPI selection, the amount due after delivery, and a Confirm button.
+  - The payment choice stays tentative until Confirm. Add money preserves that choice and uses the existing Review Booking return destination. The standalone picker remains available and shares its payment rows with the sheet.
+  - Read-only backend recheck confirmed full-fare wallet payment but no booking-time credits opt-in or partial collection. The toggle is pending and documented in workspace `BACKEND_TODO.md`.
+- **Files Touched / Created:**
+  - `src/features/trip/components/{booking-payment-sheet,payment-method-option}.tsx` — Payment sheet and shared row.
+  - `src/features/trip/screens/{review-booking-screen,pay-with-screen}.tsx` — Booking integration and reuse of the payment row.
+  - `src/lib/i18n/translations/en.ts` — Payment selector title.
+  - `checkpoint.md` — Appended this entry.
+- **API / Schema / Contract Impact:** None.
+- **Verification Run:** Architecture, TypeScript, strict ESLint, targeted Prettier, and `git diff --check` passed. Full Prettier flagged existing formatting in `plugins/with-security-hardening.js`. On Android emulator, opened the sheet, previewed UPI, opened and backed out of Add money, verified the draft persisted, confirmed UPI, and restored Cash. No booking or live top-up submitted. iOS was not exercised.
+- **Open Blockers / Handoff Notes:** End-to-end gateway return and credits split remain unverified or pending as described above.
+
+---
+
+## CP-20261217-005 — Full-Fare Ryno Credits and Payment Sheet Layout
+
+- **Timestamp:** 2026-12-17 23:38 IST
+- **Agent / API / Author:** Codex
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261217-004`
+- **Work Summary:**
+  - Added a full-fare Ryno Credits toggle to Review Booking. It defaults on when the available balance covers the quoted fare. Cash is the default when credits cannot cover it or the customer switches credits off. A confirmed choice takes precedence for the current booking.
+  - A credits choice is saved locally per order and preselects credits in delivery checkout when the balance covers the final amount. The customer confirms before any debit. The existing Cash booking preference goes to the server as the fallback.
+  - Refined the sheet with a smaller credits card, grouped Cash and UPI options, and the selected payment method and amount next to Confirm.
+- **Files Touched / Created:**
+  - `src/features/trip/{payment-mode.ts,screens/review-booking-screen.tsx,hooks/use-book-order.ts}` — Wallet eligibility and booking preference.
+  - `src/features/trip/components/{booking-payment-sheet,payment-method-option,review-booking-cards}.tsx` — Credits toggle, sheet layout, and booking pill.
+  - `src/services/storage/wallet-payment-preference.ts`, `src/features/payments/screens/checkout-screen.tsx` — Per-order preference and checkout preselection.
+  - `src/lib/i18n/translations/{en,hi,kn,ta,te}.ts` — Credits eligibility and timing copy.
+- **API / Schema / Contract Impact:** None. Existing full-fare wallet payment remains payable after delivery. Partial settlement stays pending.
+- **Verification Run:** Architecture, TypeScript, strict ESLint, targeted Prettier, and `git diff --check` passed. Repository-wide Prettier flagged existing formatting in `plugins/with-security-hardening.js`. Android emulator showed a fresh eligible booking defaulting to credits, the switch-off state selecting Cash, and the revised layout with the full fare next to Confirm. No order or live payment was submitted. Low-balance device QA and iOS were not run.
+- **Open Blockers / Handoff Notes:** Verify the server-confirmed final-fare checkout path on a test trip before rollout.

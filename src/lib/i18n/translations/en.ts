@@ -140,7 +140,7 @@ export const en = {
   'wallet.instantTripPayment': 'Instant trip payment',
 
   // Pay With & Review Booking
-  'payWith.title': 'Pay with',
+  'payWith.title': 'Select payment method',
   'payWith.payNow': 'Pay now',
   'payWith.payAfter': 'Pay after delivery',
   'payWith.addMoneyShort': 'ADD MONEY',
@@ -311,6 +311,8 @@ export const en = {
   'wallet.tx.balanceShort': 'Bal {{amount}}',
 
   // Pay With & Payments Checkout / Status
+  'payWith.creditsAtDelivery': 'Pay {{amount}} with Ryno Credits at delivery',
+  'payWith.creditsFullFareOnly': 'Your balance must cover the full fare.',
   'payWith.cashHint': 'Pay the driver directly with cash or their own UPI (not Ryno UPI)',
   'payWith.upiHint': "Pay with any UPI app or scan the driver's QR at drop-off",
   'payWith.creditsAvailableTrip': 'Available: {{amount}} · Pay during or after trip',

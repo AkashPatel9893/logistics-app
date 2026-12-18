@@ -299,6 +299,8 @@ export const te: Record<TranslationKey, string> = {
   'wallet.tx.balanceShort': 'నిల్వ {{amount}}',
 
   // Pay With & Payments Checkout / Status
+  'payWith.creditsAtDelivery': 'డెలివరీ సమయంలో Ryno క్రెడిట్స్‌తో {{amount}} చెల్లించండి',
+  'payWith.creditsFullFareOnly': 'పూర్తి ఛార్జీకి సరిపడా బ్యాలెన్స్ ఉండాలి.',
   'payWith.cashHint': 'డ్రైవర్‌కు నేరుగా నగదు లేదా వారి సొంత UPI (Ryno UPI కాదు) ద్వారా చెల్లించండి',
   'payWith.upiHint': 'ఏదైనా UPI యాప్‌తో చెల్లించండి లేదా డ్రాప్ వద్ద డ్రైవర్ QR స్కాన్ చేయండి',
   'payWith.creditsAvailableTrip': 'అందుబాటులో ఉంది: {{amount}} · ట్రిప్ సమయంలో లేదా తర్వాత చెల్లించండి',

@@ -3,6 +3,7 @@ import { STORAGE_KEYS } from '@/constants/storage-keys';
 import { kvStorage } from '@/services/storage';
 
 export type PaymentModeId = 'CASH' | 'UPI' | 'ONLINE';
+export type BookingPaymentSelection = PaymentMode | 'credits';
 
 export interface PaymentMode {
   id: PaymentModeId;
@@ -35,11 +36,13 @@ export const PAYMENT_MODES: readonly PaymentMode[] = [
   },
 ];
 
+export const CASH_PAYMENT_MODE = PAYMENT_MODES[0];
+
 const LAST_PAYMENT_MODE_KEY = STORAGE_KEYS.LAST_PAYMENT_MODE;
 
 export function loadLastPaymentMode(): PaymentMode {
   const id = kvStorage.getString(LAST_PAYMENT_MODE_KEY);
-  return PAYMENT_MODES.find((mode) => mode.id === id) ?? PAYMENT_MODES[0];
+  return PAYMENT_MODES.find((mode) => mode.id === id) ?? CASH_PAYMENT_MODE;
 }
 
 export function saveLastPaymentMode(mode: PaymentMode): void {

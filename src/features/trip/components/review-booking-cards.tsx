@@ -343,7 +343,13 @@ export function ReviewGstinCard({ gstin, onPress }: { gstin: string | null; onPr
 }
 
 /** The payment selector in the bottom bar: icon, "Cash" and a chevron, as one quiet pill. */
-export function ReviewPaymentButton({ mode, onPress }: { mode: PaymentMode; onPress: () => void }) {
+export function ReviewPaymentButton({
+  mode,
+  onPress,
+}: {
+  mode: Pick<PaymentMode, 'label' | 'hint' | 'icon'>;
+  onPress: () => void;
+}) {
   return (
     <ActionPill
       label={mode.label}

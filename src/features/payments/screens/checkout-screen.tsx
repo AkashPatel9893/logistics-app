@@ -17,6 +17,7 @@ import { useOrder } from '@/features/orders';
 import { useWalletBalance } from '@/features/wallet';
 import { useTranslation } from '@/lib/i18n';
 import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
+import { prefersRynoCredits } from '@/services/storage/wallet-payment-preference';
 import { enterFromBelow } from '@/theme/motion';
 import { ApiError, getErrorMessage } from '@/utils/error';
 import { formatFare } from '@/utils/format';
@@ -104,7 +105,7 @@ export function CheckoutScreen() {
     params.returnTo,
   );
   const { apps: upiApps, installedIds } = useInstalledUpiApps();
-  const [choice, setChoice] = useState<Choice | null>(null);
+  const [manualChoice, setChoice] = useState<Choice | null>(null);
   const [vpa, setVpa] = useState('');
   const [vpaTouched, setVpaTouched] = useState(false);
 
@@ -114,6 +115,15 @@ export function CheckoutScreen() {
   };
   const canPayWithWallet =
     target.kind === 'order' && walletBalance !== null && amount !== null && walletBalance >= amount;
+  const choice: Choice | null =
+    manualChoice ??
+    (target.kind === 'order' &&
+    !params.paymentId &&
+    orderQuery.data?.payment.dueOnline &&
+    canPayWithWallet &&
+    prefersRynoCredits(target.orderId)
+      ? { kind: 'RYNO_WALLET' }
+      : null);
   const method = choice?.kind === 'RYNO_WALLET' && !canPayWithWallet ? null : toMethod(choice, vpa);
   const vpaError =
     choice?.kind === 'UPI_COLLECT' && vpaTouched && !VPA_PATTERN.test(vpa.trim())

@@ -300,6 +300,8 @@ export const hi: Record<TranslationKey, string> = {
   'wallet.tx.balanceShort': 'शेष {{amount}}',
 
   // Pay With & Payments Checkout / Status
+  'payWith.creditsAtDelivery': 'डिलीवरी पर Ryno क्रेडिट्स से {{amount}} चुकाएँ',
+  'payWith.creditsFullFareOnly': 'पूरे किराए के लिए पर्याप्त बैलेंस चाहिए।',
   'payWith.cashHint': 'ड्राइवर को सीधे कैश या उनके अपने UPI (Ryno UPI नहीं) से भुगतान करें',
   'payWith.upiHint': 'किसी भी UPI ऐप से भुगतान करें या ड्रॉप पर ड्राइवर का QR स्कैन करें',
   'payWith.creditsAvailableTrip': 'उपलब्ध: {{amount}} · ट्रिप के दौरान या बाद में भुगतान करें',

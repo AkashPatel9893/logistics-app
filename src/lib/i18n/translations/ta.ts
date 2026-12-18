@@ -303,6 +303,8 @@ export const ta: Record<TranslationKey, string> = {
   'wallet.tx.balanceShort': 'இருப்பு {{amount}}',
 
   // Pay With & Payments Checkout / Status
+  'payWith.creditsAtDelivery': 'டெலிவரியின்போது Ryno கிரெடிட்ஸ் மூலம் {{amount}} செலுத்துங்கள்',
+  'payWith.creditsFullFareOnly': 'மீதமுள்ள இருப்பு முழுக் கட்டணத்தையும் ஈடுகட்ட வேண்டும்.',
   'payWith.cashHint':
     'ஓட்டுநருக்கு நேரடியாகப் பணமாக அல்லது அவரது சொந்த UPI (Ryno UPI அல்ல) மூலம் செலுத்தவும்',
   'payWith.upiHint': 'எந்த UPI செயலியிலும் செலுத்தவும் அல்லது டிராப்பில் ஓட்டுநரின் QR-ஐ ஸ்கேன் செய்யவும்',
