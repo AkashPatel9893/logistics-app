@@ -1520,3 +1520,21 @@
 - **API / Schema / Contract Impact:** None. Existing full-fare wallet payment remains payable after delivery. Partial settlement stays pending.
 - **Verification Run:** Architecture, TypeScript, strict ESLint, targeted Prettier, and `git diff --check` passed. Repository-wide Prettier flagged existing formatting in `plugins/with-security-hardening.js`. Android emulator showed a fresh eligible booking defaulting to credits, the switch-off state selecting Cash, and the revised layout with the full fare next to Confirm. No order or live payment was submitted. Low-balance device QA and iOS were not run.
 - **Open Blockers / Handoff Notes:** Verify the server-confirmed final-fare checkout path on a test trip before rollout.
+
+---
+
+## CP-20261218-001 — Audited Customer App Against Backend Wallet Split
+
+- **Timestamp:** 2026-12-18 23:15 IST
+- **Agent / API / Author:** Codex
+- **Branch:** `refactor_codebase`
+- **Status:** `AUDIT_ONLY`
+- **Follows up on:** `CP-20261217-005`
+- **Work Summary:**
+  - Backend PR #34 adds payment preview and a `WALLET` booking method with `expected_wallet_part`. The Review Booking toggle still books Cash and stores a device-local wallet preference.
+  - Customer integration needs the preview and split confirmation, reserved and available balances, and the remainder amount in delivery checkout.
+- **Files Touched / Created:**
+  - `checkpoint.md` — Appended this audit entry.
+- **API / Schema / Contract Impact:** None from this review.
+- **Verification Run:** Read booking and checkout source against the backend contract at `933f27e`. Device QA and live payments were not run.
+- **Open Blockers / Handoff Notes:** Deployment and end-to-end split validation remain unverified.
