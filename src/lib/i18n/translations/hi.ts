@@ -368,7 +368,7 @@ export const hi: Record<TranslationKey, string> = {
     'हमने आपकी UPI ID पर भुगतान अनुरोध भेजा है। {{time}} के भीतर अपना UPI ऐप खोलकर स्वीकृत करें।',
   'payment.status.dismissedTitle': 'आपके भुगतान की जांच हो रही है',
   'payment.status.dismissedBody':
-    'यदि आपने पूरा किए बिना बैंक या कार्ड पेज बंद कर दिया, तो नीचे दूसरा तरीका आज़माएं।',
+    'यदि आपने पूरा किए बिना बैंक या कार्ड पेज बंद कर दिया, तो दूसरा तरीका आज़माने के लिए वापस जाएँ पर टैप करें।',
   'payment.status.confirmingTitle': 'आपके भुगतान की पुष्टि हो रही है',
   'payment.status.confirmingBody': 'इसमें आमतौर पर कुछ सेकंड लगते हैं।',
   'payment.status.paidTitle': 'भुगतान सफल रहा',
@@ -837,6 +837,7 @@ export const hi: Record<TranslationKey, string> = {
   'order.split.releasedNote': 'Ryno Credits का होल्ड आपके वॉलेट में वापस कर दिया गया है।',
   'order.split.walletOnlySummary': 'वॉलेट: {{wallet}} ({{status}}) · ड्राइवर को ₹0 देना है',
   'order.split.walletCashSummary': 'वॉलेट: {{wallet}} ({{status}}) · शेष: {{cash}}',
+  'order.split.walletCashPaidSummary': 'वॉलेट: {{wallet}} ({{status}}) · भुगतान: {{cash}}',
   'bookingBlocked.title': 'नई बुकिंग अस्थायी रूप से रोकी गई',
   'bookingBlocked.bannerBody':
     'लगातार कई रद्दीकरण के बाद आपका खाता समीक्षा में है। सहायता के लिए सपोर्ट से संपर्क करें।',

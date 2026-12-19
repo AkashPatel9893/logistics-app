@@ -366,7 +366,7 @@ export const kn: Record<TranslationKey, string> = {
     'ನಿಮ್ಮ UPI ID ಗೆ ಪಾವತಿ ವಿನಂತಿ ಕಳುಹಿಸಿದ್ದೇವೆ. {{time}} ಒಳಗೆ ನಿಮ್ಮ UPI ಆ್ಯಪ್ ತೆರೆದು ಅನುಮೋದಿಸಿ.',
   'payment.status.dismissedTitle': 'ನಿಮ್ಮ ಪಾವತಿ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ',
   'payment.status.dismissedBody':
-    'ಪೂರ್ಣಗೊಳಿಸುವ ಮುನ್ನ ಬ್ಯಾಂಕ್ ಅಥವಾ ಕಾರ್ಡ್ ಪುಟವನ್ನು ಮುಚ್ಚಿದ್ದರೆ, ಕೆಳಗೆ ಬೇರೆ ವಿಧಾನ ಪ್ರಯತ್ನಿಸಿ.',
+    'ಪೂರ್ಣಗೊಳಿಸುವ ಮುನ್ನ ಬ್ಯಾಂಕ್ ಅಥವಾ ಕಾರ್ಡ್ ಪುಟವನ್ನು ಮುಚ್ಚಿದ್ದರೆ, ಬೇರೆ ವಿಧಾನ ಪ್ರಯತ್ನಿಸಲು ಹಿಂದೆ ಟ್ಯಾಪ್ ಮಾಡಿ.',
   'payment.status.confirmingTitle': 'ನಿಮ್ಮ ಪಾವತಿ ದೃಢೀಕರಿಸಲಾಗುತ್ತಿದೆ',
   'payment.status.confirmingBody': 'ಇದು ಸಾಮಾನ್ಯವಾಗಿ ಕೆಲವೇ ಸೆಕೆಂಡುಗಳನ್ನು ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ.',
   'payment.status.paidTitle': 'ಪಾವತಿ ಯಶಸ್ವಿಯಾಗಿದೆ',
@@ -835,6 +835,7 @@ export const kn: Record<TranslationKey, string> = {
   'order.split.releasedNote': 'Ryno Credits ಹೋಲ್ಡ್ ಅನ್ನು ನಿಮ್ಮ ವ್ಯಾಲೆಟ್‌ಗೆ ಹಿಂತಿರುಗಿಸಲಾಗಿದೆ.',
   'order.split.walletOnlySummary': 'ವ್ಯಾಲೆಟ್: {{wallet}} ({{status}}) · ಚಾಲಕರಿಗೆ ₹0',
   'order.split.walletCashSummary': 'ವ್ಯಾಲೆಟ್: {{wallet}} ({{status}}) · ಬಾಕಿ: {{cash}}',
+  'order.split.walletCashPaidSummary': 'ವ್ಯಾಲೆಟ್: {{wallet}} ({{status}}) · ಪಾವತಿಸಲಾಗಿದೆ: {{cash}}',
   'bookingBlocked.title': 'ಹೊಸ ಬುಕಿಂಗ್‌ಗಳನ್ನು ತಡೆಹಿಡಿಯಲಾಗಿದೆ',
   'bookingBlocked.bannerBody': 'ಪದೇ ಪದೇ ರದ್ದುಗೊಳಿಸಿದ ಕಾರಣ ನಿಮ್ಮ ಖಾತೆ ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ. ಸಹಾಯಕ್ಕಾಗಿ ಸಪೋರ್ಟ್ ಸಂಪರ್ಕಿಸಿ.',
   'bookingBlocked.contactSupport': 'ಸಪೋರ್ಟ್ ಸಂಪರ್ಕಿಸಿ',

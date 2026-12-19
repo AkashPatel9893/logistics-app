@@ -116,8 +116,14 @@ export function TripDetailsSheet({
 }: TripDetailsSheetProps) {
   const method = formatPaymentMethodLabel(order);
   const splitLine = formatPaymentSplitLine(order);
-  const timing =
-    order.payment.timing === 'on-pickup'
+  const isFullWallet =
+    order.paymentSplit?.paymentSplitMode === 'wallet' ||
+    (order.paymentSplit != null &&
+      order.paymentSplit.walletPart > 0 &&
+      order.paymentSplit.cashPart <= 0);
+  const timing = isFullWallet
+    ? null
+    : order.payment.timing === 'on-pickup'
       ? 'pay at pickup'
       : order.payment.timing === 'on-delivery'
         ? 'pay at drop'

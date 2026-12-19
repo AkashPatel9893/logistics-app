@@ -375,7 +375,7 @@ export const ta: Record<TranslationKey, string> = {
     'உங்கள் UPI ID-க்கு கட்டண கோரிக்கை அனுப்பியுள்ளோம். {{time}} உள்ளாக UPI செயலியைத் திறந்து அங்கீகரிக்கவும்.',
   'payment.status.dismissedTitle': 'உங்கள் கட்டணத்தைச் சரிபார்க்கிறது',
   'payment.status.dismissedBody':
-    'முடிக்கும் முன் வங்கி அல்லது கார்டு பக்கத்தை மூடியிருந்தால், கீழே வேறு முறையை முயற்சிக்கவும்.',
+    'முடிக்கும் முன் வங்கி அல்லது கார்டு பக்கத்தை மூடியிருந்தால், வேறு முறையை முயற்சிக்க பின்செல் என்பதைத் தட்டவும்.',
   'payment.status.confirmingTitle': 'உங்கள் கட்டணத்தை உறுதிப்படுத்துகிறது',
   'payment.status.confirmingBody': 'இது பொதுவாக சில வினாடிகள் ஆகும்.',
   'payment.status.paidTitle': 'கட்டணம் வெற்றிகரமாக முடிந்தது',
@@ -852,6 +852,7 @@ export const ta: Record<TranslationKey, string> = {
   'order.split.releasedNote': 'Ryno Credits நிறுத்தி வைப்பு உங்கள் வாலட்டில் திரும்ப வழங்கப்பட்டது.',
   'order.split.walletOnlySummary': 'வாலட்: {{wallet}} ({{status}}) · ஓட்டுநருக்கு ₹0',
   'order.split.walletCashSummary': 'வாலட்: {{wallet}} ({{status}}) · மீதம்: {{cash}}',
+  'order.split.walletCashPaidSummary': 'வாலட்: {{wallet}} ({{status}}) · செலுத்தியது: {{cash}}',
   'bookingBlocked.title': 'புதிய புக்கிங்குகள் நிறுத்தப்பட்டுள்ளன',
   'bookingBlocked.bannerBody':
     'தொடர் ரத்துசெய்தல்களுக்குப் பிறகு உங்கள் கணக்கு பரிசீலனையில் உள்ளது. உதவிக்கு சப்போர்ட்டை தொடர்பு கொள்ளவும்.',

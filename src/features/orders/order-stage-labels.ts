@@ -181,9 +181,14 @@ export function formatPaymentSplitLine(order: Order): string | null {
       status: formatPaymentHoldStatus(split.holdStatus),
     });
   }
-  return translate(lang, 'order.split.walletCashSummary', {
-    wallet: formatFare(split.walletPart),
-    cash: formatFare(split.cashPart),
-    status: formatPaymentHoldStatus(split.holdStatus),
-  });
+  const remainderPaid = order.status === 'delivered' || order.payment.status === 'paid';
+  return translate(
+    lang,
+    remainderPaid ? 'order.split.walletCashPaidSummary' : 'order.split.walletCashSummary',
+    {
+      wallet: formatFare(split.walletPart),
+      cash: formatFare(split.cashPart),
+      status: formatPaymentHoldStatus(split.holdStatus),
+    },
+  );
 }

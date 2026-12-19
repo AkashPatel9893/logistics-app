@@ -1643,3 +1643,38 @@
 - **Open Blockers / Handoff Notes:**
   - Live gateway top-up completion requires sandbox Easebuzz credentials (`testpay.easebuzz.in`) on the test backend instead of `pay.easebuzz.in`.
   - Defects logged (not edited during test run): (1) `src/features/trip/screens/review-booking-screen.tsx:168-173` allows direct booking on default full-wallet (`paymentMode === null`) without forcing an explicit confirmation prompt and skips `needsSplitConfirmation` if quote/wallet shifts before opening the sheet; (2) `src/features/trip/components/booking-payment-sheet.tsx:73-84,159-160` keeps `splitPreviewText` visible even when Ryno Credits switch is toggled OFF; (3) `src/features/orders/order-stage-labels.ts:170-189` / `en.ts:865` still displays `Remaining: ₹23.97` on delivered split trips in the top summary card; (4) `src/features/orders/components/trip-details-sheet.tsx:119-126` appends `· pay at drop` to full-wallet orders (`₹0` due); (5) `src/lib/i18n/translations/en.ts:386` still references "try another method below" on the browser-dismissed waiting screen where that button is inside the Back dialog.
+
+---
+
+## CP-20261219-007 — Fix 5 Payment UX/Copy Defects Found in E2E Audit
+
+- **Timestamp:** 2026-12-19 08:57 IST
+- **Agent / API / Author:** Antigravity
+- **Branch:** refactor_codebase (HEAD `6d24fe7` + preserved working tree)
+- **Status:** DONE
+- **Follows up on:** CP-20261219-006
+- **Work Summary:** Fixed all 5 customer-app defects logged in `CP-20261219-006`:
+  1. Extracted `deriveBookingPaymentState` into `src/features/trip/payment-mode.ts` and updated `review-booking-screen.tsx` so default full-wallet bookings (`confirmedSplit === null`) require explicit confirmation via `BookingPaymentSheet` before placing an order, and any split/balance change after confirmation flips `splitChangedAfterConfirm` (`Confirm & book`) and forces reconfirmation (keeping `review-booking-screen.tsx` under the 400 LOC strict limit).
+  2. Updated `booking-payment-sheet.tsx` so `splitPreviewText` only displays wallet/split breakdown when the Ryno Credits toggle is ON (while preserving the empty-balance hint when spendable balance is ₹0).
+  3. Updated `formatPaymentSplitLine` (`order-stage-labels.ts`) and added 5-locale `'order.split.walletCashPaidSummary'` so delivered/paid split orders render `Wallet: ₹475 (Paid) · Paid: ₹23.97` instead of `Remaining: ₹23.97`.
+  4. Updated `trip-details-sheet.tsx` to omit `· pay at drop` on full-wallet orders (`cashPart <= 0`).
+  5. Updated 5-locale `'payment.status.dismissedBody'` so browser-dismissed waiting copy directs users to tap Back to try another method (matching the actual guarded-Back action).
+- **Files Touched / Created:** `src/features/trip/payment-mode.ts`, `src/features/trip/screens/review-booking-screen.tsx`, `src/features/trip/components/booking-payment-sheet.tsx`, `src/features/orders/order-stage-labels.ts`, `src/features/orders/components/trip-details-sheet.tsx`, `src/lib/i18n/translations/{en,hi,kn,ta,te}.ts`, `checkpoint.md`.
+- **API / Schema / Contract Impact:** None.
+- **Verification Run:** `pnpm run typecheck` (PASS), `pnpm run lint:strict` (PASS), `pnpm run arch:check:strict` (15/15 PASS), `pnpm run format:check` (PASS), 5-locale i18n key parity (806 keys, PASS), Node 24 contract & unit checks for `orders-api.ts`, `deriveBookingPaymentState`, and `formatPaymentSplitLine` (all PASS), plus live reload on `emulator-5554` confirming `Wallet: ₹475 (Paid) · Paid: ₹23.97` on delivered order `#ORD-261218-GCLG8KMG`.
+- **Open Blockers / Handoff Notes:** None for these 5 fixes.
+
+---
+
+## CP-20261219-008 — Remove Wallet Split Summary Line from Orders History Row
+
+- **Timestamp:** 2026-12-19 09:02 IST
+- **Agent / API / Author:** Antigravity
+- **Branch:** refactor_codebase (HEAD `6d24fe7` + preserved working tree)
+- **Status:** DONE
+- **Follows up on:** CP-20261219-007
+- **Work Summary:** Removed the inline `Wallet: ...` split summary line from compact Orders history list cards (`OrderHistoryRow`) per user feedback so history cards stay uncluttered while full split details remain inside Order Details / Receipt.
+- **Files Touched / Created:** `src/features/orders/components/order-history-row.tsx`, `checkpoint.md`.
+- **API / Schema / Contract Impact:** None.
+- **Verification Run:** `pnpm run typecheck` (PASS), `pnpm run lint:strict` (PASS), `pnpm run arch:check:strict` (15/15 PASS), `pnpm run format:check` (PASS), and live verification on `emulator-5554` Orders tab confirming the split summary line no longer appears on list cards.
+- **Open Blockers / Handoff Notes:** None.

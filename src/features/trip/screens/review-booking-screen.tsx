@@ -38,9 +38,11 @@ import {
 } from '../components/goods-type-sheet';
 import { GstinSheet } from '../components/gstin-sheet';
 import {
+  deriveBookingPaymentState,
   loadLastPaymentMode,
   saveLastPaymentMode,
   type BookingPaymentSelection,
+  type ConfirmedWalletSplit,
 } from '../payment-mode';
 import { RestrictedItemsSheet } from '../components/restricted-items-sheet';
 import {
@@ -81,10 +83,7 @@ export function ReviewBookingScreen() {
   const [goods, setGoods] = useState<GoodsType | null>(loadLastGoodsType);
   const [gstinOverride, setGstinOverride] = useState<string | null | undefined>(undefined);
   const [paymentMode, setPaymentMode] = useState<BookingPaymentSelection | null>(null);
-  const [confirmedSplit, setConfirmedSplit] = useState<{
-    walletPart: number;
-    cashPart: number;
-  } | null>(null);
+  const [confirmedSplit, setConfirmedSplit] = useState<ConfirmedWalletSplit | null>(null);
   const [paymentDraft, setPaymentDraft] = useState<BookingPaymentSelection | null>(null);
   const walletBalance = useWalletBalance(isFocused);
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -130,47 +129,33 @@ export function ReviewBookingScreen() {
   const fare = selected?.breakdown.total ?? null;
   const total = fare !== null ? formatFare(fare) : null;
   const billableKm = selected?.billableDistanceKm ?? quote.data?.billableDistanceKm ?? null;
-  const preview = paymentPreview.data ?? null;
-  const availableBalance = preview
-    ? preview.walletBalance
-    : walletBalance.isError
-      ? null
-      : (walletBalance.data?.availableBalance ?? null);
   const onHold = walletBalance.data?.onHold ?? 0;
-  const walletPart = preview
-    ? preview.walletPart
-    : availableBalance !== null && fare !== null
-      ? Math.min(availableBalance, fare)
-      : 0;
-  const cashPart = preview ? preview.cashPart : fare !== null ? Math.max(0, fare - walletPart) : 0;
-  const splitMode = preview
-    ? preview.paymentSplitMode
-    : availableBalance !== null && availableBalance > 0 && fare !== null && fare > 0
-      ? availableBalance >= fare
-        ? ('wallet' as const)
-        : ('split' as const)
-      : null;
-  const canUseWallet =
-    !quote.isPlaceholderData && (splitMode === 'wallet' || splitMode === 'split') && walletPart > 0;
-  const showCreditsOption =
-    ONLINE_PAYMENTS_ENABLED || (availableBalance !== null && availableBalance > 0) || onHold > 0;
   const savedNonWalletMode = loadLastPaymentMode();
-  const defaultPaymentMode: BookingPaymentSelection =
-    splitMode === 'wallet' && canUseWallet ? 'credits' : savedNonWalletMode;
-  const activePaymentMode =
-    paymentMode === 'credits' && !canUseWallet
-      ? savedNonWalletMode
-      : (paymentMode ?? defaultPaymentMode);
-  const pendingMode = paymentDraft ?? activePaymentMode;
-  const sheetSelection =
-    pendingMode === 'credits' && !canUseWallet ? savedNonWalletMode : pendingMode;
-  const usingCredits = activePaymentMode === 'credits';
-  const needsSplitConfirmation =
-    paymentMode === 'credits' &&
-    confirmedSplit !== null &&
-    (!canUseWallet ||
-      confirmedSplit.walletPart !== walletPart ||
-      confirmedSplit.cashPart !== cashPart);
+  const {
+    availableBalance,
+    walletPart,
+    cashPart,
+    splitMode,
+    canUseWallet,
+    showCreditsOption,
+    activePaymentMode,
+    sheetSelection,
+    usingCredits,
+    splitChangedAfterConfirm,
+    needsSplitConfirmation,
+  } = deriveBookingPaymentState({
+    fare,
+    preview: paymentPreview.data ?? null,
+    walletAvailableBalance: walletBalance.data?.availableBalance ?? null,
+    walletBalanceError: walletBalance.isError,
+    isQuotePlaceholder: quote.isPlaceholderData,
+    onlinePaymentsEnabled: ONLINE_PAYMENTS_ENABLED,
+    onHold,
+    paymentMode,
+    paymentDraft,
+    confirmedSplit,
+    savedNonWalletMode,
+  });
   const openPayment = () => {
     setPaymentDraft(null);
     setSheet('payment');
@@ -319,12 +304,16 @@ export function ReviewBookingScreen() {
           </AppText>
         ) : null}
         <Button
-          label={needsSplitConfirmation ? t('payWith.confirmUpdatedSplit') : ctaLabel}
+          label={splitChangedAfterConfirm ? t('payWith.confirmUpdatedSplit') : ctaLabel}
           variant="primary"
           disabled={!selected || isQuoteRefreshing}
           loading={isBooking || isQuoteRefreshing}
           onPress={() => {
             if (isQuoteRefreshing) return;
+            if (!goods) {
+              setSheet('goods');
+              return;
+            }
             if (needsSplitConfirmation) openPayment();
             else bookOrder();
           }}

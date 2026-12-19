@@ -383,7 +383,7 @@ export const en = {
     'We sent a payment request to your UPI ID. Open your UPI app and approve it within {{time}}.',
   'payment.status.dismissedTitle': 'Checking your payment',
   'payment.status.dismissedBody':
-    'If you closed the bank or card page before finishing, you can try another method below.',
+    'If you closed the bank or card page before finishing, tap Back to try another method.',
   'payment.status.confirmingTitle': 'Confirming your payment',
   'payment.status.confirmingBody': 'This usually takes a few seconds.',
   'payment.status.paidTitle': 'Payment successful',
@@ -863,6 +863,7 @@ export const en = {
   'order.split.releasedNote': 'Ryno Credits hold was released back to your wallet.',
   'order.split.walletOnlySummary': 'Wallet: {{wallet}} ({{status}}) · ₹0 to pay driver',
   'order.split.walletCashSummary': 'Wallet: {{wallet}} ({{status}}) · Remaining: {{cash}}',
+  'order.split.walletCashPaidSummary': 'Wallet: {{wallet}} ({{status}}) · Paid: {{cash}}',
   'bookingBlocked.title': 'New bookings paused',
   'bookingBlocked.bannerBody':
     'Your account is under review after repeated cancellations. Contact support for help.',

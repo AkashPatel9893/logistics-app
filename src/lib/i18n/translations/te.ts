@@ -362,7 +362,8 @@ export const te: Record<TranslationKey, string> = {
   'payment.status.collectBodyWithTime':
     'మీ UPI ID కి చెల్లింపు అభ్యర్థన పంపాము. {{time}} లోపు మీ UPI యాప్ తెరిచి ఆమోదించండి.',
   'payment.status.dismissedTitle': 'మీ చెల్లింపును తనిఖీ చేస్తోంది',
-  'payment.status.dismissedBody': 'పూర్తి చేయకుండానే బ్యాంక్ లేదా కార్డ్ పేజీని మూసివేస్తే, క్రింద మరో పద్ధతిని ప్రయత్నించండి.',
+  'payment.status.dismissedBody':
+    'పూర్తి చేయకుండానే బ్యాంక్ లేదా కార్డ్ పేజీని మూసివేస్తే, మరో పద్ధతిని ప్రయత్నించడానికి వెనుకకు నొక్కండి.',
   'payment.status.confirmingTitle': 'మీ చెల్లింపును నిర్ధారిస్తోంది',
   'payment.status.confirmingBody': 'ఇది సాధారణంగా కొన్ని సెకన్లు పడుతుంది.',
   'payment.status.paidTitle': 'చెల్లింపు విజయవంతమైంది',
@@ -827,6 +828,7 @@ export const te: Record<TranslationKey, string> = {
   'order.split.releasedNote': 'Ryno Credits హోల్డ్ మీ వాలెట్‌కు తిరిగి జమ చేయబడింది.',
   'order.split.walletOnlySummary': 'వాలెట్: {{wallet}} ({{status}}) · డ్రైవర్‌కు ₹0',
   'order.split.walletCashSummary': 'వాలెట్: {{wallet}} ({{status}}) · మిగిలినది: {{cash}}',
+  'order.split.walletCashPaidSummary': 'వాలెట్: {{wallet}} ({{status}}) · చెల్లించినది: {{cash}}',
   'bookingBlocked.title': 'కొత్త బుకింగ్‌లు నిలిపివేయబడ్డాయి',
   'bookingBlocked.bannerBody': 'వరుస రద్దుల తర్వాత మీ ఖాతా సమీక్షలో ఉంది. సహాయం కోసం సపోర్ట్‌ను సంప్రదించండి.',
   'bookingBlocked.contactSupport': 'సపోర్ట్‌ను సంప్రదించండి',

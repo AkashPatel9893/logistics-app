@@ -71,14 +71,14 @@ export function BookingPaymentSheet({
       : t('payWith.payAfter');
 
   const splitPreviewText = credits
-    ? credits.splitMode === 'wallet'
+    ? usingCredits && credits.splitMode === 'wallet'
       ? t('payWith.walletFullPreview', { wallet: formatFare(credits.walletPart) })
-      : credits.splitMode === 'split'
+      : usingCredits && credits.splitMode === 'split'
         ? t('payWith.walletSplitPreview', {
             wallet: formatFare(credits.walletPart),
             cash: formatFare(credits.cashPart),
           })
-        : credits.availableBalance !== null && total !== null
+        : !canUseWallet && credits.availableBalance !== null && total !== null
           ? t('payWith.creditsEmptyHint')
           : null
     : null;
