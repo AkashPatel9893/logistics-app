@@ -1678,3 +1678,48 @@
 - **API / Schema / Contract Impact:** None.
 - **Verification Run:** `pnpm run typecheck` (PASS), `pnpm run lint:strict` (PASS), `pnpm run arch:check:strict` (15/15 PASS), `pnpm run format:check` (PASS), and live verification on `emulator-5554` Orders tab confirming the split summary line no longer appears on list cards.
 - **Open Blockers / Handoff Notes:** None.
+
+---
+
+## CP-20261219-009 — Align Customer Booking Distance Display to Actual Road KM (Option B)
+
+- **Timestamp:** 2026-12-19 09:20 IST
+- **Agent / API / Author:** Antigravity
+- **Branch:** refactor_codebase (HEAD `6d24fe7` + preserved working tree)
+- **Status:** DONE
+- **Follows up on:** CP-20261219-008
+- **Work Summary:** Implemented Option B to align displayed trip distance between Customer App and Driver App without backend changes. Added shared `formatDistance` and `formatRoadDistance` helpers in `src/utils/format.ts`, updated Vehicle Selection (`trip-confirmation-screen.tsx`, `use-vehicle-options-quote.ts`) and Review Booking (`review-booking-screen.tsx`) to display actual road km (`quote.data.distanceKm`, 1 decimal / metres under 1 km — matching Driver App and post-booking order distance), and added a subtle localized `'trip.billedKm'` (`{{km}} km billed`) sublabel on Review Booking whenever ceiling `billableDistanceKm` exceeds actual road km.
+- **Files Touched / Created:** `src/utils/format.ts`, `src/features/trip/screens/trip-confirmation-screen.tsx`, `src/features/trip/hooks/use-vehicle-options-quote.ts`, `src/features/trip/screens/review-booking-screen.tsx`, `src/lib/i18n/translations/{en,hi,kn,ta,te}.ts`, `checkpoint.md`.
+- **API / Schema / Contract Impact:** None.
+- **Verification Run:** `pnpm run typecheck` (PASS), `pnpm run lint:strict` (PASS), `pnpm run arch:check:strict` (15/15 PASS), `pnpm run format:check` (PASS), 5-locale i18n parity (807 keys, PASS), and live reload on `emulator-5554` confirming `20.5 km · 55 min trip` on Vehicle Selection and `20.5 km / ₹235 / 21 km billed` on Review Booking.
+- **Open Blockers / Handoff Notes:** None.
+
+---
+
+## CP-20261219-010 — Remove Duplicate `distanceLabel` Declaration in `trip-confirmation-screen.tsx`
+
+- **Timestamp:** 2026-12-19 09:37 IST
+- **Agent / API / Author:** Antigravity
+- **Branch:** refactor_codebase (HEAD `6d24fe7` + preserved working tree)
+- **Status:** DONE
+- **Follows up on:** CP-20261219-009
+- **Work Summary:** Removed the duplicate `const distanceLabel` declaration at lines 84–86 of `src/features/trip/screens/trip-confirmation-screen.tsx` that caused a Metro syntax error on reload.
+- **Files Touched / Created:** `src/features/trip/screens/trip-confirmation-screen.tsx`, `checkpoint.md`.
+- **API / Schema / Contract Impact:** None.
+- **Verification Run:** `pnpm run typecheck` (PASS), `pnpm run lint:strict` (PASS), `pnpm run format:check` (PASS).
+- **Open Blockers / Handoff Notes:** None.
+
+---
+
+## CP-20261219-011 — Remove `billed` Sublabel from Review Booking Footer
+
+- **Timestamp:** 2026-12-19 09:41 IST
+- **Agent / API / Author:** Antigravity
+- **Branch:** refactor_codebase (HEAD `6d24fe7` + preserved working tree)
+- **Status:** DONE
+- **Follows up on:** CP-20261219-010
+- **Work Summary:** Removed the `{{km}} km billed` sublabel from the Review Booking footer (`review-booking-screen.tsx`) and cleaned up the unused `'trip.billedKm'` key across all 5 locale files (`en`, `hi`, `kn`, `ta`, `te`) per user feedback so the footer displays only `20.5 km` beside the total fare.
+- **Files Touched / Created:** `src/features/trip/screens/review-booking-screen.tsx`, `src/lib/i18n/translations/{en,hi,kn,ta,te}.ts`, `checkpoint.md`.
+- **API / Schema / Contract Impact:** None.
+- **Verification Run:** `pnpm run typecheck` (PASS), `pnpm run lint:strict` (PASS), `pnpm run arch:check:strict` (15/15 PASS), `pnpm run format:check` (PASS), and live check on `emulator-5554` confirming Review Booking renders `20.5 km` beside `₹235` with no `billed` line beneath.
+- **Open Blockers / Handoff Notes:** None.

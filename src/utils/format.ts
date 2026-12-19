@@ -25,3 +25,20 @@ export function formatShortDate(iso: string): string {
 export function formatFare(amount: number): string {
   return `₹${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
 }
+
+/** Matches driver-app road distance display: "2.4 km" / "850 m". */
+export function formatDistance(km: number): string {
+  return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
+}
+
+/** Formats actual road distance (with billable fallback) using a localized km formatter. */
+export function formatRoadDistance(
+  roadKm: number | null,
+  fallbackBillableKm: number | null,
+  formatKm: (km: string | number) => string,
+): string | null {
+  if (roadKm !== null) {
+    return roadKm < 1 ? `${Math.round(roadKm * 1000)} m` : formatKm(roadKm.toFixed(1));
+  }
+  return fallbackBillableKm !== null ? formatKm(fallbackBillableKm) : null;
+}

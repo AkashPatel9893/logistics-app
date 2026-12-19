@@ -11,7 +11,7 @@ import {
 import { AppText, AppView, Button } from '@/components/ui';
 import { ONLINE_PAYMENTS_ENABLED } from '@/constants/env';
 import { useTranslation } from '@/lib/i18n';
-import { formatFare } from '@/utils/format';
+import { formatFare, formatRoadDistance } from '@/utils/format';
 import { enterFromBelow } from '@/theme/motion';
 import { goBack, useIsFocused, useLocalSearchParams, useRouter } from '@/services/navigation';
 import { useProfileQuery } from '@/features/auth';
@@ -128,7 +128,11 @@ export function ReviewBookingScreen() {
   const fallbackSender = user ? { name: user.name ?? '', phone: user.phone ?? '' } : null;
   const fare = selected?.breakdown.total ?? null;
   const total = fare !== null ? formatFare(fare) : null;
-  const billableKm = selected?.billableDistanceKm ?? quote.data?.billableDistanceKm ?? null;
+  const roadDistanceLabel = formatRoadDistance(
+    quote.data?.distanceKm ?? null,
+    selected?.billableDistanceKm ?? quote.data?.billableDistanceKm ?? null,
+    (km) => t('trip.billableKm', { km }),
+  );
   const onHold = walletBalance.data?.onHold ?? 0;
   const savedNonWalletMode = loadLastPaymentMode();
   const {
@@ -281,9 +285,9 @@ export function ReviewBookingScreen() {
                 </AppText>
               ) : null}
               <AppView row className="items-baseline gap-1.5">
-                {billableKm != null ? (
+                {roadDistanceLabel ? (
                   <AppText className="text-label-xs tabular-nums text-muted">
-                    {t('trip.billableKm', { km: billableKm })}
+                    {roadDistanceLabel}
                   </AppText>
                 ) : null}
                 <AppText className="text-heading-sm font-bold tabular-nums text-foreground">

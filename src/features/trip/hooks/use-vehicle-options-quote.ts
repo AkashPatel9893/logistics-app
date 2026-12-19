@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { RideQuoteOption } from '@/types/api-models';
 import { useAppRules, useRideQuote } from '@/features/trip/api/use-catalog-queries';
 import { useAuthStore, useTripStore } from '@/store';
+import { formatDistance } from '@/utils/format';
 
 const hasDriversNearby = (option: RideQuoteOption) =>
   (option.nearbyCount ?? 0) > 0 || option.etaMinutes != null;
@@ -67,8 +68,12 @@ export function useVehicleOptionsQuote() {
 
   const setPriority = (priority: boolean) => useTripStore.getState().setPriority(priority);
 
-  const billableKm = selected?.billableDistanceKm ?? quote.data?.billableDistanceKm ?? null;
-  const availabilityLabel = billableKm != null ? `${billableKm} km trip` : '';
+  const roadKm =
+    quote.data?.distanceKm ??
+    selected?.billableDistanceKm ??
+    quote.data?.billableDistanceKm ??
+    null;
+  const availabilityLabel = roadKm != null ? `${formatDistance(roadKm)} trip` : '';
 
   return {
     draft,

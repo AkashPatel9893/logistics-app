@@ -17,7 +17,7 @@ import { goBack, useIsFocused, useRouter } from '@/services/navigation';
 import { DURATION, FadeIn, staggerDelay } from '@/theme/motion';
 import { cn } from '@/utils/cn';
 import { ApiError, getErrorMessage } from '@/utils/error';
-import { formatFare } from '@/utils/format';
+import { formatFare, formatRoadDistance } from '@/utils/format';
 import { useRoadRoute } from '@/queries/use-road-route';
 import { useVehicleCatalog } from '@/queries/use-vehicle-catalog';
 import { useTripStore } from '@/store';
@@ -72,12 +72,17 @@ export function TripConfirmationScreen() {
     isQuoteReady: !quote.isError && !quote.isPending,
   });
 
-  // Show whole-km billable distance (never raw fractional km) alongside trip duration.
+  // Show actual road distance (matching Google Maps & Driver app) alongside trip duration.
   const tripMinutes = (selected ?? options[0])?.tripMinutes ?? null;
-  const billableKm =
+  const fallbackBillableKm =
     (selected ?? options[0])?.billableDistanceKm ?? quote.data?.billableDistanceKm ?? null;
+  const distanceLabel = formatRoadDistance(
+    quote.data?.distanceKm ?? null,
+    fallbackBillableKm,
+    (km) => t('trip.billableKm', { km }),
+  );
   const tripSummary = [
-    billableKm !== null ? t('trip.billableKm', { km: billableKm }) : null,
+    distanceLabel,
     tripMinutes !== null ? t('trip.minTrip', { mins: tripMinutes }) : null,
   ]
     .filter(Boolean)
