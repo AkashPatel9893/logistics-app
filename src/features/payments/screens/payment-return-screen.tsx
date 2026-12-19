@@ -6,6 +6,8 @@ import { AppText, AppView } from '@/components/ui';
 import { useTranslation } from '@/lib/i18n';
 import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
 
+import { loadPendingTopup } from '../pending-topup';
+
 /**
  * Fallback route for `ryno://payments/return` when an external browser hands back to the app
  * instead of `openAuthSession` closing automatically.
@@ -31,14 +33,18 @@ export function PaymentReturnScreen() {
 
   useEffect(() => {
     if (paymentId) {
+      const pending = !orderId && targetFor !== 'order' ? loadPendingTopup() : null;
+      const matchingTopup = pending?.paymentId === paymentId ? pending : null;
+      const topupReturnTo = returnTo || matchingTopup?.returnTo;
       router.replace({
         pathname: '/payment-status',
         params: {
           paymentId,
           mode: 'verify',
-          for: targetFor,
+          for: matchingTopup ? 'topup' : targetFor,
           orderId,
-          ...(returnTo ? { returnTo } : {}),
+          ...(matchingTopup ? { amount: String(matchingTopup.amount) } : {}),
+          ...(topupReturnTo ? { returnTo: topupReturnTo } : {}),
         },
       });
       return;

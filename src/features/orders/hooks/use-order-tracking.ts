@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys } from '@/constants/query-keys';
 import { useOrder } from '@/features/orders/api/use-order-queries';
 import { useLiveTracking } from '@/features/orders/hooks/use-live-tracking';
+import { useOnAppForeground } from '@/hooks/use-app-state';
 import { useNow } from '@/hooks/use-now';
 import type { GeoPoint, Order } from '@/types/api-models';
 
@@ -96,6 +97,15 @@ export function useOrderTracking(orderId: string | undefined) {
     queryClient.invalidateQueries({ queryKey: queryKeys.order(orderId) });
     queryClient.invalidateQueries({ queryKey: queryKeys.orders });
   });
+
+  const handleForeground = useCallback(() => {
+    if (!orderId || !isLive) return;
+    void queryClient.invalidateQueries({ queryKey: queryKeys.order(orderId) });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.orders });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.orderPages });
+  }, [isLive, orderId, queryClient]);
+
+  useOnAppForeground(handleForeground);
   const now = useNow(COUNTDOWN_TICK_MS);
   const trackingKey = `${order?.id ?? ''}:${order?.tripId ?? ''}`;
 

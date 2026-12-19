@@ -373,18 +373,22 @@ export const ordersApi = {
       let dropStaleCoupon = false;
 
       if (pending) {
-        // The same trip again: re-send with the same key, updating expected_wallet_part if re-confirming
-        // after WALLET_SPLIT_CHANGED. If its quote/coupon went stale, fall through to re-quote.
+        // Replay the original body after an ambiguous response. Only an explicit split rejection
+        // confirms that changing the expected wallet amount under this key is safe.
         if (pending.input === inputJson) {
-          const updatedData: Record<string, unknown> = { ...pending.data };
-          if (input.paymentMethod === 'WALLET' && input.expectedWalletPart != null) {
-            updatedData.expected_wallet_part = input.expectedWalletPart.toFixed(2);
-          }
-          const retryPending: PendingOrder = {
-            ...pending,
-            data: updatedData,
-            walletSplitChanged: false,
-          };
+          const retryPending =
+            pending.walletSplitChanged &&
+            input.paymentMethod === 'WALLET' &&
+            input.expectedWalletPart != null
+              ? {
+                  ...pending,
+                  data: {
+                    ...pending.data,
+                    expected_wallet_part: input.expectedWalletPart.toFixed(2),
+                  },
+                  walletSplitChanged: false,
+                }
+              : pending;
           storage.set(storageKey, JSON.stringify(retryPending));
           try {
             return await submitPendingOrder(storageKey, retryPending, input);
@@ -462,8 +466,13 @@ export const ordersApi = {
         });
         const chosen = quote.options.find((o) => o.vehicleId === input.vehicleId);
         if (!chosen) throw new Error('This vehicle is no longer available. Choose another.');
-        // Never book at a higher price than the customer agreed to without asking them first.
-        if (input.expectedTotal != null && chosen.breakdown.total > input.expectedTotal) {
+        // A different wallet fare can change either side of the confirmed split.
+        const nextTotal = chosen.breakdown.total;
+        if (
+          input.expectedTotal != null &&
+          (nextTotal > input.expectedTotal ||
+            (input.paymentMethod === 'WALLET' && nextTotal !== input.expectedTotal))
+        ) {
           throw new ApiError(
             `The price is now ${formatFare(chosen.breakdown.total)}. Check the new fare and book again.`,
             'unknown',

@@ -13,7 +13,7 @@ import { ONLINE_PAYMENTS_ENABLED } from '@/constants/env';
 import { useTranslation } from '@/lib/i18n';
 import { formatFare } from '@/utils/format';
 import { enterFromBelow } from '@/theme/motion';
-import { goBack, useIsFocused, useRouter } from '@/services/navigation';
+import { goBack, useIsFocused, useLocalSearchParams, useRouter } from '@/services/navigation';
 import { useProfileQuery } from '@/features/auth';
 import { TripStatusStrip, useOrderPaymentPreview } from '@/features/orders';
 import { useWalletBalance } from '@/features/wallet';
@@ -60,6 +60,7 @@ type Sheet = 'addresses' | 'goods' | 'gstin' | 'restricted' | 'payment' | null;
 export function ReviewBookingScreen() {
   const router = useRouter();
   const isFocused = useIsFocused();
+  const { reopenPayment } = useLocalSearchParams<{ reopenPayment?: string }>();
   const { t } = useTranslation();
   const { scrollY, scrollRef, onScroll } = useLargeTitle();
   const draft = useTripStore((s) => s.draft);
@@ -80,10 +81,17 @@ export function ReviewBookingScreen() {
   const [goods, setGoods] = useState<GoodsType | null>(loadLastGoodsType);
   const [gstinOverride, setGstinOverride] = useState<string | null | undefined>(undefined);
   const [paymentMode, setPaymentMode] = useState<BookingPaymentSelection | null>(null);
+  const [confirmedSplit, setConfirmedSplit] = useState<{
+    walletPart: number;
+    cashPart: number;
+  } | null>(null);
   const [paymentDraft, setPaymentDraft] = useState<BookingPaymentSelection | null>(null);
   const walletBalance = useWalletBalance(isFocused);
   const [sheet, setSheet] = useState<Sheet>(null);
-  const closeSheet = () => setSheet(null);
+  const closeSheet = () => {
+    setSheet(null);
+    if (reopenPayment === '1') router.setParams({ reopenPayment: undefined });
+  };
 
   useEffect(() => () => useTripStore.getState().setCouponCode(null), []);
 
@@ -157,6 +165,16 @@ export function ReviewBookingScreen() {
   const sheetSelection =
     pendingMode === 'credits' && !canUseWallet ? savedNonWalletMode : pendingMode;
   const usingCredits = activePaymentMode === 'credits';
+  const needsSplitConfirmation =
+    paymentMode === 'credits' &&
+    confirmedSplit !== null &&
+    (!canUseWallet ||
+      confirmedSplit.walletPart !== walletPart ||
+      confirmedSplit.cashPart !== cashPart);
+  const openPayment = () => {
+    setPaymentDraft(null);
+    setSheet('payment');
+  };
   const paymentPillMode =
     activePaymentMode === 'credits'
       ? {
@@ -266,13 +284,7 @@ export function ReviewBookingScreen() {
 
       <AppView className="border-t border-divider bg-surface px-4 pb-safe-offset-3 pt-3">
         <AppView row className="mb-3 items-center justify-between gap-3">
-          <ReviewPaymentButton
-            mode={paymentPillMode}
-            onPress={() => {
-              setPaymentDraft(null);
-              setSheet('payment');
-            }}
-          />
+          <ReviewPaymentButton mode={paymentPillMode} onPress={openPayment} />
           {total ? (
             <AppView className="items-end">
               {originalFare && discountFare ? (
@@ -307,18 +319,20 @@ export function ReviewBookingScreen() {
           </AppText>
         ) : null}
         <Button
-          label={ctaLabel}
+          label={needsSplitConfirmation ? t('payWith.confirmUpdatedSplit') : ctaLabel}
           variant="primary"
           disabled={!selected || isQuoteRefreshing}
           loading={isBooking || isQuoteRefreshing}
           onPress={() => {
-            if (!isQuoteRefreshing) bookOrder();
+            if (isQuoteRefreshing) return;
+            if (needsSplitConfirmation) openPayment();
+            else bookOrder();
           }}
         />
       </AppView>
 
       <BookingPaymentSheet
-        visible={isFocused && sheet === 'payment'}
+        visible={isFocused && (sheet === 'payment' || reopenPayment === '1')}
         selection={sheetSelection}
         total={isQuoteRefreshing ? null : total}
         credits={
@@ -344,6 +358,7 @@ export function ReviewBookingScreen() {
         onConfirm={(mode) => {
           if (mode !== 'credits') saveLastPaymentMode(mode);
           setPaymentMode(mode);
+          setConfirmedSplit(mode === 'credits' ? { walletPart, cashPart } : null);
           closeSheet();
         }}
         onClose={closeSheet}

@@ -52,6 +52,8 @@ export function useRefreshAfterPayment() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.wallet });
       void queryClient.invalidateQueries({ queryKey: queryKeys.walletBalance });
       void queryClient.invalidateQueries({ queryKey: queryKeys.orders });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.orderPages });
+      void queryClient.invalidateQueries({ queryKey: ['orders', 'payment-preview'] });
       if (orderId) void queryClient.invalidateQueries({ queryKey: queryKeys.order(orderId) });
     },
     [queryClient],

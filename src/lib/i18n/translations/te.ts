@@ -851,4 +851,11 @@ export const te: Record<TranslationKey, string> = {
   'refer.waitingSignUp': 'చేరారు, రివార్డ్ నిర్ధారించబడుతోంది',
   'refer.expiredGeneric': 'రెఫరల్ ఆఫర్ గడువు ముగిసింది',
   'trip.billableKm': '{{km}} కి.మీ',
+  'payment.status.leaveTitle': 'చెల్లింపు ఇంకా నిర్ధారించబడుతోంది',
+  'payment.status.leaveBody':
+    'మీరు ఇప్పటికే మీ UPI యాప్‌లో చెల్లింపు పూర్తి చేసి ఉంటే, అది ఆటోమేటిక్‌గా పూర్తవుతుంది (ఏదైనా డూప్లికేట్ డెబిట్ ఆటోమేటిక్‌గా రీఫండ్ అవుతుంది).',
+  'payment.status.keepChecking': 'తనిఖీ కొనసాగించు',
+  'payment.status.leaveInBackground': 'బ్యాక్‌గ్రౌండ్‌లో వదిలేయండి',
+  'wallet.pendingTopupTitle': '{{amount}} టాప్-అప్ నిర్ధారించబడుతోంది',
+  'wallet.pendingTopupSubtitle': 'స్థితిని చూడటానికి ట್ಯಾಪ್ చేయండి',
 };

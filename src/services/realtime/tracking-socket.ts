@@ -3,6 +3,7 @@ import { NitroWebSocket } from 'react-native-nitro-websockets';
 import { WS_URL } from '@/constants/env';
 import { onTokenRefreshed, refreshSessionToken } from '@/services/api/client';
 import { getToken } from '@/services/auth/token-storage';
+import { AppState } from '@/services/native/native';
 
 import type { LiveSocketEta, RawSocketEta, TripLiveUpdate, TripSocketEvent } from './events';
 
@@ -97,6 +98,7 @@ export function subscribeToTrip(tripId: string, listener: Listener): () => void 
   let retries = 0;
   let stopped = false;
   let authRetried = false;
+  let authRefreshing = false;
   let lastSnapshotStatus: string | null = null;
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   let pingTimer: ReturnType<typeof setInterval> | null = null;
@@ -168,9 +170,14 @@ export function subscribeToTrip(tripId: string, listener: Listener): () => void 
         scheduleReconnect();
       } else if (!authRetried) {
         authRetried = true;
-        void refreshSessionToken().then((refreshedToken) => {
-          if (refreshedToken && !stopped) connect();
-        });
+        authRefreshing = true;
+        void refreshSessionToken()
+          .then((refreshedToken) => {
+            if (refreshedToken && !stopped && !socket) connect();
+          })
+          .finally(() => {
+            authRefreshing = false;
+          });
       }
     };
     ws.onerror = () => {};
@@ -185,11 +192,53 @@ export function subscribeToTrip(tripId: string, listener: Listener): () => void 
     }
   });
 
+  // Recover immediately when returning from background (e.g. a UPI app): drop backoff wait or probe
+  // an open socket with an immediate ping so half-open TCP links fail fast and reconnect.
+  const appStateSub = AppState.addEventListener('change', (nextState) => {
+    if (nextState !== 'active' || stopped) return;
+    retries = 0;
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+      if (!socket) {
+        connect();
+        return;
+      }
+    }
+    const ws = socket;
+    if (!ws) {
+      if (!authRefreshing) connect();
+      return;
+    }
+    if (ws.readyState === 'OPEN') {
+      try {
+        ws.send(JSON.stringify({ type: 'ping' }));
+      } catch {
+        socket = null;
+        clearPing();
+        try {
+          ws.close(1000, 'Stale');
+        } catch {}
+        connect();
+      }
+      return;
+    }
+    if (ws.readyState !== 'CONNECTING') {
+      socket = null;
+      clearPing();
+      try {
+        ws.close(1000, 'Stale');
+      } catch {}
+      connect();
+    }
+  });
+
   connect();
 
   return () => {
     stopped = true;
     stopListening();
+    appStateSub.remove();
     if (reconnectTimer) clearTimeout(reconnectTimer);
     reconnectTimer = null;
     clearPing();

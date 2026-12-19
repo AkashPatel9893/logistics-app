@@ -861,4 +861,11 @@ export const kn: Record<TranslationKey, string> = {
   'refer.waitingSignUp': 'ಸೇರಿದ್ದಾರೆ, ಬಹುಮಾನ ದೃಢೀಕರಿಸಲಾಗುತ್ತಿದೆ',
   'refer.expiredGeneric': 'ರೆಫರಲ್ ಆಫರ್ ಅವಧಿ ಮುಗಿದಿದೆ',
   'trip.billableKm': '{{km}} ಕಿ.ಮೀ',
+  'payment.status.leaveTitle': 'ಪಾವತಿಯನ್ನು ಇನ್ನೂ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ',
+  'payment.status.leaveBody':
+    'ನಿಮ್ಮ UPI ಆ್ಯಪ್‌ನಲ್ಲಿ ನೀವು ಈಗಾಗಲೇ ಪಾವತಿ ಪೂರ್ಣಗೊಳಿಸಿದ್ದರೆ, ಅದು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಪೂರ್ಣಗೊಳ್ಳುತ್ತದೆ (ಯಾವುದೇ ನಕಲಿ ಕಡಿತವನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಮರುಪಾವತಿ ಮಾಡಲಾಗುತ್ತದೆ).',
+  'payment.status.keepChecking': 'ಪರಿಶೀಲಿಸುವುದನ್ನು ಮುಂದುವರಿಸಿ',
+  'payment.status.leaveInBackground': 'ಹಿನ್ನೆಲೆಯಲ್ಲಿ ಬಿಡಿ',
+  'wallet.pendingTopupTitle': '{{amount}} ಟಾಪ್-ಅಪ್ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ',
+  'wallet.pendingTopupSubtitle': 'ಸ್ಥಿತಿ ಪರಿಶೀಲಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ',
 };

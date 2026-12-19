@@ -11,6 +11,7 @@ import { formatFare } from '@/utils/format';
 
 import { paymentsApi } from '../api/payments-api';
 import { useRefreshAfterPayment } from '../api/use-payment-queries';
+import { clearPendingTopup, savePendingTopup } from '../pending-topup';
 import {
   PAYMENT_RETURN_URL,
   type CheckoutMethod,
@@ -71,6 +72,12 @@ export function useCheckout(target: CheckoutTarget, existingPaymentId?: string, 
 
   const resetAttempt = () => {
     attempt.current = { key: newKey(), method: null };
+  };
+
+  const persistPendingTopup = (paymentId: string, amount?: number) => {
+    if (target.kind !== 'topup') return;
+    const resolvedAmount = amount && amount > 0 ? amount : target.amount;
+    savePendingTopup({ paymentId, amount: resolvedAmount, returnTo });
   };
 
   const showStatus = ({
@@ -170,6 +177,7 @@ export function useCheckout(target: CheckoutTarget, existingPaymentId?: string, 
       if (payment.state === 'paid' || payment.state === 'switched_to_cash') {
         resetAttempt();
         reusablePaymentId.current = null;
+        if (target.kind === 'topup') clearPendingTopup(payment.id);
         refreshAfterPayment(target.kind === 'order' ? target.orderId : null);
         showStatus({ paymentId: payment.id, mode: 'verify', amount: payment.amount });
         return;
@@ -177,6 +185,7 @@ export function useCheckout(target: CheckoutTarget, existingPaymentId?: string, 
       if (payment.state === 'failed') {
         resetAttempt();
         reusablePaymentId.current = null;
+        if (target.kind === 'topup') clearPendingTopup(payment.id);
         setError(tr('payment.errCouldNotStart'));
         return;
       }
@@ -192,6 +201,7 @@ export function useCheckout(target: CheckoutTarget, existingPaymentId?: string, 
         }
         resetAttempt();
         reusablePaymentId.current = null;
+        persistPendingTopup(payment.id, payment.amount);
         showStatus({
           paymentId: payment.id,
           mode: 'intent',
@@ -202,6 +212,7 @@ export function useCheckout(target: CheckoutTarget, existingPaymentId?: string, 
       } else if (next.type === 'upi_collect') {
         resetAttempt();
         reusablePaymentId.current = null;
+        persistPendingTopup(payment.id, payment.amount);
         showStatus({
           paymentId: payment.id,
           mode: 'collect',
@@ -209,6 +220,7 @@ export function useCheckout(target: CheckoutTarget, existingPaymentId?: string, 
           expiresAt: next.expiresAt ?? '',
         });
       } else {
+        persistPendingTopup(payment.id, payment.amount);
         const browserResult = await openAuthSession(next.url, PAYMENT_RETURN_URL);
         resetAttempt();
         reusablePaymentId.current = null;
@@ -237,6 +249,7 @@ export function useCheckout(target: CheckoutTarget, existingPaymentId?: string, 
           return;
         }
         if (e.status === 409 && (e.code === 'PAYMENT_ALREADY_PAID' || e.code === 'ALREADY_PAID')) {
+          if (target.kind === 'topup' && activePayment) clearPendingTopup(activePayment.id);
           refreshAfterPayment(target.kind === 'order' ? target.orderId : null);
           if (activePayment) {
             showStatus({
@@ -268,6 +281,7 @@ export function useCheckout(target: CheckoutTarget, existingPaymentId?: string, 
           if (pendingId) {
             resetAttempt();
             reusablePaymentId.current = null;
+            persistPendingTopup(pendingId, activePayment?.amount);
             showStatus({
               paymentId: pendingId,
               mode: 'verify',

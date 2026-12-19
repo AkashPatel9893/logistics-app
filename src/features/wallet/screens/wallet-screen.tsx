@@ -1,6 +1,6 @@
 import { useCallback, useState, type ReactNode } from 'react';
 
-import { AppRefreshControl, EmptyState, SkeletonCardList } from '@/components/feedback';
+import { AppRefreshControl, AppSpinner, EmptyState, SkeletonCardList } from '@/components/feedback';
 import {
   AnimatedView,
   FocusAwareStatusBar,
@@ -30,7 +30,8 @@ import { formatFare } from '@/utils/format';
 import { enterFromBelow, listItemEnter } from '@/theme/motion';
 import { ONLINE_PAYMENTS_ENABLED } from '@/constants/env';
 import { useTranslation } from '@/lib/i18n';
-import { goBack, useFocusEffect, useRouter } from '@/services/navigation';
+import { goBack, useFocusEffect, useIsFocused, useRouter } from '@/services/navigation';
+import { usePendingTopup } from '@/features/payments';
 import { useWallet } from '@/features/wallet/api/use-wallet-queries';
 
 import { TransactionRow } from '../components/transaction-row';
@@ -214,14 +215,19 @@ function WalletBalanceHeader({
 
 export function WalletScreen() {
   const router = useRouter();
+  const isFocused = useIsFocused();
   const { t } = useTranslation();
   const walletQuery = useWallet();
+  const refetchWallet = walletQuery.refetch;
+  const { pendingTopup, refreshPendingTopup } = usePendingTopup(isFocused);
   const [defaultModeId, setDefaultModeId] = useState<PaymentModeId>(() => loadLastPaymentMode().id);
 
   useFocusEffect(
     useCallback(() => {
       setDefaultModeId(loadLastPaymentMode().id);
-    }, []),
+      void refetchWallet();
+      refreshPendingTopup();
+    }, [refetchWallet, refreshPendingTopup]),
   );
 
   const wallet = walletQuery.data;
@@ -230,8 +236,10 @@ export function WalletScreen() {
   const onOpenMethod = (method: WalletMethodParam) =>
     router.push({ pathname: '/payment-method', params: { method } });
   const { refreshing, refresh } = usePullToRefresh();
-  const onRefresh = () =>
-    void refresh(() => Promise.all([walletQuery.refetch({ throwOnError: true })]));
+  const onRefresh = () => {
+    refreshPendingTopup();
+    void refresh(() => Promise.all([refetchWallet({ throwOnError: true })]));
+  };
 
   return (
     <AppView className="flex-1 bg-background pt-safe">
@@ -265,6 +273,41 @@ export function WalletScreen() {
           <LargeTitle title={t('wallet.title')} className="mb-2 px-1" />
           <TripStatusStrip className="-mx-4" />
           <AppView className="pt-2">
+            {pendingTopup ? (
+              <AnimatedView entering={enterFromBelow(0)} className="mb-3">
+                <AppPressable
+                  onPress={() =>
+                    router.push({
+                      pathname: '/payment-status',
+                      params: {
+                        paymentId: pendingTopup.paymentId,
+                        mode: 'verify',
+                        for: 'topup',
+                        amount: String(pendingTopup.amount),
+                        ...(pendingTopup.returnTo ? { returnTo: pendingTopup.returnTo } : {}),
+                      },
+                    })
+                  }
+                  pressScale={0.99}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t('wallet.pendingTopupTitle', { amount: formatFare(pendingTopup.amount) })}. ${t('wallet.pendingTopupSubtitle')}`}
+                  className="flex-row items-center gap-3 rounded-2xl border border-brand/25 bg-brand-soft/60 px-4 py-3.5 active:opacity-80"
+                >
+                  <AppView center className="size-9 shrink-0 rounded-full bg-surface">
+                    <AppSpinner size="small" tone="brand" />
+                  </AppView>
+                  <AppView className="min-w-0 flex-1">
+                    <AppText className="text-label-md font-semibold text-foreground">
+                      {t('wallet.pendingTopupTitle', { amount: formatFare(pendingTopup.amount) })}
+                    </AppText>
+                    <AppText className="mt-0.5 text-label-xs text-muted">
+                      {t('wallet.pendingTopupSubtitle')}
+                    </AppText>
+                  </AppView>
+                  <Icon name="chevron.right" size={16} tone="brand" />
+                </AppPressable>
+              </AnimatedView>
+            ) : null}
             <WalletBalanceHeader
               availableBalance={wallet.availableBalance}
               onHold={wallet.onHold}

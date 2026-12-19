@@ -4,41 +4,86 @@ import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/constants/query-keys';
 import { useOnAppForeground } from '@/hooks/use-app-state';
 import { useNow } from '@/hooks/use-now';
-import { getErrorMessage } from '@/utils/error';
+import { ApiError, getErrorMessage } from '@/utils/error';
 
 import { paymentsApi } from '../api/payments-api';
 import { usePaymentRecord, useRefreshAfterPayment } from '../api/use-payment-queries';
 import type { PaymentState } from '../payment-types';
+import { clearPendingTopup } from '../pending-topup';
 
 export type StatusPhase = 'waiting' | 'paid' | 'switched_to_cash' | 'failed' | 'timeout' | 'error';
+export type PaymentStatusMode = 'intent' | 'collect' | 'verify';
 
 const GIVE_UP_MS = 5 * 60_000;
 const PENDING_SYNC_INTERVAL_MS = 3_000;
 const PENDING_SYNC_DURATION_MS = 30_000;
+const FAST_SYNC_INTERVAL_MS = 3_000;
+const FAST_SYNC_WINDOW_MS = 30_000;
+const MEDIUM_SYNC_INTERVAL_MS = 5_000;
+const MEDIUM_SYNC_WINDOW_MS = 120_000;
+const SLOW_SYNC_INTERVAL_MS = 10_000;
+
+const TRANSIENT_SYNC_ERROR_CODES = new Set([
+  'PAYMENT_STATUS_UNCONFIRMED',
+  'PAYMENT_PROVIDER_UNAVAILABLE',
+]);
+
+function isTransientSyncError(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.status === 503 &&
+    error.code !== null &&
+    TRANSIENT_SYNC_ERROR_CODES.has(error.code)
+  );
+}
+
+function nextAutoSyncDelayMs(elapsedMs: number, pendingSync: boolean): number | null {
+  if (pendingSync) {
+    return elapsedMs < PENDING_SYNC_DURATION_MS ? PENDING_SYNC_INTERVAL_MS : null;
+  }
+  if (elapsedMs >= GIVE_UP_MS) return null;
+  if (elapsedMs < FAST_SYNC_WINDOW_MS) return FAST_SYNC_INTERVAL_MS;
+  if (elapsedMs < MEDIUM_SYNC_WINDOW_MS) return MEDIUM_SYNC_INTERVAL_MS;
+  return SLOW_SYNC_INTERVAL_MS;
+}
+
+interface SyncCallOptions {
+  force?: boolean;
+  manual?: boolean;
+  queueIfBusy?: boolean;
+}
 
 /**
- * Asks the server for the payment's outcome: one sync on arrival and each time the app comes back
- * from the UPI app or bank while open, writing the synced record directly into React Query cache,
- * then polling until it is paid, switched to cash, failed, or timed out.
- * When `pendingSync` is true (after 503 PAYMENT_START_PENDING), actively calls `POST /sync` every
- * 3 s for ~30 s until settled.
+ * Asks the server for the payment's outcome with controlled automatic `POST /payments/{id}/sync`
+ * backoff (3 s -> 5 s -> 10 s until timeout), immediate foreground re-sync on returning from a UPI
+ * app or bank, and coalesced follow-up syncs so in-flight requests never drop a foreground check.
  */
 export function usePaymentStatus(
   paymentId: string,
   orderId: string | null,
-  options?: { pendingSync?: boolean; switchedToCash?: boolean },
+  options?: {
+    mode?: PaymentStatusMode;
+    pendingSync?: boolean;
+    switchedToCash?: boolean;
+  },
 ) {
+  const mode: PaymentStatusMode = options?.mode ?? 'verify';
   const pendingSync = options?.pendingSync === true;
   const initialSwitchedToCash = options?.switchedToCash === true;
   const queryClient = useQueryClient();
-  const [startedAt] = useState(() => Date.now());
+  const [startedAt, setStartedAt] = useState(() => Date.now());
   const [timedOut, setTimedOut] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
-  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncingPaymentId, setSyncingPaymentId] = useState<string | null>(null);
   const record = usePaymentRecord(paymentId, !timedOut && !initialSwitchedToCash);
   const refreshAfterPayment = useRefreshAfterPayment();
+  const mountedRef = useRef(true);
+  const activePaymentIdRef = useRef(paymentId);
   const refreshed = useRef(false);
   const syncInFlight = useRef(false);
+  const pendingFollowUpSyncRef = useRef(false);
+  const pendingFollowUpManualRef = useRef(false);
+  const timedOutRef = useRef(timedOut);
   const stateRef = useRef<PaymentState | undefined>(undefined);
 
   const state = initialSwitchedToCash ? 'switched_to_cash' : record.data?.state;
@@ -46,8 +91,25 @@ export function usePaymentStatus(
   const now = useNow(1_000, !isSettled && !timedOut);
 
   useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    activePaymentIdRef.current = paymentId;
+    pendingFollowUpSyncRef.current = false;
+    pendingFollowUpManualRef.current = false;
+  }, [paymentId]);
+
+  useEffect(() => {
     stateRef.current = state;
   }, [state]);
+
+  useEffect(() => {
+    timedOutRef.current = timedOut;
+  }, [timedOut]);
 
   useEffect(() => {
     if (isSettled) return;
@@ -58,47 +120,101 @@ export function usePaymentStatus(
   }, [isSettled, pendingSync, startedAt]);
 
   const runSync = useCallback(
-    (force: boolean) => {
-      if (!paymentId || initialSwitchedToCash || syncInFlight.current) return;
-      if (!force && stateRef.current && stateRef.current !== 'open') return;
-      syncInFlight.current = true;
-      setIsSyncing(true);
-      paymentsApi
-        .sync(paymentId)
-        .then((synced) => {
+    (opts: SyncCallOptions = {}) => {
+      const execute = (force: boolean, manual: boolean, queueIfBusy: boolean) => {
+        if (!paymentId || initialSwitchedToCash || !mountedRef.current) return;
+        if (!force && stateRef.current && stateRef.current !== 'open') return;
+        const requestedId = paymentId;
+        if (syncInFlight.current) {
+          if (queueIfBusy) {
+            pendingFollowUpSyncRef.current = true;
+            if (manual) {
+              pendingFollowUpManualRef.current = true;
+              setSyncingPaymentId(requestedId);
+            }
+          }
+          return;
+        }
+        syncInFlight.current = true;
+        if (manual) {
+          setSyncingPaymentId(requestedId);
           setSyncError(null);
-          queryClient.setQueryData(queryKeys.payment(paymentId), synced);
-        })
-        .catch((e: unknown) => {
-          setSyncError(getErrorMessage(e));
-        })
-        .finally(() => {
-          syncInFlight.current = false;
-          setIsSyncing(false);
-        });
+        }
+        paymentsApi
+          .sync(requestedId)
+          .then((synced) => {
+            if (!mountedRef.current || activePaymentIdRef.current !== requestedId) return;
+            stateRef.current = synced.state;
+            setSyncError(null);
+            queryClient.setQueryData(queryKeys.payment(requestedId), synced);
+          })
+          .catch((e: unknown) => {
+            if (!mountedRef.current || activePaymentIdRef.current !== requestedId) return;
+            if (manual || timedOutRef.current || !isTransientSyncError(e)) {
+              setSyncError(getErrorMessage(e));
+            }
+          })
+          .finally(() => {
+            syncInFlight.current = false;
+            if (!mountedRef.current || activePaymentIdRef.current !== requestedId) return;
+            if (pendingFollowUpSyncRef.current) {
+              const followUpManual = pendingFollowUpManualRef.current;
+              pendingFollowUpSyncRef.current = false;
+              pendingFollowUpManualRef.current = false;
+              const stillOpen = !stateRef.current || stateRef.current === 'open';
+              if (stillOpen) {
+                execute(followUpManual, followUpManual, false);
+                return;
+              }
+            }
+            setSyncingPaymentId((current) => (current === requestedId ? null : current));
+          });
+      };
+
+      execute(opts.force === true, opts.manual === true, opts.queueIfBusy === true);
     },
     [initialSwitchedToCash, paymentId, queryClient],
   );
 
+  // Skip t=0 sync for `intent` so it does not collide with UPI app launch; scheduled sync starts at 3 s
+  // and foreground return triggers an immediate check.
   useEffect(() => {
     refreshed.current = false;
-    runSync(false);
-  }, [runSync]);
+    if (!paymentId || initialSwitchedToCash) return;
+    if (mode !== 'intent' || pendingSync) {
+      runSync({ force: false, manual: false, queueIfBusy: false });
+    }
+  }, [initialSwitchedToCash, mode, paymentId, pendingSync, runSync]);
 
-  // After 503 PAYMENT_START_PENDING, actively sync every 3 s until settled or ~30 s elapses.
+  // Controlled `setTimeout` auto-sync backoff while open: 3 s (first 30 s) -> 5 s (to 2 min) -> 10 s.
   useEffect(() => {
-    if (!pendingSync || !paymentId || isSettled || timedOut) return;
-    const interval = setInterval(() => {
-      if (Date.now() - startedAt >= PENDING_SYNC_DURATION_MS) return;
-      runSync(false);
-    }, PENDING_SYNC_INTERVAL_MS);
-    return () => clearInterval(interval);
-  }, [isSettled, paymentId, pendingSync, runSync, startedAt, timedOut]);
+    if (!paymentId || initialSwitchedToCash || isSettled || timedOut) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let cancelled = false;
 
-  // Decoupled from `useNow(1_000)`: subscribes once per paymentId and strictly gates on `state === 'open'`.
+    const scheduleNext = () => {
+      if (cancelled) return;
+      const delay = nextAutoSyncDelayMs(Date.now() - startedAt, pendingSync);
+      if (delay === null) return;
+      timer = setTimeout(() => {
+        timer = null;
+        if (cancelled) return;
+        runSync({ force: false, manual: false, queueIfBusy: false });
+        scheduleNext();
+      }, delay);
+    };
+
+    scheduleNext();
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [initialSwitchedToCash, isSettled, paymentId, pendingSync, runSync, startedAt, timedOut]);
+
+  // Decoupled from `useNow(1_000)`: subscribes once per paymentId and triggers when status is unknown or open.
   const handleForeground = useCallback(() => {
-    if (stateRef.current === 'open') {
-      runSync(false);
+    if (!stateRef.current || stateRef.current === 'open') {
+      runSync({ force: false, manual: false, queueIfBusy: true });
     }
   }, [runSync]);
 
@@ -106,15 +222,23 @@ export function usePaymentStatus(
 
   const effectiveOrderId = orderId || record.data?.orderId || null;
   useEffect(() => {
-    if (state && state !== 'open' && !refreshed.current) {
-      refreshed.current = true;
-      refreshAfterPayment(effectiveOrderId);
+    if (isSettled) {
+      if (paymentId) clearPendingTopup(paymentId);
+      if (record.data?.id && record.data.id !== paymentId) clearPendingTopup(record.data.id);
+      if (!refreshed.current) {
+        refreshed.current = true;
+        refreshAfterPayment(effectiveOrderId);
+      }
     }
-  }, [state, effectiveOrderId, refreshAfterPayment]);
+  }, [effectiveOrderId, isSettled, paymentId, record.data?.id, refreshAfterPayment]);
 
   const checkAgain = useCallback(() => {
-    setTimedOut(false);
-    runSync(true);
+    if (timedOutRef.current) {
+      timedOutRef.current = false;
+      setTimedOut(false);
+      setStartedAt(Date.now());
+    }
+    runSync({ force: true, manual: true, queueIfBusy: true });
   }, [runSync]);
 
   const phase: StatusPhase =
@@ -134,7 +258,7 @@ export function usePaymentStatus(
     phase,
     payment: record.data ?? null,
     now,
-    isSyncing,
+    isSyncing: Boolean(paymentId) && syncingPaymentId === paymentId,
     syncError,
     errorMessage: syncError ?? (record.error ? getErrorMessage(record.error) : null),
     checkAgain,

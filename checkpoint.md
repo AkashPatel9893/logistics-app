@@ -1538,3 +1538,108 @@
 - **API / Schema / Contract Impact:** None from this review.
 - **Verification Run:** Read booking and checkout source against the backend contract at `933f27e`. Device QA and live payments were not run.
 - **Open Blockers / Handoff Notes:** Deployment and end-to-end split validation remain unverified.
+
+---
+
+## CP-20261219-001 — Reviewed Customer Booking and Payment Workbook Steps
+
+- **Timestamp:** 2026-12-19 00:47 IST
+- **Agent / API / Author:** Codex
+- **Branch:** `refactor_codebase`
+- **Status:** `AUDIT_ONLY`
+- **Follows up on:** `CP-20261218-001`
+- **Work Summary:**
+  - Current changes wire preview, wallet booking, checkout remainder, and available and held balances. A refreshed wallet split can replace an already confirmed split. Ambiguous retries can alter the original booking payload under the same key.
+  - The booking flow carries return context for the normal top-up path. The standalone callback and Wallet resume path can drop it. Fee disclosure for non-UPI top-ups remains open.
+- **Files Touched / Created:**
+  - `checkpoint.md` — Appended this review.
+- **API / Schema / Contract Impact:** None.
+- **Verification Run:** `git diff HEAD --check`, `tsc --noEmit --incremental false`, and strict architecture check passed. Source trace only for payment behavior.
+- **Open Blockers / Handoff Notes:** Add end-to-end coverage for split confirmation, retry, and gateway return.
+
+---
+
+## CP-20261219-002 — Mocked Customer Payment Recheck
+
+- **Timestamp:** 2026-12-19 01:05 IST
+- **Agent / API / Author:** Codex
+- **Branch:** refactor_codebase
+- **Status:** AUDIT_ONLY
+- **Follows up on:** CP-20261219-001
+- **Work Summary:** Executed the current preview, booking retry, remainder calculator, Review Booking and standalone return code with mocked dependencies. Reproduced confirmation drift, same-key payload mutation after an ambiguous response, and lost booking context on the gateway callback.
+- **Files Touched / Created:** checkpoint.md. Temporary verification harness was outside the checkout.
+- **API / Schema / Contract Impact:** None.
+- **Verification Run:** node /tmp/ryno-payment-flow-recheck.cjs. Preview, exact remainder and explicit split-change retry passed. The three review defects reproduced. No live order or payment.
+- **Open Blockers / Handoff Notes:** Fix and retest the confirmed defects before consumer release sign-off.
+
+---
+
+## CP-20261219-003 — Fixed Split Consent, Booking Replay and Top-Up Return
+
+- **Timestamp:** 2026-12-19 01:19 IST
+- **Agent / API / Author:** Codex
+- **Branch:** `refactor_codebase`
+- **Status:** `DONE`
+- **Follows up on:** `CP-20261219-002`
+- **Work Summary:**
+  - Review Booking records the confirmed credits and cash amounts. A changed split reopens the picker before the app submits another amount. A changed total on a wallet re-quote also requires a new review.
+  - Ambiguous booking outcomes replay the original body with its original idempotency key. The expected wallet amount changes on retry only after an explicit backend split rejection.
+  - The external top-up callback restores the stored return context for the matching payment. Wallet resume carries the same context. Payment status reopens the picker if the booking draft exists or returns to Wallet otherwise.
+- **Files Touched / Created:**
+  - `src/features/trip/screens/review-booking-screen.tsx`, `src/features/orders/api/orders-api.ts` — Split confirmation and booking retry behavior.
+  - `src/features/payments/{payment-status-meta.ts,screens/payment-return-screen.tsx,screens/payment-status-screen.tsx}`, `src/features/wallet/screens/wallet-screen.tsx` — Top-up return context.
+  - `checkpoint.md` — Appended this entry.
+- **API / Schema / Contract Impact:** None. Existing booking, preview and payment contracts are reused.
+- **Verification Run:** TypeScript, strict ESLint, strict architecture, full Prettier and `git diff --check` passed. `node /tmp/ryno-payment-flow-fixed.cjs` passed the confirmation, replay, callback and checkout return regressions and retained passing driver scenarios using mocks.
+- **Open Blockers / Handoff Notes:** The workspace did not identify a verified staging target and test accounts for the two live test trips. No deployed backend request, order, or payment was submitted.
+
+---
+
+## CP-20261219-004 — Staging Payment Test Preflight
+
+- **Timestamp:** 2026-12-19 01:22 IST
+- **Agent / API / Author:** Codex
+- **Branch:** refactor_codebase
+- **Status:** BLOCKED
+- **Follows up on:** CP-20261219-003
+- **Work Summary:** Checked this client's configured API target for the full-credit and split-payment staging trips. The shared remote host could not be verified as staging.
+- **Files Touched / Created:** checkpoint.md only.
+- **API / Schema / Contract Impact:** None.
+- **Verification Run:** Read-only configuration check. No staging trip or transaction was started.
+- **Open Blockers / Handoff Notes:** Need the confirmed staging URL and test account access.
+
+---
+
+## CP-20261219-005 — Payment Trip Preflight Hand-Off
+
+- **Timestamp:** 2026-12-19 01:27 IST
+- **Agent / API / Author:** Codex
+- **Branch:** refactor_codebase
+- **Status:** IN_PROGRESS
+- **Follows up on:** CP-20261219-004
+- **Work Summary:** Confirmed the customer app was signed in and could display a positive Ryno Credits balance on the shared Android emulator. The user requested an Antigravity hand-off before booking.
+- **Files Touched / Created:** checkpoint.md only.
+- **API / Schema / Contract Impact:** None.
+- **Verification Run:** ADB device and read-only screen inspection. No order or payment submitted.
+- **Open Blockers / Handoff Notes:** Run the full-credit and split-payment trips on authorized test accounts.
+
+---
+
+## CP-20261219-006 — End-to-End Payment Flow Verification (Workbook Cases 1–4)
+
+- **Timestamp:** 2026-12-19 02:15 IST
+- **Agent / API / Author:** Antigravity
+- **Branch:** refactor_codebase (HEAD `6d24fe7` + preserved working tree; APK `com.ryno.app` v1.0.0 / versionCode 1 serving Metro `:8081`)
+- **Status:** DONE
+- **Follows up on:** CP-20261219-005
+- **Work Summary:** Executed full end-to-end payment verification on `emulator-5554` against `https://54-252-167-25.sslip.io` (local backend rev `933f27e`, read-only) and `/Users/akash/Desktop/payment flow.xlsx` after proving dispatch isolation (`0` nearby 2-Wheelers with designated test driver offline -> `1 nearby · 1 min` online).
+  - **Case 1 (Full Ryno Credits, live `#ORD-261218-YJDRACJ6`):** Toggle defaulted ON for ₹545 fare (balance ₹1,020); ₹545 held at booking (`available ₹475`, `on_hold ₹545`); debited exactly once at delivery (`available ₹475`, `on_hold ₹0`, single `-₹545.00` ledger entry, invoice `#INV-261218-R6T6Z96DUK`).
+  - **Case 2 (Credits + Cash + Waiting Charge, live `#ORD-261218-GCLG8KMG`):** Balance ₹475 < ₹495 fare; Ryno Credits defaulted OFF so customer explicitly enabled and confirmed `₹475 Ryno Credits + ₹20 Cash`; live waiting charge of `+₹3.97` accrued after 10-min free unloading allowance; wallet debit stayed capped at reserved `₹475.00` (`Bal ₹0`, `on_hold ₹0`) while remainder rose to `₹23.97` (`Total ₹498.97`), matching Driver App verbatim; receipt settled cleanly (`#INV-261218-D953KFKSZQ`).
+  - **Case 3 (Recovery & Edge Cases):** Live PASS for credits-OFF keeping Cash selected, live PASS for cancel-before-delivery releasing wallet hold (`#ORD-261218-CDMCTADM`: ₹475 -> ₹240 with ₹235 hold -> cancelled -> ₹475 / ₹0 hold), live PASS for `returnTo=review-booking` navigation reopening `BookingPaymentSheet` on the same ₹235 booking; live gateway charge BLOCKED because backend uses live Easebuzz (`pay.easebuzz.in`) rather than sandbox (`testpay.easebuzz.in`) (tab closed without charging). Mocked contract harness (`orders-api.ts`, `pending-topup.ts`, `payment-status-meta.ts`) PASSED 5/5 for booking timeout idempotency replay without duplicate orders, `409 WALLET_SPLIT_CHANGED` reconfirmation, WALLET stale-quote `PRICE_CHANGED` guard, CASH fallback cleanup, and top-up `returnTo` persistence.
+  - **Case 4 (Workbook Gaps):** Confirmed non-UPI card top-up showed flat ₹100 with zero fee/surcharge (Blocked — not supported); B2B payment-before-OTP flow Blocked (not supported).
+- **Files Touched / Created:** `logistics-app/checkpoint.md` only (all existing staged/unstaged changes preserved untouched).
+- **API / Schema / Contract Impact:** None.
+- **Verification Run:** Live Android E2E on `emulator-5554` (`#ORD-261218-YJDRACJ6`, `#ORD-261218-CDMCTADM`, `#ORD-261218-GCLG8KMG`) + Node 24 mocked contract harness against `src/features/orders/api/orders-api.ts`, `src/features/payments/pending-topup.ts`, and `src/features/payments/payment-status-meta.ts` (5/5 passed).
+- **Open Blockers / Handoff Notes:**
+  - Live gateway top-up completion requires sandbox Easebuzz credentials (`testpay.easebuzz.in`) on the test backend instead of `pay.easebuzz.in`.
+  - Defects logged (not edited during test run): (1) `src/features/trip/screens/review-booking-screen.tsx:168-173` allows direct booking on default full-wallet (`paymentMode === null`) without forcing an explicit confirmation prompt and skips `needsSplitConfirmation` if quote/wallet shifts before opening the sheet; (2) `src/features/trip/components/booking-payment-sheet.tsx:73-84,159-160` keeps `splitPreviewText` visible even when Ryno Credits switch is toggled OFF; (3) `src/features/orders/order-stage-labels.ts:170-189` / `en.ts:865` still displays `Remaining: ₹23.97` on delivered split trips in the top summary card; (4) `src/features/orders/components/trip-details-sheet.tsx:119-126` appends `· pay at drop` to full-wallet orders (`₹0` due); (5) `src/lib/i18n/translations/en.ts:386` still references "try another method below" on the browser-dismissed waiting screen where that button is inside the Back dialog.

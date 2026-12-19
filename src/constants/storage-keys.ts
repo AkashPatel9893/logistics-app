@@ -13,4 +13,5 @@ export const STORAGE_KEYS = {
   RECENT_ADDRESSES: 'ryno_recent_addresses_v3',
   DISMISSED_SOFT_UPDATE_VERSION: 'dismissed_soft_update_version',
   PUSH_TOKEN_REGISTERED_USER: 'push_token_registered_user',
+  PENDING_TOPUP: 'ryno_pending_topup_v1',
 } as const;

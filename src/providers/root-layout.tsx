@@ -107,10 +107,8 @@ function RootNavigator() {
       <Stack.Screen name="payment-method" />
       <Stack.Screen name="add-money" options={{ animation: transitions.modal }} />
       <Stack.Screen name="checkout" options={{ animation: transitions.modal }} />
-      <Stack.Screen
-        name="payment-status"
-        options={{ animation: transitions.fade, gestureEnabled: false }}
-      />
+      {/* Swipe-back on payment-status is toggled dynamically via navigation.setOptions while waiting. */}
+      <Stack.Screen name="payment-status" options={{ animation: transitions.fade }} />
       <Stack.Screen name="payments/return" options={{ animation: transitions.fade }} />
       <Stack.Screen name="support" />
       <Stack.Screen name="support-chat" />

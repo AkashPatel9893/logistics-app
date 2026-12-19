@@ -881,4 +881,11 @@ export const ta: Record<TranslationKey, string> = {
   'refer.waitingSignUp': 'இணைந்துவிட்டார், வெகுமதி உறுதிப்படுத்தப்படுகிறது',
   'refer.expiredGeneric': 'பரிந்துரை சலுகை காலாவதியானது',
   'trip.billableKm': '{{km}} கி.மீ',
+  'payment.status.leaveTitle': 'கட்டணம் இன்னும் சரிபார்க்கப்படுகிறது',
+  'payment.status.leaveBody':
+    'உங்கள் UPI செயலியில் ஏற்கனவே கட்டணம் செலுத்தியிருந்தால், அது தானாகவே முடிந்துவிடும் (இரட்டைப் பணம் பிடித்தம் இருந்தால் தானாகவே திருப்பி அளிக்கப்படும்).',
+  'payment.status.keepChecking': 'தொடர்ந்து சரிபார்',
+  'payment.status.leaveInBackground': 'பின்னணியில் விடு',
+  'wallet.pendingTopupTitle': '{{amount}} டாப்-அப் சரிபார்க்கப்படுகிறது',
+  'wallet.pendingTopupSubtitle': 'நிலையைப் பார்க்க தட்டவும்',
 };

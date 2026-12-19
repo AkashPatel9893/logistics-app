@@ -5,17 +5,11 @@ import type { ThemeColor } from '@/theme/use-theme-color';
 import type { StatusPhase } from './hooks/use-payment-status';
 import type { PaymentRecord } from './payment-types';
 
-const RETURN_TO_PATH = {
-  'pay-with': '/pay-with',
-  'review-booking': '/review-booking',
-} as const;
-
-type ReturnToKey = keyof typeof RETURN_TO_PATH;
-
 export function resolveReturnToPath(
   raw: string | undefined,
 ): '/pay-with' | '/review-booking' | null {
-  if (raw && raw in RETURN_TO_PATH) return RETURN_TO_PATH[raw as ReturnToKey];
+  if (raw === 'pay-with') return '/pay-with';
+  if (raw === 'review-booking') return '/review-booking';
   return null;
 }
 

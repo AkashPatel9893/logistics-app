@@ -1,17 +1,19 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 
 import { AppSpinner } from '@/components/feedback';
 import { AnimatedView, FocusAwareStatusBar } from '@/components/layout';
 import { AppText, AppView, Button, Icon } from '@/components/ui';
 import { useTranslation } from '@/lib/i18n';
-import { useLocalSearchParams, useRouter } from '@/services/navigation';
+import { Alert, BackHandler } from '@/services/native/native';
+import { useLocalSearchParams, useNavigation, useRouter, type Href } from '@/services/navigation';
+import { useTripStore } from '@/store';
 import { enterFromBelow } from '@/theme/motion';
 import { getErrorMessage } from '@/utils/error';
 import { formatFare } from '@/utils/format';
 
 import { useRetryPayment } from '../api/use-payment-queries';
 import { PaymentRefundsNotice } from '../components/payment-refunds-notice';
-import { usePaymentStatus } from '../hooks/use-payment-status';
+import { usePaymentStatus, type PaymentStatusMode } from '../hooks/use-payment-status';
 import {
   isOrderPurpose,
   PAYMENT_STATUS_RESULT,
@@ -20,14 +22,13 @@ import {
 } from '../payment-status-meta';
 import { openUpiApp, parseUpiAppId, upiAppLabel } from '../upi-intent';
 
-type Mode = 'intent' | 'collect' | 'verify';
-
 /**
  * After Pay: waits for the server to confirm the payment with Easebuzz (never the app's own word),
  * then shows Paid / Failed / Still waiting, Uber-style, with safe recovery actions.
  */
 export function PaymentStatusScreen() {
   const router = useRouter();
+  const navigation = useNavigation();
   const { t } = useTranslation();
   const params = useLocalSearchParams<{
     paymentId?: string;
@@ -43,7 +44,8 @@ export function PaymentStatusScreen() {
     switchedToCash?: string;
     returnTo?: string;
   }>();
-  const mode: Mode = params.mode === 'intent' || params.mode === 'collect' ? params.mode : 'verify';
+  const mode: PaymentStatusMode =
+    params.mode === 'intent' || params.mode === 'collect' ? params.mode : 'verify';
   const browserDismissed = params.browserDismissed === '1';
   const pendingSync = params.pendingSync === '1';
   const switchedToCash = params.switchedToCash === '1';
@@ -55,7 +57,7 @@ export function PaymentStatusScreen() {
   const { phase, payment, now, isSyncing, syncError, errorMessage, checkAgain } = usePaymentStatus(
     params.paymentId ?? '',
     params.orderId || null,
-    { pendingSync, switchedToCash },
+    { mode, pendingSync, switchedToCash },
   );
 
   const resolvedOrderId = params.orderId || payment?.orderId || null;
@@ -80,8 +82,16 @@ export function PaymentStatusScreen() {
     (targetFor === 'order' && Boolean(resolvedOrderId)) ||
     (targetFor === 'topup' && displayAmount !== null && displayAmount > 0);
 
-  const done = () => {
-    if (returnToPath) {
+  const done = useCallback(() => {
+    if (returnToPath === '/review-booking') {
+      const draft = useTripStore.getState().draft;
+      if (draft.pickupRegion && draft.dropRegion && draft.selectedVehicleId) {
+        const destination: Href = { pathname: returnToPath, params: { reopenPayment: '1' } };
+        if (router.canDismiss()) router.dismissTo(destination);
+        else router.replace(destination);
+        return;
+      }
+    } else if (returnToPath) {
       if (router.canDismiss()) router.dismissTo(returnToPath);
       else router.replace(returnToPath);
       return;
@@ -102,15 +112,21 @@ export function PaymentStatusScreen() {
     } else {
       router.replace('/(tabs)/orders');
     }
-  };
+  }, [resolvedOrderId, returnToPath, router, targetFor]);
 
-  const tryAgain = () => {
+  const tryAgain = useCallback(() => {
     if (targetFor === 'topup') {
+      const reusablePaymentId = payment
+        ? payment.state === 'open'
+          ? payment.id
+          : ''
+        : (params.paymentId ?? '');
       router.replace({
         pathname: '/checkout',
         params: {
           for: 'topup',
           amount: displayAmount !== null ? String(displayAmount) : '',
+          ...(reusablePaymentId ? { paymentId: reusablePaymentId } : {}),
           ...(params.returnTo ? { returnTo: params.returnTo } : {}),
         },
       });
@@ -124,7 +140,39 @@ export function PaymentStatusScreen() {
       return;
     }
     done();
-  };
+  }, [
+    displayAmount,
+    done,
+    params.paymentId,
+    params.returnTo,
+    payment,
+    resolvedOrderId,
+    router,
+    targetFor,
+  ]);
+
+  const confirmLeaveWhileWaiting = useCallback(() => {
+    Alert.alert(t('payment.status.leaveTitle'), t('payment.status.leaveBody'), [
+      { text: t('payment.status.keepChecking'), style: 'cancel', onPress: checkAgain },
+      ...(canTryAnotherMethod
+        ? [{ text: t('payment.status.tryAnotherMethod'), onPress: tryAgain }]
+        : []),
+      { text: t('payment.status.leaveInBackground'), onPress: done },
+    ]);
+  }, [canTryAnotherMethod, checkAgain, done, t, tryAgain]);
+
+  useLayoutEffect(() => {
+    navigation.setOptions({ gestureEnabled: phase !== 'waiting' });
+  }, [navigation, phase]);
+
+  useEffect(() => {
+    if (phase !== 'waiting') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      confirmLeaveWhileWaiting();
+      return true;
+    });
+    return () => sub.remove();
+  }, [confirmLeaveWhileWaiting, phase]);
 
   const handleRetryPayment = async () => {
     if (!payment || retryMutation.isPending) return;
@@ -288,17 +336,12 @@ export function PaymentStatusScreen() {
               onPress={() => void reopenUpi()}
             />
           ) : null}
-          {canTryAnotherMethod ? (
-            <Button
-              label={t('payment.status.tryAnotherMethod')}
-              variant={mode === 'intent' && upiUri ? 'ghost' : 'secondary'}
-              size="lg"
-              onPress={tryAgain}
-            />
-          ) : null}
-          {mode === 'verify' || !canTryAnotherMethod ? (
-            <Button label={t('common.back')} variant="ghost" size="lg" onPress={done} />
-          ) : null}
+          <Button
+            label={t('common.back')}
+            variant="ghost"
+            size="lg"
+            onPress={confirmLeaveWhileWaiting}
+          />
         </AppView>
       ) : phase === 'timeout' ? (
         <AppView className="gap-3">

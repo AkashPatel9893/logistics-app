@@ -864,4 +864,11 @@ export const hi: Record<TranslationKey, string> = {
   'refer.waitingSignUp': 'जुड़ गए हैं, रिवॉर्ड की पुष्टि हो रही है',
   'refer.expiredGeneric': 'रेफरल ऑफर समाप्त हो गया',
   'trip.billableKm': '{{km}} किमी',
+  'payment.status.leaveTitle': 'भुगतान की पुष्टि अभी चल रही है',
+  'payment.status.leaveBody':
+    'यदि आपने अपने UPI ऐप में भुगतान पहले ही पूरा कर दिया है, तो यह अपने-आप पूरा हो जाएगा (किसी भी डुप्लिकेट डेबिट का रिफंड अपने-आप हो जाता है)।',
+  'payment.status.keepChecking': 'जाँच जारी रखें',
+  'payment.status.leaveInBackground': 'बैकग्राउंड में छोड़ें',
+  'wallet.pendingTopupTitle': '{{amount}} टॉप-अप की पुष्टि हो रही है',
+  'wallet.pendingTopupSubtitle': 'स्थिति देखने के लिए टैप करें',
 };

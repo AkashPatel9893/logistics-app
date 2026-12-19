@@ -892,6 +892,13 @@ export const en = {
   'refer.waitingSignUp': 'Joined, confirming reward',
   'refer.expiredGeneric': 'Referral offer expired',
   'trip.billableKm': '{{km}} km',
+  'payment.status.leaveTitle': 'Payment is still being verified',
+  'payment.status.leaveBody':
+    'If you already completed payment in your UPI app, it will still go through automatically (any duplicate debit is refunded automatically).',
+  'payment.status.keepChecking': 'Keep checking',
+  'payment.status.leaveInBackground': 'Leave in background',
+  'wallet.pendingTopupTitle': 'Verifying {{amount}} top-up',
+  'wallet.pendingTopupSubtitle': 'Tap to check status',
 } as const;
 
 export type TranslationKey = keyof typeof en;
