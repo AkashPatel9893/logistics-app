@@ -15,10 +15,19 @@ function installId(): string {
   return id;
 }
 
-function appVersion(): string | undefined {
+export function appVersionString(): string {
   const raw = Constants.expoConfig?.version ?? Constants.expoRuntimeVersion;
   const trimmed = typeof raw === 'string' ? raw.trim() : '';
-  return trimmed ? trimmed.slice(0, APP_VERSION_MAX_LENGTH) : undefined;
+  return trimmed ? trimmed.slice(0, APP_VERSION_MAX_LENGTH) : '1.0.0';
+}
+
+export function appBuildNumber(): number | undefined {
+  const raw =
+    Platform.OS === 'ios'
+      ? Constants.expoConfig?.ios?.buildNumber
+      : Constants.expoConfig?.android?.versionCode;
+  const parsed = raw != null ? Number(raw) : NaN;
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
 }
 
 export function deviceInfo(): {
@@ -27,7 +36,11 @@ export function deviceInfo(): {
   app_version?: string;
 } {
   const platform = Platform.OS === 'ios' ? 'IOS' : 'ANDROID';
-  const app_version = appVersion();
+  const rawVersion = Constants.expoConfig?.version ?? Constants.expoRuntimeVersion;
+  const app_version =
+    typeof rawVersion === 'string' && rawVersion.trim()
+      ? rawVersion.trim().slice(0, APP_VERSION_MAX_LENGTH)
+      : undefined;
   return {
     device_uuid: installId(),
     platform,

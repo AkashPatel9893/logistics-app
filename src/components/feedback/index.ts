@@ -2,6 +2,7 @@ export * from './app-alert-host';
 export * from './app-bottom-sheet';
 export * from './app-refresh-control';
 export * from './app-spinner';
+export * from './app-update-host';
 export * from './booking-sheet';
 export * from './empty-state';
 export * from './language-sheet';

@@ -1,19 +1,39 @@
 import type { DisplayAddress } from '@/features/trip';
-import type { OfferBanner, VehicleType } from '@/types/api-models';
-
+import { getSelectedLanguage, translate } from '@/lib/i18n';
+import { Alert } from '@/services/native/native';
 import { useRouter, type Href } from '@/services/navigation';
 import { openInAppBrowser } from '@/services/navigation/browser';
-import { useTripStore } from '@/store';
 import { locationSearchHref } from '@/services/navigation/map-picker-route';
+import { useTripStore } from '@/store';
+import type { OfferBanner, VehicleType } from '@/types/api-models';
 
 import { bannerTarget } from '../banner-link';
 
 export interface UseHomeBookingOptions {
   isPickupUnavailable?: boolean;
+  isBookingBlocked?: boolean;
 }
 
-export function useHomeBooking({ isPickupUnavailable = false }: UseHomeBookingOptions = {}) {
+export function useHomeBooking({
+  isPickupUnavailable = false,
+  isBookingBlocked = false,
+}: UseHomeBookingOptions = {}) {
   const router = useRouter();
+
+  const alertBookingBlocked = () => {
+    const lang = getSelectedLanguage();
+    Alert.alert(
+      translate(lang, 'bookingBlocked.title'),
+      translate(lang, 'bookingBlocked.bannerBody'),
+      [
+        { text: translate(lang, 'common.ok'), style: 'cancel' },
+        {
+          text: translate(lang, 'bookingBlocked.contactSupport'),
+          onPress: () => router.push('/support'),
+        },
+      ],
+    );
+  };
 
   const startDraft = () => {
     const trip = useTripStore.getState();
@@ -25,12 +45,20 @@ export function useHomeBooking({ isPickupUnavailable = false }: UseHomeBookingOp
   };
 
   const startBooking = (vehicleId?: string) => {
+    if (isBookingBlocked) {
+      alertBookingBlocked();
+      return;
+    }
     const trip = startDraft();
     if (vehicleId) trip.setSelectedVehicle(vehicleId);
     router.push(locationSearchHref());
   };
 
   const selectRecentDrop = (drop: DisplayAddress) => {
+    if (isBookingBlocked) {
+      alertBookingBlocked();
+      return;
+    }
     const trip = startDraft();
     trip.setDrop(drop.name, drop.location, drop.address);
     const { draft } = useTripStore.getState();
@@ -63,6 +91,10 @@ export function useHomeBooking({ isPickupUnavailable = false }: UseHomeBookingOp
       return;
     }
     if (banner.couponCode) {
+      if (isBookingBlocked) {
+        alertBookingBlocked();
+        return;
+      }
       const trip = startDraft();
       trip.setCouponCode(banner.couponCode);
       router.push(locationSearchHref());

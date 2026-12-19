@@ -35,6 +35,12 @@ const METHOD_STYLE: Record<
     tint: 'bg-brand-soft',
     tone: 'brand',
   },
+  WALLET: {
+    titleKey: 'wallet.credits',
+    hintKey: 'wallet.instantTripPayment',
+    tint: 'bg-brand-soft',
+    tone: 'brand',
+  },
   CASH: {
     titleKey: 'wallet.cash',
     hintKey: 'payWith.cashHint',

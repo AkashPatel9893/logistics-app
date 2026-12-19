@@ -9,7 +9,7 @@ export interface SupportChatBubblesProps {
   isClosed: boolean;
   busyActionKey: string | null;
   actionsDisabled: boolean;
-  onActionPress: (messageId: string, action: SupportChatAction, index: number) => void;
+  onActionPress: (messageId: string | null, action: SupportChatAction, index: number) => void;
   onViewTicket: (ticketId: string) => void;
 }
 
@@ -29,8 +29,8 @@ function isActionVisible(action: SupportChatAction, chat: LiveSupportChat, isClo
   const type = action.type.toUpperCase();
   if (chat.channel === 'TICKET') return false;
   if (type === 'TOPIC') return !chat.handedOff && !chat.agentJoined;
-  if (type === 'HANDOFF') return !chat.handedOff && !chat.agentJoined;
-  if (type === 'RAISE_TICKET') return !chat.agentJoined;
+  if (type === 'HANDOFF') return Boolean(chat.id) && !chat.handedOff && !chat.agentJoined;
+  if (type === 'RAISE_TICKET') return Boolean(chat.id) && !chat.agentJoined;
   return false;
 }
 
@@ -66,7 +66,7 @@ function SessionBanner({
         </AppText>
       ) : null}
 
-      {chat.channel === 'TICKET' ? (
+      {chat.channel === 'TICKET' && chat.id ? (
         <AppView
           row
           className="mt-2.5 items-center justify-between gap-2 rounded-xl bg-brand-soft/70 px-3 py-2"
@@ -78,7 +78,9 @@ function SessionBanner({
             label={t('support.chat.viewTicket')}
             size="xs"
             variant="inverse"
-            onPress={() => onViewTicket(chat.id)}
+            onPress={() => {
+              if (chat.id) onViewTicket(chat.id);
+            }}
           />
         </AppView>
       ) : null}
@@ -99,7 +101,7 @@ function MessageRow({
   isClosed: boolean;
   busyActionKey: string | null;
   actionsDisabled: boolean;
-  onActionPress: (messageId: string, action: SupportChatAction, index: number) => void;
+  onActionPress: (messageId: string | null, action: SupportChatAction, index: number) => void;
 }) {
   const { t } = useTranslation();
   if (message.sender === 'SYSTEM') {
@@ -202,9 +204,9 @@ export function SupportChatBubbles({
           {t('support.chat.emptyPrompt')}
         </AppText>
       ) : (
-        chat.messages.map((message) => (
+        chat.messages.map((message, index) => (
           <MessageRow
-            key={message.id}
+            key={message.id ?? `draft-${index}`}
             message={message}
             chat={chat}
             isClosed={isClosed}

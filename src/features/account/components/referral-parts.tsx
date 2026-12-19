@@ -1,5 +1,5 @@
 import { AppPressable, AppText, AppView, Button, Divider, Icon } from '@/components/ui';
-import { useTranslation, type TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import { useWindowDimensions } from '@/services/native/native';
 import { cn } from '@/utils/cn';
 import { formatFare, formatShortDate } from '@/utils/format';
@@ -7,8 +7,27 @@ import { formatFare, formatShortDate } from '@/utils/format';
 import type { ReferralFriend } from '../api/referral-api';
 
 /** The dark card at the top: what a friend is worth, or a plain invite when no reward is set. */
-export function ReferralHero({ rewardPerFriend }: { rewardPerFriend: number | null }) {
+export function ReferralHero({
+  rewardPerFriend,
+  trigger,
+  deadlineDays,
+  friendBonus,
+}: {
+  rewardPerFriend: number | null;
+  trigger?: string | null;
+  deadlineDays?: number | null;
+  friendBonus?: number;
+}) {
   const { t } = useTranslation();
+  const isSignUpTrigger = trigger === 'SIGNED_UP';
+  const subtitle = !rewardPerFriend
+    ? t('refer.heroPlainSubtitle')
+    : isSignUpTrigger
+      ? t('refer.heroRewardSignUpSubtitle')
+      : deadlineDays != null && deadlineDays > 0
+        ? t('refer.heroRewardDeadlineSubtitle', { days: deadlineDays })
+        : t('refer.heroRewardSubtitle');
+
   return (
     <AppView className="rounded-3xl bg-brand p-6 shadow-card-elevated">
       <AppView center className="size-12 rounded-2xl bg-brand-foreground/20">
@@ -19,9 +38,14 @@ export function ReferralHero({ rewardPerFriend }: { rewardPerFriend: number | nu
           ? t('refer.heroGetAmount', { amount: formatFare(rewardPerFriend) })
           : t('refer.heroInviteTitle')}
       </AppText>
-      <AppText className="mt-1.5 text-paragraph-md text-brand-foreground/85">
-        {rewardPerFriend ? t('refer.heroRewardSubtitle') : t('refer.heroPlainSubtitle')}
-      </AppText>
+      <AppText className="mt-1.5 text-paragraph-md text-brand-foreground/85">{subtitle}</AppText>
+      {friendBonus != null && friendBonus > 0 ? (
+        <AppView className="mt-3 self-start rounded-full bg-brand-foreground/15 px-3 py-1">
+          <AppText className="text-label-xs font-semibold text-brand-foreground">
+            {t('refer.friendBonusPill', { amount: formatFare(friendBonus) })}
+          </AppText>
+        </AppView>
+      ) : null}
     </AppView>
   );
 }
@@ -88,17 +112,41 @@ export function ReferralEarnedRow({ amount, onPress }: { amount: number; onPress
   );
 }
 
-const STEP_KEYS: readonly TranslationKey[] = ['refer.step1', 'refer.step2', 'refer.step3'];
-
-export function ReferralSteps() {
+export function ReferralSteps({
+  trigger,
+  deadlineDays,
+  friendBonus,
+}: {
+  trigger?: string | null;
+  deadlineDays?: number | null;
+  friendBonus?: number;
+}) {
   const { t } = useTranslation();
+  const isSignUpTrigger = trigger === 'SIGNED_UP';
+  const step3 = isSignUpTrigger
+    ? friendBonus && friendBonus > 0
+      ? t('refer.step3SignUpWithBonus', { amount: formatFare(friendBonus) })
+      : t('refer.step3SignUp')
+    : deadlineDays != null && deadlineDays > 0
+      ? friendBonus && friendBonus > 0
+        ? t('refer.step3DeadlineWithBonus', {
+            days: deadlineDays,
+            amount: formatFare(friendBonus),
+          })
+        : t('refer.step3Deadline', { days: deadlineDays })
+      : friendBonus && friendBonus > 0
+        ? t('refer.step3WithBonus', { amount: formatFare(friendBonus) })
+        : t('refer.step3');
+
+  const steps = [t('refer.step1'), t('refer.step2'), step3];
+
   return (
     <AppView className="mt-8">
       <AppText accessibilityRole="header" className="text-heading-xs font-bold text-foreground">
         {t('refer.howItWorks')}
       </AppText>
-      {STEP_KEYS.map((stepKey, index) => (
-        <AppView key={stepKey} row className="mt-4 items-start">
+      {steps.map((stepText, index) => (
+        <AppView key={index} row className="mt-4 items-start">
           <AppView center className="mr-3 mt-0.5 size-6 rounded-full bg-surface-muted">
             <AppText
               maxFontSizeMultiplier={1.1}
@@ -107,15 +155,24 @@ export function ReferralSteps() {
               {index + 1}
             </AppText>
           </AppView>
-          <AppText className="flex-1 text-paragraph-md text-foreground">{t(stepKey)}</AppText>
+          <AppText className="flex-1 text-paragraph-md text-foreground">{stepText}</AppText>
         </AppView>
       ))}
     </AppView>
   );
 }
 
-export function ReferralFriendRow({ friend, isLast }: { friend: ReferralFriend; isLast: boolean }) {
+export function ReferralFriendRow({
+  friend,
+  isLast,
+  trigger,
+}: {
+  friend: ReferralFriend;
+  isLast: boolean;
+  trigger?: string | null;
+}) {
   const { t } = useTranslation();
+  const isSignUpTrigger = trigger === 'SIGNED_UP';
   const status =
     friend.status === 'REWARDED'
       ? {
@@ -126,8 +183,11 @@ export function ReferralFriendRow({ friend, isLast }: { friend: ReferralFriend; 
           done: true,
         }
       : friend.status === 'EXPIRED'
-        ? { text: t('refer.expired'), done: false }
-        : { text: t('refer.waitingFirstDelivery'), done: false };
+        ? { text: isSignUpTrigger ? t('refer.expiredGeneric') : t('refer.expired'), done: false }
+        : {
+            text: isSignUpTrigger ? t('refer.waitingSignUp') : t('refer.waitingFirstDelivery'),
+            done: false,
+          };
   const initial = friend.name.trim().charAt(0).toUpperCase() || '?';
   return (
     <AppView>

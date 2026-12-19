@@ -60,10 +60,10 @@ export const contentApi = {
   getSupport: async (signal?: AbortSignal): Promise<SupportInfo> => {
     const res = await request<RawSupportInfo>({ url: '/support', signal });
     return {
-      phone: res.phone ?? '',
-      email: res.email ?? '',
-      whatsapp: res.whatsapp ?? '',
-      faqUrl: res.faq_url ?? '',
+      phone: (res.phone ?? '').trim(),
+      email: (res.email ?? '').trim(),
+      whatsapp: (res.whatsapp ?? '').trim(),
+      faqUrl: (res.faq_url ?? '').trim(),
     };
   },
 

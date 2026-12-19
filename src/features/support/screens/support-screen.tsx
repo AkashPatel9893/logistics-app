@@ -114,7 +114,7 @@ export function SupportScreen() {
       onPress: handleEmail,
     });
   }
-  if (support?.whatsapp) {
+  if (support?.whatsapp?.trim()) {
     contactItems.push({
       key: 'whatsapp',
       icon: 'message.fill',
@@ -122,7 +122,7 @@ export function SupportScreen() {
       onPress: handleWhatsApp,
     });
   }
-  if (support?.faqUrl) {
+  if (support?.faqUrl?.trim()) {
     contactItems.push({
       key: 'faq',
       icon: 'questionmark.circle',
@@ -240,44 +240,46 @@ export function SupportScreen() {
           />
         </AnimatedView>
 
-        <AnimatedView entering={enterFromBelow(3)}>
-          <SectionHeader title={t('support.getInTouch')} />
-          {isSupportPending ? (
-            <AppView className="gap-3">
-              {[0, 1].map((row) => (
-                <AppView key={row} row className="gap-3">
-                  <Skeleton className="h-[76px] flex-1 rounded-3xl" />
-                  <Skeleton className="h-[76px] flex-1 rounded-3xl" />
-                </AppView>
-              ))}
-            </AppView>
-          ) : support ? (
-            <AppView className="gap-3">
-              {contactRows.map((pair, rowIndex) => (
-                <AppView key={pair[0]?.key ?? rowIndex} row className="items-stretch gap-3">
-                  {pair.map((item) => (
-                    <ContactButton
-                      key={item.key}
-                      icon={item.icon}
-                      label={item.label}
-                      onPress={item.onPress}
-                    />
-                  ))}
-                  {pair.length === 1 ? <AppView className="flex-1" /> : null}
-                </AppView>
-              ))}
-            </AppView>
-          ) : (
-            <AppPressable
-              onPress={() => refetchSupport()}
-              className="rounded-3xl border border-border/60 bg-surface p-4"
-            >
-              <AppText className="text-label-sm text-muted">
-                {t('support.contactLoadError')}
-              </AppText>
-            </AppPressable>
-          )}
-        </AnimatedView>
+        {isSupportPending || !support || contactItems.length > 0 ? (
+          <AnimatedView entering={enterFromBelow(3)}>
+            <SectionHeader title={t('support.getInTouch')} />
+            {isSupportPending ? (
+              <AppView className="gap-3">
+                {[0, 1].map((row) => (
+                  <AppView key={row} row className="gap-3">
+                    <Skeleton className="h-[76px] flex-1 rounded-3xl" />
+                    <Skeleton className="h-[76px] flex-1 rounded-3xl" />
+                  </AppView>
+                ))}
+              </AppView>
+            ) : support ? (
+              <AppView className="gap-3">
+                {contactRows.map((pair, rowIndex) => (
+                  <AppView key={pair[0]?.key ?? rowIndex} row className="items-stretch gap-3">
+                    {pair.map((item) => (
+                      <ContactButton
+                        key={item.key}
+                        icon={item.icon}
+                        label={item.label}
+                        onPress={item.onPress}
+                      />
+                    ))}
+                    {pair.length === 1 ? <AppView className="flex-1" /> : null}
+                  </AppView>
+                ))}
+              </AppView>
+            ) : (
+              <AppPressable
+                onPress={() => refetchSupport()}
+                className="rounded-3xl border border-border/60 bg-surface p-4"
+              >
+                <AppText className="text-label-sm text-muted">
+                  {t('support.contactLoadError')}
+                </AppText>
+              </AppPressable>
+            )}
+          </AnimatedView>
+        ) : null}
       </LargeTitleScrollView>
 
       <ReportIssueSheet

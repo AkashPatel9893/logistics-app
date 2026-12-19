@@ -41,11 +41,14 @@ export function PayWithScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const { scrollY, scrollRef, onScroll } = useLargeTitle();
-  const walletQuery = useWalletBalance(ONLINE_PAYMENTS_ENABLED);
+  const walletQuery = useWalletBalance();
   const current = loadLastPaymentMode();
   // UPI before cash, like the reference.
   const sorted = [...PAYMENT_MODES].sort((a) => (a.id === 'UPI' ? -1 : 1));
-  const balance = walletQuery.data?.balance ?? null;
+  const availableBalance = walletQuery.data?.availableBalance ?? null;
+  const onHold = walletQuery.data?.onHold ?? 0;
+  const showCreditsCard =
+    ONLINE_PAYMENTS_ENABLED || (availableBalance !== null && availableBalance > 0) || onHold > 0;
 
   const choose = (mode: PaymentMode) => {
     saveLastPaymentMode(mode);
@@ -124,7 +127,7 @@ export function PayWithScreen() {
           </AppView>
         </AnimatedView>
 
-        {ONLINE_PAYMENTS_ENABLED ? (
+        {showCreditsCard ? (
           <AnimatedView entering={enterFromBelow(sectionIndex++)}>
             <AppText
               accessibilityRole="header"
@@ -135,11 +138,15 @@ export function PayWithScreen() {
             <AppView className={CARD}>
               <AppPressable
                 onPress={() =>
-                  router.push({ pathname: '/add-money', params: { returnTo: 'pay-with' } })
+                  ONLINE_PAYMENTS_ENABLED
+                    ? router.push({ pathname: '/add-money', params: { returnTo: 'pay-with' } })
+                    : router.push('/wallet')
                 }
                 pressScale={0.99}
                 accessibilityRole="button"
-                accessibilityLabel={t('wallet.addMoneyCta')}
+                accessibilityLabel={
+                  ONLINE_PAYMENTS_ENABLED ? t('wallet.addMoneyCta') : t('account.wallet')
+                }
                 className="flex-row items-center px-4 py-4 active:bg-surface-muted/60"
               >
                 <IconBadge
@@ -155,14 +162,28 @@ export function PayWithScreen() {
                     {t('wallet.credits')}
                   </AppText>
                   <AppText numberOfLines={1} className="mt-0.5 text-label-sm text-muted">
-                    {balance !== null
-                      ? t('payWith.creditsAvailableTrip', { amount: formatFare(balance) })
+                    {availableBalance !== null
+                      ? t('payWith.creditsAvailableTrip', {
+                          amount: formatFare(availableBalance),
+                        })
                       : t('payWith.creditsTopUpHint')}
                   </AppText>
+                  {onHold > 0 ? (
+                    <AppText
+                      numberOfLines={1}
+                      className="mt-0.5 text-label-xs font-medium text-brand"
+                    >
+                      {t('wallet.onHoldForBookings', { amount: formatFare(onHold) })}
+                    </AppText>
+                  ) : null}
                 </AppView>
-                <AppText className="shrink-0 text-label-sm font-bold tracking-wide text-brand">
-                  {t('payWith.addMoneyShort')}
-                </AppText>
+                {ONLINE_PAYMENTS_ENABLED ? (
+                  <AppText className="shrink-0 text-label-sm font-bold tracking-wide text-brand">
+                    {t('payWith.addMoneyShort')}
+                  </AppText>
+                ) : (
+                  <Icon name="chevron.right" size={16} tone="muted" />
+                )}
               </AppPressable>
             </AppView>
           </AnimatedView>

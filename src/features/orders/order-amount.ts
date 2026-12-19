@@ -15,6 +15,17 @@ export function getOrderPayableTotal(order: Order): number | null {
 }
 
 /**
+ * Amount still due to collect/pay online now. For WALLET bookings with an active/captured wallet
+ * hold, this is ONLY the remaining cash/online part (`paymentSplit.cashPart`), not the full fare.
+ */
+export function getOrderDueNow(order: Order): number | null {
+  if (order.paymentSplit && order.paymentSplit.holdStatus !== 'RELEASED') {
+    return Math.max(0, order.paymentSplit.cashPart);
+  }
+  return getOrderPayableTotal(order);
+}
+
+/**
  * The amount shown beside an order's status: the cancellation charge for a cancelled trip, else
  * what was payable. A free cancellation shows no amount (just "Cancelled"), never "₹0".
  */

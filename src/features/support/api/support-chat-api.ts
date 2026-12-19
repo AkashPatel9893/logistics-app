@@ -18,7 +18,7 @@ export interface RawSupportChatAction {
 }
 
 export interface RawSupportChatMessage {
-  id: string | number;
+  id?: string | number | null;
   sender_type?: string | null;
   message?: string | null;
   is_internal?: boolean;
@@ -28,7 +28,7 @@ export interface RawSupportChatMessage {
 }
 
 export interface RawSupportChatResponse {
-  id: string | number;
+  id?: string | number | null;
   ticket_number?: string | null;
   channel?: string | null;
   status?: string | null;
@@ -41,13 +41,15 @@ export interface RawSupportChatResponse {
 }
 
 export interface SendSupportChatMessageInput {
-  ticketId: string;
+  ticketId: string | null;
+  orderId?: string | null;
   body: string;
   clientMessageId: string;
 }
 
 export interface ChooseSupportChatTopicInput {
-  ticketId: string;
+  ticketId: string | null;
+  orderId?: string | null;
   code: string;
 }
 
@@ -81,7 +83,7 @@ export function mapSupportChatMessage(row: RawSupportChatMessage): SupportChatMe
     .map(mapChatAction)
     .filter((item): item is SupportChatAction => item !== null);
   return {
-    id: String(row.id),
+    id: row.id != null ? String(row.id) : null,
     sender: String(row.sender_type ?? ''),
     body: String(row.message ?? ''),
     actions,
@@ -101,7 +103,9 @@ function mapLiveHours(isOpen: boolean, label: string): SupportLiveHours {
 }
 
 export function mapSupportChat(row: RawSupportChatResponse): LiveSupportChat {
-  const status = String(row.status ?? 'OPEN');
+  const id = row.id != null ? String(row.id) : null;
+  const status = String(row.status ?? (id === null ? 'DRAFT' : 'OPEN'));
+  const isDraft = id === null || status === 'DRAFT';
   const channel: 'LIVE_CHAT' | 'TICKET' = row.channel === 'TICKET' ? 'TICKET' : 'LIVE_CHAT';
   const handedOff = Boolean(row.handed_off);
   const agentJoined = Boolean(row.agent_joined);
@@ -113,15 +117,15 @@ export function mapSupportChat(row: RawSupportChatResponse): LiveSupportChat {
   const done = isTicketDone(status);
 
   return {
-    id: String(row.id),
+    id,
     ticketNumber: String(row.ticket_number ?? ''),
     channel,
     status,
-    orderId: row.order_id ? String(row.order_id) : null,
+    orderId: row.order_id != null ? String(row.order_id) : null,
     handedOff,
     agentJoined,
     handoffAvailable:
-      liveHoursOpen && channel === 'LIVE_CHAT' && !handedOff && !agentJoined && !done,
+      !isDraft && liveHoursOpen && channel === 'LIVE_CHAT' && !handedOff && !agentJoined && !done,
     queuePosition: null,
     liveHours: mapLiveHours(liveHoursOpen, liveHoursLabel),
     liveHoursLabel,
@@ -149,11 +153,36 @@ export const supportChatApi = {
       }),
     ),
 
+  startWithMessage: async ({
+    body,
+    clientMessageId,
+    orderId,
+  }: {
+    body: string;
+    clientMessageId: string;
+    orderId?: string | null;
+  }): Promise<LiveSupportChat> =>
+    mapSupportChat(
+      await request<RawSupportChatResponse>({
+        method: 'POST',
+        url: '/support/chats/messages',
+        data: {
+          body,
+          client_message_id: clientMessageId,
+          ...(orderId ? { order_id: orderId } : {}),
+        },
+      }),
+    ),
+
   sendMessage: async ({
     ticketId,
     body,
     clientMessageId,
-  }: SendSupportChatMessageInput): Promise<SupportChatMessage> =>
+  }: {
+    ticketId: string;
+    body: string;
+    clientMessageId: string;
+  }): Promise<SupportChatMessage> =>
     mapSupportChatMessage(
       await request<RawSupportChatMessage>({
         method: 'POST',
@@ -165,7 +194,28 @@ export const supportChatApi = {
       }),
     ),
 
-  chooseTopic: async ({ ticketId, code }: ChooseSupportChatTopicInput): Promise<LiveSupportChat> =>
+  startWithTopic: async ({
+    code,
+    orderId,
+  }: {
+    code: string;
+    orderId?: string | null;
+  }): Promise<LiveSupportChat> =>
+    mapSupportChat(
+      await request<RawSupportChatResponse>({
+        method: 'POST',
+        url: `/support/chats/topics/${encodeURIComponent(code)}`,
+        data: orderId ? { order_id: orderId } : {},
+      }),
+    ),
+
+  chooseTopic: async ({
+    ticketId,
+    code,
+  }: {
+    ticketId: string;
+    code: string;
+  }): Promise<LiveSupportChat> =>
     mapSupportChat(
       await request<RawSupportChatResponse>({
         method: 'POST',

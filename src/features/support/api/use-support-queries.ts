@@ -92,7 +92,7 @@ export function useTicketMessages(id: string | undefined, closed = false) {
               event.messages.filter((m) => !m.is_internal).map(mapMessage),
             );
           }
-          if (event.status && isTicketDone(event.status)) {
+          if (event.status === 'CLOSED') {
             setSocketClosed(true);
           }
         } else if (event.type === 'message' && !event.is_internal) {
@@ -156,21 +156,32 @@ export function useSupportChatSession(ticketId: string | undefined) {
   const isFocused = useIsFocused();
   const [isLive, setIsLive] = useState(false);
   const [socketClosed, setSocketClosed] = useState(false);
-  const [trackedId, setTrackedId] = useState(ticketId);
+  const validTicketId = ticketId && ticketId !== 'null' ? ticketId : undefined;
+  const [trackedId, setTrackedId] = useState(validTicketId);
 
-  if (ticketId !== trackedId) {
-    setTrackedId(ticketId);
+  if (validTicketId !== trackedId) {
+    setTrackedId(validTicketId);
     setSocketClosed(false);
   }
 
   const query = useQuery({
     queryKey: queryKeys.supportChat,
-    queryFn: ({ signal }) => supportChatApi.getChat(ticketId!, signal),
-    enabled: Boolean(ticketId),
+    queryFn: ({ signal }) => supportChatApi.getChat(validTicketId!, signal),
+    enabled: Boolean(validTicketId),
     subscribed: isFocused,
     refetchInterval: (q) => {
-      const status = q.state.data?.status;
-      if (isLive || socketClosed || (status && isTicketDone(status))) return false;
+      const data = q.state.data;
+      const status = data?.status;
+      if (
+        !validTicketId ||
+        isLive ||
+        socketClosed ||
+        data?.id === null ||
+        status === 'DRAFT' ||
+        (status && isTicketDone(status))
+      ) {
+        return false;
+      }
       return TICKET_MESSAGES_FALLBACK_POLL_MS;
     },
   });
@@ -178,9 +189,9 @@ export function useSupportChatSession(ticketId: string | undefined) {
   const isClosed = socketClosed || Boolean(query.data && isTicketDone(query.data.status));
 
   useEffect(() => {
-    if (!ticketId || !isFocused || isClosed) return;
+    if (!validTicketId || !isFocused || isClosed) return;
     const unsubscribe = subscribeAuthedSocket<LiveSupportChatSocketEvent>(
-      `/support/chats/${ticketId}`,
+      `/support/chats/${validTicketId}`,
       {
         onEvent: (event) => {
           if (event.type === 'snapshot') {
@@ -191,7 +202,7 @@ export function useSupportChatSession(ticketId: string | undefined) {
             const message = mapSupportChatMessage(event);
             queryClient.setQueryData<LiveSupportChat>(queryKeys.supportChat, (prev) => {
               if (!prev) return prev;
-              const exists = prev.messages.some((m) => m.id === message.id);
+              const exists = message.id !== null && prev.messages.some((m) => m.id === message.id);
               const messages = exists ? prev.messages : [...prev.messages, message];
               const agentJoined = prev.agentJoined || message.sender === 'AGENT';
               return { ...prev, agentJoined, messages };
@@ -225,7 +236,7 @@ export function useSupportChatSession(ticketId: string | undefined) {
       unsubscribe();
       setIsLive(false);
     };
-  }, [ticketId, isFocused, isClosed, queryClient]);
+  }, [validTicketId, isFocused, isClosed, queryClient]);
 
   return { ...query, isLive, isClosed };
 }
@@ -233,11 +244,32 @@ export function useSupportChatSession(ticketId: string | undefined) {
 export function useSendSupportChatMessage() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: SendSupportChatMessageInput) => supportChatApi.sendMessage(input),
-    onSuccess: (message, { ticketId }) => {
+    mutationFn: async (input: SendSupportChatMessageInput) => {
+      if (!input.ticketId) {
+        const chat = await supportChatApi.startWithMessage({
+          body: input.body,
+          clientMessageId: input.clientMessageId,
+          orderId: input.orderId,
+        });
+        return { kind: 'chat' as const, chat };
+      }
+      const message = await supportChatApi.sendMessage({
+        ticketId: input.ticketId,
+        body: input.body,
+        clientMessageId: input.clientMessageId,
+      });
+      return { kind: 'message' as const, message };
+    },
+    onSuccess: (result) => {
+      if (result.kind === 'chat') {
+        queryClient.setQueryData<LiveSupportChat>(queryKeys.supportChat, result.chat);
+        void queryClient.invalidateQueries({ queryKey: queryKeys.supportTickets, exact: true });
+        return;
+      }
+      const { message } = result;
       queryClient.setQueryData<LiveSupportChat>(queryKeys.supportChat, (prev) => {
         if (!prev) return prev;
-        if (prev.messages.some((m) => m.id === message.id)) return prev;
+        if (message.id !== null && prev.messages.some((m) => m.id === message.id)) return prev;
         return { ...prev, messages: [...prev.messages, message] };
       });
       // Refetch authoritative chat state so any immediate bot nudge message/actions appear even without WS.
@@ -249,9 +281,15 @@ export function useSendSupportChatMessage() {
 export function useChooseSupportChatTopic() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: ChooseSupportChatTopicInput) => supportChatApi.chooseTopic(input),
-    onSuccess: (chat) => {
+    mutationFn: (input: ChooseSupportChatTopicInput) =>
+      input.ticketId
+        ? supportChatApi.chooseTopic({ ticketId: input.ticketId, code: input.code })
+        : supportChatApi.startWithTopic({ code: input.code, orderId: input.orderId }),
+    onSuccess: (chat, variables) => {
       queryClient.setQueryData<LiveSupportChat>(queryKeys.supportChat, chat);
+      if (!variables.ticketId) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.supportTickets, exact: true });
+      }
     },
   });
 }

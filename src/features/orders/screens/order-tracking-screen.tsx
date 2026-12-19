@@ -28,7 +28,7 @@ import { BookingCancelledSheet, ShareStopSheet } from '../components/trip-sheets
 import { useOrderTracking } from '../hooks/use-order-tracking';
 import { useOrderTrackingActions } from '../hooks/use-order-tracking-actions';
 import { canRebook, useRebook } from '../hooks/use-rebook';
-import { getOrderPayableTotal } from '../order-amount';
+import { getOrderDueNow } from '../order-amount';
 import { isCancellableOrder, isFinishedOrder, isOnTheRoadOrder } from '../order-stage-labels';
 
 /** How often the tracking screen polls for unread messages when chat WS is disconnected. */
@@ -98,14 +98,14 @@ export function OrderTrackingScreen() {
 
   if (!order) return <TrackingNotFoundState onHome={() => router.replace('/home')} />;
 
-  const payableAmount = getOrderPayableTotal(order);
+  const dueAmount = getOrderDueNow(order);
   const openCheckout = () =>
     router.push({
       pathname: '/checkout',
       params: {
         for: 'order',
         orderId: order.id,
-        ...(payableAmount != null ? { amount: String(payableAmount) } : {}),
+        ...(dueAmount != null ? { amount: String(dueAmount) } : {}),
       },
     });
   const isCancellable = isCancellableOrder(order.status);

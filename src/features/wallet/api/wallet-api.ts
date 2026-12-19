@@ -3,6 +3,8 @@ import type { Wallet, WalletTransaction } from '@/types/api-models';
 
 interface RawWalletResponse {
   balance?: number | string | null;
+  on_hold?: number | string | null;
+  available_balance?: number | string | null;
 }
 
 interface RawWalletTransaction {
@@ -17,6 +19,8 @@ interface RawWalletTransaction {
 
 export interface WalletBalance {
   balance: number;
+  onHold: number;
+  availableBalance: number;
 }
 
 function parseOptionalNumber(value: number | string | null | undefined): number | null {
@@ -25,10 +29,19 @@ function parseOptionalNumber(value: number | string | null | undefined): number 
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function parseWalletAmounts(res: RawWalletResponse): WalletBalance {
+  const balance = Number(res.balance ?? 0) || 0;
+  const onHold = Math.max(0, Number(res.on_hold ?? 0) || 0);
+  const rawAvailable = parseOptionalNumber(res.available_balance);
+  const availableBalance =
+    rawAvailable !== null ? Math.max(0, rawAvailable) : Math.max(0, balance - onHold);
+  return { balance, onHold, availableBalance };
+}
+
 export const walletApi = {
   getBalance: async (signal?: AbortSignal): Promise<WalletBalance> => {
     const res = await request<RawWalletResponse>({ url: '/wallet', signal });
-    return { balance: Number(res.balance ?? 0) };
+    return parseWalletAmounts(res);
   },
 
   get: async (signal?: AbortSignal): Promise<Wallet> => {
@@ -49,6 +62,6 @@ export const walletApi = {
         rawKind: t.kind ?? undefined,
       };
     });
-    return { balance: Number(res.balance ?? 0), transactions };
+    return { ...parseWalletAmounts(res), transactions };
   },
 };

@@ -9,7 +9,11 @@ export interface LiveSupportChat extends SupportChatSession {
   liveHoursLabel: string;
 }
 
-export function actionChipKey(messageId: string, action: SupportChatAction, index: number): string {
+export function actionChipKey(
+  messageId: string | null,
+  action: SupportChatAction,
+  index: number,
+): string {
   const code = typeof action.payload?.code === 'string' ? action.payload.code : String(index);
-  return `${messageId}:${action.type}:${code}`;
+  return `${messageId ?? 'draft'}:${action.type}:${code}`;
 }

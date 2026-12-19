@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { cn } from '@/utils/cn';
 
 import { AppImage } from './app-image';
@@ -30,8 +32,10 @@ function getInitials(name: string): string {
 
 export function Avatar({ name = '', source, size = 'md', className }: AvatarProps) {
   const sizeClasses = SIZES[size];
+  const [failedSource, setFailedSource] = useState<string | null>(null);
+  const canShowImage = Boolean(source && failedSource !== source);
 
-  if (source) {
+  if (canShowImage && source) {
     return (
       <AppView
         className={cn(
@@ -40,7 +44,12 @@ export function Avatar({ name = '', source, size = 'md', className }: AvatarProp
           className,
         )}
       >
-        <AppImage source={source} className="size-full" contentFit="cover" />
+        <AppImage
+          source={source}
+          className="size-full"
+          contentFit="cover"
+          onError={() => setFailedSource(source)}
+        />
       </AppView>
     );
   }

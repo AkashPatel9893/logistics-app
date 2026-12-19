@@ -13,11 +13,11 @@ import {
 } from '@/components/layout';
 import { AppText, AppView, CloseButton, TextField } from '@/components/ui';
 import type { UpiAppId } from '@/constants/payment-logos';
-import { useOrder } from '@/features/orders';
+import { ONLINE_PAYMENTS_ENABLED } from '@/constants/env';
+import { getOrderDueNow, useOrder } from '@/features/orders';
 import { useWalletBalance } from '@/features/wallet';
 import { useTranslation } from '@/lib/i18n';
 import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
-import { prefersRynoCredits } from '@/services/storage/wallet-payment-preference';
 import { enterFromBelow } from '@/theme/motion';
 import { ApiError, getErrorMessage } from '@/utils/error';
 import { formatFare } from '@/utils/format';
@@ -90,13 +90,27 @@ export function CheckoutScreen() {
     target.kind === 'topup' && (!Number.isFinite(target.amount) || target.amount <= 0);
   const orderQuery = useOrder(target.kind === 'order' ? target.orderId : undefined);
   const walletQuery = useWalletBalance(target.kind === 'order');
+  const paramAmount = Number(params.amount);
   const amount =
     target.kind === 'topup'
       ? target.amount > 0
         ? target.amount
         : null
-      : (orderQuery.data?.pricing.payable ?? null);
-  const walletBalance = target.kind === 'order' ? (walletQuery.data?.balance ?? null) : null;
+      : orderQuery.data
+        ? getOrderDueNow(orderQuery.data)
+        : Number.isFinite(paramAmount) && paramAmount > 0
+          ? paramAmount
+          : null;
+  const walletBalance =
+    target.kind === 'order' ? (walletQuery.data?.availableBalance ?? null) : null;
+  const walletOnHold = target.kind === 'order' ? (walletQuery.data?.onHold ?? 0) : 0;
+  const orderSplit =
+    target.kind === 'order' &&
+    orderQuery.data?.paymentSplit &&
+    orderQuery.data.paymentSplit.holdStatus !== 'RELEASED' &&
+    orderQuery.data.paymentSplit.walletPart > 0
+      ? orderQuery.data.paymentSplit
+      : null;
 
   const optionsQuery = useCheckoutOptions(!isInvalidTopup);
   const { pay, isStarting, error, clearError } = useCheckout(
@@ -105,7 +119,7 @@ export function CheckoutScreen() {
     params.returnTo,
   );
   const { apps: upiApps, installedIds } = useInstalledUpiApps();
-  const [manualChoice, setChoice] = useState<Choice | null>(null);
+  const [choice, setChoice] = useState<Choice | null>(null);
   const [vpa, setVpa] = useState('');
   const [vpaTouched, setVpaTouched] = useState(false);
 
@@ -114,16 +128,11 @@ export function CheckoutScreen() {
     setChoice(next);
   };
   const canPayWithWallet =
-    target.kind === 'order' && walletBalance !== null && amount !== null && walletBalance >= amount;
-  const choice: Choice | null =
-    manualChoice ??
-    (target.kind === 'order' &&
-    !params.paymentId &&
-    orderQuery.data?.payment.dueOnline &&
-    canPayWithWallet &&
-    prefersRynoCredits(target.orderId)
-      ? { kind: 'RYNO_WALLET' }
-      : null);
+    target.kind === 'order' &&
+    walletBalance !== null &&
+    amount !== null &&
+    amount > 0 &&
+    walletBalance >= amount;
   const method = choice?.kind === 'RYNO_WALLET' && !canPayWithWallet ? null : toMethod(choice, vpa);
   const vpaError =
     choice?.kind === 'UPI_COLLECT' && vpaTouched && !VPA_PATTERN.test(vpa.trim())
@@ -164,18 +173,26 @@ export function CheckoutScreen() {
         >
           <LargeTitle title={title} />
           <AppText className="mt-1 text-label-md text-muted">
-            {target.kind === 'topup' ? t('payment.forTopup') : t('payment.forTrip')}
+            {target.kind === 'topup'
+              ? t('payment.forTopup')
+              : orderSplit
+                ? t('payment.forTripRemainder', {
+                    wallet: formatFare(orderSplit.walletPart),
+                    cash: formatFare(orderSplit.cashPart),
+                  })
+                : t('payment.forTrip')}
           </AppText>
 
           {target.kind === 'order' ? (
             <AnimatedView entering={enterFromBelow(0)}>
               <RynoWalletCard
                 balance={walletBalance}
+                onHold={walletOnHold}
                 amount={amount}
                 isLoading={walletQuery.isPending}
                 selected={choice?.kind === 'RYNO_WALLET'}
                 onSelect={() => choose({ kind: 'RYNO_WALLET' })}
-                onAddMoney={() => router.push('/add-money')}
+                onAddMoney={ONLINE_PAYMENTS_ENABLED ? () => router.push('/add-money') : undefined}
               />
             </AnimatedView>
           ) : null}

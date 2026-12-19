@@ -18,115 +18,30 @@ import {
   IconBadge,
   RadioIndicator,
   SectionLabel,
-  ToggleSwitch,
 } from '@/components/ui';
+import { STORAGE_KEYS } from '@/constants/storage-keys';
 import { useChangeLanguage } from '@/hooks/use-change-language';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
-import {
-  getSelectedLanguage,
-  useTranslation,
-  type LanguageCode,
-  type TranslationKey,
-} from '@/lib/i18n';
+import { getSelectedLanguage, useTranslation, type LanguageCode } from '@/lib/i18n';
+import { authApi } from '@/services/api/auth';
 import { haptics } from '@/services/native/haptics';
 import { Alert } from '@/services/native/native';
 import { goBack, useRouter } from '@/services/navigation';
-import { logOut, useThemeStore, useTripStore, type SelectedTheme } from '@/store';
+import { getDevicePushToken } from '@/services/notifications/push';
+import { kvStorage } from '@/services/storage';
+import { logOut, useAuthStore, useThemeStore, useTripStore } from '@/store';
 import { enterFromBelow } from '@/theme/motion';
 import { cn } from '@/utils/cn';
 
-import type { CustomerPreferences, RefundDestination } from '../api/preferences-api';
+import type { CustomerPreferences } from '../api/preferences-api';
 import { useCustomerPreferences, useUpdateCustomerPreferences } from '../api/use-preferences-query';
-
-const THEME_OPTIONS: readonly { value: SelectedTheme; labelKey: TranslationKey }[] = [
-  { value: 'system', labelKey: 'settings.themeSystem' },
-  { value: 'light', labelKey: 'settings.themeLight' },
-  { value: 'dark', labelKey: 'settings.themeDark' },
-];
-
-type BooleanPrefKey =
-  'pushEnabled' | 'smsEnabled' | 'emailEnabled' | 'whatsappEnabled' | 'marketingOptIn';
-
-const NOTIFICATION_ROWS: readonly {
-  key: BooleanPrefKey;
-  titleKey: TranslationKey;
-  subtitleKey: TranslationKey;
-}[] = [
-  { key: 'pushEnabled', titleKey: 'settings.pushTitle', subtitleKey: 'settings.pushSubtitle' },
-  { key: 'smsEnabled', titleKey: 'settings.smsTitle', subtitleKey: 'settings.smsSubtitle' },
-  { key: 'emailEnabled', titleKey: 'settings.emailTitle', subtitleKey: 'settings.emailSubtitle' },
-  {
-    key: 'whatsappEnabled',
-    titleKey: 'settings.whatsappTitle',
-    subtitleKey: 'settings.whatsappSubtitle',
-  },
-  {
-    key: 'marketingOptIn',
-    titleKey: 'settings.marketingTitle',
-    subtitleKey: 'settings.marketingSubtitle',
-  },
-];
-
-const REFUND_OPTIONS: readonly {
-  value: RefundDestination;
-  titleKey: TranslationKey;
-  subtitleKey: TranslationKey;
-}[] = [
-  {
-    value: 'SOURCE',
-    titleKey: 'settings.refundSourceTitle',
-    subtitleKey: 'settings.refundSourceSubtitle',
-  },
-  {
-    value: 'WALLET',
-    titleKey: 'settings.refundWalletTitle',
-    subtitleKey: 'settings.refundWalletSubtitle',
-  },
-];
-
-const DEFAULT_PREFERENCES: CustomerPreferences = {
-  language: 'en',
-  pushEnabled: true,
-  smsEnabled: true,
-  emailEnabled: false,
-  whatsappEnabled: false,
-  marketingOptIn: false,
-  refundDestination: 'SOURCE',
-};
-
-function NotificationToggleRow({
-  title,
-  subtitle,
-  checked,
-  disabled,
-  onChange,
-  isLast,
-}: {
-  title: string;
-  subtitle: string;
-  checked: boolean;
-  disabled: boolean;
-  onChange: (next: boolean) => void;
-  isLast: boolean;
-}) {
-  return (
-    <AppView>
-      <AppView row className="items-center gap-3 px-4 py-3.5">
-        <AppView className="min-w-0 flex-1">
-          <AppText className="text-label-md font-semibold text-foreground">{title}</AppText>
-          <AppText className="mt-0.5 text-label-xs text-muted">{subtitle}</AppText>
-        </AppView>
-        <ToggleSwitch
-          checked={checked}
-          disabled={disabled}
-          onChange={onChange}
-          accessibilityLabel={title}
-        />
-      </AppView>
-      {!isLast ? <Divider className="ml-4" /> : null}
-    </AppView>
-  );
-}
+import {
+  DEFAULT_PREFERENCES,
+  NOTIFICATION_ROWS,
+  NotificationToggleRow,
+  REFUND_OPTIONS,
+  THEME_OPTIONS,
+} from '../components/settings-parts';
 
 export function SettingsScreen() {
   const router = useRouter();
@@ -151,6 +66,20 @@ export function SettingsScreen() {
       // Always send the live active language so toggling notifications never reverts it.
       language: patch.language ?? getSelectedLanguage(),
     });
+    if (patch.pushEnabled === false) {
+      kvStorage.delete(STORAGE_KEYS.PUSH_TOKEN_REGISTERED_USER);
+      void authApi.registerDevice(null).catch(() => undefined);
+    } else if (patch.pushEnabled === true) {
+      const uid = useAuthStore.getState().user?.id;
+      void getDevicePushToken({ requestPermission: true })
+        .then((token) =>
+          authApi.registerDevice(token).then(() => {
+            if (token && uid) kvStorage.setString(STORAGE_KEYS.PUSH_TOKEN_REGISTERED_USER, uid);
+            else kvStorage.delete(STORAGE_KEYS.PUSH_TOKEN_REGISTERED_USER);
+          }),
+        )
+        .catch(() => undefined);
+    }
   };
 
   const handleSelectLanguage = (code: LanguageCode) => {

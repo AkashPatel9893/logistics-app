@@ -69,8 +69,9 @@ interface RawStart {
 const PAID = new Set(['SUCCESS', 'PARTIALLY_REFUNDED', 'REFUNDED']);
 const FAILED = new Set(['FAILED', 'CANCELLED']);
 
-function stateOf(status: string): PaymentState {
+function stateOf(status: string, failureCode?: string | null): PaymentState {
   if (PAID.has(status)) return 'paid';
+  if (status === 'CANCELLED' && failureCode === 'SWITCHED_TO_CASH') return 'switched_to_cash';
   if (FAILED.has(status)) return 'failed';
   return 'open';
 }
@@ -98,7 +99,7 @@ function mapPayment(raw: RawPayment): PaymentRecord {
     amount: Number(raw.amount) || 0,
     refundedAmount: Number(raw.refunded_amount ?? 0) || 0,
     status: raw.status,
-    state: stateOf(raw.status),
+    state: stateOf(raw.status, raw.failure_code),
     paidAt: raw.paid_at ?? null,
     failureCode: raw.failure_code ?? null,
     refunds: (raw.refunds ?? []).map(mapRefund),

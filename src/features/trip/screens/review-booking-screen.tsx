@@ -15,7 +15,7 @@ import { formatFare } from '@/utils/format';
 import { enterFromBelow } from '@/theme/motion';
 import { goBack, useIsFocused, useRouter } from '@/services/navigation';
 import { useProfileQuery } from '@/features/auth';
-import { TripStatusStrip } from '@/features/orders';
+import { TripStatusStrip, useOrderPaymentPreview } from '@/features/orders';
 import { useWalletBalance } from '@/features/wallet';
 import { useAppRules, useRideQuote } from '@/features/trip/api/use-catalog-queries';
 import { useVehicleCatalog } from '@/queries/use-vehicle-catalog';
@@ -38,7 +38,6 @@ import {
 } from '../components/goods-type-sheet';
 import { GstinSheet } from '../components/gstin-sheet';
 import {
-  CASH_PAYMENT_MODE,
   loadLastPaymentMode,
   saveLastPaymentMode,
   type BookingPaymentSelection,
@@ -80,11 +79,9 @@ export function ReviewBookingScreen() {
   const appRules = useAppRules();
   const [goods, setGoods] = useState<GoodsType | null>(loadLastGoodsType);
   const [gstinOverride, setGstinOverride] = useState<string | null | undefined>(undefined);
-  const [paymentMode, setPaymentMode] = useState<BookingPaymentSelection | null>(() =>
-    ONLINE_PAYMENTS_ENABLED ? null : loadLastPaymentMode(),
-  );
+  const [paymentMode, setPaymentMode] = useState<BookingPaymentSelection | null>(null);
   const [paymentDraft, setPaymentDraft] = useState<BookingPaymentSelection | null>(null);
-  const walletBalance = useWalletBalance(ONLINE_PAYMENTS_ENABLED && isFocused);
+  const walletBalance = useWalletBalance(isFocused);
   const [sheet, setSheet] = useState<Sheet>(null);
   const closeSheet = () => setSheet(null);
 
@@ -92,6 +89,10 @@ export function ReviewBookingScreen() {
 
   const options = quote.data?.options ?? [];
   const selected = options.find((o) => o.vehicleId === draft.selectedVehicleId) ?? null;
+  const paymentPreview = useOrderPaymentPreview(
+    selected?.quoteId,
+    isFocused && !quote.isPlaceholderData,
+  );
   const catalogVehicles = catalogQuery.data
     ? [...catalogQuery.data.featured, ...catalogQuery.data.standard]
     : [];
@@ -120,38 +121,64 @@ export function ReviewBookingScreen() {
   const fallbackSender = user ? { name: user.name ?? '', phone: user.phone ?? '' } : null;
   const fare = selected?.breakdown.total ?? null;
   const total = fare !== null ? formatFare(fare) : null;
-  const creditsBalance = walletBalance.isError ? null : (walletBalance.data?.balance ?? null);
-  const canCoverFare =
-    ONLINE_PAYMENTS_ENABLED &&
-    !quote.isPlaceholderData &&
-    fare !== null &&
-    fare > 0 &&
-    creditsBalance !== null &&
-    creditsBalance >= fare;
-  const defaultPaymentMode = canCoverFare ? 'credits' : CASH_PAYMENT_MODE;
+  const billableKm = selected?.billableDistanceKm ?? quote.data?.billableDistanceKm ?? null;
+  const preview = paymentPreview.data ?? null;
+  const availableBalance = preview
+    ? preview.walletBalance
+    : walletBalance.isError
+      ? null
+      : (walletBalance.data?.availableBalance ?? null);
+  const onHold = walletBalance.data?.onHold ?? 0;
+  const walletPart = preview
+    ? preview.walletPart
+    : availableBalance !== null && fare !== null
+      ? Math.min(availableBalance, fare)
+      : 0;
+  const cashPart = preview ? preview.cashPart : fare !== null ? Math.max(0, fare - walletPart) : 0;
+  const splitMode = preview
+    ? preview.paymentSplitMode
+    : availableBalance !== null && availableBalance > 0 && fare !== null && fare > 0
+      ? availableBalance >= fare
+        ? ('wallet' as const)
+        : ('split' as const)
+      : null;
+  const canUseWallet =
+    !quote.isPlaceholderData && (splitMode === 'wallet' || splitMode === 'split') && walletPart > 0;
+  const showCreditsOption =
+    ONLINE_PAYMENTS_ENABLED || (availableBalance !== null && availableBalance > 0) || onHold > 0;
+  const savedNonWalletMode = loadLastPaymentMode();
+  const defaultPaymentMode: BookingPaymentSelection =
+    splitMode === 'wallet' && canUseWallet ? 'credits' : savedNonWalletMode;
   const activePaymentMode =
-    paymentMode === 'credits' && !canCoverFare
-      ? CASH_PAYMENT_MODE
+    paymentMode === 'credits' && !canUseWallet
+      ? savedNonWalletMode
       : (paymentMode ?? defaultPaymentMode);
   const pendingMode = paymentDraft ?? activePaymentMode;
   const sheetSelection =
-    pendingMode === 'credits' && !canCoverFare ? CASH_PAYMENT_MODE : pendingMode;
+    pendingMode === 'credits' && !canUseWallet ? savedNonWalletMode : pendingMode;
   const usingCredits = activePaymentMode === 'credits';
   const paymentPillMode =
     activePaymentMode === 'credits'
       ? {
-          label: t('wallet.credits'),
-          hint: t('payWith.creditsAtDelivery', { amount: total ?? '' }),
+          label: splitMode === 'split' ? t('payWith.walletPlusCashLabel') : t('wallet.credits'),
+          hint:
+            splitMode === 'split'
+              ? t('payWith.walletSplitPreview', {
+                  wallet: formatFare(walletPart),
+                  cash: formatFare(cashPart),
+                })
+              : t('payWith.walletFullPreview', { wallet: formatFare(walletPart) }),
           icon: 'wallet' as const,
         }
       : activePaymentMode;
   const { bookOrder, isBooking } = useBookOrder({
     selected,
     goods,
-    paymentMethod: activePaymentMode === 'credits' ? CASH_PAYMENT_MODE.id : activePaymentMode.id,
-    preferRynoCredits: usingCredits,
+    paymentMethod: activePaymentMode === 'credits' ? 'WALLET' : activePaymentMode.id,
+    expectedWalletPart: activePaymentMode === 'credits' ? walletPart : null,
     billingGstin,
     onRequireGoods: () => setSheet('goods'),
+    onWalletSplitReset: () => setPaymentMode(savedNonWalletMode),
   });
 
   const hasCouponDiscount = Boolean(
@@ -217,6 +244,7 @@ export function ReviewBookingScreen() {
               error={quote.error}
               onChooseAnother={() => goBack(router)}
               onRetry={() => quote.refetch()}
+              onContactSupport={() => router.push('/support')}
             />
           </AnimatedView>
         ) : null}
@@ -255,12 +283,29 @@ export function ReviewBookingScreen() {
                   </AppText>
                 </AppText>
               ) : null}
-              <AppText className="text-heading-sm font-bold tabular-nums text-foreground">
-                {total}
-              </AppText>
+              <AppView row className="items-baseline gap-1.5">
+                {billableKm != null ? (
+                  <AppText className="text-label-xs tabular-nums text-muted">
+                    {t('trip.billableKm', { km: billableKm })}
+                  </AppText>
+                ) : null}
+                <AppText className="text-heading-sm font-bold tabular-nums text-foreground">
+                  {total}
+                </AppText>
+              </AppView>
             </AppView>
           ) : null}
         </AppView>
+        {usingCredits && canUseWallet ? (
+          <AppText className="mb-2.5 text-label-xs font-medium text-brand">
+            {splitMode === 'split'
+              ? t('payWith.walletSplitPreview', {
+                  wallet: formatFare(walletPart),
+                  cash: formatFare(cashPart),
+                })
+              : t('payWith.walletFullPreview', { wallet: formatFare(walletPart) })}
+          </AppText>
+        ) : null}
         <Button
           label={ctaLabel}
           variant="primary"
@@ -277,16 +322,21 @@ export function ReviewBookingScreen() {
         selection={sheetSelection}
         total={isQuoteRefreshing ? null : total}
         credits={
-          ONLINE_PAYMENTS_ENABLED
+          showCreditsOption
             ? {
-                balance: creditsBalance,
-                canCoverFare,
-                loading: walletBalance.isPending,
-                onAddMoney: () =>
-                  router.push({
-                    pathname: '/add-money',
-                    params: { returnTo: 'review-booking' },
-                  }),
+                availableBalance,
+                onHold,
+                splitMode,
+                walletPart,
+                cashPart,
+                loading: walletBalance.isPending || paymentPreview.isPending,
+                onAddMoney: ONLINE_PAYMENTS_ENABLED
+                  ? () =>
+                      router.push({
+                        pathname: '/add-money',
+                        params: { returnTo: 'review-booking' },
+                      })
+                  : undefined,
               }
             : undefined
         }

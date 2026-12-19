@@ -180,7 +180,8 @@ export function PaymentMethodDetailScreen() {
               {t('wallet.onlineIntro')}
             </AppText>
             <OnlineMethodsView
-              balance={walletQuery.data?.balance ?? null}
+              balance={walletQuery.data?.availableBalance ?? null}
+              onHold={walletQuery.data?.onHold ?? 0}
               cardsEnabled={optionsQuery.data ? optionsQuery.data.cards : null}
               bankCount={optionsQuery.data?.netbanking.length ?? 0}
               walletCount={optionsQuery.data?.wallets.length ?? 0}

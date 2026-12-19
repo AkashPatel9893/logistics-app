@@ -9,6 +9,7 @@ import {
   ToggleSwitch,
 } from '@/components/ui';
 import { useTranslation } from '@/lib/i18n';
+import type { PaymentSplitMode } from '@/types/api-models';
 import { cn } from '@/utils/cn';
 import { formatFare } from '@/utils/format';
 
@@ -20,10 +21,13 @@ interface BookingPaymentSheetProps {
   selection: BookingPaymentSelection;
   total: string | null;
   credits?: {
-    balance: number | null;
+    availableBalance: number | null;
+    onHold: number;
     loading: boolean;
-    canCoverFare: boolean;
-    onAddMoney: () => void;
+    splitMode: PaymentSplitMode | null;
+    walletPart: number;
+    cashPart: number;
+    onAddMoney?: () => void;
   };
   onSelect: (mode: BookingPaymentSelection) => void;
   onConfirm: (mode: BookingPaymentSelection) => void;
@@ -41,14 +45,43 @@ export function BookingPaymentSheet({
 }: BookingPaymentSheetProps) {
   const { t } = useTranslation();
   const usingCredits = selection === 'credits';
-
-  const methodLabel = t(
-    selection === 'credits'
-      ? 'wallet.credits'
-      : selection.id === 'UPI'
-        ? 'wallet.upiScanPay'
-        : 'wallet.cash',
+  const canUseWallet = Boolean(
+    credits &&
+    (credits.splitMode === 'wallet' || credits.splitMode === 'split') &&
+    credits.walletPart > 0,
   );
+
+  const methodLabel =
+    selection === 'credits'
+      ? credits?.splitMode === 'split'
+        ? t('payWith.walletPlusCashLabel')
+        : t('wallet.credits')
+      : t(selection.id === 'UPI' ? 'wallet.upiScanPay' : 'wallet.cash');
+
+  const footerSubtitle =
+    usingCredits && credits
+      ? credits.splitMode === 'wallet'
+        ? t('payWith.walletFullPreview', { wallet: formatFare(credits.walletPart) })
+        : credits.splitMode === 'split'
+          ? t('payWith.walletSplitPreview', {
+              wallet: formatFare(credits.walletPart),
+              cash: formatFare(credits.cashPart),
+            })
+          : t('payWith.payAfter')
+      : t('payWith.payAfter');
+
+  const splitPreviewText = credits
+    ? credits.splitMode === 'wallet'
+      ? t('payWith.walletFullPreview', { wallet: formatFare(credits.walletPart) })
+      : credits.splitMode === 'split'
+        ? t('payWith.walletSplitPreview', {
+            wallet: formatFare(credits.walletPart),
+            cash: formatFare(credits.cashPart),
+          })
+        : credits.availableBalance !== null && total !== null
+          ? t('payWith.creditsEmptyHint')
+          : null
+    : null;
 
   return (
     <BookingSheet
@@ -67,7 +100,7 @@ export function BookingPaymentSheet({
                 <AppText className="text-label-md font-semibold text-foreground">
                   {methodLabel}
                 </AppText>
-                <AppText className="text-label-sm text-muted">{t('payWith.payAfter')}</AppText>
+                <AppText className="text-label-sm text-muted">{footerSubtitle}</AppText>
               </AppView>
               <AppText
                 className={cn(
@@ -104,34 +137,48 @@ export function BookingPaymentSheet({
                   {t('wallet.credits')}
                 </AppText>
                 <AppText className="text-label-sm tabular-nums text-muted">
-                  {credits.balance !== null
-                    ? t('payment.creditsAvailableOnly', { amount: formatFare(credits.balance) })
+                  {credits.availableBalance !== null
+                    ? t('payment.creditsAvailableOnly', {
+                        amount: formatFare(credits.availableBalance),
+                      })
                     : t(credits.loading ? 'payment.checkingBalance' : 'payment.balanceUnavailable')}
                 </AppText>
+                {credits.onHold > 0 ? (
+                  <AppText className="text-label-xs font-medium tabular-nums text-brand">
+                    {t('wallet.onHoldForBookings', { amount: formatFare(credits.onHold) })}
+                  </AppText>
+                ) : null}
               </AppView>
               <ToggleSwitch
                 accessibilityLabel={t('wallet.credits')}
                 checked={usingCredits}
-                disabled={!credits.canCoverFare}
+                disabled={!canUseWallet}
                 onChange={(on) => onSelect(on ? 'credits' : CASH_PAYMENT_MODE)}
               />
             </AppView>
-            {credits.balance !== null && total !== null && !credits.canCoverFare ? (
-              <AppText className="px-4 pb-3 text-label-sm text-muted">
-                {t('payWith.creditsFullFareOnly')}
+            {splitPreviewText ? (
+              <AppText
+                className={cn(
+                  'px-4 pb-3 text-label-sm',
+                  canUseWallet ? 'font-medium text-foreground' : 'text-muted',
+                )}
+              >
+                {splitPreviewText}
               </AppText>
             ) : null}
-            <AppPressable
-              accessibilityRole="button"
-              accessibilityLabel={t('wallet.addMoneyCta')}
-              onPress={credits.onAddMoney}
-              className="min-h-11 flex-row items-center justify-between gap-2 border-t border-divider px-4 py-2.5 active:bg-brand-soft"
-            >
-              <AppText className="shrink text-label-sm font-semibold text-brand">
-                {t('wallet.addMoney')}
-              </AppText>
-              <Icon name="chevron.right" size={16} tone="brand" />
-            </AppPressable>
+            {credits.onAddMoney ? (
+              <AppPressable
+                accessibilityRole="button"
+                accessibilityLabel={t('wallet.addMoneyCta')}
+                onPress={credits.onAddMoney}
+                className="min-h-11 flex-row items-center justify-between gap-2 border-t border-divider px-4 py-2.5 active:bg-brand-soft"
+              >
+                <AppText className="shrink text-label-sm font-semibold text-brand">
+                  {t('wallet.addMoney')}
+                </AppText>
+                <Icon name="chevron.right" size={16} tone="brand" />
+              </AppPressable>
+            ) : null}
           </AppView>
         ) : null}
         <AppView

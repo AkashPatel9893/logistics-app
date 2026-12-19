@@ -1,8 +1,9 @@
 import { Skeleton } from '@/components/feedback';
 import { AppText, AppView, Button } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 import type { RideQuote, RideQuoteOption } from '@/types/api-models';
 import { cn } from '@/utils/cn';
-import { getErrorMessage } from '@/utils/error';
+import { ApiError, getErrorMessage } from '@/utils/error';
 
 const CARD = 'rounded-3xl border border-border/60 bg-surface shadow-card-subtle';
 
@@ -13,6 +14,7 @@ export interface ReviewFareCardProps {
   error: unknown;
   onChooseAnother: () => void;
   onRetry: () => void;
+  onContactSupport?: () => void;
 }
 
 /**
@@ -26,8 +28,11 @@ export function ReviewFareCard({
   error,
   onChooseAnother,
   onRetry,
+  onContactSupport,
 }: ReviewFareCardProps) {
+  const { t } = useTranslation();
   if (selected) return null;
+  const isBookingBlocked = error instanceof ApiError && error.code === 'CUSTOMER_BOOKING_BLOCKED';
 
   return (
     <AppView className={cn(CARD, 'mt-4 p-4')}>
@@ -43,7 +48,17 @@ export function ReviewFareCard({
           <AppText className="text-center text-label-sm text-muted">
             {getErrorMessage(error)}
           </AppText>
-          <Button label="Try again" variant="ghost" size="sm" onPress={onRetry} />
+          {isBookingBlocked && onContactSupport ? (
+            <Button
+              label={t('bookingBlocked.contactSupport')}
+              variant="primary"
+              size="sm"
+              className="mt-3"
+              onPress={onContactSupport}
+            />
+          ) : !isBookingBlocked ? (
+            <Button label={t('common.tryAgain')} variant="ghost" size="sm" onPress={onRetry} />
+          ) : null}
         </AppView>
       ) : (
         <AppView row className="mt-1 items-end justify-between">

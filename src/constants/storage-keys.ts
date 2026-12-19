@@ -11,4 +11,6 @@ export const STORAGE_KEYS = {
   LAST_GOODS_CATEGORY: 'last_goods_category',
   LAST_PAYMENT_MODE: 'last_payment_mode',
   RECENT_ADDRESSES: 'ryno_recent_addresses_v3',
+  DISMISSED_SOFT_UPDATE_VERSION: 'dismissed_soft_update_version',
+  PUSH_TOKEN_REGISTERED_USER: 'push_token_registered_user',
 } as const;

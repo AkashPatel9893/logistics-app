@@ -2,7 +2,7 @@ import { type IconName } from '@/components/ui';
 import { STORAGE_KEYS } from '@/constants/storage-keys';
 import { kvStorage } from '@/services/storage';
 
-export type PaymentModeId = 'CASH' | 'UPI' | 'ONLINE';
+export type PaymentModeId = 'CASH' | 'UPI' | 'WALLET' | 'ONLINE';
 export type BookingPaymentSelection = PaymentMode | 'credits';
 
 export interface PaymentMode {

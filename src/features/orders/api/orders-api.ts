@@ -16,6 +16,7 @@ import type {
   Order,
   OrderDocument,
   OrderHistoryEvent,
+  OrderPaymentPreview,
   SharedTracking,
   TrackingShare,
 } from '@/types/api-models';
@@ -32,7 +33,22 @@ import {
   type RawTripTracking,
 } from './order-mapper';
 
-type PendingOrder = { input: string; key: string; data: unknown };
+type PendingOrder = {
+  input: string;
+  key: string;
+  data: Record<string, unknown>;
+  walletSplitChanged?: boolean;
+};
+
+interface RawPaymentPreviewResponse {
+  price_quote_id: string;
+  currency?: string | null;
+  total: string | number;
+  wallet_balance: string | number;
+  wallet_part: string | number;
+  cash_part: string | number;
+  payment_split_mode?: string | null;
+}
 
 interface RawOrderHistoryItem {
   from_status?: string | null;
@@ -188,8 +204,16 @@ async function submitPendingOrder(
     storage.remove(storageKey);
     return mapFastApiOrder(res, input);
   } catch (error) {
-    // Only keep pending lock when server outcome is genuinely ambiguous (408 timeout or in-flight
-    // idempotency); never impose a 60 s lock on rejected 4xx validation or rate-limit errors.
+    // Keep pending key when server outcome is genuinely ambiguous (408 / IDEMPOTENCY_IN_PROGRESS)
+    // OR on 409 WALLET_SPLIT_CHANGED so re-confirmation reuses the same Idempotency-Key.
+    if (
+      error instanceof ApiError &&
+      error.status === 409 &&
+      error.code === 'WALLET_SPLIT_CHANGED'
+    ) {
+      storage.set(storageKey, JSON.stringify({ ...pending, walletSplitChanged: true }));
+      throw error;
+    }
     const keepPending =
       error instanceof ApiError &&
       (error.status === 408 || (error.status === 409 && error.code === 'IDEMPOTENCY_IN_PROGRESS'));
@@ -306,6 +330,30 @@ function areaLabel(label: string, address: LocationGeocodedAddress): string | un
 }
 
 export const ordersApi = {
+  paymentPreview: async (
+    priceQuoteId: string,
+    signal?: AbortSignal,
+  ): Promise<OrderPaymentPreview> => {
+    const res = await request<RawPaymentPreviewResponse>({
+      url: '/orders/payment-preview',
+      params: { price_quote_id: priceQuoteId },
+      signal,
+    });
+    const mode =
+      res.payment_split_mode === 'wallet' || res.payment_split_mode === 'split'
+        ? res.payment_split_mode
+        : null;
+    return {
+      priceQuoteId: String(res.price_quote_id),
+      currency: String(res.currency ?? 'INR'),
+      total: Number(res.total) || 0,
+      walletBalance: Number(res.wallet_balance) || 0,
+      walletPart: Number(res.wallet_part) || 0,
+      cashPart: Number(res.cash_part) || 0,
+      paymentSplitMode: mode,
+    };
+  },
+
   create: async (input: CreateOrderInput): Promise<Order> => {
     if (creatingOrder)
       throw new ApiError('A booking is already being placed. Please wait.', 'unknown');
@@ -314,17 +362,32 @@ export const ordersApi = {
       const user = getUser();
       if (!user?.id) throw new ApiError('Please sign in again before booking.', 'unknown');
       const storageKey = `pending_order:${user.id}`;
-      const inputJson = JSON.stringify({ ...input, quoteId: undefined, expectedTotal: undefined });
+      const inputJson = JSON.stringify({
+        ...input,
+        quoteId: undefined,
+        expectedTotal: undefined,
+        expectedWalletPart: undefined,
+      });
       const pending = readPendingOrder(storageKey);
       let forceRequote = false;
       let dropStaleCoupon = false;
 
       if (pending) {
-        // The same trip again: re-send with the same key, so the server returns it if it was placed.
-        // If its quote/coupon went stale, fall through to re-quote instead of failing dead-end.
+        // The same trip again: re-send with the same key, updating expected_wallet_part if re-confirming
+        // after WALLET_SPLIT_CHANGED. If its quote/coupon went stale, fall through to re-quote.
         if (pending.input === inputJson) {
+          const updatedData: Record<string, unknown> = { ...pending.data };
+          if (input.paymentMethod === 'WALLET' && input.expectedWalletPart != null) {
+            updatedData.expected_wallet_part = input.expectedWalletPart.toFixed(2);
+          }
+          const retryPending: PendingOrder = {
+            ...pending,
+            data: updatedData,
+            walletSplitChanged: false,
+          };
+          storage.set(storageKey, JSON.stringify(retryPending));
           try {
-            return await submitPendingOrder(storageKey, pending, input);
+            return await submitPendingOrder(storageKey, retryPending, input);
           } catch (error) {
             if (error instanceof ApiError && error.code && STALE_QUOTE_CODES.has(error.code)) {
               forceRequote = true;
@@ -333,6 +396,9 @@ export const ordersApi = {
               throw error;
             }
           }
+        } else if (pending.walletSplitChanged) {
+          // A WALLET_SPLIT_CHANGED 409 never created an order; safe to clear if user changed method/trip.
+          storage.remove(storageKey);
         } else {
           await settlePendingOrder(storageKey, pending);
         }
@@ -424,6 +490,9 @@ export const ordersApi = {
             price_quote_id: priceQuoteId,
             stops,
             payment_method: input.paymentMethod ?? 'CASH',
+            ...(input.paymentMethod === 'WALLET' && input.expectedWalletPart != null
+              ? { expected_wallet_part: input.expectedWalletPart.toFixed(2) }
+              : {}),
             items: [goodsItem],
             ...(input.billingGstin !== undefined ? { billing_gstin: input.billingGstin } : {}),
           },

@@ -70,7 +70,12 @@ export function ReferFriendsScreen() {
         >
           <LargeTitle title={t('account.referTitle')} className="mb-4" />
           <AnimatedView entering={enterFromBelow(0)}>
-            <ReferralHero rewardPerFriend={info.rewardPerFriend} />
+            <ReferralHero
+              rewardPerFriend={info.rewardPerFriend}
+              trigger={info.trigger}
+              deadlineDays={info.deadlineDays}
+              friendBonus={info.friendBonus}
+            />
             <ReferralCodeCard code={info.code} onShare={() => void shareText(info.shareMessage)} />
             {info.totalEarned > 0 ? (
               <ReferralEarnedRow amount={info.totalEarned} onPress={() => router.push('/wallet')} />
@@ -78,7 +83,11 @@ export function ReferFriendsScreen() {
           </AnimatedView>
 
           <AnimatedView entering={enterFromBelow(1)}>
-            <ReferralSteps />
+            <ReferralSteps
+              trigger={info.trigger}
+              deadlineDays={info.deadlineDays}
+              friendBonus={info.friendBonus}
+            />
           </AnimatedView>
 
           <AnimatedView entering={enterFromBelow(2)} className="mt-8">
@@ -99,6 +108,7 @@ export function ReferFriendsScreen() {
                     key={`${friend.name}-${friend.joinedAt}-${index}`}
                     friend={friend}
                     isLast={index === info.friends.length - 1}
+                    trigger={info.trigger}
                   />
                 ))}
               </AppView>

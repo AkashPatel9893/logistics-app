@@ -67,8 +67,8 @@ export function useVehicleOptionsQuote() {
 
   const setPriority = (priority: boolean) => useTripStore.getState().setPriority(priority);
 
-  const availabilityLabel =
-    quote.data?.distanceKm != null ? `${quote.data.distanceKm.toFixed(1)} km trip` : '';
+  const billableKm = selected?.billableDistanceKm ?? quote.data?.billableDistanceKm ?? null;
+  const availabilityLabel = billableKm != null ? `${billableKm} km trip` : '';
 
   return {
     draft,

@@ -2,87 +2,25 @@ import { useState } from 'react';
 
 import { AppSpinner } from '@/components/feedback';
 import { AnimatedView, FocusAwareStatusBar } from '@/components/layout';
-import { AppText, AppView, Button, Icon, type IconName } from '@/components/ui';
-import { useTranslation, type TranslationKey } from '@/lib/i18n';
+import { AppText, AppView, Button, Icon } from '@/components/ui';
+import { useTranslation } from '@/lib/i18n';
 import { useLocalSearchParams, useRouter } from '@/services/navigation';
 import { enterFromBelow } from '@/theme/motion';
-import type { ThemeColor } from '@/theme/use-theme-color';
 import { getErrorMessage } from '@/utils/error';
 import { formatFare } from '@/utils/format';
 
 import { useRetryPayment } from '../api/use-payment-queries';
-import { usePaymentStatus, type StatusPhase } from '../hooks/use-payment-status';
-import type { PaymentRecord } from '../payment-types';
+import { PaymentRefundsNotice } from '../components/payment-refunds-notice';
+import { usePaymentStatus } from '../hooks/use-payment-status';
+import {
+  isOrderPurpose,
+  PAYMENT_STATUS_RESULT,
+  resolveReturnToPath,
+  resolveTargetFor,
+} from '../payment-status-meta';
 import { openUpiApp, parseUpiAppId, upiAppLabel } from '../upi-intent';
 
 type Mode = 'intent' | 'collect' | 'verify';
-
-const RETURN_TO_PATH = {
-  'pay-with': '/pay-with',
-  'review-booking': '/review-booking',
-} as const;
-
-type ReturnToKey = keyof typeof RETURN_TO_PATH;
-
-function resolveReturnToPath(raw: string | undefined): '/pay-with' | '/review-booking' | null {
-  if (raw && raw in RETURN_TO_PATH) return RETURN_TO_PATH[raw as ReturnToKey];
-  return null;
-}
-
-function isOrderPurpose(purpose: string | null | undefined): boolean {
-  return purpose === 'ORDER' || Boolean(purpose?.startsWith('ORDER_'));
-}
-
-function resolveTargetFor(
-  payment: PaymentRecord | null,
-  resolvedOrderId: string | null,
-  paramFor: string | undefined,
-): 'order' | 'topup' | null {
-  if (resolvedOrderId || isOrderPurpose(payment?.purpose)) return 'order';
-  if (payment?.purpose === 'WALLET_TOPUP') return 'topup';
-  if (paramFor === 'order' || paramFor === 'topup') return paramFor;
-  return null;
-}
-
-const RESULT: Record<
-  Exclude<StatusPhase, 'waiting'>,
-  {
-    icon: IconName;
-    tone: ThemeColor;
-    tint: string;
-    titleKey: TranslationKey;
-    bodyKey: TranslationKey;
-  }
-> = {
-  paid: {
-    icon: 'circle-check',
-    tone: 'success',
-    tint: 'bg-success/15',
-    titleKey: 'payment.status.paidTitle',
-    bodyKey: 'payment.status.paidBody',
-  },
-  failed: {
-    icon: 'circle-x',
-    tone: 'danger',
-    tint: 'bg-danger-soft',
-    titleKey: 'payment.status.failedTitle',
-    bodyKey: 'payment.status.failedBody',
-  },
-  timeout: {
-    icon: 'clock',
-    tone: 'foreground',
-    tint: 'bg-surface-muted',
-    titleKey: 'payment.status.timeoutTitle',
-    bodyKey: 'payment.status.timeoutBody',
-  },
-  error: {
-    icon: 'circle-alert',
-    tone: 'danger',
-    tint: 'bg-danger-soft',
-    titleKey: 'payment.status.errorTitle',
-    bodyKey: 'common.checkConnectionRetry',
-  },
-};
 
 /**
  * After Pay: waits for the server to confirm the payment with Easebuzz (never the app's own word),
@@ -101,10 +39,14 @@ export function PaymentStatusScreen() {
     upiUri?: string;
     upiApp?: string;
     browserDismissed?: string;
+    pendingSync?: string;
+    switchedToCash?: string;
     returnTo?: string;
   }>();
   const mode: Mode = params.mode === 'intent' || params.mode === 'collect' ? params.mode : 'verify';
   const browserDismissed = params.browserDismissed === '1';
+  const pendingSync = params.pendingSync === '1';
+  const switchedToCash = params.switchedToCash === '1';
   const upiUri = params.upiUri || null;
   const upiApp = parseUpiAppId(params.upiApp);
   const [reopenError, setReopenError] = useState<string | null>(null);
@@ -113,6 +55,7 @@ export function PaymentStatusScreen() {
   const { phase, payment, now, isSyncing, syncError, errorMessage, checkAgain } = usePaymentStatus(
     params.paymentId ?? '',
     params.orderId || null,
+    { pendingSync, switchedToCash },
   );
 
   const resolvedOrderId = params.orderId || payment?.orderId || null;
@@ -227,9 +170,10 @@ export function PaymentStatusScreen() {
     }
   };
 
-  const result = phase === 'waiting' ? null : RESULT[phase];
-  const waiting =
-    mode === 'intent'
+  const result = phase === 'waiting' ? null : PAYMENT_STATUS_RESULT[phase];
+  const waiting = pendingSync
+    ? { title: t('payment.status.checkingTitle'), body: t('payment.status.checkingBody') }
+    : mode === 'intent'
       ? { title: t('payment.status.intentTitle'), body: t('payment.status.intentBody') }
       : mode === 'collect'
         ? {
@@ -291,6 +235,9 @@ export function PaymentStatusScreen() {
               </AppText>
             </AppView>
           ) : null}
+          {payment && payment.refunds.length > 0 ? (
+            <PaymentRefundsNotice refunds={payment.refunds} />
+          ) : null}
           {phase === 'error' && errorMessage ? (
             <AppText className="mt-2 text-center text-label-sm text-muted">{errorMessage}</AppText>
           ) : null}
@@ -300,7 +247,7 @@ export function PaymentStatusScreen() {
         </AnimatedView>
       </AppView>
 
-      {phase === 'paid' ? (
+      {phase === 'paid' || phase === 'switched_to_cash' ? (
         <Button label={t('common.done')} variant="primary" size="lg" onPress={done} />
       ) : phase === 'failed' ? (
         <AppView className="gap-3">

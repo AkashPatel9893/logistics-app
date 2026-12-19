@@ -45,6 +45,8 @@ interface RawCustomerProfile {
   phone_masked?: string | null;
   gstin?: string | null;
   preferred_language?: string | null;
+  booking_blocked?: boolean | null;
+  booking_block_reason?: string | null;
   /** Only on the first PUT /customers/me with a `referral_code`. */
   referral?: { applied?: boolean; error_code?: string | null } | null;
 }
@@ -157,6 +159,8 @@ export const authApi = {
         gstin: profile?.gstin ?? null,
         usageType: 'personal',
         isOnboarded: profile !== null,
+        bookingBlocked: Boolean(profile?.booking_blocked),
+        bookingBlockReason: profile?.booking_block_reason ?? null,
       },
     };
   },
@@ -173,6 +177,8 @@ export const authApi = {
         gstin: res.gstin ?? null,
         usageType: 'personal',
         isOnboarded: true,
+        bookingBlocked: Boolean(res.booking_blocked),
+        bookingBlockReason: res.booking_block_reason ?? null,
       };
     } catch (error) {
       if (!(error instanceof ApiError) || error.code !== 'CUSTOMER_PROFILE_NOT_FOUND') throw error;
@@ -184,6 +190,8 @@ export const authApi = {
         gstin: null,
         usageType: 'personal',
         isOnboarded: false,
+        bookingBlocked: false,
+        bookingBlockReason: null,
       };
     }
   },
@@ -218,6 +226,8 @@ export const authApi = {
         gstin: res.gstin ?? null,
         usageType: 'personal',
         isOnboarded: true,
+        bookingBlocked: Boolean(res.booking_blocked),
+        bookingBlockReason: res.booking_block_reason ?? null,
       },
       referral: referralResult(res.referral, Boolean(referralCode)),
     };
@@ -237,6 +247,8 @@ export const authApi = {
       gstin: res.gstin ?? null,
       usageType: 'personal',
       isOnboarded: true,
+      bookingBlocked: Boolean(res.booking_blocked),
+      bookingBlockReason: res.booking_block_reason ?? null,
     };
   },
 

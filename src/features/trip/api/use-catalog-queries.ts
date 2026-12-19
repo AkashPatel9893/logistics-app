@@ -4,6 +4,7 @@ import { queryKeys } from '@/constants/query-keys';
 import { useTranslation } from '@/lib/i18n';
 import { catalogApi, type QuoteInput } from '@/services/api/catalog';
 import type { GeoPoint, NearbyVehicleSummary, RideQuote, VehicleCatalog } from '@/types/api-models';
+import { ApiError } from '@/utils/error';
 
 const STATIC_CONTENT_STALE_MS = 1000 * 60 * 60;
 const QUOTE_STALE_MS = 5 * 60_000;
@@ -66,30 +67,38 @@ export function useRideQuote(input: QuoteInput, options?: { vehicleId?: string |
 
   return useQuery({
     queryKey,
-    queryFn: ({ signal }) => {
-      if (vehicleId) {
-        const cachedVehicle = cachedVehicles?.find((v) => v.id === vehicleId) ?? null;
-        const pickup = input.pickup;
-        const nearbyList = pickup
-          ? queryClient.getQueryData<NearbyVehicleSummary[]>(
-              queryKeys.nearbyVehicles(roundCoord(pickup.latitude), roundCoord(pickup.longitude)),
-            )
-          : undefined;
-        const cachedNearby =
-          nearbyList !== undefined
-            ? (nearbyList.find((n) => n.vehicleTypeId === vehicleId) ?? null)
+    queryFn: async ({ signal }) => {
+      try {
+        if (vehicleId) {
+          const cachedVehicle = cachedVehicles?.find((v) => v.id === vehicleId) ?? null;
+          const pickup = input.pickup;
+          const nearbyList = pickup
+            ? queryClient.getQueryData<NearbyVehicleSummary[]>(
+                queryKeys.nearbyVehicles(roundCoord(pickup.latitude), roundCoord(pickup.longitude)),
+              )
             : undefined;
-        return catalogApi.quoteVehicle(vehicleId, input, signal, {
-          vehicle: cachedVehicle,
-          nearby: cachedNearby,
-        });
+          const cachedNearby =
+            nearbyList !== undefined
+              ? (nearbyList.find((n) => n.vehicleTypeId === vehicleId) ?? null)
+              : undefined;
+          return await catalogApi.quoteVehicle(vehicleId, input, signal, {
+            vehicle: cachedVehicle,
+            nearby: cachedNearby,
+          });
+        }
+        return await catalogApi.getQuote(input, signal, cachedVehicles);
+      } catch (error) {
+        if (error instanceof ApiError && error.code === 'CUSTOMER_BOOKING_BLOCKED') {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.me });
+        }
+        throw error;
       }
-      return catalogApi.getQuote(input, signal, cachedVehicles);
     },
     initialData:
       vehicleId && parentQuote && parentOption
         ? {
             distanceKm: parentQuote.distanceKm,
+            billableDistanceKm: parentQuote.billableDistanceKm ?? null,
             couponCode: parentQuote.couponCode,
             options: [parentOption],
           }

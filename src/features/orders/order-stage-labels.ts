@@ -1,4 +1,6 @@
+import { getSelectedLanguage, translate } from '@/lib/i18n';
 import type { Order, OrderStatus } from '@/types/api-models';
+import { formatFare } from '@/utils/format';
 
 export const ORDER_STAGE_LABEL: Record<OrderStatus, string> = {
   searching: 'Finding driver',
@@ -97,7 +99,8 @@ export const TRACKING_STEPS: { id: OrderStatus; label: string }[] = [
 ];
 
 /** How the customer chose to pay at booking, for receipts and trip details. */
-export function chosenMethodLabel(method: 'CASH' | 'UPI' | 'ONLINE'): string {
+export function chosenMethodLabel(method: 'CASH' | 'UPI' | 'WALLET' | 'ONLINE'): string {
+  if (method === 'WALLET') return 'RYNO Wallet';
   return method === 'UPI' ? 'UPI' : method === 'ONLINE' ? 'Paid online' : 'Cash';
 }
 
@@ -107,7 +110,7 @@ const PRETTY_PAYMENT_METHOD: Record<string, string> = {
   UPI_INTENT: 'UPI',
   UPI_COLLECT: 'UPI',
   UPI_QR: 'UPI',
-  WALLET: 'Wallet',
+  WALLET: 'RYNO Wallet',
   NETBANKING: 'Netbanking',
   CARD: 'Card',
   CREDIT_CARD: 'Card',
@@ -115,15 +118,72 @@ const PRETTY_PAYMENT_METHOD: Record<string, string> = {
   ONLINE: 'Online',
 };
 
-/** Pretty-formats raw backend payment method codes (`CASH`, `WALLET`, `NETBANKING`, `CARD`, `UPI`). */
+function isActiveWalletSplit(order: Order): boolean {
+  return Boolean(
+    order.paymentSplit &&
+    order.paymentSplit.holdStatus !== 'RELEASED' &&
+    order.paymentSplit.walletPart > 0,
+  );
+}
+
+/** Pretty-formats raw backend payment method codes and PR #34 wallet splits ("RYNO Wallet", "Wallet + Cash", "Wallet + UPI"). */
 export function formatPaymentMethodLabel(order: Order): string {
   const raw = order.payment.methodLabel.trim();
-  if (!raw || raw === '—') return chosenMethodLabel(order.payment.chosenMethod);
   const key = raw.toUpperCase().replace(/\s+/g, '_');
+
+  if (isActiveWalletSplit(order) && order.paymentSplit) {
+    if (order.paymentSplit.paymentSplitMode === 'wallet' || order.paymentSplit.cashPart <= 0) {
+      return 'RYNO Wallet';
+    }
+    if (key === 'UPI' || key === 'UPI_QR' || key === 'UPI_INTENT' || key === 'UPI_COLLECT') {
+      return 'Wallet + UPI';
+    }
+    if (key === 'CARD' || key === 'CREDIT_CARD' || key === 'DEBIT_CARD') {
+      return 'Wallet + Card';
+    }
+    if (key === 'NETBANKING') {
+      return 'Wallet + Netbanking';
+    }
+    if (key === 'WALLET') {
+      return 'RYNO Wallet';
+    }
+    return 'Wallet + Cash';
+  }
+
+  if (!raw || raw === '—' || key === 'NONE') return chosenMethodLabel(order.payment.chosenMethod);
   if (PRETTY_PAYMENT_METHOD[key]) return PRETTY_PAYMENT_METHOD[key];
   if (/^[A-Z0-9_]+$/.test(raw)) {
     const words = raw.toLowerCase().replace(/_/g, ' ');
     return words.charAt(0).toUpperCase() + words.slice(1);
   }
   return raw;
+}
+
+export function formatPaymentHoldStatus(holdStatus: string): string {
+  const lang = getSelectedLanguage();
+  const upper = holdStatus.toUpperCase();
+  if (upper === 'CAPTURED') return translate(lang, 'order.split.holdCaptured');
+  if (upper === 'RELEASED') return translate(lang, 'order.split.holdReleased');
+  return translate(lang, 'order.split.holdHeld');
+}
+
+export function formatPaymentSplitLine(order: Order): string | null {
+  const split = order.paymentSplit;
+  if (!split) return null;
+  const lang = getSelectedLanguage();
+  if (split.holdStatus.toUpperCase() === 'RELEASED') {
+    return translate(lang, 'order.split.releasedNote');
+  }
+  if (split.walletPart <= 0) return null;
+  if (split.cashPart <= 0 || split.paymentSplitMode === 'wallet') {
+    return translate(lang, 'order.split.walletOnlySummary', {
+      wallet: formatFare(split.walletPart),
+      status: formatPaymentHoldStatus(split.holdStatus),
+    });
+  }
+  return translate(lang, 'order.split.walletCashSummary', {
+    wallet: formatFare(split.walletPart),
+    cash: formatFare(split.cashPart),
+    status: formatPaymentHoldStatus(split.holdStatus),
+  });
 }

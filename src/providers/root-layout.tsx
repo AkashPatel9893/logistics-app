@@ -8,7 +8,12 @@ import {
   useFonts,
 } from '@expo-google-fonts/plus-jakarta-sans';
 
-import { AppAlertHost, AppBottomSheetProvider, OfflineBanner } from '@/components/feedback';
+import {
+  AppAlertHost,
+  AppBottomSheetProvider,
+  AppUpdateHost,
+  OfflineBanner,
+} from '@/components/feedback';
 import { AppKeyboardProvider, AppSafeAreaProvider, ResponsiveColumn } from '@/components/layout';
 import { AppView } from '@/components/ui';
 import { useThemeConfig } from '@/theme';
@@ -47,6 +52,7 @@ function Providers({ children }: { children: ReactNode }) {
                 <LocationPromptHost />
                 <PushNotificationHost />
                 <AppAlertHost />
+                <AppUpdateHost />
                 <OfflineBanner />
               </AppBottomSheetProvider>
             </ThemeProvider>

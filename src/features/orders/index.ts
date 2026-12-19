@@ -7,6 +7,7 @@ export { TrackingMap } from './components/tracking-map';
 export { TrackingSheet, useTrackingSheetHeight } from './components/tracking-sheet';
 export { TrackingTimeline } from './components/tracking-timeline';
 export { TripStatusStrip } from './components/trip-status-strip';
+export * from './order-amount';
 export * from './order-stage-labels';
 export * from './tracking-geometry';
 export * from './api/use-order-queries';

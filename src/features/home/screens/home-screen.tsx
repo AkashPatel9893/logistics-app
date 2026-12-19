@@ -8,13 +8,17 @@ import {
 } from '@/components/layout';
 import { AppView } from '@/components/ui';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
+import { useProfileQuery } from '@/features/auth';
 import { useActiveRidesInset, useOrders } from '@/features/orders';
+import { useRouter } from '@/services/navigation';
 import { Animated } from '@/theme/motion';
 
 import { useNearbyVehicles, useOfferBanners } from '@/features/trip';
 import { useVehicleCatalog } from '@/queries/use-vehicle-catalog';
 import { catalogApi } from '@/services/api/catalog';
 import { useAuthStore } from '@/store';
+
+import { BookingBlockedBanner } from '../components/booking-blocked-banner';
 
 import { HomeFooter } from '../components/home-footer';
 import { useHowItWorksContent } from '../api/use-content-queries';
@@ -32,14 +36,18 @@ import { useRecentDrops } from '../hooks/use-recent-drops';
 const AnimatedAppScrollView = Animated.createAnimatedComponent(AppScrollView);
 
 export function HomeScreen() {
+  const router = useRouter();
   const activeRidesInset = useActiveRidesInset();
   const tabBarInset = useFloatingTabBarInset();
   const scrim = useStatusBarScrim();
+  const profileQuery = useProfileQuery();
   const catalogQuery = useVehicleCatalog();
   const howItWorks = useHowItWorksContent();
   const bannersQuery = useOfferBanners();
   const ordersQuery = useOrders();
-  const userName = useAuthStore((s) => s.user?.name ?? '');
+  const user = useAuthStore((s) => s.user);
+  const userName = user?.name ?? '';
+  const isBookingBlocked = Boolean(profileQuery.data?.bookingBlocked ?? user?.bookingBlocked);
   const catalog = catalogQuery.data;
   const banners = bannersQuery.data ?? [];
   const {
@@ -55,6 +63,7 @@ export function HomeScreen() {
   const onRefresh = () =>
     void refresh(() =>
       Promise.all([
+        profileQuery.refetch(),
         catalogQuery.refetch({ throwOnError: true }),
         bannersQuery.refetch({ throwOnError: true }),
         ordersQuery.refetch({ throwOnError: true }),
@@ -64,7 +73,7 @@ export function HomeScreen() {
   const { locationIssue, fixLocation } = useLocationStatus(isLocating);
   const { recentDrops } = useRecentDrops();
   const { startBooking, selectRecentDrop, selectVehicle, openPickupSelector, selectOfferBanner } =
-    useHomeBooking({ isPickupUnavailable: isLocationUnavailable });
+    useHomeBooking({ isPickupUnavailable: isLocationUnavailable, isBookingBlocked });
 
   return (
     <AppView className="relative flex-1 bg-background">
@@ -84,6 +93,9 @@ export function HomeScreen() {
           onPress={openPickupSelector}
           onPressDrop={() => startBooking()}
         />
+        {isBookingBlocked ? (
+          <BookingBlockedBanner onContactSupport={() => router.push('/support')} />
+        ) : null}
         {locationIssue ? (
           <LocationOffBanner reason={locationIssue} onPress={() => fixLocation(refreshLocation)} />
         ) : null}

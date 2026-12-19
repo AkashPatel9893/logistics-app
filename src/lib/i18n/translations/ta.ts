@@ -814,4 +814,71 @@ export const ta: Record<TranslationKey, string> = {
   'a11y.saveFavorite': '{{name}}ஐ பிடித்தவையில் சேமிக்கவும்',
   'a11y.removeFavorite': '{{name}}ஐ பிடித்தவையிலிருந்து நீக்கவும்',
   'a11y.swapPickupDrop': 'பிக்அப் மற்றும் டிராப்பை மாற்றவும்',
+
+  // PR #33 / #34 Wallet Split, Drop Checkout, Booking Block, Force Update, Referral & Billable Km
+  'wallet.onHoldForBookings': 'புக்கிங்குகளுக்கு நிறுத்தி வைப்பு: {{amount}}',
+  'wallet.onHoldShort': '{{amount}} நிறுத்தி வைப்பு',
+  'payWith.walletPlusCashLabel': 'வாலட் + பணம்',
+  'payWith.walletFullPreview': 'Ryno Credits-இல் {{wallet}} செலுத்தப்பட்டது · ஓட்டுநருக்கு ₹0',
+  'payWith.walletSplitPreview':
+    'Ryno Credits-இல் {{wallet}} · டெலிவரியில் மீதமுள்ள {{cash}} ஓட்டுநருக்கு செலுத்தவும்',
+  'payWith.creditsEmptyHint': 'இப்போது செலவழிக்க Ryno Credits எதுவும் இல்லை.',
+  'payWith.walletSplitChangedTitle': 'வாலட் இருப்பு புதுப்பிக்கப்பட்டது',
+  'payWith.confirmUpdatedSplit': 'உறுதிசெய்து புக் செய்',
+  'payWith.walletEmptyTitle': 'செலவழிக்க Ryno Credits இல்லை',
+  'payWith.walletEmptyBody':
+    'உங்கள் செலவழிக்கக்கூடிய Ryno Credits இருப்பு காலியாக உள்ளது. டெலிவரியில் ஓட்டுநருக்கு செலுத்தும் முறைக்கு மாற்றப்பட்டது.',
+  'payment.forTripRemainder': 'Ryno Credits-இல் {{wallet}} · மீதமுள்ள {{cash}} செலுத்துகிறது',
+  'payment.errAmountMismatch': 'செலுத்த வேண்டிய தொகை {{amount}} ஆக மாறியுள்ளது. மீண்டும் முயற்சிக்கவும்.',
+  'payment.status.paidCashTitle': 'ஓட்டுநரிடம் பணமாக செலுத்தப்பட்டது',
+  'payment.status.paidCashBody':
+    'உங்கள் ஓட்டுநர் பணப் பரிவர்த்தனையை பதிவு செய்துவிட்டார். மேலும் செலுத்தத் தேவையில்லை.',
+  'payment.status.checkingTitle': 'உங்கள் கட்டணத்தை சரிபார்க்கிறது…',
+  'payment.status.checkingBody':
+    'கட்டண சேவை வழங்குநரிடம் நிலையை உறுதிப்படுத்துகிறது. இதற்கு 30 வினாடிகள் வரை ஆகலாம்.',
+  'payment.status.duplicateRefundTitle': 'இரட்டைக் கட்டணம் தானாகத் திருப்பி அளிக்கப்பட்டது',
+  'payment.status.duplicateRefundBody':
+    '{{amount}} இருமுறை பெறப்பட்டது, முழுத் தொகையும் தானாகவே திருப்பி அளிக்கப்படுகிறது.',
+  'payment.status.refundBody': '{{amount}} பணம் திரும்பப் பெறும் செயல்பாட்டில் உள்ளது.',
+  'order.buyerGstin': 'வாங்குபவர் GSTIN',
+  'order.deliveryFailedNoCharge': 'பார்சலை டெலிவரி செய்ய முடியவில்லை. உங்களிடம் கட்டணம் வசூலிக்கப்படவில்லை.',
+  'order.deliveryFailedWithReason': '{{reason}} · உங்களிடம் கட்டணம் வசூலிக்கப்படவில்லை.',
+  'order.split.fromWallet': 'Ryno Credits',
+  'order.split.remainingPayable': 'மீதமுள்ள தொகை',
+  'order.split.remainingPaid': 'மீதம் செலுத்தப்பட்டது',
+  'order.split.holdHeld': 'நிறுத்தி வைப்பு',
+  'order.split.holdCaptured': 'செலுத்தப்பட்டது',
+  'order.split.holdReleased': 'விடுவிக்கப்பட்டது',
+  'order.split.releasedNote': 'Ryno Credits நிறுத்தி வைப்பு உங்கள் வாலட்டில் திரும்ப வழங்கப்பட்டது.',
+  'order.split.walletOnlySummary': 'வாலட்: {{wallet}} ({{status}}) · ஓட்டுநருக்கு ₹0',
+  'order.split.walletCashSummary': 'வாலட்: {{wallet}} ({{status}}) · மீதம்: {{cash}}',
+  'bookingBlocked.title': 'புதிய புக்கிங்குகள் நிறுத்தப்பட்டுள்ளன',
+  'bookingBlocked.bannerBody':
+    'தொடர் ரத்துசெய்தல்களுக்குப் பிறகு உங்கள் கணக்கு பரிசீலனையில் உள்ளது. உதவிக்கு சப்போர்ட்டை தொடர்பு கொள்ளவும்.',
+  'bookingBlocked.contactSupport': 'சப்போர்ட்டை தொடர்பு கொள்',
+  'update.forceTitle': 'புதுப்பிப்பு தேவை',
+  'update.forceBody': 'தொடர Ryno-இன் புதிய பதிப்பு தேவைப்படுகிறது.',
+  'update.softTitle': 'புதுப்பிப்பு உள்ளது',
+  'update.softBody': 'மேம்பாடுகள் மற்றும் திருத்தங்களுடன் Ryno-இன் புதிய பதிப்பு கிடைக்கிறது.',
+  'update.latestVersionLabel': 'சமீபத்திய பதிப்பு: {{version}}',
+  'update.updateNow': 'இப்போது புதுப்பி',
+  'update.updateCta': 'புதுப்பி',
+  'update.later': 'பிறகு',
+  'update.openStoreError': 'ஆப் ஸ்டோர் இணைப்பைத் திறக்க முடியவில்லை.',
+  'refer.heroRewardSignUpSubtitle': 'உங்கள் குறியீட்டைப் பயன்படுத்தி பதிவு செய்யும் ஒவ்வொரு நண்பருக்கும்',
+  'refer.heroRewardDeadlineSubtitle':
+    '{{days}} நாட்களுக்குள் முதல் டெலிவரியை முடிக்கும் ஒவ்வொரு நண்பருக்கும்',
+  'refer.friendBonusPill': 'உங்கள் நண்பருக்கும் {{amount}} கிடைக்கும்',
+  'refer.step3SignUp': 'அவர்கள் உங்கள் குறியீட்டுடன் பதிவு செய்தவுடன் உங்கள் வெகுமதி Ryno வாலட்டில் சேரும்',
+  'refer.step3SignUpWithBonus':
+    'அவர்கள் உங்கள் குறியீட்டுடன் பதிவு செய்தவுடன் — உங்களுக்கு வெகுமதியும் அவர்களுக்கு {{amount}} உம் கிடைக்கும்',
+  'refer.step3Deadline':
+    'அவர்கள் {{days}} நாட்களுக்குள் முதல் டெலிவரியை முடித்தவுடன் உங்கள் வெகுமதி Ryno வாலட்டில் சேரும்',
+  'refer.step3DeadlineWithBonus':
+    'அவர்கள் {{days}} நாட்களுக்குள் முதல் டெலிவரியை முடித்தவுடன் — உங்களுக்கு வெகுமதியும் அவர்களுக்கு {{amount}} உம் கிடைக்கும்',
+  'refer.step3WithBonus':
+    'அவர்களின் முதல் டெலிவரி முடிந்ததும் — உங்களுக்கு வெகுமதியும் அவர்களுக்கு {{amount}} உம் கிடைக்கும்',
+  'refer.waitingSignUp': 'இணைந்துவிட்டார், வெகுமதி உறுதிப்படுத்தப்படுகிறது',
+  'refer.expiredGeneric': 'பரிந்துரை சலுகை காலாவதியானது',
+  'trip.billableKm': '{{km}} கி.மீ',
 };

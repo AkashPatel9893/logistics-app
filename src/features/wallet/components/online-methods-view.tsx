@@ -84,6 +84,7 @@ function SmallIconBadge({ icon, tone, tint }: { icon: IconName; tone: ThemeColor
 
 export interface OnlineMethodsViewProps {
   balance: number | null;
+  onHold?: number;
   cardsEnabled: boolean | null;
   bankCount: number;
   walletCount: number;
@@ -95,6 +96,7 @@ export interface OnlineMethodsViewProps {
  */
 export function OnlineMethodsView({
   balance,
+  onHold = 0,
   cardsEnabled,
   bankCount,
   walletCount,
@@ -156,7 +158,9 @@ export function OnlineMethodsView({
           title={t('wallet.credits')}
           subtitle={
             balance !== null
-              ? t('wallet.availableBalance', { amount: formatFare(balance) })
+              ? onHold > 0
+                ? `${t('wallet.availableBalance', { amount: formatFare(balance) })} · ${t('wallet.onHoldShort', { amount: formatFare(onHold) })}`
+                : t('wallet.availableBalance', { amount: formatFare(balance) })
               : t('wallet.instantTripPayment')
           }
           trailing={<Icon name="chevron.right" size={18} tone="muted" />}

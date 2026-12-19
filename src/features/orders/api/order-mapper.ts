@@ -2,6 +2,7 @@ import { ApiError } from '@/utils/error';
 import type {
   CreateOrderInput,
   Order,
+  OrderPaymentSplit,
   OrderStatus,
   OrderStopProgress,
   SharedTracking,
@@ -41,6 +42,10 @@ export interface RawTripTracking {
     id?: string;
     status: string;
     pickup_otp?: string | null;
+    total_fare?: number | string | null;
+    wallet_part?: number | string | null;
+    cash_to_collect?: number | string | null;
+    payment_split_mode?: string | null;
     stops?: RawTripStopExecution[];
   };
   driver_location?: {
@@ -98,6 +103,14 @@ export interface RawOrderResponse {
   payment_method?: string | null;
   chosen_payment_method?: string | null;
   payment_timing?: string | null;
+  payment_split?: {
+    total?: number | string | null;
+    wallet_part?: number | string | null;
+    cash_part?: number | string | null;
+    hold_status?: string | null;
+    payment_split_mode?: string | null;
+  } | null;
+  billing_gstin?: string | null;
   assigned_driver_id?: string | number | null;
   driver?: {
     name?: string | null;
@@ -108,7 +121,19 @@ export interface RawOrderResponse {
     photo_url?: string | null;
   } | null;
   rating?: number | null;
-  my_rating?: number | null;
+  my_rating?:
+    | {
+        rating?: number | null;
+        comment?: string | null;
+        rated_at?: string | null;
+      }
+    | number
+    | null;
+  delivery_failure?: {
+    reason_code?: string | null;
+    reason?: string | null;
+    failed_at?: string | null;
+  } | null;
   cancelled_at?: string | null;
   picked_up_at?: string | null;
   delivered_at?: string | null;
@@ -277,6 +302,43 @@ function optionalAmount(value: unknown): number | null {
   return Number(value);
 }
 
+function mapPaymentSplit(
+  raw: RawOrderResponse['payment_split'],
+  trip: RawTripTracking['trip'] | undefined,
+): OrderPaymentSplit | null {
+  const tripMode =
+    trip?.payment_split_mode === 'wallet' || trip?.payment_split_mode === 'split'
+      ? trip.payment_split_mode
+      : null;
+  if (raw) {
+    const rawMode =
+      raw.payment_split_mode === 'wallet' || raw.payment_split_mode === 'split'
+        ? raw.payment_split_mode
+        : null;
+    const holdStatus = String(raw.hold_status ?? 'HELD').toUpperCase();
+    const tripTotal = holdStatus !== 'RELEASED' ? optionalAmount(trip?.total_fare) : null;
+    const tripWallet = holdStatus !== 'RELEASED' ? optionalAmount(trip?.wallet_part) : null;
+    const tripCash = holdStatus !== 'RELEASED' ? optionalAmount(trip?.cash_to_collect) : null;
+    return {
+      total: tripTotal ?? (Number(raw.total ?? 0) || 0),
+      walletPart: tripWallet ?? (Number(raw.wallet_part ?? 0) || 0),
+      cashPart: tripCash ?? (Number(raw.cash_part ?? 0) || 0),
+      holdStatus,
+      paymentSplitMode: holdStatus === 'RELEASED' ? null : (tripMode ?? rawMode),
+    };
+  }
+  if (tripMode) {
+    return {
+      total: Number(trip?.total_fare ?? 0) || 0,
+      walletPart: Number(trip?.wallet_part ?? 0) || 0,
+      cashPart: Number(trip?.cash_to_collect ?? 0) || 0,
+      holdStatus: 'HELD',
+      paymentSplitMode: tripMode,
+    };
+  }
+  return null;
+}
+
 export function mapFastApiOrder(
   res: RawOrderResponse,
   input?: CreateOrderInput,
@@ -395,7 +457,9 @@ export function mapFastApiOrder(
       methodLabel: res.payment?.method ?? res.payment?.paid_via ?? res.payment_method ?? '—',
       status: res.payment?.status ?? null,
       chosenMethod:
-        res.chosen_payment_method === 'UPI' || res.chosen_payment_method === 'ONLINE'
+        res.chosen_payment_method === 'UPI' ||
+        res.chosen_payment_method === 'WALLET' ||
+        res.chosen_payment_method === 'ONLINE'
           ? res.chosen_payment_method
           : 'CASH',
       dueOnline:
@@ -413,6 +477,8 @@ export function mapFastApiOrder(
             ? 'on-delivery'
             : null,
     },
+    paymentSplit: mapPaymentSplit(res.payment_split, trip),
+    billingGstin: res.billing_gstin?.trim() || null,
     etaMinutes: res.estimated_duration_seconds
       ? Math.ceil(res.estimated_duration_seconds / 60)
       : null,
@@ -494,7 +560,35 @@ export function mapFastApiOrder(
           ratePerMinute: optionalAmount(waitingExecution.waiting_rate_per_minute),
         }
       : null,
-    rating: res.my_rating ?? res.rating ?? getStoredOrderRating(orderId),
+    rating:
+      (typeof res.my_rating === 'number'
+        ? res.my_rating
+        : res.my_rating &&
+            typeof res.my_rating === 'object' &&
+            typeof res.my_rating.rating === 'number'
+          ? res.my_rating.rating
+          : null) ??
+      (typeof res.rating === 'number' ? res.rating : null) ??
+      getStoredOrderRating(orderId),
+    ratingComment:
+      res.my_rating &&
+      typeof res.my_rating === 'object' &&
+      typeof res.my_rating.comment === 'string'
+        ? res.my_rating.comment.trim() || null
+        : null,
+    ratedAt:
+      res.my_rating &&
+      typeof res.my_rating === 'object' &&
+      typeof res.my_rating.rated_at === 'string'
+        ? res.my_rating.rated_at
+        : null,
+    deliveryFailure: res.delivery_failure
+      ? {
+          reasonCode: res.delivery_failure.reason_code ?? null,
+          reason: res.delivery_failure.reason?.trim() || null,
+          failedAt: res.delivery_failure.failed_at ?? '',
+        }
+      : null,
     cancelledAt: res.cancellation?.cancelled_at ?? res.cancelled_at ?? null,
     pickedUpAt: res.picked_up_at ?? null,
     deliveredAt: res.delivered_at ?? null,

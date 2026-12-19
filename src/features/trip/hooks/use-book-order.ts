@@ -9,8 +9,8 @@ import { useRouter } from '@/services/navigation';
 import { requestPushPermission } from '@/services/notifications/push';
 import { useCreateOrder } from '@/features/orders';
 import { draftStops, useAuthStore, useTripStore, type StopDetails, type TripDraft } from '@/store';
-import { rememberRynoCreditsPreference } from '@/services/storage/wallet-payment-preference';
 import { locationSearchHref } from '@/services/navigation/map-picker-route';
+import { formatFare } from '@/utils/format';
 
 import type { GoodsType } from '../components/goods-type-sheet';
 import type { PaymentModeId } from '../payment-mode';
@@ -69,6 +69,7 @@ function buildOrderPayload(
   selected: RideQuoteOption,
   goods: GoodsType | null,
   paymentMethod: PaymentModeId,
+  expectedWalletPart?: number | null,
   billingGstin?: string | null,
 ) {
   return {
@@ -95,24 +96,34 @@ function buildOrderPayload(
     couponCode: selected.coupon?.valid ? draft.couponCode : null,
     goods: goods ? { category: goods.category, description: goods.label } : null,
     paymentMethod,
+    ...(paymentMethod === 'WALLET' && expectedWalletPart != null ? { expectedWalletPart } : {}),
     ...(billingGstin !== undefined ? { billingGstin } : {}),
   };
+}
+
+function parseDetailAmount(details: Record<string, unknown> | null, key: string): number | null {
+  const raw = details?.[key];
+  if (raw == null || raw === '') return null;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : null;
 }
 
 export function useBookOrder({
   selected,
   goods,
   paymentMethod,
-  preferRynoCredits,
+  expectedWalletPart,
   billingGstin,
   onRequireGoods,
+  onWalletSplitReset,
 }: {
   selected: RideQuoteOption | null;
   goods: GoodsType | null;
   paymentMethod: PaymentModeId;
-  preferRynoCredits: boolean;
+  expectedWalletPart?: number | null;
   billingGstin?: string | null;
   onRequireGoods: () => void;
+  onWalletSplitReset?: () => void;
 }) {
   const router = useRouter();
   const draft = useTripStore((s) => s.draft);
@@ -122,18 +133,21 @@ export function useBookOrder({
 
   const fallbackContact = user?.name && user.phone ? { name: user.name, phone: user.phone } : null;
 
-  const bookOrder = () => {
+  const bookOrder = (overrideExpectedWalletPart?: number | null) => {
     if (!selected || createOrder.isPending) return;
     if (!goods) {
       onRequireGoods();
       return;
     }
+    const effectiveWalletPart =
+      overrideExpectedWalletPart !== undefined ? overrideExpectedWalletPart : expectedWalletPart;
     const payload = buildOrderPayload(
       draft,
       fallbackContact,
       selected,
       goods,
       paymentMethod,
+      effectiveWalletPart,
       billingGstin,
     );
     const missing = [payload.pickup, ...payload.stops, payload.drop].find(
@@ -161,11 +175,11 @@ export function useBookOrder({
     }
     createOrder.mutate(payload, {
       onSuccess: (order) => {
-        if (preferRynoCredits) rememberRynoCreditsPreference(order.id);
         rememberTripPlaces(useTripStore.getState().draft);
         requestPushPermission();
         // Consumed quoteIds must never be reused by a subsequent booking or Rebook.
         queryClient.removeQueries({ queryKey: ['rides', 'quote'] });
+        queryClient.removeQueries({ queryKey: ['orders', 'payment-preview'] });
         useTripStore.getState().setCouponCode(null);
         router.dismissAll();
         router.push({ pathname: '/order-tracking', params: { orderId: order.id } });
@@ -175,6 +189,61 @@ export function useBookOrder({
         }
       },
       onError: (error) => {
+        const lang = getSelectedLanguage();
+        if (error instanceof ApiError && error.code === 'CUSTOMER_BOOKING_BLOCKED') {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.me });
+          Alert.alert(translate(lang, 'bookingBlocked.title'), error.message, [
+            { text: translate(lang, 'common.ok'), style: 'cancel' },
+            {
+              text: translate(lang, 'bookingBlocked.contactSupport'),
+              onPress: () => router.push('/support'),
+            },
+          ]);
+          return;
+        }
+        if (error instanceof ApiError && error.code === 'WALLET_SPLIT_CHANGED') {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.wallet });
+          void queryClient.invalidateQueries({ queryKey: queryKeys.walletBalance });
+          void queryClient.invalidateQueries({ queryKey: ['orders', 'payment-preview'] });
+          const nextWalletPart = parseDetailAmount(error.details, 'wallet_part');
+          const nextCashPart = parseDetailAmount(error.details, 'cash_part');
+          if (nextWalletPart != null && nextWalletPart > 0) {
+            const summary =
+              nextCashPart != null && nextCashPart > 0
+                ? translate(lang, 'payWith.walletSplitPreview', {
+                    wallet: formatFare(nextWalletPart),
+                    cash: formatFare(nextCashPart),
+                  })
+                : translate(lang, 'payWith.walletFullPreview', {
+                    wallet: formatFare(nextWalletPart),
+                  });
+            Alert.alert(translate(lang, 'payWith.walletSplitChangedTitle'), summary, [
+              { text: translate(lang, 'common.cancel'), style: 'cancel' },
+              {
+                text: translate(lang, 'payWith.confirmUpdatedSplit'),
+                onPress: () => bookOrder(nextWalletPart),
+              },
+            ]);
+            return;
+          }
+          onWalletSplitReset?.();
+          Alert.alert(
+            translate(lang, 'payWith.walletEmptyTitle'),
+            translate(lang, 'payWith.walletEmptyBody'),
+          );
+          return;
+        }
+        if (error instanceof ApiError && error.code === 'WALLET_BALANCE_EMPTY') {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.wallet });
+          void queryClient.invalidateQueries({ queryKey: queryKeys.walletBalance });
+          void queryClient.invalidateQueries({ queryKey: ['orders', 'payment-preview'] });
+          onWalletSplitReset?.();
+          Alert.alert(
+            translate(lang, 'payWith.walletEmptyTitle'),
+            translate(lang, 'payWith.walletEmptyBody'),
+          );
+          return;
+        }
         if (error instanceof ApiError && error.code === 'PRICE_CHANGED') {
           // Fetch the new fares so the screen shows the price they'd now pay.
           void queryClient.invalidateQueries({ queryKey: ['rides', 'quote'] });
@@ -188,10 +257,7 @@ export function useBookOrder({
           return;
         }
         if (error instanceof ApiError && error.code === 'INVALID_GSTIN') {
-          Alert.alert(
-            translate(getSelectedLanguage(), 'gstin.title'),
-            translate(getSelectedLanguage(), 'gstin.invalidError'),
-          );
+          Alert.alert(translate(lang, 'gstin.title'), translate(lang, 'gstin.invalidError'));
           return;
         }
         Alert.alert(

@@ -32,7 +32,11 @@ export function OrderCard({ order, onPress, action }: OrderCardProps) {
   const vehicle = useOrderVehicle(order);
   const hasPlaces = Boolean(order.pickup.label || order.drop.label);
   const amount =
-    order.status === 'cancelled' ? (order.cancellationFee ?? 0) : getOrderPayableTotal(order);
+    order.status === 'cancelled'
+      ? (order.cancellationFee ?? 0)
+      : order.status === 'delivery_failed'
+        ? 0
+        : getOrderPayableTotal(order);
 
   return (
     <Card variant="elevated" className="mb-3 overflow-hidden rounded-3xl p-0">

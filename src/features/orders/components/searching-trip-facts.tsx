@@ -4,12 +4,7 @@ import type { Order } from '@/types/api-models';
 import { formatFare } from '@/utils/format';
 
 import { getOrderPayableTotal } from '../order-amount';
-
-const PAYMENT_LABEL: Record<Order['payment']['chosenMethod'], string> = {
-  CASH: 'Cash',
-  UPI: 'UPI',
-  ONLINE: 'Online',
-};
+import { formatPaymentMethodLabel, formatPaymentSplitLine } from '../order-stage-labels';
 
 function Fact({ label }: { label: string }) {
   return (
@@ -26,9 +21,11 @@ function Fact({ label }: { label: string }) {
 export function SearchingTripFacts({ order }: { order: Order }) {
   const drop = order.stops.length > 1 ? order.stops.at(-1)?.label : order.drop.label;
   const total = getOrderPayableTotal(order);
+  const splitLine = formatPaymentSplitLine(order);
   const facts = [
     order.etaMinutes ? `~${order.etaMinutes} min drive` : null,
-    total != null ? `${formatFare(total)} · ${PAYMENT_LABEL[order.payment.chosenMethod]}` : null,
+    total != null ? `${formatFare(total)} · ${formatPaymentMethodLabel(order)}` : null,
+    splitLine,
     order.goodsLabel,
   ].filter((fact): fact is string => Boolean(fact));
 

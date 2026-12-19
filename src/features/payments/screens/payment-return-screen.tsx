@@ -19,9 +19,12 @@ export function PaymentReturnScreen() {
     orderId?: string;
     order_id?: string;
     for?: string;
+    returnTo?: string;
+    return_to?: string;
   }>();
   const paymentId = params.paymentId ?? params.payment_id ?? '';
   const orderId = params.orderId ?? params.order_id ?? '';
+  const returnTo = params.returnTo ?? params.return_to ?? '';
   // Leave `for` empty when the deep link only carried `payment_id` so PaymentStatusScreen derives
   // the real target (`order` vs `topup`) and `orderId` from `GET /payments/{id}` instead of forcing topup.
   const targetFor = params.for ?? (orderId ? 'order' : '');
@@ -30,7 +33,13 @@ export function PaymentReturnScreen() {
     if (paymentId) {
       router.replace({
         pathname: '/payment-status',
-        params: { paymentId, mode: 'verify', for: targetFor, orderId },
+        params: {
+          paymentId,
+          mode: 'verify',
+          for: targetFor,
+          orderId,
+          ...(returnTo ? { returnTo } : {}),
+        },
       });
       return;
     }
@@ -39,7 +48,7 @@ export function PaymentReturnScreen() {
     } else {
       router.replace('/(tabs)/orders');
     }
-  }, [orderId, paymentId, router, targetFor]);
+  }, [orderId, paymentId, returnTo, router, targetFor]);
 
   return (
     <AppView center className="flex-1 bg-background px-6">

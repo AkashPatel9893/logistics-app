@@ -6,8 +6,8 @@ import { useNow } from '@/hooks/use-now';
 import { DURATION, FadeIn } from '@/theme/motion';
 import type { Order } from '@/types/api-models';
 
-import { getOrderPayableTotal } from '../order-amount';
-import { liveEtaCopy, ORDER_STAGE_HEADLINE } from '../order-stage-labels';
+import { getOrderDueNow } from '../order-amount';
+import { formatPaymentSplitLine, liveEtaCopy, ORDER_STAGE_HEADLINE } from '../order-stage-labels';
 import type { LiveEta } from '../tracking-geometry';
 import { PayOnlineCard } from './pay-online-card';
 import { ShareTrackingCard } from './share-tracking-card';
@@ -93,6 +93,8 @@ export function TrackingSheetContent({
   const driverCancelled = isSearching && hadDriverFor === order.id;
 
   const prepaymentDue = order.payment.prepaymentDue;
+  const dueNow = getOrderDueNow(order);
+  const splitLine = formatPaymentSplitLine(order);
   const headline = prepaymentDue
     ? 'Waiting for payment'
     : isSearching
@@ -163,12 +165,25 @@ export function TrackingSheetContent({
         <StaleLocationBanner recordedAt={locationRecordedAt ?? order.driverLocationRecordedAt} />
       ) : null}
 
-      {onPayOnline && order.payment.dueOnline ? (
+      {onPayOnline && order.payment.dueOnline && (dueNow == null || dueNow > 0) ? (
         <PayOnlineCard
-          amount={getOrderPayableTotal(order)}
+          amount={dueNow}
           prepaid={prepaymentDue}
+          splitNote={splitLine}
           onPay={onPayOnline}
         />
+      ) : null}
+
+      {splitLine && !(onPayOnline && order.payment.dueOnline && (dueNow == null || dueNow > 0)) ? (
+        <AppView
+          row
+          className="mt-3 items-center gap-2 rounded-2xl border border-brand/25 bg-brand-soft/45 px-3.5 py-2.5"
+        >
+          <Icon name="wallet" size={16} tone="brand" />
+          <AppText className="flex-1 text-label-sm font-medium text-foreground">
+            {splitLine}
+          </AppText>
+        </AppView>
       ) : null}
 
       {pin ? <PinCard pin={pin} /> : null}

@@ -21,6 +21,7 @@ export const queryKeys = {
   uploadUrl: (id: string) => ['uploads', id] as const,
   orderHistory: (id: string) => ['orders', id, 'history'] as const,
   orderInvoice: (id: string) => ['orders', id, 'invoice'] as const,
+  paymentPreview: (priceQuoteId: string) => ['orders', 'payment-preview', priceQuoteId] as const,
   sharedTracking: (token: string) => ['tracking', token] as const,
   roadRoute: (id: string) => ['road-route', id] as const,
   wallet: ['me', 'wallet'] as const,
@@ -35,4 +36,5 @@ export const queryKeys = {
   supportChat: ['support', 'chat'] as const,
   supportTickets: ['support', 'tickets'] as const,
   supportTicketMessages: (id: string) => ['support', 'tickets', id] as const,
+  appVersionCheck: (lang: string) => ['app', 'version-check', lang] as const,
 };

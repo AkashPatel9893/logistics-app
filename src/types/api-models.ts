@@ -13,6 +13,8 @@ export interface User {
   gstin?: string | null;
   usageType: UsageType;
   isOnboarded: boolean;
+  bookingBlocked?: boolean;
+  bookingBlockReason?: string | null;
 }
 
 export interface LanguageOption {
@@ -71,12 +73,14 @@ export interface RideQuoteOption {
   bookingNotes?: string[];
   /** Items this vehicle can't carry; undefined = use the app's own list. */
   restrictedItems?: string[];
+  billableDistanceKm?: number | null;
   fare: number;
   coupon: CouponCheck | null;
 }
 
 export interface RideQuote {
   distanceKm: number | null;
+  billableDistanceKm?: number | null;
   couponCode: string | null;
   options: RideQuoteOption[];
 }
@@ -207,6 +211,34 @@ export interface ActiveStopWaiting {
   ratePerMinute: number | null;
 }
 
+export type PaymentHoldStatus = 'HELD' | 'CAPTURED' | 'RELEASED';
+
+export type PaymentSplitMode = 'wallet' | 'split';
+
+export interface OrderPaymentSplit {
+  total: number;
+  walletPart: number;
+  cashPart: number;
+  holdStatus: PaymentHoldStatus | string;
+  paymentSplitMode: PaymentSplitMode | null;
+}
+
+export interface OrderPaymentPreview {
+  priceQuoteId: string;
+  currency: string;
+  total: number;
+  walletBalance: number;
+  walletPart: number;
+  cashPart: number;
+  paymentSplitMode: PaymentSplitMode | null;
+}
+
+export interface OrderDeliveryFailure {
+  reasonCode: string | null;
+  reason: string | null;
+  failedAt: string;
+}
+
 export interface Order {
   id: string;
   number: string;
@@ -231,12 +263,14 @@ export interface Order {
     methodLabel: string;
     timing: PaymentTiming | null;
     status: string | null;
-    chosenMethod: 'CASH' | 'UPI' | 'ONLINE';
+    chosenMethod: 'CASH' | 'UPI' | 'WALLET' | 'ONLINE';
     /** The fare can be paid online now: before dispatch (prepaid) or once delivered. */
     dueOnline: boolean;
     /** Prepaid and not paid yet: no driver is searched for until it is. */
     prepaymentDue: boolean;
   };
+  paymentSplit: OrderPaymentSplit | null;
+  billingGstin: string | null;
   etaMinutes: number | null;
   driverAssignAt: string | null;
   driver: Driver | null;
@@ -251,6 +285,9 @@ export interface Order {
   liveEta: { seconds: number; meters: number; toPickup: boolean; computedAt: number | null } | null;
   activeWaiting: ActiveStopWaiting | null;
   rating: number | null;
+  ratingComment: string | null;
+  ratedAt: string | null;
+  deliveryFailure: OrderDeliveryFailure | null;
   cancelledAt: string | null;
   pickedUpAt?: string | null;
   deliveredAt?: string | null;
@@ -328,7 +365,9 @@ export interface CreateOrderInput {
   priority?: boolean;
   couponCode: string | null;
   goods?: { category: string; description: string } | null;
-  paymentMethod?: 'CASH' | 'UPI' | 'ONLINE';
+  paymentMethod?: 'CASH' | 'UPI' | 'WALLET' | 'ONLINE';
+  /** WALLET bookings: the wallet_part shown by GET /orders/payment-preview. */
+  expectedWalletPart?: number | null;
   /** Undefined omits the field (uses profile GSTIN); null explicitly clears it for this order. */
   billingGstin?: string | null;
 }
@@ -382,6 +421,8 @@ export interface WalletTransaction {
 
 export interface Wallet {
   balance: number;
+  onHold: number;
+  availableBalance: number;
   transactions: WalletTransaction[];
 }
 
@@ -440,7 +481,7 @@ export interface SupportChatAction {
 }
 
 export interface SupportChatMessage {
-  id: string;
+  id: string | null;
   sender: string;
   body: string;
   actions: SupportChatAction[];
@@ -448,7 +489,7 @@ export interface SupportChatMessage {
 }
 
 export interface SupportChatSession {
-  id: string;
+  id: string | null;
   status: string;
   orderId: string | null;
   handoffAvailable: boolean;

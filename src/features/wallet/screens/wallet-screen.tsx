@@ -101,12 +101,14 @@ function PaymentMethodRow({
  * methods trips accept (each opening its detail page), then the "Transactions" heading.
  */
 function WalletBalanceHeader({
-  balance,
+  availableBalance,
+  onHold,
   defaultModeId,
   onAddMoney,
   onOpenMethod,
 }: {
-  balance: number;
+  availableBalance: number;
+  onHold: number;
   defaultModeId: PaymentModeId;
   onAddMoney?: () => void;
   onOpenMethod: (method: WalletMethodParam) => void;
@@ -126,8 +128,19 @@ function WalletBalanceHeader({
               minimumFontScale={0.7}
               className="mt-2 text-heading-xxl font-bold tabular-nums tracking-tight text-brand-foreground"
             >
-              {formatFare(balance)}
+              {formatFare(availableBalance)}
             </AppText>
+            {onHold > 0 ? (
+              <AppView
+                row
+                className="mt-2.5 self-start items-center gap-1.5 rounded-full bg-brand-foreground/15 px-3 py-1"
+              >
+                <Icon name="lock.fill" size={12} tone="brand-foreground" />
+                <AppText className="text-label-xs font-semibold tabular-nums text-brand-foreground">
+                  {t('wallet.onHoldForBookings', { amount: formatFare(onHold) })}
+                </AppText>
+              </AppView>
+            ) : null}
           </AppView>
           <AppView className="mt-6">
             <AppText className="text-label-sm text-brand-foreground/80">
@@ -253,7 +266,8 @@ export function WalletScreen() {
           <TripStatusStrip className="-mx-4" />
           <AppView className="pt-2">
             <WalletBalanceHeader
-              balance={wallet.balance}
+              availableBalance={wallet.availableBalance}
+              onHold={wallet.onHold}
               defaultModeId={defaultModeId}
               onAddMoney={onAddMoney}
               onOpenMethod={onOpenMethod}

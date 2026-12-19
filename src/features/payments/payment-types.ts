@@ -29,7 +29,7 @@ export type NextAction =
 /** What the money is for: an order (prepaid or after delivery) or Ryno credits. */
 export type CheckoutTarget = { kind: 'order'; orderId: string } | { kind: 'topup'; amount: number };
 
-export type PaymentState = 'open' | 'paid' | 'failed';
+export type PaymentState = 'open' | 'paid' | 'switched_to_cash' | 'failed';
 
 export type PaymentPurpose =
   'ORDER' | 'ORDER_PREPAYMENT' | 'ORDER_POSTPAYMENT' | 'WALLET_TOPUP' | string;

@@ -13,7 +13,7 @@ import { cn } from '@/utils/cn';
 import { formatFare } from '@/utils/format';
 
 import { getOrderPayableTotal } from '../order-amount';
-import { formatPaymentMethodLabel } from '../order-stage-labels';
+import { formatPaymentMethodLabel, formatPaymentSplitLine } from '../order-stage-labels';
 import { OrderDocumentsCard } from './order-documents-card';
 import { OrderRoute } from './order-route';
 
@@ -115,6 +115,7 @@ export function TripDetailsSheet({
   onHelp,
 }: TripDetailsSheetProps) {
   const method = formatPaymentMethodLabel(order);
+  const splitLine = formatPaymentSplitLine(order);
   const timing =
     order.payment.timing === 'on-pickup'
       ? 'pay at pickup'
@@ -122,6 +123,7 @@ export function TripDetailsSheet({
         ? 'pay at drop'
         : null;
   const total = getOrderPayableTotal(order);
+  const paymentSubtitle = [method, timing].filter(Boolean).join(' · ');
 
   return (
     <BookingSheet
@@ -174,9 +176,15 @@ export function TripDetailsSheet({
       ) : null}
 
       <DetailRow
-        icon={/^cash$/i.test(method) ? 'banknote' : 'indianrupeesign.circle.fill'}
+        icon={
+          /^cash$/i.test(method)
+            ? 'banknote'
+            : /wallet/i.test(method)
+              ? 'wallet'
+              : 'indianrupeesign.circle.fill'
+        }
         title={total != null ? formatFare(total) : 'Fare unavailable'}
-        subtitle={[method, timing].filter(Boolean).join(' · ')}
+        subtitle={splitLine ? `${paymentSubtitle}\n${splitLine}` : paymentSubtitle}
         className={pin ? 'border-t-0' : undefined}
       />
       {order.goodsLabel ? (

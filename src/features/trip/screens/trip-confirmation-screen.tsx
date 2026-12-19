@@ -72,9 +72,16 @@ export function TripConfirmationScreen() {
     isQuoteReady: !quote.isError && !quote.isPending,
   });
 
-  // Show trip duration only (no km distance on customer-facing screens).
+  // Show whole-km billable distance (never raw fractional km) alongside trip duration.
   const tripMinutes = (selected ?? options[0])?.tripMinutes ?? null;
-  const tripSummary = tripMinutes !== null ? t('trip.minTrip', { mins: tripMinutes }) : '';
+  const billableKm =
+    (selected ?? options[0])?.billableDistanceKm ?? quote.data?.billableDistanceKm ?? null;
+  const tripSummary = [
+    billableKm !== null ? t('trip.billableKm', { km: billableKm }) : null,
+    tripMinutes !== null ? t('trip.minTrip', { mins: tripMinutes }) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   const handleContinue = () => {
     if (!selected || isQuoteRefreshing) return;
@@ -192,7 +199,16 @@ export function TripConfirmationScreen() {
                         {getErrorMessage(quote.error)}
                       </AppText>
                       {quote.error instanceof ApiError &&
-                      ADDRESS_ERROR_CODES.has(quote.error.code ?? '') ? (
+                      quote.error.code === 'CUSTOMER_BOOKING_BLOCKED' ? (
+                        <Button
+                          label={t('bookingBlocked.contactSupport')}
+                          variant="primary"
+                          size="sm"
+                          className="mt-3"
+                          onPress={() => router.push('/support')}
+                        />
+                      ) : quote.error instanceof ApiError &&
+                        ADDRESS_ERROR_CODES.has(quote.error.code ?? '') ? (
                         <Button
                           label={t('trip.changeAddress')}
                           variant="ghost"

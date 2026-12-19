@@ -17,7 +17,8 @@ export function useAccountOverview() {
   const addressesQuery = useSavedAddresses();
   const currentUser = profileQuery.data;
   const identity = identityQuery.data;
-  const credits = walletQuery.data?.balance ?? 0;
+  const credits = walletQuery.data?.availableBalance ?? 0;
+  const onHold = walletQuery.data?.onHold ?? 0;
   const savedCount = (addressesQuery.data ?? []).filter((a) => a.label !== 'recent').length;
 
   useEffect(() => {
@@ -26,11 +27,15 @@ export function useAccountOverview() {
     const nextPhone = currentUser.phone ?? user.phone;
     const nextEmail = currentUser.email || user.email;
     const nextId = currentUser.id || user.id;
+    const nextBlocked = Boolean(currentUser.bookingBlocked);
+    const nextBlockReason = currentUser.bookingBlockReason ?? null;
     if (
       nextName !== user.name ||
       nextPhone !== user.phone ||
       nextEmail !== user.email ||
-      nextId !== user.id
+      nextId !== user.id ||
+      Boolean(user.bookingBlocked) !== nextBlocked ||
+      (user.bookingBlockReason ?? null) !== nextBlockReason
     ) {
       useAuthStore.getState().setUser({
         ...user,
@@ -39,6 +44,8 @@ export function useAccountOverview() {
         name: nextName,
         phone: nextPhone,
         email: nextEmail,
+        bookingBlocked: nextBlocked,
+        bookingBlockReason: nextBlockReason,
       });
     }
   }, [currentUser, user]);
@@ -96,6 +103,7 @@ export function useAccountOverview() {
     phone,
     identity,
     credits,
+    onHold,
     savedCount,
     version,
     handleBusinessEnquiry,

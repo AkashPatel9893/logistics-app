@@ -9,7 +9,7 @@ import { cn } from '@/utils/cn';
 import { useOrderVehicle } from '../hooks/use-order-vehicle';
 import { orderAmountLabel } from '../order-amount';
 import { orderClock, orderClockParts, orderDayParts } from '../order-dates';
-import { ORDER_STAGE_LABEL } from '../order-stage-labels';
+import { formatPaymentSplitLine, ORDER_STAGE_LABEL } from '../order-stage-labels';
 import { statusTone } from './order-card';
 
 /** Where the row sits on its day's timeline: no line above the first trip or below the last. */
@@ -103,6 +103,10 @@ export function OrderHistoryRow({
   // On a timeline the time is on the rail, so the card only needs the day (when not under a heading).
   const when = timeline ? (showDate ? dayText : null) : showDate ? date : clock;
   const meta = [when, vehicle.name].filter(Boolean).join(' · ');
+  const splitLine =
+    order.status !== 'cancelled' && order.status !== 'delivery_failed'
+      ? formatPaymentSplitLine(order)
+      : null;
 
   return (
     <AppView className="flex-row">
@@ -143,6 +147,11 @@ export function OrderHistoryRow({
               <AppText numberOfLines={1} className="mt-0.5 text-label-sm text-muted">
                 {meta}
               </AppText>
+              {splitLine ? (
+                <AppText numberOfLines={1} className="mt-0.5 text-label-xs font-medium text-brand">
+                  {splitLine}
+                </AppText>
+              ) : null}
               {action ? null : (
                 <AppView className="mt-2">
                   <StatusPills order={order} />

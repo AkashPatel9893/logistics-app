@@ -45,6 +45,7 @@ interface RawPricingQuote {
   total_amount?: number | string | null;
   duration_seconds?: number | string | null;
   distance_meters?: number | string | null;
+  billable_distance_km?: number | string | null;
   expires_at?: string | null;
   priority_available?: boolean;
   is_priority?: boolean;
@@ -172,6 +173,12 @@ function normalizeCouponForQuote(raw: string | null): {
   return { code: trimmed.toUpperCase(), clientRejection: null };
 }
 
+function parseBillableKm(value: number | string | null | undefined): number | null {
+  if (value == null || value === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.ceil(parsed) : null;
+}
+
 function tripMinutes(res: RawPricingQuote): number | null {
   const seconds = Number(res.duration_seconds);
   if (seconds > 0) return Math.max(1, Math.ceil(seconds / 60));
@@ -234,6 +241,7 @@ function mapRideQuoteOption(
     isRecommended: vehicle.isRecommended === true,
     bookingNotes: toTextList(res.booking_notes),
     restrictedItems: toTextList(res.restricted_items),
+    billableDistanceKm: parseBillableKm(res.billable_distance_km),
     ...quoteAmounts(res, couponCode, res.couponRejection),
     priority: {
       available: Boolean(res.priority_available),
@@ -477,6 +485,7 @@ export const catalogApi = {
     const meters = Number(quoteRes.distance_meters);
     return {
       distanceKm: meters ? Number((meters / 1000).toFixed(1)) : null,
+      billableDistanceKm: parseBillableKm(quoteRes.billable_distance_km),
       couponCode: input.couponCode,
       options: [mapRideQuoteOption(vehicle, quoteRes, input.couponCode, nearby)],
     };
@@ -522,6 +531,7 @@ export const catalogApi = {
     const meters = Number(priced[0].res.distance_meters);
     return {
       distanceKm: meters ? Number((meters / 1000).toFixed(1)) : null,
+      billableDistanceKm: parseBillableKm(priced[0].res.billable_distance_km),
       couponCode: input.couponCode,
       options: priced.map(({ vehicle, res }) =>
         mapRideQuoteOption(vehicle, res, input.couponCode, nearbyByType.get(vehicle.id) ?? null),

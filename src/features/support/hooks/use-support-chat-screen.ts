@@ -44,7 +44,7 @@ export function useSupportChatScreen() {
     setActionError(undefined);
     openChat.mutate(orderId ?? null, {
       onSuccess: (session) => {
-        setActiveTicketId(session.id);
+        setActiveTicketId(session.id ?? undefined);
       },
     });
   }, [openChat, orderId]);
@@ -72,11 +72,17 @@ export function useSupportChatScreen() {
             ? { label: t('support.status.waitingAgent'), tone: 'warning' }
             : { label: t('support.status.botAssistant'), tone: 'brand' };
 
+  const isMaterialized = Boolean(chat?.id);
   const canRequestHandoff = Boolean(
-    chat && !isClosed && chat.channel === 'LIVE_CHAT' && !chat.handedOff && !chat.agentJoined,
+    chat &&
+    isMaterialized &&
+    !isClosed &&
+    chat.channel === 'LIVE_CHAT' &&
+    !chat.handedOff &&
+    !chat.agentJoined,
   );
   const canRaiseTicket = Boolean(
-    chat && !isClosed && chat.channel === 'LIVE_CHAT' && !chat.agentJoined,
+    chat && isMaterialized && !isClosed && chat.channel === 'LIVE_CHAT' && !chat.agentJoined,
   );
 
   const isMutatingAction =
@@ -93,11 +99,15 @@ export function useSupportChatScreen() {
     clientIdRef.current = { body, id: clientMessageId };
 
     try {
-      await sendMessage.mutateAsync({
+      const result = await sendMessage.mutateAsync({
         ticketId: chat.id,
+        orderId: chat.orderId ?? orderId ?? null,
         body,
         clientMessageId,
       });
+      if (result.kind === 'chat' && result.chat.id) {
+        setActiveTicketId(result.chat.id);
+      }
       clientIdRef.current = null;
       setDraft('');
     } catch (error) {
@@ -106,7 +116,7 @@ export function useSupportChatScreen() {
   };
 
   const handleHandoff = async (chipKey?: string) => {
-    if (!chat || isClosed || isMutatingAction) return;
+    if (!chat?.id || isClosed || isMutatingAction) return;
     setActionError(undefined);
     if (chipKey) setBusyActionKey(chipKey);
     try {
@@ -118,18 +128,24 @@ export function useSupportChatScreen() {
     }
   };
 
-  const handleActionPress = async (messageId: string, action: SupportChatAction, index: number) => {
+  const handleActionPress = async (
+    messageId: string | null,
+    action: SupportChatAction,
+    index: number,
+  ) => {
     if (!chat || isClosed || isMutatingAction) return;
     const type = action.type.toUpperCase();
     const key = actionChipKey(messageId, action, index);
 
     if (type === 'RAISE_TICKET') {
+      if (!chat.id) return;
       setActionError(undefined);
       setTicketSheetOpen(true);
       return;
     }
 
     if (type === 'HANDOFF') {
+      if (!chat.id) return;
       await handleHandoff(key);
       return;
     }
@@ -140,7 +156,12 @@ export function useSupportChatScreen() {
       setActionError(undefined);
       setBusyActionKey(key);
       try {
-        await chooseTopic.mutateAsync({ ticketId: chat.id, code });
+        const updated = await chooseTopic.mutateAsync({
+          ticketId: chat.id,
+          orderId: chat.orderId ?? orderId ?? null,
+          code,
+        });
+        if (updated.id) setActiveTicketId(updated.id);
       } catch (error) {
         setActionError(getErrorMessage(error));
       } finally {
@@ -154,7 +175,7 @@ export function useSupportChatScreen() {
     subject: string;
     description: string;
   }) => {
-    if (!chat || isClosed) return;
+    if (!chat?.id || isClosed) return;
     setActionError(undefined);
     try {
       await raiseTicket.mutateAsync({
@@ -171,6 +192,7 @@ export function useSupportChatScreen() {
 
   const handleStartNewChat = () => {
     if (openChat.isPending) return;
+    setActiveTicketId(undefined);
     clientIdRef.current = null;
     setDraft('');
     startOrResume();
@@ -191,7 +213,7 @@ export function useSupportChatScreen() {
     isInitialLoading: !chat && (openChat.isPending || sessionQuery.isPending),
     initialError: !chat && openChat.isError ? getErrorMessage(openChat.error) : undefined,
     retryOpen: startOrResume,
-    refetchChat: () => sessionQuery.refetch(),
+    refetchChat: () => (activeTicketId ? sessionQuery.refetch() : Promise.resolve()),
     draft,
     setDraft,
     sending: sendMessage.isPending,

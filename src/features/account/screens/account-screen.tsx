@@ -52,6 +52,7 @@ export function AccountScreen() {
     phone,
     identity,
     credits,
+    onHold,
     savedCount,
     version,
     handleBusinessEnquiry,
@@ -114,7 +115,13 @@ export function AccountScreen() {
           <AccountTile
             icon="wallet.pass.fill"
             label={t('account.wallet')}
-            subtitle={credits > 0 ? formatFare(credits) : undefined}
+            subtitle={
+              credits > 0
+                ? formatFare(credits)
+                : onHold > 0
+                  ? t('wallet.onHoldShort', { amount: formatFare(onHold) })
+                  : undefined
+            }
             onPress={() => router.push('/wallet')}
           />
           <AccountTile
@@ -124,6 +131,23 @@ export function AccountScreen() {
             onPress={() => router.push('/saved-addresses')}
           />
         </AnimatedView>
+
+        {onHold > 0 ? (
+          <AnimatedView entering={enterFromBelow(1)} className="mt-3">
+            <AppPressable
+              onPress={() => router.push('/wallet')}
+              pressScale={0.99}
+              accessibilityRole="button"
+              className="flex-row items-center gap-2 rounded-2xl border border-brand/25 bg-brand-soft/45 px-3.5 py-2.5"
+            >
+              <Icon name="lock.fill" size={14} tone="brand" />
+              <AppText className="flex-1 text-label-xs font-semibold tabular-nums text-foreground">
+                {t('wallet.onHoldForBookings', { amount: formatFare(onHold) })}
+              </AppText>
+              <Icon name="chevron.right" size={14} tone="muted" />
+            </AppPressable>
+          </AnimatedView>
+        ) : null}
 
         <AnimatedView entering={enterFromBelow(2)} className="mt-4 gap-3">
           <AccountSettingsRow

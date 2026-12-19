@@ -8,10 +8,12 @@ import { formatFare } from '@/utils/format';
 export function PayOnlineCard({
   amount,
   prepaid,
+  splitNote,
   onPay,
 }: {
   amount: number | null;
   prepaid: boolean;
+  splitNote?: string | null;
   onPay: () => void;
 }) {
   return (
@@ -22,6 +24,9 @@ export function PayOnlineCard({
           {prepaid ? 'Pay to confirm your trip' : 'Pay online'}
         </AppText>
       </AppView>
+      {splitNote ? (
+        <AppText className="mt-1 text-label-xs font-medium text-brand">{splitNote}</AppText>
+      ) : null}
       <AppText className="mt-1 text-paragraph-sm text-muted">
         {prepaid
           ? 'We start looking for a driver once your payment is done.'

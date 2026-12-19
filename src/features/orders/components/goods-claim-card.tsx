@@ -91,7 +91,9 @@ function RefundRow({ refund }: { refund: NonNullable<Order['refund']> }) {
 
 function ClaimPhotoThumb({ uploadId, index }: { uploadId: string; index: number }) {
   const { t } = useTranslation();
-  const { data: url, isPending } = useUploadUrl(uploadId);
+  const { data: url, isPending, refetch } = useUploadUrl(uploadId);
+  const [retried, setRetried] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   if (isPending) {
     return <Skeleton className="size-16 rounded-xl" />;
@@ -103,13 +105,25 @@ function ClaimPhotoThumb({ uploadId, index }: { uploadId: string; index: number 
       onPress={() => openExternalUrl(url, t('order.claim.photoOpenError'))}
       accessibilityRole="button"
       accessibilityLabel={`${t('order.docs.image')} ${index + 1}`}
-      className="size-16 overflow-hidden rounded-xl border border-divider bg-surface-muted"
+      className="size-16 items-center justify-center overflow-hidden rounded-xl border border-divider bg-surface-muted"
     >
-      <AppImage
-        source={{ uri: url }}
-        contentFit="cover"
-        style={{ width: '100%', height: '100%' }}
-      />
+      {failed ? (
+        <Icon name="exclamationmark.bubble.fill" size={18} tone="muted" />
+      ) : (
+        <AppImage
+          source={{ uri: url }}
+          contentFit="cover"
+          style={{ width: '100%', height: '100%' }}
+          onError={() => {
+            if (!retried) {
+              setRetried(true);
+              void refetch();
+            } else {
+              setFailed(true);
+            }
+          }}
+        />
+      )}
     </AppPressable>
   );
 }

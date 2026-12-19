@@ -7,6 +7,7 @@ import { getSelectedLanguage, translate } from '@/lib/i18n';
 import { useRouter } from '@/services/navigation';
 import { openAuthSession } from '@/services/navigation/browser';
 import { ApiError, getErrorMessage } from '@/utils/error';
+import { formatFare } from '@/utils/format';
 
 import { paymentsApi } from '../api/payments-api';
 import { useRefreshAfterPayment } from '../api/use-payment-queries';
@@ -34,6 +35,8 @@ interface StatusRouteOptions {
   upiUri?: string;
   upiApp?: UpiAppId;
   browserDismissed?: boolean;
+  pendingSync?: boolean;
+  switchedToCash?: boolean;
 }
 
 const RETURN_TO_PATH = {
@@ -78,6 +81,8 @@ export function useCheckout(target: CheckoutTarget, existingPaymentId?: string, 
     upiUri = '',
     upiApp,
     browserDismissed = false,
+    pendingSync = false,
+    switchedToCash = false,
   }: StatusRouteOptions) => {
     const resolvedAmount =
       amount && amount > 0 ? amount : target.kind === 'topup' ? target.amount : 0;
@@ -93,6 +98,8 @@ export function useCheckout(target: CheckoutTarget, existingPaymentId?: string, 
         upiUri,
         upiApp: upiApp ?? '',
         browserDismissed: browserDismissed ? '1' : '',
+        ...(pendingSync ? { pendingSync: '1' } : {}),
+        ...(switchedToCash ? { switchedToCash: '1' } : {}),
         ...(returnTo ? { returnTo } : {}),
       },
     });
@@ -125,7 +132,7 @@ export function useCheckout(target: CheckoutTarget, existingPaymentId?: string, 
           attempt.current.key,
         );
         activePayment = payment;
-        if (payment.state === 'paid') {
+        if (payment.state === 'paid' || payment.state === 'switched_to_cash') {
           resetAttempt();
           refreshAfterPayment(target.orderId);
           showStatus({ paymentId: payment.id, mode: 'verify', amount: payment.amount });
@@ -160,7 +167,7 @@ export function useCheckout(target: CheckoutTarget, existingPaymentId?: string, 
             ? await paymentsApi.createForOrder(target.orderId, method, attempt.current.key)
             : await paymentsApi.createTopup(target.amount, method, attempt.current.key);
       activePayment = payment;
-      if (payment.state === 'paid') {
+      if (payment.state === 'paid' || payment.state === 'switched_to_cash') {
         resetAttempt();
         reusablePaymentId.current = null;
         refreshAfterPayment(target.kind === 'order' ? target.orderId : null);
@@ -251,6 +258,48 @@ export function useCheckout(target: CheckoutTarget, existingPaymentId?: string, 
               router.push('/wallet');
             }
           }
+          return;
+        }
+        if (e.status === 503 && e.code === 'PAYMENT_START_PENDING') {
+          const pendingId =
+            (typeof e.details?.payment_id === 'string' && e.details.payment_id.trim()) ||
+            activePayment?.id ||
+            '';
+          if (pendingId) {
+            resetAttempt();
+            reusablePaymentId.current = null;
+            showStatus({
+              paymentId: pendingId,
+              mode: 'verify',
+              amount: activePayment?.amount,
+              pendingSync: true,
+            });
+            return;
+          }
+        }
+        if (e.status === 409 && e.code === 'PAYMENT_NOT_DUE') {
+          refreshAfterPayment(target.kind === 'order' ? target.orderId : null);
+          showStatus({
+            paymentId: activePayment?.id ?? '',
+            mode: 'verify',
+            amount: activePayment?.amount,
+            switchedToCash: !activePayment?.id,
+          });
+          return;
+        }
+        if (e.status === 422 && e.code === 'AMOUNT_MISMATCH') {
+          refreshAfterPayment(target.kind === 'order' ? target.orderId : null);
+          const rawDue = e.details?.amount_due;
+          const amountDue = rawDue != null && rawDue !== '' ? Number(rawDue) : NaN;
+          if (Number.isFinite(amountDue)) {
+            setError(
+              translate(getSelectedLanguage(), 'payment.errAmountMismatch', {
+                amount: formatFare(amountDue),
+              }),
+            );
+            return;
+          }
+          setError(getErrorMessage(e));
           return;
         }
         if (e.status === 422 && e.code === 'METHOD_UNAVAILABLE') {

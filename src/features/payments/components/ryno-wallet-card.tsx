@@ -7,19 +7,21 @@ import { CheckoutSectionHeader } from './upi-app-strip';
 
 export interface RynoWalletCardProps {
   balance: number | null;
+  onHold?: number;
   amount: number | null;
   isLoading: boolean;
   selected: boolean;
   onSelect: () => void;
-  onAddMoney: () => void;
+  onAddMoney?: () => void;
 }
 
 /**
  * Customer Ryno credits payment option for trip orders (`payment_method_type: "WALLET"`).
- * Captures instantly when balance covers the fare; otherwise offers a 1-tap shortcut to add money.
+ * Captures instantly when available balance covers the due amount; otherwise offers a 1-tap shortcut to add money.
  */
 export function RynoWalletCard({
   balance,
+  onHold = 0,
   amount,
   isLoading,
   selected,
@@ -53,6 +55,7 @@ export function RynoWalletCard({
         <AppView className={cn(selected && 'bg-brand-soft/45')}>
           <AppPressable
             onPress={canPay ? onSelect : onAddMoney}
+            disabled={!canPay && !onAddMoney}
             pressScale={0.99}
             accessibilityRole={canPay ? 'radio' : 'button'}
             accessibilityState={canPay ? { checked: selected } : undefined}
@@ -75,6 +78,11 @@ export function RynoWalletCard({
               <AppText numberOfLines={1} className="mt-0.5 text-label-xs text-muted">
                 {subtitle}
               </AppText>
+              {onHold > 0 ? (
+                <AppText numberOfLines={1} className="mt-0.5 text-label-xs font-medium text-brand">
+                  {t('wallet.onHoldForBookings', { amount: formatFare(onHold) })}
+                </AppText>
+              ) : null}
             </AppView>
             {canPay ? (
               selected ? (
@@ -82,7 +90,7 @@ export function RynoWalletCard({
               ) : (
                 <Icon name="chevron.right" size={18} tone="muted" />
               )
-            ) : !isLoading ? (
+            ) : !isLoading && onAddMoney ? (
               <AppText className="shrink-0 text-label-sm font-bold tracking-wide text-brand">
                 {t('payWith.addMoneyShort')}
               </AppText>

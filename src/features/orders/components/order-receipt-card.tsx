@@ -86,6 +86,11 @@ export function OrderReceiptCard({ order }: { order: Order }) {
     total != null && discountAmount != null && discountAmount > 0 ? total + discountAmount : null;
   const method = formatPaymentMethodLabel(order);
   const isCash = /^cash$/i.test(method);
+  const isWalletMethod = /wallet/i.test(method);
+  const split = order.paymentSplit;
+  const showSplitBreakdown = Boolean(
+    split && split.holdStatus.toUpperCase() !== 'RELEASED' && split.walletPart > 0,
+  );
   const deliveredTo = placeLine(order.drop.label, order.drop.street) || order.drop.label;
 
   return (
@@ -136,6 +141,22 @@ export function OrderReceiptCard({ order }: { order: Order }) {
             {total != null ? formatFare(total) : t('common.na')}
           </ReceiptValue>
         </ReceiptRow>
+        {showSplitBreakdown && split ? (
+          <>
+            <ReceiptRow label={t('order.split.fromWallet')}>
+              <ReceiptValue className="text-right text-label-sm font-medium tabular-nums text-brand">
+                {formatFare(split.walletPart)}
+              </ReceiptValue>
+            </ReceiptRow>
+            {split.cashPart > 0 ? (
+              <ReceiptRow label={t('order.split.remainingPaid')}>
+                <ReceiptValue className="text-right text-label-sm tabular-nums text-foreground">
+                  {formatFare(split.cashPart)}
+                </ReceiptValue>
+              </ReceiptRow>
+            ) : null}
+          </>
+        ) : null}
         <Divider />
         <ReceiptRow label={t('order.paymentMethod')} align="center">
           <AppView row className="items-center gap-2">
@@ -144,7 +165,9 @@ export function OrderReceiptCard({ order }: { order: Order }) {
               className={`h-6 rounded-md px-1.5 ${isCash ? 'bg-success/15' : 'bg-brand-soft'}`}
             >
               <Icon
-                name={isCash ? 'banknote' : 'indianrupeesign.circle.fill'}
+                name={
+                  isCash ? 'banknote' : isWalletMethod ? 'wallet' : 'indianrupeesign.circle.fill'
+                }
                 size={14}
                 tone={isCash ? 'success' : 'brand'}
               />
@@ -155,6 +178,13 @@ export function OrderReceiptCard({ order }: { order: Order }) {
         <ReceiptRow label={t('order.receipt.tripDate')}>
           <ReceiptValue>{orderDateTime(order.deliveredAt ?? order.createdAt) ?? '—'}</ReceiptValue>
         </ReceiptRow>
+        {order.billingGstin ? (
+          <ReceiptRow label={t('order.buyerGstin')}>
+            <ReceiptValue className="text-right text-label-sm font-medium tabular-nums text-foreground">
+              {order.billingGstin}
+            </ReceiptValue>
+          </ReceiptRow>
+        ) : null}
         <Divider />
         <ReceiptRow label={invoice ? t('order.receipt.invoiceNo') : t('order.receipt.orderNo')}>
           <ReceiptValue className="text-right text-label-sm font-semibold tabular-nums text-foreground">

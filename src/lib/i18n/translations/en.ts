@@ -825,6 +825,73 @@ export const en = {
   'a11y.saveFavorite': 'Save {{name}} to favorites',
   'a11y.removeFavorite': 'Remove {{name}} from favorites',
   'a11y.swapPickupDrop': 'Swap pickup and drop',
+
+  // PR #33 / #34 Wallet Split, Drop Checkout, Booking Block, Force Update, Referral & Billable Km
+  'wallet.onHoldForBookings': 'On hold for bookings: {{amount}}',
+  'wallet.onHoldShort': '{{amount}} on hold',
+  'payWith.walletPlusCashLabel': 'Wallet + Cash',
+  'payWith.walletFullPreview': '{{wallet}} paid from Ryno Credits · ₹0 to pay driver',
+  'payWith.walletSplitPreview':
+    '{{wallet}} from Ryno Credits · Pay remaining {{cash}} to driver on delivery',
+  'payWith.creditsEmptyHint': 'No spendable Ryno Credits available right now.',
+  'payWith.walletSplitChangedTitle': 'Wallet balance updated',
+  'payWith.confirmUpdatedSplit': 'Confirm & book',
+  'payWith.walletEmptyTitle': 'No spendable Ryno Credits',
+  'payWith.walletEmptyBody':
+    'Your spendable Ryno Credits balance is empty. Switched back to paying the driver on delivery.',
+  'payment.forTripRemainder': '{{wallet}} from Ryno Credits · Paying remaining {{cash}}',
+  'payment.errAmountMismatch': 'The amount due has updated to {{amount}}. Please try again.',
+  'payment.status.paidCashTitle': 'Paid in cash to the driver',
+  'payment.status.paidCashBody':
+    'Your driver recorded your cash payment. No further payment is needed.',
+  'payment.status.checkingTitle': 'Checking your payment…',
+  'payment.status.checkingBody':
+    'Confirming the status with the payment provider. This may take up to 30 seconds.',
+  'payment.status.duplicateRefundTitle': 'Duplicate payment refunded automatically',
+  'payment.status.duplicateRefundBody':
+    '{{amount}} was received twice and is being refunded in full automatically.',
+  'payment.status.refundBody': 'Refund of {{amount}} is on the way.',
+  'order.buyerGstin': 'Buyer GSTIN',
+  'order.deliveryFailedNoCharge': 'The parcel could not be delivered. You were not charged.',
+  'order.deliveryFailedWithReason': '{{reason}} · You were not charged.',
+  'order.split.fromWallet': 'Ryno Credits',
+  'order.split.remainingPayable': 'Remaining payable',
+  'order.split.remainingPaid': 'Remaining paid',
+  'order.split.holdHeld': 'Held',
+  'order.split.holdCaptured': 'Paid',
+  'order.split.holdReleased': 'Released',
+  'order.split.releasedNote': 'Ryno Credits hold was released back to your wallet.',
+  'order.split.walletOnlySummary': 'Wallet: {{wallet}} ({{status}}) · ₹0 to pay driver',
+  'order.split.walletCashSummary': 'Wallet: {{wallet}} ({{status}}) · Remaining: {{cash}}',
+  'bookingBlocked.title': 'New bookings paused',
+  'bookingBlocked.bannerBody':
+    'Your account is under review after repeated cancellations. Contact support for help.',
+  'bookingBlocked.contactSupport': 'Contact support',
+  'update.forceTitle': 'Update required',
+  'update.forceBody': 'A newer version of Ryno is required to continue.',
+  'update.softTitle': 'Update available',
+  'update.softBody': 'A new version of Ryno is available with improvements and fixes.',
+  'update.latestVersionLabel': 'Latest version: {{version}}',
+  'update.updateNow': 'Update now',
+  'update.updateCta': 'Update',
+  'update.later': 'Later',
+  'update.openStoreError': 'Could not open the app store link.',
+  'refer.heroRewardSignUpSubtitle': 'for every friend who signs up with your code',
+  'refer.heroRewardDeadlineSubtitle':
+    'for every friend who completes their first delivery within {{days}} days',
+  'refer.friendBonusPill': 'Your friend gets {{amount}} too',
+  'refer.step3SignUp': 'They sign up with your code, and your reward lands in your Ryno wallet',
+  'refer.step3SignUpWithBonus':
+    'They sign up with your code — you get your reward and they get {{amount}}',
+  'refer.step3Deadline':
+    'They complete their first delivery within {{days}} days, and your reward lands in your Ryno wallet',
+  'refer.step3DeadlineWithBonus':
+    'They complete their first delivery within {{days}} days — you get your reward and they get {{amount}}',
+  'refer.step3WithBonus':
+    'Their first delivery is done — you get your reward and they get {{amount}}',
+  'refer.waitingSignUp': 'Joined, confirming reward',
+  'refer.expiredGeneric': 'Referral offer expired',
+  'trip.billableKm': '{{km}} km',
 } as const;
 
 export type TranslationKey = keyof typeof en;

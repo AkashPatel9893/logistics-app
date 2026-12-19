@@ -95,17 +95,40 @@ function useCacheOrder() {
   };
 }
 
+export function useOrderPaymentPreview(priceQuoteId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.paymentPreview(priceQuoteId ?? ''),
+    queryFn: ({ signal }) => ordersApi.paymentPreview(priceQuoteId!, signal),
+    enabled: Boolean(priceQuoteId) && enabled,
+    staleTime: 15_000,
+    retry: false,
+  });
+}
+
 export function useCreateOrder() {
+  const queryClient = useQueryClient();
   const cacheOrder = useCacheOrder();
   return useMutation({
     mutationFn: (input: CreateOrderInput) => ordersApi.create(input),
-    onSuccess: cacheOrder,
+    onSuccess: (order) => {
+      cacheOrder(order);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.wallet });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.walletBalance });
+    },
   });
 }
 
 export function useCancelOrder() {
+  const queryClient = useQueryClient();
   const cacheOrder = useCacheOrder();
-  return useMutation({ mutationFn: ordersApi.cancel, onSuccess: cacheOrder });
+  return useMutation({
+    mutationFn: ordersApi.cancel,
+    onSuccess: (order) => {
+      cacheOrder(order);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.wallet });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.walletBalance });
+    },
+  });
 }
 
 export function useRateOrder() {

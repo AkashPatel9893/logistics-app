@@ -13,7 +13,6 @@ import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import { goBack, useLocalSearchParams, useRouter } from '@/services/navigation';
 
 import {
-  isTicketDone,
   ticketCategoryLabel,
   ticketPriorityLabel,
   ticketStatusLabel,
@@ -32,8 +31,8 @@ export function SupportTicketScreen() {
   const { ticketId = '' } = useLocalSearchParams<{ ticketId?: string }>();
   const tickets = useSupportTickets();
   const ticket = tickets.data?.find((item) => item.id === ticketId);
-  const ticketDone = Boolean(ticket && isTicketDone(ticket.status));
-  const messages = useTicketMessages(ticketId, ticketDone);
+  const ticketClosed = ticket?.status === 'CLOSED';
+  const messages = useTicketMessages(ticketId, ticketClosed);
   const reply = useReplyToTicket(ticketId);
   const [error, setError] = useState<string>();
 

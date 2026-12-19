@@ -19,6 +19,8 @@ function syncUserToStore(incoming: User): void {
     email: incoming.email || existing?.email || '',
     phone: incoming.phone ?? existing?.phone ?? null,
     gstin: incoming.gstin !== undefined ? incoming.gstin : (existing?.gstin ?? null),
+    bookingBlocked: Boolean(incoming.bookingBlocked),
+    bookingBlockReason: incoming.bookingBlockReason ?? null,
     isOnboarded: true,
   };
   if (
@@ -28,6 +30,8 @@ function syncUserToStore(incoming: User): void {
     existing.email !== merged.email ||
     existing.phone !== merged.phone ||
     (existing.gstin ?? null) !== (merged.gstin ?? null) ||
+    Boolean(existing.bookingBlocked) !== Boolean(merged.bookingBlocked) ||
+    (existing.bookingBlockReason ?? null) !== (merged.bookingBlockReason ?? null) ||
     existing.isOnboarded !== merged.isOnboarded
   ) {
     state.setUser(merged);

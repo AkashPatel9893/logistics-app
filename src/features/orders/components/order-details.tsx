@@ -27,9 +27,13 @@ import { cn } from '@/utils/cn';
 import { formatFare } from '@/utils/format';
 
 import { useOrderVehicle } from '../hooks/use-order-vehicle';
-import { getOrderPayableTotal } from '../order-amount';
+import { getOrderDueNow, getOrderPayableTotal } from '../order-amount';
 import { orderDateTime } from '../order-dates';
-import { formatPaymentMethodLabel, ORDER_STAGE_LABEL } from '../order-stage-labels';
+import {
+  formatPaymentMethodLabel,
+  formatPaymentSplitLine,
+  ORDER_STAGE_LABEL,
+} from '../order-stage-labels';
 import { DeliveryRating } from './delivery-rating';
 import { GoodsClaimCard } from './goods-claim-card';
 import { statusTone } from './order-card';
@@ -142,6 +146,8 @@ export function OrderDetails({
   };
   const tone = statusTone(order.status);
   const payable = getOrderPayableTotal(order);
+  const dueNow = getOrderDueNow(order);
+  const splitLine = formatPaymentSplitLine(order);
   const amount =
     order.status === 'cancelled'
       ? (order.cancellationFee ?? 0)
@@ -210,7 +216,7 @@ export function OrderDetails({
 
         {isPaymentFailed && (onRetryPayment || onCancelTrip) ? (
           <PaymentFailedBanner
-            amount={payable}
+            amount={dueNow}
             onRetryPayment={onRetryPayment}
             onCancelTrip={onCancelTrip}
             isCancelling={isCancelling}
@@ -247,7 +253,14 @@ export function OrderDetails({
             title={driver}
             subtitle={order.driver ? t('order.yourDriver') : undefined}
           />
-          <InfoRow icon="creditcard" title={paymentLabel} subtitle={t('order.paymentMethod')} />
+          <InfoRow
+            icon="creditcard"
+            title={paymentLabel}
+            subtitle={splitLine ?? t('order.paymentMethod')}
+          />
+          {order.billingGstin ? (
+            <InfoRow icon="receipt" title={order.billingGstin} subtitle={t('order.buyerGstin')} />
+          ) : null}
           {order.goodsLabel ? (
             <InfoRow
               icon="shippingbox.fill"
@@ -259,6 +272,7 @@ export function OrderDetails({
             <DeliveryRating
               driverName={order.driver?.name || t('order.yourDriverLower')}
               rating={rating}
+              comment={order.ratingComment}
               alreadyRated={alreadyRated}
               isSubmitting={isRating}
               onRate={onRate}
